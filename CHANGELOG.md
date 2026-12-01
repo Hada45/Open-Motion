@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-01 — Transform controls, easing and effects panel
+
+- Add horizontal rulers and numeric entry for size and skew. Linked size uses a single ruler, while unlinked size has separate width and height rulers.
+- Improve rotation controls with a dial for 2D and separate X/Y/Z rulers for 3D. Remove the moving touch indicator from the Position pad and give keyframe and easing controls distinct icons.
+- Keep Bézier control points within reach in Transform and effect parameter editors, including curves with overshoot. Use the available graph width, outline all four sides of the 0–1 range, and keep zero valid in the second control point ([#35](https://github.com/Hada45/Open-Motion/issues/35)).
+- Improve effect card legibility and place the full-width Add Effect button directly below the stack. Keep preset, visibility, reorder and card actions accessible.
+- License the project under GNU GPL v3.0 only (`GPL-3.0-only`). Retain notices for previously distributed Open Motion code and bundled third-party components.
+- Fix the layer header from PR #37 so renaming and deleting layers use the editor history and can be undone.
+- Refresh the PWA shell cache for the updated editor.
+
 ## 2026-11-08 — Timeline Playhead, Layer Header & Export Menu Fixes
 
 ## Timeline and playhead

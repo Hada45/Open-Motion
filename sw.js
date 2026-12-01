@@ -1,7 +1,7 @@
-/* Open Motion Markers & About (2026-10-30) PWA service worker.
+/* Open Motion Transform & Effects (2026-12-01) PWA service worker.
    Network-first navigation keeps GitHub deployments fresh while retaining an
    offline shell. User-imported Blob/File media is never cached here. */
-const CACHE_NAME = 'open-motion-pwa-20261030-markers-about';
+const CACHE_NAME = 'open-motion-pwa-20261201-transform-effects';
 const SHELL = [
   './',
   './manifest.webmanifest',

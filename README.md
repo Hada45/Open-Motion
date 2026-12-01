@@ -15,7 +15,7 @@
 <p align="center">
   <a href="https://hada45.github.io/Open-Motion/">Launch Open Motion</a>
   ·
-  <a href="LICENSE">MIT License</a>
+  <a href="LICENSE">GNU General Public License v3.0</a>
 </p>
 
 <p align="center">
@@ -120,7 +120,7 @@ for a more app-like experience.
 
 ### 🆓 Free & Open Source
 
-Open Motion is released as open-source software under the MIT License.
+Open Motion is released as open-source software under the GNU General Public License v3.0.
 
 ---
 
@@ -202,4 +202,4 @@ Issue or contribute to the repository.
 
 ## License
 
-Open Motion is licensed under the [MIT License](LICENSE).
+Open Motion is licensed under the [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`). See [third-party notices](THIRD_PARTY_NOTICES.txt) for bundled components and the prior MIT notice.
