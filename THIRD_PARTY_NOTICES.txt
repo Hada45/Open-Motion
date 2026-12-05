@@ -1011,5 +1011,4 @@ https://alightcreative.com/
 No verified open-source license is assigned to this reference.
 
 Project link import
-- AbsentMotion ProjectLinkDialog.kt and ProjectQr.kt (interaction reference, independent JavaScript implementation). https://github.com/Comett1225/AbsentMotion/tree/57c0516e6e3f8b6cbf080f9c7554ec594a365cdb
 - jsQR 1.4.0 (Apache-2.0). Source available at https://github.com/cozmo/jsQR. License in assets/vendor/jsQR-LICENSE.txt.

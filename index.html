@@ -31570,7 +31570,6 @@ amDialogStyle.textContent+=`
 `;
 // Provider identifiers below are the published backend protocol, not UI labels.
 const amImportDisplayText=value=>String(value??'').replace(/^TOKEN_EXPIRED$/i,'Sesi akun premium AM di server resolver kedaluwarsa. Perbarui secret AM_REFRESH_TOKEN di Cloudflare Worker.').replace(/zervida/gi,'API pihak ketiga');
-// Link/QR workflow reference: AbsentMotion ProjectLinkDialog.kt and ProjectQr.kt.
 // QR decoding is local via BarcodeDetector or the bundled jsQR.
 function projectImportLink(value){
   const text=String(value??'').trim();
@@ -31876,7 +31875,7 @@ const AMCloudPackage={
   selectProject(cache,project,provider,link){
     const selected=project?cache.projects.find(p=>p.name===project):cache.projects[0];if(!selected)throw Error('Proyek tersebut tidak ditemukan dalam paket AM.');
     const media=cache.entries.filter(e=>/\.(mp4|m4v|mov|webm|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|bmp|avif|heic|ttf|otf|woff2?)$/i.test(e.name)).map(e=>({name:e.name,filename:e.name,size:e.size,type:this.mime(e.name),zipEntry:e}));
-    return{xml:selected.xml,xmlName:selected.name,title:selected.title,packageId:cache.id,projects:cache.projects.map(({name,title})=>({name,title})),media,provider,resolver:provider==='direct'?'absentmotion-resolver':'open-motion-official-am',shareLink:link};
+    return{xml:selected.xml,xmlName:selected.name,title:selected.title,packageId:cache.id,projects:cache.projects.map(({name,title})=>({name,title})),media,provider,resolver:provider==='direct'?'open-motion-public-am':'open-motion-official-am',shareLink:link};
   }
 };
 
@@ -41514,10 +41513,11 @@ const OMSSavedMediaRecovery=(()=>{
   }
   let recoveryBusy=false;
   const recoveryProviders=[
-    {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Untuk proyek > 5 MB, gunakan Tautkan Ulang Media lokal.'},
+    {id:'direct',label:'Resolver Paket Publik',note:'Mengambil paket Alight Motion langsung dari server publik (mendukung proyek > 5 MB).'},
+    {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Untuk proyek > 5 MB, gunakan Resolver Paket Publik atau Tautkan Ulang Media lokal.'},
   ];
-  const availableProviders=project=>project?.amLinkResolver==='direct'?[{id:'direct',label:'Resolver Paket Publik',note:'Ambil ulang paket Alight Motion melalui server Open Motion.'},...recoveryProviders]:recoveryProviders;
-  const storedProvider=project=>availableProviders(project)[0].id;
+  const availableProviders=()=>recoveryProviders;
+  const storedProvider=()=>recoveryProviders[0].id;
   async function recover(layers,progress=()=>{},selectedProvider=null){
     const project=model.project;if(!project?.amShareLink)throw Error('Proyek ini tidak menyimpan AM Link asal. Gunakan Tautkan Ulang Media pada layer.');
     const provider=selectedProvider===null?storedProvider(project):selectedProvider;
@@ -57717,8 +57717,7 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
 
 
 /* OMS-EFFECT-BROWSER-FULLSCREEN-20261205-START */
-/* Fullscreen Effect Browser redesigned with AbsentMotion-style spatial navigation
-   (layout & interaction reference: AbsentMotion EffectBrowser.kt, GPL-3.0).
+/* Fullscreen Effect Browser with spatial navigation.
    Preserves Open Motion catalog, renderer availability, favorites/recent storage,
    Undo history, Particular presets, and existing Effects inspector workflow. */
 (() => {
@@ -58560,7 +58559,7 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
   bus.on('model:reset', cleanupFullscreen);
 
   /* =========================================================================
-     AbsentMotion-style Direct Color Picker + Canvas Eyedropper for Effects
+     Direct Color Picker + Canvas Eyedropper for Effects
      Automatically collapses RGB/RGBA 0..1 scalar slider sets (Chroma Key,
      Chromakey-Adv, Replace Color, Drop Shadow, Border, Fill, Gradient, etc.)
      into a single live color swatch row + inline HSV picker + video pipet.
@@ -63450,7 +63449,7 @@ html.omsStackedKeyframes.omsPanelOpen #editor .timelineArea>#drawer:not(.hidden)
 
 
 <style id="oms-timeline-top-ruler">
-/* Timeline header layout based on AbsentMotion Timeline.kt. */
+/* Timeline top-ruler header layout. */
 #editor .timelineArea>#timelineScroll{margin-top:0!important}
 #editor #timelineInner{padding-top:0}
 #editor #ruler{
@@ -63508,7 +63507,7 @@ html #editor .timelineArea>#timeRead.timeRead{
 </script>
 
 <style id="oms-effect-browser-fullscreen-20261205">
-/* Fullscreen AbsentMotion-style Effect Browser mounted directly on document.body */
+/* Fullscreen Effect Browser mounted directly on document.body */
 .omsFxFsOverlay{
   position:fixed;
   inset:0;
@@ -63881,7 +63880,7 @@ html #editor .timelineArea>#timeRead.timeRead{
   font-size:14px;
 }
 
-/* AbsentMotion-style Square Effect Tile (Star & Info pinned inside ThumbWrap) */
+/* Square Effect Tile (Star & Info pinned inside ThumbWrap) */
 .omsFxFsTile{
   position:relative;
   min-width:0;
@@ -64360,7 +64359,7 @@ html #editor .timelineArea>#timeRead.timeRead{
   .omsFxFsTileName{font-size:10.5px}
 }
 
-/* AbsentMotion-style Direct Effect Color Picker */
+/* Direct Effect Color Picker */
 #drawer .omsEffects239 .effectCard .effectParamRow.omsFxColorRawHidden,
 #drawer .effectCard .effectParamRow.effectParamRulerRow.omsFxColorRawHidden,
 #drawer .effectCard .effectParamRow.omsFxColorRawHidden,
