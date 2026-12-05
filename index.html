@@ -31402,7 +31402,7 @@ const AMNativeSceneImporter={
   }
 };
 
-const AM_LINK_BRIDGE_ORIGIN=window.AM_RESOLVER_OVERRIDE||localStorage.getItem('om_am_resolver')||"https://am-resolver.zhavin2.workers.dev/";
+const AM_LINK_BRIDGE_ORIGIN=window.AM_RESOLVER_OVERRIDE||localStorage.getItem('om_am_resolver')||"https://resolver.openmotionapp.my.id/";
 const AM_LINK_PACKAGE_API=AM_LINK_BRIDGE_ORIGIN?new URL('api/am/project',AM_LINK_BRIDGE_ORIGIN).href:null;
 const AM_LINK_RUNTIME_ORIGIN=AM_LINK_BRIDGE_ORIGIN;
 // Anonymous & Premium AM imports.
@@ -31426,25 +31426,23 @@ amDialogStyle.textContent+=`
 .amDialog select:focus-visible{outline:2px solid #65d4c9;outline-offset:2px}.amDialog select:disabled{background:#222c3d;color:#c8d2e1}.amDialog [data-provider-note]{padding:10px;border:1px solid #64738d;border-radius:8px;background:#202a3a;color:#dbe7ff}
 `;
 // Provider identifiers below are the published backend protocol, not UI labels.
-const amImportDisplayText=value=>String(value??'').replace(/zervida/gi,'API pihak ketiga');
+const amImportDisplayText=value=>String(value??'').replace(/^TOKEN_EXPIRED$/i,'Sesi akun premium AM di server resolver kedaluwarsa. Perbarui secret AM_REFRESH_TOKEN di Cloudflare Worker.').replace(/zervida/gi,'API pihak ketiga');
 const AMIndependentLinkUI={
   open(){
     const dialog=document.createElement('dialog');dialog.className='amDialog amImportDialog';
-    dialog.innerHTML=`<h3>Impor link Alight Motion</h3><p>Unduh XML dan media proyek AM, lalu buka Template Editor untuk mengganti media sebelum masuk ke timeline.</p><label>Resolver paket<select data-resolver><option value="premium">Akun premium AM (mendukung &gt; 5 MB)</option><option value="official">Open Motion: resmi, tanpa akun, maks. 5 MB</option><option value="zervida">API pihak ketiga</option></select></label><p data-provider-note></p><label>Link share AM<input data-share type="url" autocomplete="off" spellcheck="false" placeholder="https://alightcreative.com/am/share/…"></label><p data-status role="status"></p><div class="amDialogActions"><button data-import type="button">Unduh &amp; buka template</button><button data-close type="button">Batal</button></div>`;
+    dialog.innerHTML=`<h3>Impor link Alight Motion</h3><p>Unduh XML dan media proyek AM, lalu buka Template Editor untuk mengganti media sebelum masuk ke timeline.</p><label>Resolver paket<select data-resolver><option value="official" selected>Open Motion: resmi, tanpa akun, maks. 5 MB</option><option value="premium">Akun premium AM (&gt; 5 MB) — saat ini tidak berfungsi, gunakan 5 MB</option></select></label><p data-provider-note></p><label>Link share AM<input data-share type="url" autocomplete="off" spellcheck="false" placeholder="https://alightcreative.com/am/share/…"></label><p data-status role="status"></p><div class="amDialogActions"><button data-import type="button">Unduh &amp; buka template</button><button data-close type="button">Batal</button></div>`;
     const q=s=>dialog.querySelector(s),status=q('[data-status]'),provider=q('[data-resolver]');let busy=false;
     const update=()=>{
       if(provider.value==='premium'){
-        q('[data-provider-note]').textContent='Resolver menggunakan akun premium Alight Motion untuk mengunduh proyek besar (> 5 MB) secara resmi dan aman.';
-      }else if(provider.value==='official'){
-        q('[data-provider-note]').textContent='Resolver berjalan memakai layanan resmi AM tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP; server AM harus mengizinkan unduhan. Link tidak dikirim ke API pihak ketiga.';
+        q('[data-provider-note]').textContent='Opsi akun premium AM dari kontributor saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau ekspor proyek > 5 MB ke XML + media lokal dari aplikasi Alight Motion.';
       }else{
-        q('[data-provider-note]').textContent='Cloudflare meneruskan link share dan pilihan proyek ke API pihak ketiga. Izin dan ketersediaan mengikuti layanan tersebut; maksimal 256 MB per media. Tidak memerlukan login AM di Open Motion.';
+        q('[data-provider-note]').textContent='Resolver berjalan memakai layanan resmi AM tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP; server AM harus mengizinkan unduhan. Untuk proyek > 5 MB, ekspor XML + media lokal dari aplikasi Alight Motion lalu impor ke Open Motion.';
       }
     };update();
     const close=()=>{dialog.close();dialog.remove()},setBusy=value=>{busy=value;for(const e of dialog.querySelectorAll('button,input,select'))e.disabled=value};
     provider.onchange=()=>{status.textContent='';update()};
     q('[data-import]').onclick=async()=>{
-      const selected=provider.value;setBusy(true);status.textContent=selected==='premium'?'Menghubungi server AM dengan akun premium…':(selected==='official'?'Open Motion: memeriksa izin dan batas paket 5 MB…':'API pihak ketiga: mengambil XML dan daftar media…');
+      const selected=provider.value;if(selected==='premium'){status.textContent='Akun premium AM saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau impor XML + media lokal untuk proyek > 5 MB.';return;}setBusy(true);status.textContent='Open Motion: memeriksa izin dan batas paket 5 MB…';
       try{const report=await AMLinkPackageImporter.import(q('[data-share]').value,'',selected,message=>{status.textContent=amImportDisplayText(message)});if(report){close();try{ui.authorizeEditorOpen?.();ui.showEditor?.();window.omsTemplateEditor?.open?.();setTimeout(()=>{ui?.fit?.();renderer?.render?.()},50)}catch(e){}}else status.textContent='Pemilihan proyek dibatalkan.'}
       catch(error){status.textContent=error.name==='AbortError'?'Permintaan melewati batas waktu. Periksa koneksi lalu coba lagi.':amImportDisplayText(error.message||'Impor AM gagal.');}
       finally{setBusy(false)}
@@ -31585,10 +31583,11 @@ const AMLinkPackageImporter={
     this.currentPackageId=payload.packageId;return payload;
   },
   async resolve(link,project='',provider='official'){
-    if(!['official','zervida','premium'].includes(provider))throw Error('Pilihan resolver AM tidak valid.');
+    if(provider==='premium')throw Error('Akun premium AM saat ini tidak berfungsi. Gunakan opsi resmi 5 MB, atau impor XML + media lokal untuk proyek > 5 MB.');
+    if(provider!=='official')throw Error('Pilihan resolver AM tidak valid.');
     await this.assertResolver(provider);link=this.cleanShareLink(link);
     const request=new URL(AM_LINK_PACKAGE_API);request.searchParams.set('url',link);request.searchParams.set('provider',provider);if(project)request.searchParams.set('project',project);
-    const payload=await this.requestJSON(request),expected=(provider==='official'||provider==='premium')?'open-motion-official-am':'open-motion-zervida-adapter';
+    const payload=await this.requestJSON(request),expected='open-motion-official-am';
     if(!payload.xml||payload.provider!==provider||payload.resolver!==expected)throw Error('Respons bukan dari resolver AM yang dipilih.');return payload;
   },
   projectChoices(p){return(p.projects||[]).map(x=>typeof x==='string'?{value:x,label:x}:{value:x.name||x.id,label:x.title||x.name})},
@@ -41173,11 +41172,10 @@ const OMSSavedMediaRecovery=(()=>{
   }
   let recoveryBusy=false;
   const recoveryProviders=[
-    {id:'premium',label:'Akun premium AM (mendukung > 5 MB)',note:'Menggunakan resolver Open Motion dengan akun premium Alight Motion untuk paket besar (> 5 MB). Memerlukan internet. Link tidak dikirim ke API pihak ketiga.'},
-    {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Memerlukan internet. Link tidak dikirim ke API pihak ketiga.'},
-    {id:'zervida',label:'API pihak ketiga',note:'Link AM dan pilihan proyek akan diteruskan ke API pihak ketiga melalui resolver Open Motion. Ketersediaan mengikuti layanan tersebut; maksimal 256 MB per media. Memerlukan internet.'}
+    {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Untuk proyek > 5 MB, gunakan Tautkan Ulang Media lokal.'},
+    {id:'premium',label:'Akun premium AM (> 5 MB) — saat ini tidak berfungsi, gunakan 5 MB',note:'Opsi akun premium AM dari kontributor saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau pilih layer lalu gunakan Tautkan Ulang Media lokal.'}
   ];
-  const storedProvider=project=>recoveryProviders.some(p=>p.id===project?.amLinkResolver)?project.amLinkResolver:'official';
+  const storedProvider=()=>'official';
   async function recover(layers,progress=()=>{},selectedProvider=null){
     const project=model.project;if(!project?.amShareLink)throw Error('Proyek ini tidak menyimpan AM Link asal. Gunakan Tautkan Ulang Media pada layer.');
     const provider=selectedProvider===null?storedProvider(project):selectedProvider;

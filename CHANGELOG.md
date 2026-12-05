@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-05 — Official AM Link resolver default (5 MB)
+
+- Point the default AM Link resolver to `https://resolver.openmotionapp.my.id/` (official anonymous mode, up to 5 MB) and remove the third-party Zervida option from AM Link import and saved media recovery dialogs.
+- Default both dialogs to the official 5 MB resolver while keeping the contributor's premium account option visible with a clear notice that it is currently unavailable and directing larger projects (> 5 MB) to local XML and media import.
+- Refresh the PWA shell cache.
+
 ## 2026-12-05 — Effect controls, project settings, and PNG export
 
 - Give effect keyframe and easing controls the Transform icons. Add collapsible parameter groups and wider rulers, with ruler keyframes controlled from the left rail.

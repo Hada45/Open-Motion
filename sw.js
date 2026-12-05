@@ -1,7 +1,7 @@
-/* Open Motion Editor & Export (2026-12-05) PWA service worker.
+/* Open Motion AM Resolver Update (2026-12-05) PWA service worker.
    Network-first navigation keeps GitHub deployments fresh while retaining an
    offline shell. User-imported Blob/File media is never cached here. */
-const CACHE_NAME = 'open-motion-pwa-20261205-editor-export';
+const CACHE_NAME = 'open-motion-pwa-20261205-am-resolver';
 const SHELL = [
   './',
   './manifest.webmanifest',
