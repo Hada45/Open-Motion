@@ -10177,11 +10177,13 @@ function omsRasterEffectOutset(layer,time=0){
   }
   return Math.max(0,Math.ceil(outset+2))
 }
+const OMS_TIME_DRIVEN_NATIVE_EFFECTS=new Set(['oscillate','swing','twitch']);
 function omsEffectRenderSignature(layer,time=0){
   // Only effects that actually alter the cached source texture belong here.
   // Compositor effects such as Transform Motion Blur reuse the same source
   // texture while sampling different world transforms.
-  return JSON.stringify(omsEnsureEffectStack(layer).filter(inst=>OMS_EFFECT_RASTER_RENDERABLE.has(inst.specId)).map(inst=>{const spec=omsEffectSpec(inst.specId);return[inst.instanceId,inst.specId,inst.enabled!==false,...(spec?.params||[]).map(p=>+omsEffectRawValue(layer,inst,p.id,time).toFixed(6))]}))
+  const localTime=Math.max(0,(+time||0)-(+layer?.start||0));
+  return JSON.stringify(omsEnsureEffectStack(layer).filter(inst=>OMS_EFFECT_RASTER_RENDERABLE.has(inst.specId)).map(inst=>{const spec=omsEffectSpec(inst.specId),enabled=inst.enabled!==false,row=[inst.instanceId,inst.specId,enabled,...(spec?.params||[]).map(p=>+omsEffectRawValue(layer,inst,p.id,time).toFixed(6))];if(enabled&&OMS_TIME_DRIVEN_NATIVE_EFFECTS.has(inst.specId))row.push(+localTime.toFixed(6));return row}))
 }
 function omsEffectHasActive(layer){return omsEnsureEffectStack(layer).some(inst=>inst.enabled!==false&&OMS_EFFECT_RENDERABLE.has(inst.specId))}
 function omsEffectHasRasterActive(layer){return omsEnsureEffectStack(layer).some(inst=>inst.enabled!==false&&OMS_EFFECT_RASTER_RENDERABLE.has(inst.specId))}
@@ -11016,10 +11018,59 @@ function omsPreviewQualityPercent(){return Math.round(omsPreviewQualityScale()*1
 function omsSetPreviewQuality(value){
   const next=OMS_PREVIEW_QUALITY_VALUES.has(String(value))?String(value):'auto';
   _omsPreviewPrefCache=next;_omsPreviewScaleCache=null;
+  window.omsPreviewAdaptive?.restore(false);
   try{localStorage.setItem(OMS_PREVIEW_QUALITY_KEY,next)}catch(e){}
   bus.emit('preview:quality',{preference:next,scale:omsPreviewQualityScale()});
   return next
 }
+const OMSPreviewAdaptive=(()=>{
+  let factor=1,ewmaMs=0,heavyStreak=0,lightStreak=0,restoreTimer=0;
+  const stats={stepsDown:0,restores:0,peakMs:0};
+  const active=()=>!!(typeof model!=='undefined'&&model?.playing)||!!(typeof timeline!=='undefined'&&(timeline?.scrubbing||timeline?.dragging||timeline?.rulerScrubbing));
+  function restore(triggerRender=true){
+    if(restoreTimer){clearTimeout(restoreTimer);restoreTimer=0}
+    heavyStreak=0;lightStreak=0;
+    if(factor>=.999)return false;
+    factor=1;stats.restores++;
+    if(triggerRender&&typeof renderer!=='undefined'&&renderer&&!renderer.exporting&&!renderer.fastExportRenderer&&model?.project){
+      try{renderer.render()}catch(_){}
+    }
+    return true;
+  }
+  function scheduleRestore(){
+    if(restoreTimer)clearTimeout(restoreTimer);
+    restoreTimer=setTimeout(()=>{
+      restoreTimer=0;
+      if(!active()&&factor<.999)restore(true);
+    },180);
+  }
+  function recordFrame(ms){
+    if(!Number.isFinite(ms)||ms<0)return;
+    ewmaMs=ewmaMs?ewmaMs*.75+ms*.25:ms;
+    if(ms>stats.peakMs)stats.peakMs=ms;
+    if(omsPreviewQualityPreference()!=='auto'){if(factor<.999)restore(false);return}
+    if(!active()){if(factor<.999)scheduleRestore();return}
+    if(ms>24){
+      heavyStreak++;lightStreak=0;
+      const target=heavyStreak>=6&&ewmaMs>36?.625:heavyStreak>=3?.75:factor;
+      if(target<factor){factor=target;stats.stepsDown++}
+    }else if(ms<13&&factor<1){
+      lightStreak++;heavyStreak=0;
+      if(lightStreak>=18){factor=Math.min(1,factor+.125);lightStreak=0}
+    }else{
+      heavyStreak=Math.max(0,heavyStreak-1);
+    }
+    if(factor<1)scheduleRestore();
+  }
+  function effectiveScale(base){
+    const b=clamp(+base||1,.25,1);
+    if(omsPreviewQualityPreference()!=='auto'||factor>=.999)return b;
+    const floor=(_omsPreviewCoarse&&_omsPreviewNarrow)?.35:.5;
+    return Math.min(b,Math.max(floor,b*factor));
+  }
+  return{factor:()=>factor,effectiveScale,recordFrame,restore,stats:()=>({factor,ewmaMs:+ewmaMs.toFixed(2),peakMs:+stats.peakMs.toFixed(2),stepsDown:stats.stepsDown,restores:stats.restores})};
+})();
+window.omsPreviewAdaptive=OMSPreviewAdaptive;
 
 // Owns the paused HTMLVideo seek listener/RAF lifecycle. MediaManager keeps the
 // existing public facade, while replacement, relink, restore, and disposal can
@@ -15425,7 +15476,7 @@ class WebGLRenderer{
     const pw=Math.max(1,+model.project?.width||1),ph=Math.max(1,+model.project?.height||1);
     if(this._nativeExportTarget)return{w:this._nativeExportTarget.width,h:this._nativeExportTarget.height};
     if(this.exporting||model.project?.amGPU)return{w:pw,h:ph};
-    const q=omsPreviewQualityScale();
+    const baseQ=omsPreviewQualityScale(),q=window.omsPreviewAdaptive?window.omsPreviewAdaptive.effectiveScale(baseQ):baseQ;
     if(q>=.999)return{w:pw,h:ph};
     const even=v=>Math.max(2,Math.round(v/2)*2);
     return{w:even(pw*q),h:even(ph*q)};
@@ -16122,7 +16173,13 @@ class WebGLRenderer{
       ui.updateCameraViewState();
     }
   }
-  render(){return window.omsAMRenderParams274?omsAMRenderParams274.during(this,()=>this.renderUncached274()):this.renderUncached274();}
+  render(){
+    const track=!this.exporting&&!this.fastExportRenderer&&!window.omsPreviewPreRenderDepth&&!!window.omsPreviewAdaptive;
+    const t0=track?performance.now():0;
+    const out=window.omsAMRenderParams274?omsAMRenderParams274.during(this,()=>this.renderUncached274()):this.renderUncached274();
+    if(track)window.omsPreviewAdaptive.recordFrame(performance.now()-t0);
+    return out;
+  }
   renderUncached274(){
     if(this.fallback){this.fallback.exporting=this.exporting;this.fallback.render();this.domInteraction=this.fallback.domInteraction;return}
     if(!model.project)return;
@@ -35748,14 +35805,92 @@ const AMEffectGPU={
   },
   target(s,name){const pair=s.engine.K(s.w,s.h,'om:'+name+':');if(!name.startsWith('effects:')&&pair.b){s.gl.deleteTexture(pair.b.tex);s.gl.deleteFramebuffer(pair.b.fbo);pair.b=null}return pair},
   bind(s,target,clear=false){const gl=s.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo||null);gl.viewport(0,0,s.w,s.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.colorMask(true,true,true,true);if(clear){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}},
+  _ident3:new Float32Array([1,0,0,0,1,0,0,0,1]),
+  _cacheableFx:new Map(),
+  isCacheableFx(id){
+    let ok=this._cacheableFx.get(id);
+    if(ok!==undefined)return ok;
+    const def=AMEffectDefinitions[id];
+    if(!def||!def.shaders?.length||/\.motionblur[234]$|\.echokf$|\.repeat$|\.scatter$|\.radial$|\.flicker/i.test(id)){this._cacheableFx.set(id,false);return false}
+    const usesComp=def.params?.some(p=>p.type==='texture'&&p.srcType==='comp');
+    const usesDynShader=def.shaders?.some(sh=>/\b(?:acTime|acVelocity|acAngularVelocity|acScaleVelocity)\b/.test(sh.code||''));
+    const usesDynScript=def.scripts?.some(sc=>/\b(?:time|localTime|globalTime|delta|vel|velocity|random|fps|frame)\b/i.test(sc.code||''));
+    ok=!usesComp&&!usesDynShader&&!usesDynScript;
+    this._cacheableFx.set(id,ok);
+    return ok;
+  },
+  clearLayerCache(s){
+    if(!s?.layerCache)return;
+    for(const entry of s.layerCache.values()){
+      try{if(entry.tex)s.gl.deleteTexture(entry.tex);if(entry.fbo)s.gl.deleteFramebuffer(entry.fbo)}catch(_){}
+    }
+    s.layerCache.clear();s.layerCacheBytes=0;
+  },
+  pruneLayerCache(s,maxEntries=10,maxBytes=24*1048576){
+    if(!s?.layerCache||(!s.layerCache.size))return 0;
+    let evicted=0;
+    while(s.layerCache.size>maxEntries||(s.layerCacheBytes||0)>maxBytes){
+      const oldestKey=s.layerCache.keys().next().value;
+      if(oldestKey===undefined)break;
+      const entry=s.layerCache.get(oldestKey);
+      s.layerCache.delete(oldestKey);
+      try{if(entry.tex)s.gl.deleteTexture(entry.tex);if(entry.fbo)s.gl.deleteFramebuffer(entry.fbo)}catch(_){}
+      s.layerCacheBytes=Math.max(0,(s.layerCacheBytes||0)-(entry.bytes||0));
+      evicted++;
+    }
+    return evicted;
+  },
+  acquireLayerCacheTarget(s,id){
+    if(!s.layerCache){s.layerCache=new Map();s.layerCacheBytes=0;s.layerCacheHits=0;s.layerCacheMisses=0}
+    let entry=s.layerCache.get(id);
+    const needBytes=s.w*s.h*4;
+    if(entry){
+      s.layerCache.delete(id);s.layerCache.set(id,entry);
+      if(entry.w===s.w&&entry.h===s.h)return entry;
+      try{if(entry.tex)s.gl.deleteTexture(entry.tex);if(entry.fbo)s.gl.deleteFramebuffer(entry.fbo)}catch(_){}
+      s.layerCacheBytes=Math.max(0,(s.layerCacheBytes||0)-(entry.bytes||0));
+    }
+    const gl=s.gl,tex=gl.createTexture(),fbo=gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D,tex);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,s.w,s.h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+    entry={tex,fbo,w:s.w,h:s.h,bytes:needBytes,key:null,usedAt:performance.now()};
+    s.layerCache.set(id,entry);s.layerCacheBytes=(s.layerCacheBytes||0)+needBytes;
+    this.pruneLayerCache(s);
+    return entry;
+  },
+  layerCacheKey(s,l,fxs){
+    const r=s.r,use3d=r.layerUses3D(l);
+    const world=r.worldMatrix(l,model.time,new Set(),use3d);
+    const vp=r.layerVP(l);
+    let mKey='';
+    for(let i=0;i<16;i++)mKey+=(i?',':'')+Math.round(world[i]*10000);
+    if(use3d)for(let i=0;i<16;i++)mKey+=':'+Math.round(vp[i]*10000);
+    const srcTex=r.ensureTexture(l),srcEntry=r.textures.get(l.id);
+    const record=s.frame.get(l)||{ratio:(model.time-l.start)/Math.max(.001,l.duration),local:model.time-l.start};
+    const fxVals=[];
+    for(const fx of fxs){
+      if(fx.disabled)continue;
+      const prog=s.engine.programs.get(fx.id);
+      if(!prog?.programsByGroup)return null;
+      try{fxVals.push([fx.id,s.engine.nt(prog,fx,record.ratio,record.local)])}catch(_){return null}
+    }
+    const appSig=l.amImport?.semanticVersion===192?JSON.stringify([OMSAMComplex.value(l.amImport.fillChannel,l),OMSAMComplex.value(l.amImport.stroke?.size,l),OMSAMComplex.value(l.amImport.stroke?.color,l),OMSAMComplex.value(l.amImport.cornerChannel,l),OMSAMComplex.dimensions(l)]):'';
+    return `${s.w}x${s.h}|${srcEntry?.signature||''}|${srcEntry?.renderWidth||l.w}x${srcEntry?.renderHeight||l.h}|${mKey}|r${l.amEffectsRevision||0}|${appSig}|${JSON.stringify(fxVals)}`;
+  },
   blit(s,texture,target,alpha=1,blend='normal',width=s.w,height=s.h){
     const e=s.engine,gl=s.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo||null);gl.viewport(0,0,width,height);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);
     if(blend!=='replace'){gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);if(blend==='mask')gl.blendFunc(gl.ZERO,gl.SRC_ALPHA);else if(blend==='exclude')gl.blendFunc(gl.ZERO,gl.ONE_MINUS_SRC_ALPHA);else if(blend==='screen')gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_COLOR,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);else if(blend==='lighter')gl.blendFunc(gl.ONE,gl.ONE);else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA)}
-    gl.useProgram(e.blitProgram);e.F(e.blitAttribs);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(e.blitUniforms.u_image,0);gl.uniform1f(e.blitUniforms.u_alpha,alpha);gl.uniformMatrix3fv(e.blitUniforms.u_transform,false,new Float32Array([1,0,0,0,1,0,0,0,1]));gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND);
+    gl.useProgram(e.blitProgram);e.F(e.blitAttribs);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(e.blitUniforms.u_image,0);gl.uniform1f(e.blitUniforms.u_alpha,alpha);gl.uniformMatrix3fv(e.blitUniforms.u_transform,false,this._ident3);gl.drawArrays(gl.TRIANGLES,0,6);gl.disable(gl.BLEND);
   },
   composite(s,source,comp,alpha,blend){
     if(['normal','source-over','screen','lighter','mask','exclude'].includes(blend)){this.blit(s,source,comp,alpha,blend);return}
-    const target=this.target(s,'blend').a,gl=s.gl,e=s.engine,u=s.blendUniforms;this.bind(s,target);gl.useProgram(s.blendProgram);e.F(s.blendAttribs);gl.uniformMatrix3fv(u.u_transform,false,new Float32Array([1,0,0,0,1,0,0,0,1]));
+    const target=this.target(s,'blend').a,gl=s.gl,e=s.engine,u=s.blendUniforms;this.bind(s,target);gl.useProgram(s.blendProgram);e.F(s.blendAttribs);gl.uniformMatrix3fv(u.u_transform,false,this._ident3);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,source);gl.uniform1i(u.uSource,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,comp.tex);gl.uniform1i(u.uBackdrop,1);gl.uniform1f(u.uOpacity,alpha);gl.uniform1f(u.uMode,blendModeIndex(blend));gl.drawArrays(gl.TRIANGLES,0,6);
     // This is already the completed source-over result, not a new source layer.
     this.blit(s,target.tex,comp,1,'replace');
@@ -35809,16 +35944,37 @@ const AMEffectGPU={
         const empty=this.target(s,'source:'+depth).a;this.bind(s,empty,true);
         this.composite(s,empty.tex,comp,this.alpha(s,l),'normal');s.layers++;return;
       }
-      let source;
+      let source,cacheEntry=null,cacheKey=null;
       if(l.type==='null'&&l.amImport?.semanticVersion===192)return;
       if(l.type==='null'){const nested=this.children.get(l.id)||[];if(nested.length){source=this.compose(s,nested,depth+1);this.blit(s,source,comp)}return}
-      if(l.type==='group'){
-        source=this.compose(s,this.children.get(l.id)||[],depth+1);const clip=this.target(s,'clip:'+depth).a;this.source(s,l,clip,true);const groupTarget=this.target(s,'composition:'+(depth+1)).a;this.blit(s,clip.tex,groupTarget,1,'mask');source=groupTarget.tex;
-      }else if(l.type==='mesh'){
-        const target=this.target(s,'source:'+depth).a;this.bind(s,target,true);s.r.frameTrackMattes=[];s.r.drawMesh(l);source=target.tex;
-      }else source=this.source(s,l,this.target(s,'source:'+depth).a);
-      source=OMSAMComplex.sourceAppearance(s,l,source,depth);
-      source=this.apply(s,l,source,comp,depth);
+      const fxs=(!s.r.exporting&&!s.r.fastExportRenderer&&depth===0&&!mattePlan?.sources.length&&!l._omsRepeatActive&&!['group','null','mesh','video'].includes(l.type)&&!s.r.layerUses3D(l))?this.effects(l):null;
+      const canCache=!!(fxs&&this.enabled&&fxs.some(fx=>!fx.disabled)&&fxs.every(fx=>fx.disabled||this.isCacheableFx(fx.id)));
+      if(canCache){
+        cacheKey=this.layerCacheKey(s,l,fxs);
+        if(cacheKey){
+          const hit=s.layerCache?.get(l.id);
+          if(hit&&hit.key===cacheKey&&hit.w===s.w&&hit.h===s.h){
+            s.layerCache.delete(l.id);s.layerCache.set(l.id,hit);hit.usedAt=performance.now();
+            s.layerCacheHits=(s.layerCacheHits||0)+1;
+            source=hit.tex;
+          }
+        }
+      }
+      if(!source){
+        if(l.type==='group'){
+          source=this.compose(s,this.children.get(l.id)||[],depth+1);const clip=this.target(s,'clip:'+depth).a;this.source(s,l,clip,true);const groupTarget=this.target(s,'composition:'+(depth+1)).a;this.blit(s,clip.tex,groupTarget,1,'mask');source=groupTarget.tex;
+        }else if(l.type==='mesh'){
+          const target=this.target(s,'source:'+depth).a;this.bind(s,target,true);s.r.frameTrackMattes=[];s.r.drawMesh(l);source=target.tex;
+        }else source=this.source(s,l,this.target(s,'source:'+depth).a);
+        source=OMSAMComplex.sourceAppearance(s,l,source,depth);
+        source=this.apply(s,l,source,comp,depth);
+        if(canCache&&cacheKey){
+          cacheEntry=this.acquireLayerCacheTarget(s,l.id);
+          this.blit(s,source,cacheEntry,1,'replace');
+          cacheEntry.key=cacheKey;cacheEntry.usedAt=performance.now();
+          s.layerCacheMisses=(s.layerCacheMisses||0)+1;
+        }
+      }
       if(mattePlan?.sources.length)source=OMSDetachedMatte250.card(this,s,l,source,comp,depth,mattePlan);
       const matte=l.trackMatte?.mode||'none',blend=l.blend==='source-over'?'normal':l.blend;
       this.composite(s,source,comp,this.alpha(s,l),matte!=='none'?matte:blend);s.layers++;
@@ -35835,8 +35991,10 @@ const AMEffectGPU={
     const s=this.state(r);if(!s.ready||this.missingEffects(s,model.layers).length){if(r.exporting||r.fastExportRenderer){const error=Error('Efek AM belum siap untuk ekspor. Coba kembali setelah persiapan selesai.');try{window.omsExportDiagnostics?.captureEffectFailure(r,s,error,'am-composite-not-ready')}catch(_){}throw error;}if(!s.previewReadyRequested){s.previewReadyRequested=true;this.prepare(r,model.layers).then(()=>{s.previewReadyRequested=false;if(model.project?.amGPU||window.omsAMParts?.needsComposite())r.render()}).catch(error=>{s.previewReadyRequested=false;console.error('AM preview preparation failed',error)})}return true}
     // The playback clock owns cadence. Never skip here: background pre-render,
     // cache capture, scrub and export must receive the exact requested frame.
-    const maxH=Math.max(2,Math.round(r.canvas.height*(r.exporting||r.fastExportRenderer?1:omsPreviewQualityScale()))),w=Math.max(2,Math.round(maxH*r.canvas.width/r.canvas.height)),h=Math.max(2,Math.round(maxH));
-    if(s.w!==w||s.h!==h){for(const pair of s.engine.targets.values())for(const t of [pair.a,pair.b])if(t){s.gl.deleteTexture(t.tex);s.gl.deleteFramebuffer(t.fbo)}s.engine.targets.clear();s.w=w;s.h=h}
+    const baseQ=r.exporting||r.fastExportRenderer?1:omsPreviewQualityScale();
+    const effQ=r.exporting||r.fastExportRenderer?1:(window.omsPreviewAdaptive?window.omsPreviewAdaptive.effectiveScale(baseQ):baseQ);
+    const maxH=Math.max(2,Math.round(r.canvas.height*effQ)),w=Math.max(2,Math.round(maxH*r.canvas.width/r.canvas.height)),h=Math.max(2,Math.round(maxH));
+    if(s.w!==w||s.h!==h){for(const pair of s.engine.targets.values())for(const t of [pair.a,pair.b])if(t){s.gl.deleteTexture(t.tex);s.gl.deleteFramebuffer(t.fbo)}s.engine.targets.clear();this.clearLayerCache(s);s.w=w;s.h=h}
     const started=performance.now();s.frame.clear();s.passes=0;s.layers=0;s.engine.scene={width:model.project.width,height:model.project.height,fps:model.project.fps};s.engine.workWidth=w;s.engine.workHeight=h;
     const roots=this.sceneGraph(model.layers).roots;
     try{
@@ -35844,7 +36002,7 @@ const AMEffectGPU={
       r.amFramePresented=true;r.amPresentedTime=model.time;
       s.gl.activeTexture(s.gl.TEXTURE0);s.gl.pixelStorei(s.gl.UNPACK_FLIP_Y_WEBGL,false);s.gl.pixelStorei(s.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);s.gl.blendFunc(s.gl.SRC_ALPHA,s.gl.ONE_MINUS_SRC_ALPHA);
       if(!r.exporting&&!r.fastExportRenderer){r.drawOverlay();r.finishFrameUI()}
-      this.stats={backend:s.backend,software:s.software,width:w,height:h,passes:s.passes,layers:s.layers,cpuSubmitMs:performance.now()-started,compiled:s.engine.programs.size,failed:[...s.engine.failedEffects],frame:++s.frames,export:!!r.exporting};return true;
+      this.stats={backend:s.backend,software:s.software,width:w,height:h,passes:s.passes,layers:s.layers,cpuSubmitMs:performance.now()-started,compiled:s.engine.programs.size,failed:[...s.engine.failedEffects],frame:++s.frames,export:!!r.exporting,layerCacheHits:s.layerCacheHits||0,layerCacheMisses:s.layerCacheMisses||0,layerCacheEntries:s.layerCache?.size||0};return true;
     }catch(error){console.error('AM shader render failed',error);this.stats.error=error.message;throw error}
   },
   legacyProject(){return /^alight-motion-(xml|link)$/.test(model.project?.importSource||'')&&(+model.project.amImportVersion||0)<177},
@@ -42442,8 +42600,8 @@ const OMSNativeEffects=(()=>{
   Object.assign(bodies,{
     brightness_contrast:`vec4 c=fetch(q);vec3 v=c.rgb*max(0.,1.+p_brightness);v=(v-.5)*max(0.,1.+p_contrast)+.5;outColor=vec4(v,c.a);`,
     hue_saturation:`vec4 c=fetch(q);float a=p_hue*PI,s=sin(a),co=cos(a);mat3 m=mat3(.213+.787*co-.213*s,.213-.213*co+.143*s,.213-.213*co-.787*s,.715-.715*co-.715*s,.715+.285*co+.140*s,.715-.715*co+.715*s,.072-.072*co+.928*s,.072-.072*co-.283*s,.072+.928*co+.072*s);vec3 v=m*c.rgb;float lum=dot(v,vec3(.213,.715,.072));v=mix(vec3(lum),v,max(0.,1.+p_saturation))*max(0.,1.+p_lightness);outColor=vec4(v,c.a);`,
-    gaussian_blur:`vec4 sum=vec4(0.);float weight=0.;for(int iy=-4;iy<=4;iy++)for(int ix=-4;ix<=4;ix++){vec2 k=vec2(float(ix),float(iy));float w=exp(-dot(k,k)/8.);vec2 p=q+k*p_radius*40.*uRasterScale/max(vec2(1.),uContentSize)*.75;if(p_repeatEdge>.5)p=clamp(p,0.,1.);vec4 c=fetch(p);sum+=vec4(c.rgb*c.a,c.a)*w;weight+=w;}sum/=max(.0001,weight);outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a);`,
-    directional_motion_blur:`vec4 sum=vec4(0.);float count=clamp(floor(p_samples+.5),2.,32.);vec2 d=vec2(cos(p_angle*PI/180.),sin(p_angle*PI/180.))*p_distance*uRasterScale/max(vec2(1.),uContentSize);for(int i=0;i<32;i++){if(float(i)>=count)break;float t=float(i)/max(1.,count-1.);t=p_direction<.5?t-.5:p_direction<1.5?t:-t;vec2 p=q-d*t;if(p_repeatEdge>.5)p=clamp(p,0.,1.);vec4 c=fetch(p);sum+=vec4(c.rgb*c.a,c.a);}sum/=count;outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a);`,
+    gaussian_blur:`vec4 sum=vec4(0.);float weight=0.;for(int iy=-4;iy<=4;iy++)for(int ix=-4;ix<=4;ix++){vec2 k=vec2(float(ix),float(iy));float w=exp(-dot(k,k)/8.);vec2 p=q+k*p_radius*40.*uRasterScale/max(vec2(1.),uContentSize)*.75;if(p_repeatEdge>.5)p=clamp(p,0.,1.);vec4 c=fetch(p);sum+=vec4(c.rgb*c.a,c.a)*w;weight+=w;}sum/=max(.0001,weight);float keep=mix(1.,inside(q),step(.5,p_repeatEdge));outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a)*keep;`,
+    directional_motion_blur:`vec4 sum=vec4(0.);float count=clamp(floor(p_samples+.5),2.,32.);vec2 d=vec2(cos(p_angle*PI/180.),sin(p_angle*PI/180.))*p_distance*uRasterScale/max(vec2(1.),uContentSize);for(int i=0;i<32;i++){if(float(i)>=count)break;float t=float(i)/max(1.,count-1.);t=p_direction<.5?t-.5:p_direction<1.5?t:-t;vec2 p=q-d*t;if(p_repeatEdge>.5)p=clamp(p,0.,1.);vec4 c=fetch(p);sum+=vec4(c.rgb*c.a,c.a);}sum/=count;float keep=mix(1.,inside(q),step(.5,p_repeatEdge));outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a)*keep;`,
     zoom_motion_blur:`vec2 center=vec2(p_centerX,p_centerY);vec4 sum=vec4(0.);float count=clamp(floor(p_samples+.5),2.,32.);for(int i=0;i<32;i++){if(float(i)>=count)break;float t=float(i)/max(1.,count-1.);t=p_direction<.5?t-.5:p_direction<1.5?t:-t;vec4 c=fetch(center+(q-center)/max(.001,1.+p_amount*t));sum+=vec4(c.rgb*c.a,c.a);}sum/=count;outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a);`,
     spin_motion_blur:`vec2 center=vec2(p_centerX,p_centerY);vec4 sum=vec4(0.);float count=clamp(floor(p_samples+.5),2.,32.);for(int i=0;i<32;i++){if(float(i)>=count)break;float t=float(i)/max(1.,count-1.);t=p_direction<.5?t-.5:p_direction<1.5?t:-t;vec4 c=fetch(center+unmetric(rotation(-p_angle*t*PI/180.)*metric(q-center)));sum+=vec4(c.rgb*c.a,c.a);}sum/=count;outColor=vec4(sum.a>.0001?sum.rgb/sum.a:vec3(0.),sum.a);`
   });
@@ -42800,10 +42958,10 @@ window.omsUnifiedRender=OMSUnifiedRender;
 // preview resolution/FPS, effect order and export fidelity remain unchanged.
 const OMSPreviewResources=(()=>{
   const MiB=1048576,small=!!((+navigator.deviceMemory>0&&+navigator.deviceMemory<=4)||/Android|iPhone|iPad/i.test(navigator.userAgent||''));
-  const limits={nativeBytes:(small?48:96)*MiB,amBytes:(small?32:64)*MiB,rasterBytes:16*MiB,mediaElements:small?6:12,lookahead:1.5,graceMs:1800,idleMs:30000};
+  const limits={nativeBytes:(small?48:96)*MiB,amBytes:(small?32:64)*MiB,rasterBytes:16*MiB,mediaElements:small?6:12,maxVideos:small?3:6,lookahead:1.5,graceMs:1800,idleMs:30000};
   let frame=0,renderDepth=0,maintenanceAt=-Infinity,exportPreparation=null;
   const used=new WeakMap(),mediaUse=new WeakMap(),engines=new WeakSet();
-  const stats={textureEvictions:0,amTargetEvictions:0,rasterEvictions:0,mediaUnloads:0,nativeBytesEstimate:0,amBytesEstimate:0,rasterBytesEstimate:0,hydratedMedia:0};
+  const stats={textureEvictions:0,amTargetEvictions:0,amLayerCacheEvictions:0,rasterEvictions:0,mediaUnloads:0,videoPauses:0,nativeBytesEstimate:0,amBytesEstimate:0,rasterBytesEstimate:0,hydratedMedia:0,hydratedVideos:0};
   const bytes=c=>Math.max(0,+c?.width||0)*Math.max(0,+c?.height||0)*4;
   const stamp=o=>{if(o&&typeof o==='object')used.set(o,{at:performance.now(),frame})};
   const stampOf=o=>used.get(o)||{at:0,frame:-1};
@@ -42901,15 +43059,35 @@ const OMSPreviewResources=(()=>{
       if(entry.canvas===e.raster||!oldEnough(entry,rasterTotal>limits.rasterBytes,now))continue;
       rasterTotal-=bytes(entry.canvas);entry.canvas.width=0;entry.canvas.height=0;e.rasterCache.delete(key);stats.rasterEvictions++;
     }
+    if(state?.layerCache?.size){
+      for(const [id,entry] of [...state.layerCache]){
+        const l=byId.get(id);
+        if(!l||inactive(l)&&(now-(entry.usedAt||0))>limits.idleMs){
+          try{if(entry.tex)state.gl.deleteTexture(entry.tex);if(entry.fbo)state.gl.deleteFramebuffer(entry.fbo)}catch(_){}
+          state.layerCache.delete(id);state.layerCacheBytes=Math.max(0,(state.layerCacheBytes||0)-(entry.bytes||0));
+          stats.amLayerCacheEvictions++;released=true;
+        }
+      }
+      amTotal+=(state.layerCacheBytes||0);
+    }
     if(released)unbind(renderer.gl);
     let hydrated=layers.filter(l=>mediaAssets.isMedia(l)&&(l.img||l.video||l.audio));
-    hydrated.sort((a,b)=>(mediaUse.get(a)||0)-(mediaUse.get(b)||0));let count=hydrated.length;
+    hydrated.sort((a,b)=>(mediaUse.get(a)||0)-(mediaUse.get(b)||0));
+    let count=hydrated.length,videoCount=hydrated.filter(l=>!!l.video).length;
     for(const l of hydrated){
-      if(shouldWarm(l,model.time)||l._offlineDecodeLock||l._sharedVideoLeaderId||l._previewWorkerBitmap||(l.video&&!l.video.paused)||(l.audio&&!l.audio.paused))continue;
-      const age=now-(mediaUse.get(l)||0);if(age<limits.idleMs&&(count<=limits.mediaElements||age<limits.graceMs))continue;
-      model.disposeLayerRuntime(l);mediaUse.delete(l);stats.mediaUnloads++;count--;
+      if(shouldWarm(l,model.time)||l._offlineDecodeLock||l._sharedVideoLeaderId||l._previewWorkerBitmap)continue;
+      const canPauseOffWindow=inactive(l)&&!l.parentId&&!omsEnsureEffectStack(l).some(i=>/repeat|echo/i.test(i.specId||''));
+      if(canPauseOffWindow){
+        if(l.video&&!l.video.paused){try{l.video.pause();stats.videoPauses++}catch(_){}}
+        if(l.audio&&!l.audio.paused){try{l.audio.pause()}catch(_){}}
+      }
+      if((l.video&&!l.video.paused)||(l.audio&&!l.audio.paused))continue;
+      const age=now-(mediaUse.get(l)||0),overVideo=!!l.video&&videoCount>limits.maxVideos;
+      if(age<limits.idleMs&&(!overVideo&&count<=limits.mediaElements||age<limits.graceMs))continue;
+      const wasVideo=!!l.video;
+      model.disposeLayerRuntime(l);mediaUse.delete(l);stats.mediaUnloads++;count--;if(wasVideo)videoCount--;
     }
-    stats.nativeBytesEstimate=Math.max(0,nativeTotal);stats.amBytesEstimate=Math.max(0,amTotal);stats.rasterBytesEstimate=Math.max(0,rasterTotal);stats.hydratedMedia=count;
+    stats.nativeBytesEstimate=Math.max(0,nativeTotal);stats.amBytesEstimate=Math.max(0,amTotal);stats.rasterBytesEstimate=Math.max(0,rasterTotal);stats.hydratedMedia=count;stats.hydratedVideos=videoCount;
   }
   async function prepareExport(){
     if(exportPreparation)return exportPreparation;
@@ -42944,8 +43122,8 @@ const OMSPreviewResources=(()=>{
   // Export ownership is entered synchronously; all included video elements must
   // exist before the exporter assigns its offline lock.
   const lock=exporter.setOfflineVideoDecodeLock;exporter.setOfflineVideoDecodeLock=function(active){if(active)for(const l of model.layers||[])if(mediaAssets.isMedia(l)&&omsLayerIncludedInExport(l))warmLayer(l,true);return lock.call(this,active)};
-  bus.on('project:will-change',()=>{maintenanceAt=-Infinity});
-  const snapshot=omsDiagnostics.snapshot;omsDiagnostics.snapshot=function(...args){const data=snapshot.apply(this,args);data.previewResources={limits:{...limits},stats:{...stats},estimateOnly:true};return data};
+  bus.on('project:will-change',()=>{maintenanceAt=-Infinity;window.omsPreviewAdaptive?.restore(false);const st=window.omsAMGPU?.states?.get?.(renderer);if(st)window.omsAMGPU?.clearLayerCache?.(st)});
+  const snapshot=omsDiagnostics.snapshot;omsDiagnostics.snapshot=function(...args){const data=snapshot.apply(this,args);data.previewResources={limits:{...limits},stats:{...stats},adaptive:window.omsPreviewAdaptive?.stats?.()||null,estimateOnly:true};return data};
   // The timer trims only already allocated preview resources, never loads
   // media or allocates GPU resources. A required/current frame may exceed the
   // soft budget; quality and required dependencies are never silently reduced.
@@ -56208,6 +56386,9 @@ window.omsEffectsTexturePipeline = OMSEffectsTexturePipeline241;
         case 'am_rgbsep':if(v('mode')===1||v('mode')===3)add(i,Math.abs(v('strength'))/8*Math.max(w,h));break;
         case 'am_mirror':add(i,Math.abs(v('offset'))*(v('type')===1?h:w));break;
         case 'am_zoomblur3':case 'am_lensblur2':add(i,v('strength')*Math.hypot(w,h));break;
+        case 'am_glow':if(v('radius')>0)add(i,v('radius')*1.5+4);break;
+        case 'am_shadow':add(i,Math.max(0,v('size'))+Math.hypot(v('offset_x'),v('offset_y'))+4);break;
+        case 'am_border_outside':case 'am_outline':if(v('size')>0)add(i,v('size')+2);break;
       }
     }
     const requested=(viewport?Math.max(pad,visibleOutset(l,t,w,h)+textPad):pad)+extra;
@@ -59074,6 +59255,519 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
   }
 })();
 /* OMS-EFFECT-BROWSER-FULLSCREEN-20261205-END */
+
+/* OMS-UX-DAILY-20261205-START */
+(() => {
+  'use strict';
+  if (window.__OMS_UX_DAILY_20261205__) return;
+  window.__OMS_UX_DAILY_20261205__ = true;
+
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+  const clone = v => JSON.parse(JSON.stringify(v));
+
+  /* =========================================================================
+     1. Shared Easing Curve Clipboard + Custom Saved Presets (Transform & Effect)
+     ========================================================================= */
+  const EASE_STORE_KEY = 'oms_custom_easing_presets_v1';
+  const EASE_MAX = 24;
+
+  function sanitizeEaseSpec(spec) {
+    if (!spec || typeof spec !== 'object') return { type: 'linear' };
+    if (spec.type === 'hold') return { type: 'hold' };
+    if (spec.type === 'linear') return { type: 'linear' };
+    if (spec.type === 'spring') {
+      return {
+        type: 'spring',
+        stiffness: clamp(Number(spec.stiffness ?? 130) || 130, 20, 400),
+        damping: clamp(Number(spec.damping ?? 13) || 13, 1, 60),
+        mass: clamp(Number(spec.mass ?? 1) || 1, 0.1, 5)
+      };
+    }
+    const b = typeof ui?.normalizeBezierSpec === 'function' ? ui.normalizeBezierSpec(spec) : { x1: 0.42, y1: 0, x2: 0.58, y2: 1 };
+    return {
+      type: 'cubic-bezier',
+      x1: clamp(Number(b.x1) || 0, 0, 1),
+      y1: clamp(Number(b.y1) || 0, -1.5, 2.5),
+      x2: clamp(Number(b.x2) || 1, 0, 1),
+      y2: clamp(Number(b.y2) || 1, -1.5, 2.5)
+    };
+  }
+
+  function loadCustomPresets() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(EASE_STORE_KEY) || '[]');
+      if (!Array.isArray(raw)) return [];
+      return raw.filter(x => x && typeof x.name === 'string' && x.spec).slice(0, EASE_MAX);
+    } catch (_) { return []; }
+  }
+  function saveCustomPresets(rows) {
+    try { localStorage.setItem(EASE_STORE_KEY, JSON.stringify(rows.slice(0, EASE_MAX))); } catch (_) {}
+  }
+
+  const OMSEasingLibrary = {
+    clipboard: null,
+    list() { return loadCustomPresets(); },
+    copy(spec) {
+      this.clipboard = sanitizeEaseSpec(spec);
+      toast('Kurva easing disalin');
+      return clone(this.clipboard);
+    },
+    savePreset(name, spec) {
+      const cleanName = String(name || '').trim().slice(0, 32) || 'Kurva Kustom';
+      const item = { id: uid('ease'), name: cleanName, spec: sanitizeEaseSpec(spec), created: Date.now() };
+      const rows = [item, ...loadCustomPresets().filter(r => r.name.toLowerCase() !== cleanName.toLowerCase())].slice(0, EASE_MAX);
+      saveCustomPresets(rows);
+      toast(`Preset kurva "${cleanName}" disimpan`);
+      return item;
+    },
+    deletePreset(id) {
+      const rows = loadCustomPresets().filter(r => r.id !== id);
+      saveCustomPresets(rows);
+      toast('Preset kurva dihapus');
+      return rows;
+    },
+    mount(mode, layer) {
+      const editor = document.querySelector('#drawer .easeEditor[data-ease-structure]');
+      if (!editor || editor.dataset.easeStructure === 'none') return;
+      const foot = editor.querySelector('.easeEditorFoot');
+      if (!foot) return;
+      editor.querySelector('.omsEaseLibBar')?.remove();
+
+      const readSpec = () => mode === 'transform' ? ui.transformModeEasingSpec(layer) : ui.effectEaseSpec(layer);
+      const applySpec = (spec) => {
+        const clean = sanitizeEaseSpec(spec);
+        history.push();
+        if (mode === 'transform') {
+          ui.applyTransformEasingSpec(layer, clean);
+          ui.openInspector('move');
+        } else {
+          ui.applyEffectEasingSpec(layer, clean);
+          ui.openInspector('effects');
+        }
+      };
+
+      const bar = document.createElement('div');
+      bar.className = 'omsEaseLibBar';
+      const renderBar = () => {
+        const presets = loadCustomPresets();
+        const hasClip = !!this.clipboard;
+        bar.innerHTML = `
+          <div class="omsEaseLibRow">
+            <button type="button" class="omsEaseLibBtn" data-ease-copy>Salin Kurva</button>
+            <button type="button" class="omsEaseLibBtn" data-ease-paste ${hasClip ? '' : 'disabled'}>Tempel Kurva</button>
+            <button type="button" class="omsEaseLibBtn primary" data-ease-save-toggle>+ Simpan Preset</button>
+          </div>
+          <div class="omsEaseSaveForm" data-ease-save-form hidden>
+            <input type="text" class="omsEaseSaveInput" data-ease-save-name maxlength="32" placeholder="Nama preset kurva…">
+            <button type="button" class="omsEaseLibBtn primary" data-ease-save-ok>Simpan</button>
+            <button type="button" class="omsEaseLibBtn" data-ease-save-cancel>Batal</button>
+          </div>
+          <div class="omsEaseCustomStrip">${presets.map(p => {
+            const path = typeof ui.transformEasePresetPath === 'function' ? ui.transformEasePresetPath(p.spec) : 'M4 28 L28 4';
+            return `<span class="omsEaseCustomChip" data-ease-chip="${esc(p.id)}"><button type="button" class="apply" data-ease-apply="${esc(p.id)}" title="${esc(p.name)}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg><span>${esc(p.name)}</span></button><button type="button" class="del" data-ease-del="${esc(p.id)}" aria-label="Hapus ${esc(p.name)}">×</button></span>`;
+          }).join('')}</div>`;
+
+        bar.querySelector('[data-ease-copy]').onclick = () => {
+          this.copy(readSpec());
+          renderBar();
+        };
+        bar.querySelector('[data-ease-paste]').onclick = () => {
+          if (!this.clipboard) return toast('Belum ada kurva yang disalin');
+          applySpec(this.clipboard);
+          toast('Kurva easing ditempel');
+        };
+        const form = bar.querySelector('[data-ease-save-form]');
+        const input = bar.querySelector('[data-ease-save-name]');
+        bar.querySelector('[data-ease-save-toggle]').onclick = () => {
+          form.hidden = !form.hidden;
+          if (!form.hidden) {
+            const cur = readSpec();
+            input.value = cur?.type === 'spring' ? `Spring ${Math.round(cur.stiffness || 130)}` : `Kurva ${loadCustomPresets().length + 1}`;
+            input.focus();
+            input.select();
+          }
+        };
+        bar.querySelector('[data-ease-save-cancel]').onclick = () => { form.hidden = true; };
+        const commitSave = () => {
+          this.savePreset(input.value, readSpec());
+          form.hidden = true;
+          renderBar();
+        };
+        bar.querySelector('[data-ease-save-ok]').onclick = commitSave;
+        input.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commitSave(); } else if (ev.key === 'Escape') { form.hidden = true; } };
+        bar.querySelectorAll('[data-ease-apply]').forEach(btn => {
+          btn.onclick = () => {
+            const found = loadCustomPresets().find(p => p.id === btn.dataset.easeApply);
+            if (found) { applySpec(found.spec); toast(`Kurva "${found.name}" diterapkan`); }
+          };
+        });
+        bar.querySelectorAll('[data-ease-del]').forEach(btn => {
+          btn.onclick = ev => {
+            ev.stopPropagation();
+            this.deletePreset(btn.dataset.easeDel);
+            renderBar();
+          };
+        });
+      };
+      renderBar();
+      foot.parentNode.insertBefore(bar, foot);
+    }
+  };
+  window.omsEasingLibrary = OMSEasingLibrary;
+
+  if (typeof ui !== 'undefined' && ui) {
+    const origBindTransformEase = ui.bindTransformEasingEditor?.bind(ui);
+    if (origBindTransformEase) {
+      ui.bindTransformEasingEditor = function(l, ...args) {
+        const res = origBindTransformEase(l, ...args);
+        try { if (this.transformEaseEditorOpen && l) OMSEasingLibrary.mount('transform', l); } catch (_) {}
+        return res;
+      };
+    }
+    const origBindEffectEase = ui.bindEffectEaseEditor?.bind(ui);
+    if (origBindEffectEase) {
+      ui.bindEffectEaseEditor = function(l, ...args) {
+        const res = origBindEffectEase(l, ...args);
+        try { if (this.effectEaseEditorOpen && l) OMSEasingLibrary.mount('effect', l); } catch (_) {}
+        return res;
+      };
+    }
+  }
+
+  /* =========================================================================
+     2. Timeline Multi-Select Keyframe (Select, Nudge, Group Drag, Duplicate, Delete)
+     ========================================================================= */
+  const OMSMultiKeyframe = (() => {
+    let modeActive = false;
+    let ownerLayerId = null;
+    const selected = new Map(); // key: `${layerId}|${prop}|${keyId}` -> { layerId, prop, keyId }
+
+    const entryKey = (layerId, prop, keyId) => `${layerId}|${prop}|${keyId}`;
+    const fps = () => Math.max(1, Number(model.project?.fps) || 30);
+    const snapFrame = t => Math.round(Math.max(0, +t || 0) * fps()) / fps();
+
+    function activeLayer() {
+      const l = model.selectedLayer?.();
+      if (!l) return null;
+      if (ownerLayerId && l.id !== ownerLayerId) { selected.clear(); ownerLayerId = l.id; }
+      return l;
+    }
+    function countLayerKeyframes(l) {
+      if (!l?.kf) return 0;
+      let n = 0;
+      for (const arr of Object.values(l.kf)) if (Array.isArray(arr)) n += arr.length;
+      return n;
+    }
+    function pruneMissing() {
+      const l = model.layers?.find(x => x.id === ownerLayerId);
+      if (!l || !l.kf) { selected.clear(); return; }
+      for (const [k, ref] of [...selected]) {
+        const arr = l.kf[ref.prop];
+        if (!Array.isArray(arr) || !arr.some(item => item.id === ref.keyId)) selected.delete(k);
+      }
+    }
+    function resolveSelectedEntries() {
+      pruneMissing();
+      const l = model.layers?.find(x => x.id === ownerLayerId);
+      if (!l || !l.kf) return { layer: null, entries: [] };
+      const entries = [];
+      for (const ref of selected.values()) {
+        const arr = l.kf[ref.prop];
+        const key = Array.isArray(arr) ? arr.find(item => item.id === ref.keyId) : null;
+        if (key) entries.push({ prop: ref.prop, key, array: arr });
+      }
+      return { layer: l, entries };
+    }
+    function markerEntries(marker) {
+      const layerId = marker?.dataset?.layerId;
+      const l = model.layers?.find(x => x.id === layerId);
+      if (!l || !l.kf) return [];
+      const props = String(marker.dataset.kfProps || marker.dataset.kfProp || '').split(',').filter(Boolean);
+      const frame = Number(marker.dataset.kfFrame);
+      const keyId = marker.dataset.kfId;
+      const f = fps(), out = [];
+      for (const p of props) {
+        const arr = l.kf[p];
+        if (!Array.isArray(arr)) continue;
+        let match = arr.find(k => k.id === keyId);
+        if (!match && Number.isFinite(frame)) match = arr.find(k => Math.round(k.t * f) === frame);
+        if (match) out.push({ layerId, prop: p, keyId: match.id, key: match });
+      }
+      return out;
+    }
+    function isMarkerSelected(marker) {
+      const list = markerEntries(marker);
+      return list.length > 0 && list.some(e => selected.has(entryKey(e.layerId, e.prop, e.keyId)));
+    }
+    function toggleMarker(marker) {
+      const list = markerEntries(marker);
+      if (!list.length) return false;
+      const lid = list[0].layerId;
+      if (ownerLayerId && ownerLayerId !== lid) selected.clear();
+      ownerLayerId = lid;
+      const already = list.some(e => selected.has(entryKey(e.layerId, e.prop, e.keyId)));
+      for (const e of list) {
+        const k = entryKey(e.layerId, e.prop, e.keyId);
+        if (already) selected.delete(k);
+        else selected.set(k, { layerId: e.layerId, prop: e.prop, keyId: e.keyId });
+      }
+      if (selected.size > 0) modeActive = true;
+      syncUI();
+      return !already;
+    }
+    function clear(exitMode = true) {
+      selected.clear();
+      if (exitMode) modeActive = false;
+      syncUI();
+    }
+    function nudge(deltaFrames) {
+      const { layer: l, entries } = resolveSelectedEntries();
+      if (!l || !entries.length || !deltaFrames) return false;
+      const f = fps(), dt = deltaFrames / f;
+      const bounds = timeline.keyframeVisualPolicy.clipBounds(l);
+      const lo = Math.max(0, bounds.start), hi = Math.max(lo, Math.min(bounds.end, Math.max(0, model.project?.duration || bounds.end)));
+      const movingSet = new Set(entries.map(e => e.key));
+      const planned = entries.map(e => ({ ...e, nextT: snapFrame(e.key.t + dt) }));
+      if (planned.some(p => p.nextT < lo - 1e-6 || p.nextT > hi + 1e-6)) {
+        toast('Mencapai batas klip');
+        return false;
+      }
+      // Collision check against non-selected keyframes on same property
+      for (const p of planned) {
+        if (p.array.some(other => !movingSet.has(other) && Math.round(other.t * f) === Math.round(p.nextT * f))) {
+          toast('Frame tujuan sudah ditempati keyframe lain');
+          return false;
+        }
+      }
+      history.push();
+      for (const p of planned) p.key.t = p.nextT;
+      for (const arr of new Set(entries.map(e => e.array))) arr.sort((a, b) => a.t - b.t);
+      timeline.rebuild();
+      ui.updateTransformKeyUI?.(l);
+      renderer.render();
+      syncUI();
+      return true;
+    }
+    function duplicateSelected() {
+      const { layer: l, entries } = resolveSelectedEntries();
+      if (!l || !entries.length) return false;
+      const f = fps();
+      const bounds = timeline.keyframeVisualPolicy.clipBounds(l);
+      const hi = Math.max(0, Math.min(bounds.end, Math.max(0, model.project?.duration || bounds.end)));
+      const minT = Math.min(...entries.map(e => e.key.t));
+      const maxT = Math.max(...entries.map(e => e.key.t));
+      const span = maxT - minT;
+      // Place clones right after maxT + 1 frame, or +2 frames if single frame
+      let shift = Math.max(2 / f, span + 1 / f);
+      if (maxT + shift > hi + 1e-6) {
+        // Try placing immediately after maxT + 1 frame or before minT
+        if (maxT + 1 / f <= hi + 1e-6) shift = 1 / f;
+        else if (minT - Math.max(2 / f, span + 1 / f) >= Math.max(0, bounds.start) - 1e-6) shift = -Math.max(2 / f, span + 1 / f);
+        else { toast('Tidak cukup ruang di klip untuk duplikasi'); return false; }
+      }
+      const nextTargets = entries.map(e => ({ ...e, nextT: clamp(snapFrame(e.key.t + shift), Math.max(0, bounds.start), hi) }));
+      for (const item of nextTargets) {
+        if (item.array.some(other => Math.round(other.t * f) === Math.round(item.nextT * f))) {
+          toast('Frame tujuan duplikasi sudah ditempati keyframe lain');
+          return false;
+        }
+      }
+      history.push();
+      const nextSelected = new Map();
+      for (const item of nextTargets) {
+        const copy = { ...clone(item.key), id: uid('kf'), t: item.nextT };
+        item.array.push(copy);
+        nextSelected.set(entryKey(l.id, item.prop, copy.id), { layerId: l.id, prop: item.prop, keyId: copy.id });
+      }
+      for (const arr of new Set(entries.map(e => e.array))) arr.sort((a, b) => a.t - b.t);
+      selected.clear();
+      for (const [k, v] of nextSelected) selected.set(k, v);
+      timeline.rebuild();
+      ui.updateTransformKeyUI?.(l);
+      renderer.render();
+      syncUI();
+      toast(`${nextTargets.length} keyframe diduplikasi`);
+      return true;
+    }
+    function deleteSelected() {
+      const { layer: l, entries } = resolveSelectedEntries();
+      if (!l || !entries.length) return false;
+      history.push();
+      const idsByProp = new Map();
+      for (const e of entries) {
+        if (!idsByProp.has(e.prop)) idsByProp.set(e.prop, new Set());
+        idsByProp.get(e.prop).add(e.key.id);
+      }
+      for (const [prop, idSet] of idsByProp) {
+        l.kf[prop] = (l.kf[prop] || []).filter(k => !idSet.has(k.id));
+        if (!l.kf[prop].length) delete l.kf[prop];
+      }
+      const count = entries.length;
+      selected.clear();
+      modeActive = false;
+      timeline.rebuild();
+      ui.updateTransformKeyUI?.(l);
+      if (ui.drawerMode === 'effects') ui.openInspector('effects');
+      renderer.render();
+      syncUI();
+      toast(`${count} keyframe dihapus`);
+      return true;
+    }
+
+    function ensureDock() {
+      const area = document.querySelector('.timelineArea');
+      if (!area) return null;
+      let dock = area.querySelector('#omsKfMultiDock');
+      if (!dock) {
+        dock = document.createElement('div');
+        dock.id = 'omsKfMultiDock';
+        dock.className = 'omsKfMultiDock';
+        dock.hidden = true;
+        area.appendChild(dock);
+      }
+      return dock;
+    }
+
+    function syncUI() {
+      pruneMissing();
+      document.querySelectorAll('.kf.omsKfMultiSel').forEach(el => el.classList.remove('omsKfMultiSel'));
+      if (selected.size > 0) {
+        document.querySelectorAll('.kf[data-layer-id]').forEach(el => {
+          if (isMarkerSelected(el)) el.classList.add('omsKfMultiSel');
+        });
+      }
+      const dock = ensureDock();
+      if (!dock) return;
+      const l = activeLayer();
+      const allowed = !!timeline?.keyframeInteractionAllowed?.() && !!l && !l.locked && countLayerKeyframes(l) >= 2;
+      if (!allowed && selected.size === 0) {
+        modeActive = false;
+        dock.hidden = true;
+        return;
+      }
+      dock.hidden = false;
+      if (!modeActive && selected.size === 0) {
+        dock.innerHTML = `<button type="button" class="omsKfBtn" data-kf-multi-toggle title="Pilih beberapa keyframe sekaligus">Pilih ◆</button>`;
+        dock.querySelector('[data-kf-multi-toggle]').onclick = () => { modeActive = true; syncUI(); toast('Ketuk keyframe untuk memilih banyak'); };
+        return;
+      }
+      const count = selected.size;
+      dock.innerHTML = `
+        <span class="omsKfBadge">${count} ◆</span>
+        <button type="button" class="omsKfBtn" data-kf-nudge="-1" ${count ? '' : 'disabled'} title="Geser -1 frame">−1f</button>
+        <button type="button" class="omsKfBtn" data-kf-nudge="1" ${count ? '' : 'disabled'} title="Geser +1 frame">+1f</button>
+        <button type="button" class="omsKfBtn" data-kf-dup ${count ? '' : 'disabled'} title="Duplikat keyframe terpilih">Duplikat</button>
+        <button type="button" class="omsKfBtn danger" data-kf-del ${count ? '' : 'disabled'} title="Hapus keyframe terpilih">Hapus</button>
+        <button type="button" class="omsKfBtn active" data-kf-exit title="Selesai pilih banyak">✕</button>`;
+      dock.querySelector('[data-kf-nudge="-1"]').onclick = () => nudge(-1);
+      dock.querySelector('[data-kf-nudge="1"]').onclick = () => nudge(1);
+      dock.querySelector('[data-kf-dup]').onclick = () => duplicateSelected();
+      dock.querySelector('[data-kf-del]').onclick = () => deleteSelected();
+      dock.querySelector('[data-kf-exit]').onclick = () => clear(true);
+    }
+
+    // Intercept multi-select clicks & multi-drag cleanly without altering single-keyframe behavior
+    function bindTimelineHooks() {
+      if (typeof timeline === 'undefined' || !timeline) return;
+      const origRebuild = timeline.rebuild.bind(timeline);
+      timeline.rebuild = function(...args) {
+        const res = origRebuild(...args);
+        syncUI();
+        return res;
+      };
+
+      const origDown = timeline.keyframePointerDown.bind(timeline);
+      timeline.keyframePointerDown = function(e, l, prop, key, marker, members = null) {
+        if (!this.keyframeInteractionAllowed()) return;
+        const shiftOrCtrl = !!(e.shiftKey || e.ctrlKey || e.metaKey);
+        if (shiftOrCtrl) {
+          e.stopPropagation();
+          e.preventDefault();
+          this.suppressClickUntil = performance.now() + 350;
+          toggleMarker(marker);
+          return;
+        }
+        if (modeActive && selected.size > 0 && isMarkerSelected(marker) && !l.locked) {
+          // Multi-keyframe group drag on already-selected marker (tap toggles off; drag moves all selected!)
+          const { layer, entries } = resolveSelectedEntries();
+          if (layer && layer.id === l.id && entries.length > 1) {
+            e.stopPropagation();
+            e.preventDefault();
+            const startX = e.clientX;
+            const originals = entries.map(item => ({ ...item, t0: item.key.t }));
+            const movingSet = new Set(entries.map(item => item.key));
+            const f = fps();
+            const bounds = this.keyframeVisualPolicy.clipBounds(l);
+            const lo = Math.max(0, bounds.start), hi = Math.max(lo, Math.min(bounds.end, Math.max(0, model.project?.duration || bounds.end)));
+            let dragged = false, lastDeltaFrames = 0;
+            const onMove = ev => {
+              const dx = ev.clientX - startX;
+              if (!dragged && Math.abs(dx) < 6) return;
+              if (!dragged) { dragged = true; history.push(); this.suppressClickUntil = performance.now() + 500; }
+              const df = Math.round((dx / Math.max(this.px, 0.001)) * f);
+              if (df === lastDeltaFrames) return;
+              const planned = originals.map(item => ({ ...item, nextT: snapFrame(item.t0 + df / f) }));
+              if (planned.some(p => p.nextT < lo - 1e-6 || p.nextT > hi + 1e-6)) return;
+              for (const p of planned) {
+                if (p.array.some(other => !movingSet.has(other) && Math.round(other.t * f) === Math.round(p.nextT * f))) return;
+              }
+              lastDeltaFrames = df;
+              for (const p of planned) p.key.t = p.nextT;
+              for (const arr of new Set(entries.map(x => x.array))) arr.sort((a, b) => a.t - b.t);
+              renderer.render();
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              window.removeEventListener('pointercancel', onUp);
+              if (!dragged) {
+                this.suppressClickUntil = performance.now() + 350;
+                toggleMarker(marker);
+              } else {
+                timeline.rebuild();
+                ui.updateTransformKeyUI?.(l);
+                renderer.render();
+                syncUI();
+              }
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+            window.addEventListener('pointercancel', onUp);
+            return;
+          }
+        }
+        if (modeActive) {
+          // Tap in multi-select mode toggles selection cleanly
+          e.stopPropagation();
+          e.preventDefault();
+          this.suppressClickUntil = performance.now() + 350;
+          toggleMarker(marker);
+          return;
+        }
+        return origDown(e, l, prop, key, marker, members);
+      };
+
+      bus.on('project:will-change', () => clear(true));
+      bus.on('model:changed', () => syncUI());
+    }
+
+    bindTimelineHooks();
+    return {
+      isActive: () => modeActive,
+      setActive: v => { modeActive = !!v; if (!modeActive) selected.clear(); syncUI(); },
+      selectedCount: () => selected.size,
+      toggleMarker,
+      nudge,
+      duplicateSelected,
+      deleteSelected,
+      clear,
+      syncUI
+    };
+  })();
+  window.omsMultiKeyframe = OMSMultiKeyframe;
+})();
+/* OMS-UX-DAILY-20261205-END */
+
 
 if(window.__OMS_TEST__)Object.assign(window,{omsEffectSpec,omsEffectInstance,omsEffectRawValue,omsHistory:history});
 })();
@@ -64581,5 +65275,152 @@ html #editor .timelineArea>#timeRead.timeRead{
   border-color:#00d7a7;
   background:rgba(0,215,167,.16);
   color:#79f4d7;
+}
+</style>
+
+<style id="oms-ux-daily-20261205">
+/* Daily Editing UX: Shared Easing Curve Clipboard + Custom Curve Presets + Timeline Multi-Keyframe Select */
+.omsEaseLibBar{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  padding:6px 8px;
+  border-top:1px solid rgba(120,138,175,.16);
+  background:rgba(15,20,32,.55);
+}
+.omsEaseLibRow{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex-wrap:wrap;
+}
+.omsEaseLibBtn{
+  height:26px;
+  padding:0 9px;
+  border-radius:7px;
+  border:1px solid #33405c;
+  background:#192235;
+  color:#dce6f7;
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.omsEaseLibBtn:hover:not(:disabled){border-color:#00d7a7;color:#7ff5d8;background:rgba(0,215,167,.14)}
+.omsEaseLibBtn:disabled{opacity:.4;cursor:not-allowed}
+.omsEaseLibBtn.primary{border-color:rgba(0,215,167,.55);background:rgba(0,215,167,.16);color:#8af7dc}
+.omsEaseSaveForm{
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.omsEaseSaveForm[hidden]{display:none}
+.omsEaseSaveInput{
+  flex:1;
+  min-width:96px;
+  height:26px;
+  padding:0 8px;
+  border-radius:6px;
+  border:1px solid #3a4a6a;
+  background:#0f1624;
+  color:#f1f5f9;
+  font-size:11.5px;
+}
+.omsEaseSaveInput:focus{outline:0;border-color:#00d7a7}
+.omsEaseCustomStrip{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  overflow-x:auto;
+  padding-bottom:2px;
+  scrollbar-width:thin;
+}
+.omsEaseCustomStrip:empty{display:none}
+.omsEaseCustomChip{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  height:26px;
+  padding:0 4px 0 6px;
+  border-radius:7px;
+  border:1px solid #2f3b55;
+  background:#151d2e;
+  color:#d9e4f5;
+  font-size:10.5px;
+  font-weight:600;
+  flex:0 0 auto;
+}
+.omsEaseCustomChip button.apply{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  border:0;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  padding:0 2px;
+  cursor:pointer;
+}
+.omsEaseCustomChip svg{width:16px;height:16px;stroke:#00d7a7;stroke-width:2.2;fill:none}
+.omsEaseCustomChip button.del{
+  width:18px;
+  height:18px;
+  border:0;
+  border-radius:4px;
+  background:transparent;
+  color:#8f9db7;
+  font-size:12px;
+  line-height:1;
+  cursor:pointer;
+}
+.omsEaseCustomChip button.del:hover{background:rgba(255,95,122,.2);color:#ff8ea2}
+
+/* Timeline Multi-Keyframe Selection Overlay */
+.kf.omsKfMultiSel{
+  background:#00e5be!important;
+  border-color:#ffffff!important;
+  box-shadow:0 0 0 2px rgba(0,229,190,.85),0 0 10px rgba(0,229,190,.7)!important;
+  transform:rotate(45deg) scale(1.22)!important;
+  z-index:26!important;
+}
+.omsKfMultiDock{
+  position:absolute;
+  top:4px;
+  right:8px;
+  z-index:45;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:3px 5px;
+  border-radius:9px;
+  border:1px solid rgba(115,226,189,.36);
+  background:rgba(15,20,31,.92);
+  backdrop-filter:blur(6px);
+  box-shadow:0 4px 14px rgba(0,0,0,.45);
+  pointer-events:auto;
+}
+.omsKfMultiDock[hidden]{display:none}
+.omsKfMultiDock .omsKfBtn{
+  height:24px;
+  padding:0 7px;
+  border-radius:6px;
+  border:1px solid #33405c;
+  background:#1a2335;
+  color:#dce6f7;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.omsKfMultiDock .omsKfBtn:hover:not(:disabled){border-color:#00d7a7;color:#7ff5d8}
+.omsKfMultiDock .omsKfBtn.active{border-color:#00d7a7;background:rgba(0,215,167,.22);color:#8df9df}
+.omsKfMultiDock .omsKfBtn.danger{border-color:rgba(255,107,129,.45);color:#ff9aab}
+.omsKfMultiDock .omsKfBtn.danger:hover{background:rgba(255,107,129,.2);color:#ffc2cc}
+.omsKfMultiDock .omsKfBadge{
+  font-size:11px;
+  font-weight:750;
+  color:#79f4d7;
+  padding:0 4px;
+  font-variant-numeric:tabular-nums;
 }
 </style>

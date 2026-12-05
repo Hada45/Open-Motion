@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-05 — Heavy-Project Preview (Paket C), AM Effect Parity Fixes & Daily Editing UX
+
+- **AM Composition Static Layer Cache:** Reuse the final AM effect output of static layers (up to 10 layers / 24 MB LRU) so unchanged layers cost `0` shader passes during playback/scrub; invalidated automatically when transform, source, or effect parameters change.
+- **Adaptive Preview Resolution:** In `Auto` preview quality, sustained slow frames (`> 24 ms`) step the preview backing scale down (`0.75×` / `0.625×`) and restore sharpness when playback/scrub stops. PNG and video exports always stay at 100% native resolution.
+- **Multi-Clip Video Budget:** Cap live video decoders (`3` mobile / `6` desktop) and pause off-window video/audio so phones with limited hardware decoders stay stable on projects with many clips.
+- **Effect Parity Fixes:** Native `Oscillate`, `Swing`, and `Twitch` animate over time without keyframes; `Directional Motion Blur` and `Gaussian Blur` with `Repeat Edge` no longer flood the whole canvas on AM compositions; `Text Spacing` no longer errors on AM compositions; `Glow`, `Shadow`, `Border Outside`, and `Outline` expand beyond the layer edge instead of being clipped.
+- **Easing Clipboard & Presets:** Copy/paste easing curves between Transform and Effect easing editors, and save/apply/delete custom curve presets.
+- **Multi-Select Keyframes:** Select several timeline keyframes (`Pilih ◆`, or `Shift`/`Ctrl` + click), then drag together, nudge ±1 frame, duplicate, or delete with a single Undo step.
+- Refresh the PWA shell cache (`open-motion-pwa-20261205-paket-c-ux`).
+
 ## 2026-12-05 — Realtime Preview Engine Optimization (Paket A + B)
 
 - **Fast VAO-Isolated AM WebGL State Save/Restore:** Add `captureAMLight` / `restoreAMLight` in `OMSEffectsTexturePipeline241` (and reuse in `localAM`) to isolate vertex attributes via VAO and save/restore only texture units `0..7`, cutting synchronous WebGL queries by ~85% (`661 → 99` on 4-layer AM scenes, eliminating all `getVertexAttrib*` queries).
