@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Template Editor Media Slots
+
+- Group XML-imported clips by their shared media reference while the source files are missing. Replacing a slot updates every clip that uses that source and preserves clip timing and keyframes.
+- Keep imported soundtrack editing in the timeline so the Template Editor shows only the replaceable visual media for these imports.
+- Refresh the PWA shell cache.
+
 ## 2026-12-05 — Heavy-Project Preview (Paket C), AM Effect Parity Fixes & Daily Editing UX
 
 - **AM Composition Static Layer Cache:** Reuse the final AM effect output of static layers (up to 10 layers / 24 MB LRU) so unchanged layers cost `0` shader passes during playback/scrub; invalidated automatically when transform, source, or effect parameters change.

@@ -53887,9 +53887,10 @@ const OMSTemplateEditor=(()=>{
  function collect(){
   const groups=new Map();
   for(const l of model.layers){
-   if(!kinds.has(l.type))continue;
-   // Filenames are labels, never identity. The same asset may have many clips.
-   const key=l.type+':'+(l.assetId||l.dataUrl||l.id);
+   // Imported AM soundtracks are edited from the timeline.
+   if(!kinds.has(l.type)||(l.type==='audio'&&l.amImport?.kind==='audio'))continue;
+   // XML-only imports retain the exact source URI even without an attached asset.
+   const key=l.type+':'+(l.assetId||l.dataUrl||(l.sourceRef?'ref:'+l.sourceRef:l.id));
    const start=Number.isFinite(+l.start)?+l.start:0;
    if(!groups.has(key))groups.set(key,{key,type:l.type,layers:[],name:l.templateMediaName||l.name||'Media',firstTime:start});
    const slot=groups.get(key);slot.layers.push(l);slot.firstTime=Math.min(slot.firstTime,start);
