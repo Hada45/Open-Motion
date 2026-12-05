@@ -16532,9 +16532,10 @@ class TimelineKeyframeVisualPolicy{
   layout(layer,fps=30,{selectedLayerId=null,rowLayerId=layer?.id,inspectorOpen=false,stacked=false,scope=''}={}){
     const collision=this.entries(layer,fps);
     if(stacked){
+      const scopeSet=Array.isArray(scope)?(scope.length?new Set(scope):null):(scope?new Set([scope]):null);
       const entries=[];
       for(const group of collision.groups.values()){
-        const members=scope?group.filter(entry=>entry.prop===scope):group;
+        const members=scopeSet?group.filter(entry=>scopeSet.has(entry.prop)):group;
         if(members.length)entries.push({...members[0],lane:0,members});
       }
       return {...collision,expanded:false,laneCount:1,rowHeight:this.rowHeight(),entries};
@@ -18246,6 +18247,10 @@ class TimelineController{
     if(!usesStackedTimelineKeys()||!layer||layer.id!==model.selected)return '';
     if(document.querySelector('#drawer.curveGraphDrawer:not(.hidden)'))return ui.graphProp||'';
     if(ui.drawerMode==='effects')return ui.effectActiveContext(layer)?.path||'';
+    if(ui.drawerMode==='move'&&typeof ui.transformTimelineFocusProps==='function'){
+      const props=ui.transformTimelineFocusProps(layer);
+      if(props?.length)return props;
+    }
     return '';
   }
 
@@ -18260,7 +18265,10 @@ class TimelineController{
 
   keyframeLaneStateSignature(){
     const selected=model.selectedLayer?.();
-    if(usesStackedTimelineKeys())return 'stacked:'+String(selected?.id||'')+':'+this.keyframeStackScope(selected);
+    if(usesStackedTimelineKeys()){
+      const sc=this.keyframeStackScope(selected);
+      return 'stacked:'+String(selected?.id||'')+':'+(Array.isArray(sc)?sc.join(','):sc);
+    }
     if(!selected)return`none:${this.keyframeLaneInspectorOpen()?'open':'closed'}`;
     const lanes=this.keyframeVisualPolicy.entries(selected,this.projectFPS());
     return`${selected.id}:${this.keyframeLaneInspectorOpen()?'open':'closed'}:${lanes.maxStack}:${lanes.stableLaneCount||1}`
@@ -19066,7 +19074,8 @@ class TimelineController{
       // deliberately routed through UIController rather than property-specific
       // TimelineController code so effects/features added later can register
       // their own keyframe origin without editing the gesture engine.
-      try{if(!members||members.length===1)ui?.openKeyframeOrigin?.(l,prop,key,{reason:'timeline-longpress'})}catch(err){console.warn('Keyframe origin route failed:',err)}
+      const alreadyFocusedInTransform=ui?.drawerMode==='move'&&typeof ui.transformTimelineFocusProps==='function'&&ui.transformTimelineFocusProps(l).includes(prop);
+      try{if((!members||members.length===1)&&!alreadyFocusedInTransform)ui?.openKeyframeOrigin?.(l,prop,key,{reason:'timeline-longpress'})}catch(err){console.warn('Keyframe origin route failed:',err)}
 
       dragBaseX=latestX; // movement begins only after hold has completed
       dragBaseScrollLeft=sc.scrollLeft;
@@ -24214,7 +24223,7 @@ class UIController{
     if(name==='parallax'){model.mode3d=true;[-420,0,420].forEach((z,i)=>{model.addLayer('shape',{shape:'rect',name:'Parallax '+(i+1),space3d:true,z,x:model.project.width*(.3+i*.2),y:model.project.height*(.38+i*.13),w:model.project.width*.34,h:model.project.height*.14,color:['#6ca8ff','#27d3b5','#ff907c'][i]})})}
     if(name==='camera'){model.mode3d=true;const c=model.addLayer('camera'),t0=c.start,t1=t0+c.duration,z=c.z;model.anim.setKey(c,'z',t0,z,'ease-in-out');model.anim.setKey(c,'z',t1,z*.55,'ease-in-out');model.anim.setKey(c,'roll',t0,0,'ease-in-out');model.anim.setKey(c,'roll',t1,3,'ease-in-out')}
     this.rebuildAll();this.openInspectorRoot()}
-  openInspectorRoot(){if(['effects','effect-browser'].includes(this.drawerMode)){this._effectPanelSessionOpen=false;this.effectEaseEditorOpen=false;this.effectCurveReturnToEasing=false}const l=model.selectedLayer();if(!l){this.closeDrawer();return}this.drawerMode='root';timeline.refreshKeyframeInteractionState?.();const ins=(id,ico,txt,extra='')=>`<button class="insBtn" data-ins="${id}" ${extra}><span>${ico}</span>${txt}</button>`;const mediaTools=(l.type==='video'||l.type==='audio')?this.mediaQuickHTML(l):this.layerQuickHTML(l);const isRelinkable=['image','video','audio'].includes(l.type);const isBlendable=!['audio','camera','null','group'].includes(l.type);const blendTile=isBlendable?ins('blend','◒','Blending & Opacity','aria-label="Buka Blending dan Opacity"'):'';const relinkTile=isRelinkable?ins('relink','↻','Tautkan Ulang','id="omsInspectorRelinkBtn" aria-label="Tautkan ulang media"'):'';const html=`<div class="drawerBody"><div class="propTitle">${esc(l.name)} ${model.layer3DEnabled(l)?'<span class="badge3d">TRUE 3D</span>':''}</div>${mediaTools}<div class="inspectorGrid">${ins('move','✥','Transform')}${ins('color','◉','Warna & Fill')}${blendTile}${ins('effects','✦','Efek')}${ins('mask','⬡','Mask')}${l.type==='text'?ins('text','T','Edit Teks'):''}${l.type==='shape'?ins('shape',l.shape==='vector'?'✎':'◇','Edit Bentuk'):''}${ins('keys','⌁','Keyframes')}${ins('hier','◎','Scene Graph')}${ins('three','◇','Ruang 3D')}${relinkTile}</div><div style="height:10px"></div><button id="deleteLayer" class="createBtn" style="background:#3b1e2a;color:#ff91a6">HAPUS LAYER</button></div>`;this.drawerShell('Inspector',html);this.setTimelineInspectorScope?.(true);$$('[data-ins]').forEach(b=>b.onclick=()=>{if(b.dataset.ins==='relink'){openRelinkMenu(l);return}this.openInspector(b.dataset.ins)});this.bindMediaQuick(l);$('#deleteLayer').onclick=()=>{history.push();for(const camera of model.layers.filter(x=>x.type==='camera'&&x.orbitTargetId===l.id))this.cameraOrbitDisable(camera);model.removeLayer(l.id);this.closeDrawer();this.rebuildAll()}}
+  openInspectorRoot(){if(['effects','effect-browser'].includes(this.drawerMode)){this._effectPanelSessionOpen=false;this.effectEaseEditorOpen=false;this.effectCurveReturnToEasing=false}const l=model.selectedLayer();if(!l){this.closeDrawer();return}this.drawerMode='root';timeline.refreshKeyframeInteractionState?.();const ins=(id,ico,txt,extra='')=>`<button class="insBtn" data-ins="${id}" ${extra}><span>${ico}</span>${txt}</button>`;const mediaTools=(l.type==='video'||l.type==='audio')?this.mediaQuickHTML(l):this.layerQuickHTML(l);const isRelinkable=['image','video','audio'].includes(l.type);const isBlendable=!['audio','camera','null','group'].includes(l.type);const blendTile=isBlendable?ins('blend','◒','Blending & Opacity','aria-label="Buka Blending dan Opacity"'):'';const relinkTile=isRelinkable?ins('relink','↻','Tautkan Ulang','id="omsInspectorRelinkBtn" aria-label="Tautkan ulang media"'):'';const html=`<div class="drawerBody"><div class="propTitle">${esc(l.name)} ${model.layer3DEnabled(l)?'<span class="badge3d">TRUE 3D</span>':''}</div>${mediaTools}<div class="inspectorGrid">${ins('move','✥','Transform')}${ins('color','◉','Warna & Fill')}${blendTile}${ins('effects','✦','Efek')}${ins('mask','⬡','Mask')}${l.type==='text'?ins('text','T','Edit Teks'):''}${l.type==='shape'?ins('shape',l.shape==='vector'?'✎':'◇','Edit Bentuk'):''}${ins('keys','⌁','Keyframes')}${ins('hier','◎','Scene Graph')}${ins('three','◇','Ruang 3D')}${relinkTile}</div><div style="height:10px"></div><button id="deleteLayer" class="createBtn" style="background:#3b1e2a;color:#ff91a6">HAPUS LAYER</button></div>`;this.drawerShell('Inspector',html);this.setTimelineInspectorScope?.(true);if(usesStackedTimelineKeys())timeline.refreshKeyframeLaneMode();$$('[data-ins]').forEach(b=>b.onclick=()=>{if(b.dataset.ins==='relink'){openRelinkMenu(l);return}this.openInspector(b.dataset.ins)});this.bindMediaQuick(l);$('#deleteLayer').onclick=()=>{history.push();for(const camera of model.layers.filter(x=>x.type==='camera'&&x.orbitTargetId===l.id))this.cameraOrbitDisable(camera);model.removeLayer(l.id);this.closeDrawer();this.rebuildAll()}}
   mediaQuickContext(l){
     const frame=1/Math.max(1,timeline.projectFPS?.()||model.project?.fps||30);
     const t=+model.time||0,start=Math.max(0,+l.start||0),end=start+Math.max(0,+l.duration||0);
@@ -25533,6 +25542,7 @@ class UIController{
       $('#drawer').classList.toggle('transformEaseDrawer',!!this.transformEaseEditorOpen);
       timeline.updateDrawerOverlap();
     }
+    if(usesStackedTimelineKeys())timeline.refreshKeyframeLaneMode();
     timeline.updateKeyframePlayheadState();
     this.bindInspector(type,l)
   }
