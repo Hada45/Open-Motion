@@ -1,10 +1,11 @@
 /* Open Motion Effect Browser & Direct Color Picker Update (2026-12-05) PWA service worker.
    Network-first navigation keeps GitHub deployments fresh while retaining an
    offline shell. User-imported Blob/File media is never cached here. */
-const CACHE_NAME = 'open-motion-pwa-20261205-fx-browser';
+const CACHE_NAME = 'open-motion-pwa-20261205-timeline-merged-xy';
 const SHELL = [
   './',
   './manifest.webmanifest',
+  './assets/vendor/jsQR-1.4.0.js',
   './icons/open-motion-192.png',
   './icons/open-motion-512.png',
   './icons/open-motion-maskable-512.png',
@@ -55,6 +56,7 @@ self.addEventListener('fetch', event => {
   }
 
   const isPwaAsset =
+    url.pathname.endsWith('/assets/vendor/jsQR-1.4.0.js') ||
     url.pathname.endsWith('/manifest.webmanifest') ||
     url.pathname.includes('/icons/') ||
     url.pathname.includes('/assets/effect-thumbs/');

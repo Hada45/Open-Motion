@@ -1009,3 +1009,7 @@ Status lisensi sumber belum diverifikasi · not labeled open-source
 Referensi analisis untuk kompatibilitas proyek dan efek. Definisi/aset kompatibilitas ini tidak diberi label MIT, Apache atau MPL hanya karena dipakai Open Motion. Kredit bukan bukti izin atau sertifikasi lisensi.
 https://alightcreative.com/
 No verified open-source license is assigned to this reference.
+
+Project link import
+- AbsentMotion ProjectLinkDialog.kt and ProjectQr.kt (interaction reference, independent JavaScript implementation). https://github.com/Comett1225/AbsentMotion/tree/57c0516e6e3f8b6cbf080f9c7554ec594a365cdb
+- jsQR 1.4.0 (Apache-2.0). Source available at https://github.com/cozmo/jsQR. License in assets/vendor/jsQR-LICENSE.txt.

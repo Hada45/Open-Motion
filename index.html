@@ -69,6 +69,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Open Motion · Editor &amp; Export · 2026-12-05</title>
+<script defer src="./assets/vendor/jsQR-1.4.0.js"></script>
 
 <meta name="theme-color" content="#10121d">
 <meta name="application-name" content="Open Motion">
@@ -8130,9 +8131,9 @@ body #desktopCanvasSplitToolbarBtn,
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6h14v-6"/></svg>
           <span id="homeImportLabel">IMPOR</span>
         </button>
-        <button id="homeAMLink" class="rightBtn" type="button" title="Impor link Alight Motion ke Template Editor">
+        <button id="homeAMLink" class="rightBtn" type="button" title="Impor tautan atau kode QR" aria-haspopup="dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1-1"/></svg>
-          <span>AM LINK</span>
+          <span>LINK / QR</span>
         </button>
       </div>
     </header>
@@ -16305,9 +16306,9 @@ class TimelineRulerPolicy{
   wheelZoom(px,deltaY){return this.clampZoom(px*Math.exp(-deltaY*.0025))}
   rulerFrameStride(px,fps=this.projectFPS()){
     const framePx=px/fps;
-    if(framePx>=1.35)return 1;
+    if(framePx>=3)return 1;
     for(let stride=2;stride<=fps;stride++){
-      if(fps%stride===0&&framePx*stride>=1.35)return stride
+      if(fps%stride===0&&framePx*stride>=3)return stride
     }
     return fps
   }
@@ -16528,8 +16529,16 @@ class TimelineKeyframeVisualPolicy{
     const stableLaneCount=entries.length?Math.max(1,maxLane+1):0;
     return{entries,groups,maxStack,stableLaneCount,laneByIdentity,trimmedCount}
   }
-  layout(layer,fps=30,{selectedLayerId=null,rowLayerId=layer?.id,inspectorOpen=false}={}){
+  layout(layer,fps=30,{selectedLayerId=null,rowLayerId=layer?.id,inspectorOpen=false,stacked=false,scope=''}={}){
     const collision=this.entries(layer,fps);
+    if(stacked){
+      const entries=[];
+      for(const group of collision.groups.values()){
+        const members=scope?group.filter(entry=>entry.prop===scope):group;
+        if(members.length)entries.push({...members[0],lane:0,members});
+      }
+      return {...collision,expanded:false,laneCount:1,rowHeight:this.rowHeight(),entries};
+    }
     const expanded=!!(
       inspectorOpen&&rowLayerId&&rowLayerId===selectedLayerId&&collision.maxStack>=2
     );
@@ -16608,6 +16617,8 @@ const OMSAMTimelineHierarchy={
   }
 };
 
+
+function usesStackedTimelineKeys(){return model.project?.keyframeTimelineMode==='stacked'}
 
 class TimelineController{
   constructor(model){
@@ -17160,8 +17171,9 @@ class TimelineController{
 
       const sc=$('#timelineScroll');
       if(!sc){this.manualScrollActive=false;return}
-      const time=this.snapTime(sc.scrollLeft/Math.max(this.px,.001));
-      const target=time*this.px;
+      const origin=window.omsGroupWorkspace?.start()||0;
+      const time=this.snapTime(origin+sc.scrollLeft/Math.max(this.px,.001));
+      const target=(time-origin)*this.px;
       model.time=time;
       this.manualScrollActive=false;
       this.cancelScrollScrubPreview();
@@ -17877,10 +17889,11 @@ class TimelineController{
       return;
     }
 
-    // Jari pertama pada area timeline yang benar-benar kosong:
-    // siapkan pan satu jari. Jangan mengganggu clip/track/ruler.
-    if(this.timelinePointers.size===1&&this.isEmptyTimelineTarget(e.target)){
+    // A single ruler touch is a pending tap or a drag. Pinch can still take over.
+    const ruler=!!e.target.closest?.('#ruler');
+    if(this.timelinePointers.size===1&&(ruler||this.isEmptyTimelineTarget(e.target))){
       this.emptyPan={
+        ruler,
         pointerId:e.pointerId,
         startX:e.clientX,
         startY:e.clientY,
@@ -17890,6 +17903,7 @@ class TimelineController{
         moved:false,
         ...this.makePanTracker(e.clientX,e.clientY)
       };
+      if(ruler)sc.setPointerCapture(e.pointerId);
       e.preventDefault();
     }
 
@@ -18056,18 +18070,23 @@ class TimelineController{
       if(this.emptyPan?.pointerId===e.pointerId){
         const p=this.emptyPan;
 
-        if(p.moved){
+        this.emptyPan=null;
+        if(p.ruler){
+          if(p.moved){
+            this.suppressClickUntil=performance.now()+300;
+            if(p.axis==='x'&&this.isCentered())this.scheduleScrollFrameSettle();
+          }else if(!cancelled){
+            this.seekFromRuler(e.clientX);
+          }
+        }else if(p.moved){
           this.suppressClickUntil=performance.now()+300;
           this.updatePlayhead();
 
           const velocity=p.axis==='x'?p.vx:p.vy;
           this.startTimelineMomentum(p.axis,velocity);
         }else{
-          // Tap sungguhan pada background timeline: deselect layer.
           this.clearTimelineLayerSelection();
         }
-
-        this.emptyPan=null;
       }
       return;
     }
@@ -18169,15 +18188,20 @@ class TimelineController{
   }
 
   updateRulerVertical(){
-    const sc=$('#timelineScroll');
-    const ruler=$('#ruler');
-    if(!sc||!ruler)return;
-
-    // Counter only the vertical scroll of the shared timeline scroller.
-    // Horizontal scrolling remains native because no X translation is added.
-    ruler.style.transform=`translate3d(0,${sc.scrollTop}px,0)`;
-
     this.positionRealtimeAudioMeter();
+  }
+
+  seekFromRuler(clientX){
+    this.cancelScrollFrameSettle();
+    omsDiagnostics.log('timeline','RULER_POINTER_DOWN','',{clientX,playing:!!model.playing,time:model.time});
+    model.time=this.snapTime(this.timeFromClientX(clientX));
+    this.updatePlayhead();
+    const pre=window.omsTimelinePreRender;
+    pre?.settleTraversal?.(model.time,1200);
+    const cached=pre?.tryShowAt?.(model.time,{scrub:true})||false;
+    if(!cached)pre?.requestSettledGapFill?.(model.time);
+    media.sync(model.time,false,false,{forceSeek:true,interactiveScrub:false,preserveFrameCache:false});
+    if(!cached&&!this.hasActiveScrubVideo?.(model.time))renderer.render();
   }
 
   viewportWidth(){
@@ -18218,16 +18242,25 @@ class TimelineController{
     return this.keyframeInteractionAllowed()
   }
 
+  keyframeStackScope(layer){
+    if(!usesStackedTimelineKeys()||!layer||layer.id!==model.selected)return '';
+    if(document.querySelector('#drawer.curveGraphDrawer:not(.hidden)'))return ui.graphProp||'';
+    if(ui.drawerMode==='effects')return ui.effectActiveContext(layer)?.path||'';
+    return '';
+  }
+
   keyframeLaneLayout(layer){
     return this.keyframeVisualPolicy.layout(layer,this.projectFPS(),{
       selectedLayerId:model.selected,
       rowLayerId:layer?.id,
-      inspectorOpen:this.keyframeLaneInspectorOpen()
+      inspectorOpen:this.keyframeLaneInspectorOpen(),
+      stacked:usesStackedTimelineKeys(),scope:this.keyframeStackScope(layer)
     })
   }
 
   keyframeLaneStateSignature(){
     const selected=model.selectedLayer?.();
+    if(usesStackedTimelineKeys())return 'stacked:'+String(selected?.id||'')+':'+this.keyframeStackScope(selected);
     if(!selected)return`none:${this.keyframeLaneInspectorOpen()?'open':'closed'}`;
     const lanes=this.keyframeVisualPolicy.entries(selected,this.projectFPS());
     return`${selected.id}:${this.keyframeLaneInspectorOpen()?'open':'closed'}:${lanes.maxStack}:${lanes.stableLaneCount||1}`
@@ -18325,19 +18358,33 @@ class TimelineController{
       :[];
     const effectHit=effectProps.length?this.keyframesAtPlayhead(effectSelected,model.time,effectProps):null;
 
+    const fps=this.projectFPS();
+    const transformHitFrame=transformHit?this.keyframeVisualPolicy.canonicalFrame(transformHit.time,fps):NaN;
+    const effectHitFrame=effectHit?this.keyframeVisualPolicy.canonicalFrame(effectHit.time,fps):NaN;
+
     this.markersForFocus(transformSelected,effectSelected).forEach(marker=>{
-      const prop=marker.dataset.kfProp||'';
+      const markerProps=marker.dataset.kfProps
+        ?marker.dataset.kfProps.split(',').filter(Boolean)
+        :(marker.dataset.kfProp?[marker.dataset.kfProp]:[]);
       const sameTransformLayer=!!transformSelected&&marker.dataset.layerId===transformSelected.id;
-      const transformFocused=sameTransformLayer&&focusSet.has(prop);
+      const transformFocused=sameTransformLayer&&markerProps.some(p=>focusSet.has(p));
       const transformDimmed=sameTransformLayer&&focusSet.size>0&&!transformFocused;
 
       const sameEffectLayer=!!effectSelected&&marker.dataset.layerId===effectSelected.id;
-      const isEffectKey=prop.startsWith('effect.');
-      const effectFocused=sameEffectLayer&&!!effectPrefix&&prop.startsWith(effectPrefix);
+      const isEffectKey=markerProps.some(p=>p.startsWith('effect.'));
+      const effectFocused=sameEffectLayer&&!!effectPrefix&&markerProps.some(p=>p.startsWith(effectPrefix));
       const effectDimmed=sameEffectLayer&&!!effectPrefix&&isEffectKey&&!effectFocused;
 
-      const transformSameTime=!!transformHit&&Math.abs(Number(marker.dataset.kfTime)-transformHit.time)<.0005;
-      const effectSameTime=!!effectHit&&Math.abs(Number(marker.dataset.kfTime)-effectHit.time)<.0005;
+      const stackedMarker=Number(marker.dataset.kfStack)>1;
+      const markerFrame=Number(marker.dataset.kfFrame);
+      const transformSameTime=!!transformHit&&(
+        Math.abs(Number(marker.dataset.kfTime)-transformHit.time)<.0005||
+        (stackedMarker&&markerFrame===transformHitFrame)
+      );
+      const effectSameTime=!!effectHit&&(
+        Math.abs(Number(marker.dataset.kfTime)-effectHit.time)<.0005||
+        (stackedMarker&&markerFrame===effectHitFrame)
+      );
       const active=(transformFocused&&transformSameTime)||(effectFocused&&effectSameTime);
 
       const flags=(transformFocused?1:0)|(transformDimmed?2:0)|(effectFocused?4:0)|(effectDimmed?8:0)|(active?16:0);
@@ -18461,6 +18508,7 @@ class TimelineController{
     this.hideLayerMoveDragGuides();
     if(!renderer.exporting)model.time=this.snapTime(model.time);
     this.syncProjectZoom();
+    document.documentElement.classList.toggle('omsStackedKeyframes',usesStackedTimelineKeys());
     this._keyframeLaneSignature=this.keyframeLaneStateSignature();
     const tracks=$('#tracks'),ruler=$('#ruler'),sc=$('#timelineScroll');
     if(!tracks.dataset.omsNativeSelectionBlocked){
@@ -18605,11 +18653,14 @@ class TimelineController{
       // Keyframes live in project time, not clip-local coordinates. Expanded
       // lane placement is visual-only; canonical key times remain untouched.
       for(const entry of keyframeLayout.entries){
-          const {prop,key:k,lane:laneIndex,frame}=entry;
+          const {prop,key:k,lane:laneIndex,frame,members}=entry;
+          const memberProps=members?.length?[...new Set(members.map(item=>item.prop).filter(Boolean))]:[prop];
           const d=document.createElement('i');
           d.className='kf';
+          if(members?.length>1){d.classList.add('kfStacked');d.dataset.kfStack=String(members.length)}
           d.dataset.kfId=k.id;
           d.dataset.kfProp=prop;
+          d.dataset.kfProps=memberProps.join(',');
           d.dataset.kfTime=String(k.t);
           d.dataset.layerId=l.id;
           d.dataset.kfLane=String(laneIndex);
@@ -18617,8 +18668,13 @@ class TimelineController{
           d.style.setProperty('--kf-top',this.keyframeVisualPolicy.markerTop(laneIndex,keyframeLayout.expanded)+'px');
           const parameterVisual=this.applyKeyframeMarkerVisual(d,prop);
           d.title=`${parameterVisual.label} @ ${k.t.toFixed(2)}s${keyframeLayout.expanded?` • lane ${laneIndex+1}/${keyframeLayout.laneCount}`:''}`;
+          if(members?.length>1){
+            const memberLabels=memberProps.map(p=>this.keyframeVisualPolicy.visualFor(p).label).join(', ');
+            d.title=`${members.length} keyframe (${memberLabels}) @ ${fmt(frame/this.projectFPS(),this.projectFPS())}`;
+          }
           d.setAttribute('aria-label',d.title);
-          d.style.left=(pad+k.t*this.px-3)+'px';
+          const visibleTime=members?frame/this.projectFPS():k.t;
+          d.style.left=(pad+visibleTime*this.px-3)+'px';
 
           const keyframeInteractive=this.keyframeInteractionAllowed();
           d.classList.toggle('keyframeInteractionLocked',!keyframeInteractive);
@@ -18636,7 +18692,9 @@ class TimelineController{
 
             // V5.134 — in Effect UI, tapping an effect keyframe selects its
             // owning effect instance/parameter and opens that effect card.
-            const effectParts=String(prop||'').split('.');
+            const activeEffectPrefix=ui?.effectActiveInstanceId?`effect.${ui.effectActiveInstanceId}.`:'';
+            const effectProp=(activeEffectPrefix&&memberProps.find(p=>p.startsWith(activeEffectPrefix)))||memberProps.find(p=>p.startsWith('effect.'))||prop;
+            const effectParts=String(effectProp||'').split('.');
             const effectKeyInEffectUI=ui?.drawerMode==='effects'&&effectParts[0]==='effect'&&effectParts.length>=3;
             if(effectKeyInEffectUI&&ui){
               const instanceId=effectParts[1],paramId=effectParts.slice(2).join('.');
@@ -18674,7 +18732,7 @@ class TimelineController{
           };
           d.onpointerdown=e=>{
             if(!this.keyframeInteractionAllowed())return;
-            this.keyframePointerDown(e,l,prop,k,d)
+            this.keyframePointerDown(e,l,prop,k,d,members)
           };
           lane.appendChild(d)
       }
@@ -18701,6 +18759,7 @@ class TimelineController{
       area.classList.add('playhead-centered');
       area.classList.remove('playhead-moving');
       ph.style.left='50%';
+      area.style.removeProperty('--oms-ruler-readout-x');
 
       const target=(t-(window.omsGroupWorkspace?.start()||0))*this.px;
       if(!this.manualScrollActive&&Math.abs(sc.scrollLeft-target)>.35){
@@ -18718,6 +18777,7 @@ class TimelineController{
       // advances across the visible timeline.
       const x=this.labelW+(t-(window.omsGroupWorkspace?.start()||0))*this.px-sc.scrollLeft;
       ph.style.left=x+'px';
+      area.style.setProperty('--oms-ruler-readout-x',ph.style.left);
     }
 
     // Sync nilai interpolasi dan status keyframe saat playhead berpindah.
@@ -18741,14 +18801,14 @@ class TimelineController{
   }
 
   onScroll(){
-    // Ruler waktu harus selalu tetap pada posisi Y yang sama.
-    this.updateRulerVertical();
-    this.updateRulerLabels();
-
     const sc=$('#timelineScroll');
     if(!sc||!model.project)return;
     const horizontalChanged=Math.abs(sc.scrollLeft-this.lastScrollLeft)>.01;
     this.lastScrollLeft=sc.scrollLeft;
+    if(horizontalChanged){
+      this.updateRulerLabels();
+      this.updateRulerVertical();
+    }
 
     // V5.67 — the desktop canvas/timeline splitter changes the timeline viewport
     // width without being a timeline scrub gesture. Chromium may clamp/adjust
@@ -18775,7 +18835,7 @@ class TimelineController{
       return;
     }
 
-    if(this.syncingScroll)return;
+    if(this.syncingScroll||!horizontalChanged)return;
 
     // V4.24 fallback: some trackpads/wheels/accessibility scroll paths can
     // change scrollLeft without a pointerdown. A user-driven horizontal timeline
@@ -18793,7 +18853,7 @@ class TimelineController{
       // Live frame snap: while the timeline is being scrubbed, lock the scroll offset to the
       // exact frame under the playhead so the ruler steps frame-by-frame instead of sliding
       // smoothly. Skipped during pinch and edge auto-scroll (those add tiny increments).
-      if(horizontalChanged&&!model.playing&&!this.pinching&&!this.edgeAutoScrollRAF){
+      if(horizontalChanged&&!model.playing&&!this.pinching&&!this.edgeAutoScrollRAF&&!this.emptyPan?.ruler){
         const maxLeft=Math.max(0,sc.scrollWidth-sc.clientWidth);
         const snapLeft=clamp((t-(window.omsGroupWorkspace?.start()||0))*this.px,0,maxLeft);
         if(Math.abs(sc.scrollLeft-snapLeft)>.01){
@@ -18914,7 +18974,7 @@ class TimelineController{
     if(endGuide)endGuide.classList.remove('show');
   }
 
-  keyframePointerDown(e,l,prop,key,marker){
+  keyframePointerDown(e,l,prop,key,marker,members=null){
     // V4.27 invariant: a keyframe diamond is never an editing target before
     // Inspector (root or a deeper Inspector panel) has been entered.
     if(!this.keyframeInteractionAllowed())return;
@@ -18955,9 +19015,14 @@ class TimelineController{
     try{marker.setPointerCapture(pointerId)}catch(err){}
     marker.classList.add('keyframe-longpress-ready');
 
-    const keyArray=()=>l.kf?.[prop]||[];
+    const moving=members||[{prop,key}];
+    const movingKeys=new Set(moving.map(entry=>entry.key));
+    const arrays=[...new Set(moving.map(entry=>l.kf?.[entry.prop]).filter(Array.isArray))];
+    const sortKeys=()=>arrays.forEach(keys=>keys.sort((a,b)=>a.t-b.t));
     const frameTime=t=>Math.round(Math.max(0,t)*fps)/fps;
-    const occupiedAt=t=>keyArray().some(other=>other!==key&&Math.abs(other.t-t)<frameStep*.25);
+    const occupiedAt=t=>arrays.some(keys=>keys.some(other=>!movingKeys.has(other)&&(
+      members?Math.round(other.t*fps)===Math.round(t*fps):Math.abs(other.t-t)<frameStep*.25
+    )));
 
     const updateMarker=(time)=>{
       marker.style.left=(this.centerPad()+time*this.px-3)+'px';
@@ -18982,8 +19047,8 @@ class TimelineController{
       if(occupiedAt(target))return;
       if(Math.abs(target-key.t)<1e-9)return;
 
-      key.t=target;
-      keyArray().sort((a,b)=>a.t-b.t);
+      moving.forEach(entry=>{entry.key.t=target});
+      sortKeys();
       lastTime=target;
       updateMarker(target);
       renderer.render();
@@ -19001,7 +19066,7 @@ class TimelineController{
       // deliberately routed through UIController rather than property-specific
       // TimelineController code so effects/features added later can register
       // their own keyframe origin without editing the gesture engine.
-      try{ui?.openKeyframeOrigin?.(l,prop,key,{reason:'timeline-longpress'})}catch(err){console.warn('Keyframe origin route failed:',err)}
+      try{if(!members||members.length===1)ui?.openKeyframeOrigin?.(l,prop,key,{reason:'timeline-longpress'})}catch(err){console.warn('Keyframe origin route failed:',err)}
 
       dragBaseX=latestX; // movement begins only after hold has completed
       dragBaseScrollLeft=sc.scrollLeft;
@@ -19118,13 +19183,13 @@ class TimelineController{
 
       if(mode==='keyframe'){
         if(ev&&Number.isFinite(ev.clientX))applyKeyframeDrag(ev.clientX);
-        keyArray().sort((a,b)=>a.t-b.t);
+        sortKeys();
         this.suppressClickUntil=performance.now()+650;
         model.time=clamp(lastTime,0,model.project.duration);
         media.sync(model.time,false);
         this.rebuild();
         renderer.render();
-        if(ui?.drawerMode==='move'&&typeof ui.updateTransformKeyUI==='function')ui.updateTransformKeyUI();
+        if(ui?.drawerMode==='move'&&typeof ui.updateTransformKeyUI==='function')ui.updateTransformKeyUI(l);
         toast(`Keyframe dipindah ke ${lastTime.toFixed(3)}s • frame ${Math.round(lastTime*fps)}`);
       }else if(mode==='panX'||mode==='panY'){
         this.suppressClickUntil=performance.now()+350;
@@ -26154,7 +26219,8 @@ class UIController{
     writeInput($('#tvSkewX'),model.prop(l,'skewX'));
     writeInput($('#tvSkewY'),model.prop(l,'skewY'));
   }
-  updateTransformKeyUI(l){
+  updateTransformKeyUI(l=model.selectedLayer()){
+    if(!l)return;
     const keyed=this.transformModeHasKey(l);
     const main=$('#transformKey');
     const side=$('#transformKeySide');
@@ -26390,6 +26456,7 @@ class UIController{
     this.updateTransformKeyUI(l);
     if(this.transformEaseEditorOpen)this.drawTransformEaseEditor(l);
     renderer.render();
+    if(usesStackedTimelineKeys())timeline.refreshKeyframeLaneMode();
     return true;
   }
   setTransformModeEasing(l,name='linear'){
@@ -28975,6 +29042,7 @@ class EditorSplitController{
     return this.syncSelectedLayerFocus();
   }
   selectedLayerFocusEligible(){
+    if(usesStackedTimelineKeys())return false;
     if(this.layerGestureActive())return false;
     /* V4.12: once a drawer session has entered selected-only mode, do not
        depend on transient drawer visibility/reflow flags. Some Inspector
@@ -29474,6 +29542,7 @@ class EditorSplitController{
     }
   }
   autoForDrawer(iter=0){
+    if(usesStackedTimelineKeys())return;
     if(!this.mobile()||!this.isDrawerOpen()||this.drawer()?.classList.contains('addDrawer'))return;
     this.syncSelectedLayerFocus();
     const main=this.main(),drawer=this.drawer();
@@ -29514,6 +29583,7 @@ class EditorSplitController{
     }
   }
   onDrawerOpened(wasHidden){
+    if(usesStackedTimelineKeys())return;
     if(!this.mobile()||this.drawer()?.classList.contains('addDrawer'))return;
     if(wasHidden)this.captureBeforeDrawer();
     // V4.12 — arm selected-only synchronously on every drawer open, including
@@ -29525,6 +29595,7 @@ class EditorSplitController{
     if(!this.mobile())return;
     this.clearManualSelectedSticky({restore:true});
     this.stopSelectedLayerFocusSession({restore:true});
+    if(usesStackedTimelineKeys())return;
     const hadManualRatio=this.projectRatio()!=null;
     const portraitAuto=!hadManualRatio&&!this.manualDuringDrawer&&this.main()?.classList.contains('portraitSideControls');
 
@@ -31422,32 +31493,208 @@ amDialogStyle.textContent=`
 document.head.append(amDialogStyle);
 
 amDialogStyle.textContent+=`
-.amImportDialog{width:530px}.amDialog select{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border:1px solid #64738d;border-radius:8px;background:#0f1726;color:#f2f6ff;font-size:14px;min-height:44px}
+.amImportDialog{width:530px}.amImportDialog::backdrop{background:#080c16b8}.amImportDialog [data-share]{margin-bottom:10px}.amImportDialog [hidden]{display:none}.amDialog select{display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:11px;border:1px solid #64738d;border-radius:8px;background:#0f1726;color:#f2f6ff;font-size:14px;min-height:44px}
 .amDialog select:focus-visible{outline:2px solid #65d4c9;outline-offset:2px}.amDialog select:disabled{background:#222c3d;color:#c8d2e1}.amDialog [data-provider-note]{padding:10px;border:1px solid #64738d;border-radius:8px;background:#202a3a;color:#dbe7ff}
 `;
 // Provider identifiers below are the published backend protocol, not UI labels.
 const amImportDisplayText=value=>String(value??'').replace(/^TOKEN_EXPIRED$/i,'Sesi akun premium AM di server resolver kedaluwarsa. Perbarui secret AM_REFRESH_TOKEN di Cloudflare Worker.').replace(/zervida/gi,'API pihak ketiga');
-const AMIndependentLinkUI={
-  open(){
-    const dialog=document.createElement('dialog');dialog.className='amDialog amImportDialog';
-    dialog.innerHTML=`<h3>Impor link Alight Motion</h3><p>Unduh XML dan media proyek AM, lalu buka Template Editor untuk mengganti media sebelum masuk ke timeline.</p><label>Resolver paket<select data-resolver><option value="official" selected>Open Motion: resmi, tanpa akun, maks. 5 MB</option><option value="premium">Akun premium AM (&gt; 5 MB) — saat ini tidak berfungsi, gunakan 5 MB</option></select></label><p data-provider-note></p><label>Link share AM<input data-share type="url" autocomplete="off" spellcheck="false" placeholder="https://alightcreative.com/am/share/…"></label><p data-status role="status"></p><div class="amDialogActions"><button data-import type="button">Unduh &amp; buka template</button><button data-close type="button">Batal</button></div>`;
-    const q=s=>dialog.querySelector(s),status=q('[data-status]'),provider=q('[data-resolver]');let busy=false;
-    const update=()=>{
-      if(provider.value==='premium'){
-        q('[data-provider-note]').textContent='Opsi akun premium AM dari kontributor saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau ekspor proyek > 5 MB ke XML + media lokal dari aplikasi Alight Motion.';
-      }else{
-        q('[data-provider-note]').textContent='Resolver berjalan memakai layanan resmi AM tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP; server AM harus mengizinkan unduhan. Untuk proyek > 5 MB, ekspor XML + media lokal dari aplikasi Alight Motion lalu impor ke Open Motion.';
+// Link/QR workflow reference: AbsentMotion ProjectLinkDialog.kt and ProjectQr.kt.
+// QR decoding is local via BarcodeDetector or the bundled jsQR.
+function projectImportLink(value){
+  const text=String(value??'').trim();
+  if(!text||text.length>8192||/[\x00-\x20\x7f\\]/.test(text))return null;
+  try{
+    const url=new URL(/^(?:https?):\/\//i.test(text)?text:'https://'+text);
+    const am=/(^|\.)(alightcreative\.com|alight\.link)$/.test(url.hostname)||url.hostname==='alight.page.link';
+    if(url.username||url.password||url.port||(!am&&!/^https:\/\//i.test(text)))return null;
+    if(!am&&!/\.xml$|\.(?:oms|json)$/i.test(url.pathname))return null;
+    url.protocol='https:';
+    url.hash='';
+    return {url,am};
+  }catch{return null}
+}
+
+async function readProjectQr(file){
+  if(file.size>25*1024*1024)throw Error('Gambar QR melebihi 25 MB.');
+  const bitmap=await createImageBitmap(file);
+  try{
+    const canvas=document.createElement('canvas'),scale=Math.min(1,2000/Math.max(bitmap.width,bitmap.height));
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+    canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const context=canvas.getContext('2d',{willReadFrequently:true});
+    context.fillStyle='#fff';
+    context.fillRect(0,0,canvas.width,canvas.height);
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    if(typeof window.BarcodeDetector==='function'){
+      try{
+        const matches=await new window.BarcodeDetector({formats:['qr_code']}).detect(canvas);
+        if(matches.length)return matches.map(match=>match.rawValue);
+      }catch{/* Use the bundled decoder if the browser detector fails. */}
+    }
+    if(typeof window.jsQR!=='function')throw Error('Pembaca QR tidak tersedia.');
+    const width=canvas.width,height=canvas.height;
+    const halfWidth=Math.ceil(width/2),halfHeight=Math.ceil(height/2);
+    const regions=[
+      [0,0,width,height],
+      [0,0,halfWidth,height],[width-halfWidth,0,halfWidth,height],
+      [0,0,width,halfHeight],[0,height-halfHeight,width,halfHeight],
+      [0,0,halfWidth,halfHeight],[width-halfWidth,0,halfWidth,halfHeight],
+      [0,height-halfHeight,halfWidth,halfHeight],[width-halfWidth,height-halfHeight,halfWidth,halfHeight]
+    ];
+    const texts=[];
+    for(const [x,y,w,h] of regions){
+      while(texts.length<12){
+        const pixels=context.getImageData(x,y,w,h);
+        const match=window.jsQR(pixels.data,w,h);
+        if(!match)break;
+        texts.push(match.data);
+        const {topLeftCorner,topRightCorner,bottomRightCorner,bottomLeftCorner}=match.location;
+        const corners=[topLeftCorner,topRightCorner,bottomRightCorner,bottomLeftCorner];
+        context.fillStyle='#fff';
+        context.beginPath();
+        corners.forEach((point,index)=>{
+          if(index)context.lineTo(x+point.x,y+point.y);else context.moveTo(x+point.x,y+point.y);
+        });
+        context.closePath();
+        context.fill();
       }
-    };update();
-    const close=()=>{dialog.close();dialog.remove()},setBusy=value=>{busy=value;for(const e of dialog.querySelectorAll('button,input,select'))e.disabled=value};
-    provider.onchange=()=>{status.textContent='';update()};
-    q('[data-import]').onclick=async()=>{
-      const selected=provider.value;if(selected==='premium'){status.textContent='Akun premium AM saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau impor XML + media lokal untuk proyek > 5 MB.';return;}setBusy(true);status.textContent='Open Motion: memeriksa izin dan batas paket 5 MB…';
-      try{const report=await AMLinkPackageImporter.import(q('[data-share]').value,'',selected,message=>{status.textContent=amImportDisplayText(message)});if(report){close();try{ui.authorizeEditorOpen?.();ui.showEditor?.();window.omsTemplateEditor?.open?.();setTimeout(()=>{ui?.fit?.();renderer?.render?.()},50)}catch(e){}}else status.textContent='Pemilihan proyek dibatalkan.'}
-      catch(error){status.textContent=error.name==='AbortError'?'Permintaan melewati batas waktu. Periksa koneksi lalu coba lagi.':amImportDisplayText(error.message||'Impor AM gagal.');}
+    }
+    return texts;
+  }finally{bitmap.close()}
+}
+
+async function downloadLinkedProject(url){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),30000);
+  const limit=64*1024*1024;
+  try{
+    let response;
+    try{response=await fetch(url,{credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:controller.signal})}
+    catch(error){
+      if(error.name==='AbortError')throw error;
+      throw Error('File tidak dapat diunduh. Gunakan URL langsung yang mengizinkan akses CORS.');
+    }
+    if(!response.ok)throw Error('Pengunduhan proyek gagal (HTTP '+response.status+').');
+    if(/^(?:text\/html|application\/xhtml\+xml)(?:;|$)/i.test(response.headers.get('Content-Type')||''))throw Error('Tautan membuka halaman web. Gunakan URL langsung ke file proyek.');
+    if(Number(response.headers.get('Content-Length'))>limit)throw Error('Ukuran file proyek melebihi 64 MB.');
+    const reader=response.body.getReader(),chunks=[];
+    let size=0;
+    while(true){
+      const {value,done}=await reader.read();
+      if(done)break;
+      size+=value.byteLength;
+      if(size>limit){controller.abort();throw Error('Ukuran file proyek melebihi 64 MB.')}
+      chunks.push(value);
+    }
+    return new File(chunks,url.pathname.split('/').pop());
+  }finally{clearTimeout(timer)}
+}
+
+async function openImportedProject(file,{linked=false}={}){
+  const text=await file.text(),isXML=/\.xml$/i.test(file.name)||/^\s*</.test(text);
+  if(isXML&&linked){
+    const doc=new DOMParser().parseFromString(text,'application/xml');
+    if(doc.querySelector('parsererror')||!doc.querySelector('scene, project, composition'))throw Error('File XML proyek tidak valid.');
+  }
+  const raw=isXML?XMLBridge.parse(text,file.name):JSON.parse(text);
+  const payload=!isXML&&['open-motion-v3','open-motion-v4'].includes(raw?.format)?
+    {project:raw.project,layers:raw.layers,selected:raw.selected,time:raw.time,mode3d:raw.mode3d,cameraView:raw.cameraView,snap:raw.snap}:raw;
+  if(!payload?.project||!Array.isArray(payload.layers))throw Error('Format paket proyek tidak valid.');
+  model.restore(payload,{timeOverride:0});history.clear();ui.authorizeEditorOpen();ui.showEditor();
+  try{await persistentStore.saveCurrent();ui.loadProjectList?.()}catch(e){}
+  setTimeout(()=>{try{ui.fit?.();renderer.render?.()}catch(e){}},30);
+  toast(isXML?'XML dimigrasikan ke scene 3D':'Paket proyek dibuka');
+}
+
+const AMIndependentLinkUI={
+  open(initial=''){
+    if(document.querySelector('.amImportDialog[open]'))return;
+    const dialog=document.createElement('dialog');dialog.className='amDialog amImportDialog';
+    dialog.setAttribute('aria-labelledby','projectLinkDialogTitle');
+    dialog.innerHTML=`
+      <h3 id="projectLinkDialogTitle">Impor tautan atau kode QR</h3>
+      <form novalidate>
+        <label>Tautan proyek<input data-share type="text" inputmode="url" autofocus autocomplete="off" spellcheck="false" placeholder="https://…" maxlength="8192"></label>
+        <div class="amDialogActions">
+          <button data-paste type="button">Tempel tautan</button>
+          <button data-open-qr type="button">Pilih gambar QR</button>
+          <input data-qr type="file" accept="image/*" hidden>
+        </div>
+        <label data-qr-results hidden>Tautan dari gambar<select data-qr-select></select></label>
+        <label data-am-method>Metode impor AM Link
+          <select data-resolver>
+            <option value="official">Resolver resmi Open Motion (maks. 5 MB)</option>
+            <option value="direct" selected>Resolver Paket Publik</option>
+          </select>
+        </label>
+        <p data-provider-note></p>
+        <p data-status role="status"></p>
+        <div class="amDialogActions"><button data-import type="submit">Impor proyek</button><button data-close type="button">Batal</button></div>
+      </form>`;
+    const q=selector=>dialog.querySelector(selector),input=q('[data-share]'),status=q('[data-status]');
+    const image=q('[data-qr]'),results=q('[data-qr-results]'),choices=q('[data-qr-select]');
+    const setBusy=value=>{
+      for(const element of dialog.querySelectorAll('button,input,select'))element.disabled=value;
+      if(value)dialog.setAttribute('aria-busy','true');else dialog.removeAttribute('aria-busy');
+    };
+    const close=()=>dialog.close();
+    const method=q('[data-resolver]'),methodRow=q('[data-am-method]'),note=q('[data-provider-note]');
+    const updateMethod=()=>{
+      methodRow.hidden=projectImportLink(input.value)?.am===false;
+      if(methodRow.hidden)note.textContent='File XML atau JSON akan dibuka langsung di timeline.';
+      else if(method.value==='direct')note.textContent='Mengambil langsung dari server Alight Motion.';
+      else note.textContent='Resolver resmi mendukung paket hingga 5 MB tanpa akun.';
+    };
+    input.value=initial;updateMethod();
+    input.oninput=()=>{status.textContent='';results.hidden=true;updateMethod()};
+    method.onchange=()=>{status.textContent='';updateMethod()};
+    q('[data-paste]').onclick=async()=>{
+      try{
+        const pasted=await navigator.clipboard.readText();
+        if(dialog.open&&!dialog.hasAttribute('aria-busy')){input.value=pasted.trim();input.oninput();input.focus()}
+      }catch{
+        if(dialog.open&&!dialog.hasAttribute('aria-busy')){input.focus();status.textContent='Tempel langsung di kolom tautan.'}
+      }
+    };
+    q('[data-open-qr]').onclick=()=>image.click();
+    image.onchange=async()=>{
+      const file=image.files[0];image.value='';
+      if(!file)return;
+      results.hidden=true;choices.replaceChildren();
+      status.textContent='Membaca gambar QR…';setBusy(true);
+      try{
+        const links=[...new Set((await readProjectQr(file)).map(projectImportLink).filter(Boolean).map(link=>link.url.href))];
+        if(!links.length){status.textContent='Tidak ada tautan proyek yang didukung di gambar ini.';return}
+        for(const link of links)choices.add(new Option(link,link));
+        input.value=links[0];results.hidden=links.length===1;updateMethod();
+        status.textContent=links.length===1?'Tautan QR siap diimpor.':links.length+' tautan ditemukan. Pilih satu proyek untuk diimpor.';
+      }catch(error){status.textContent=error.message||'Gambar QR tidak dapat dibaca.'}
       finally{setBusy(false)}
     };
-    q('[data-close]').onclick=close;dialog.oncancel=event=>{if(busy)event.preventDefault()};dialog.addEventListener('close',()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
+    choices.onchange=()=>{input.value=choices.value;status.textContent='';updateMethod()};
+    q('form').onsubmit=async event=>{
+      event.preventDefault();
+      if(dialog.hasAttribute('aria-busy'))return;
+      const link=projectImportLink(input.value);
+      if(!link){status.textContent='Masukkan AM Link atau URL HTTPS langsung ke file XML / JSON.';input.focus();return}
+      const provider=method.value;
+      setBusy(true);status.textContent='Memuat proyek…';
+      try{
+        if(link.am){
+          const report=await AMLinkPackageImporter.import(link.url.href,'',provider,message=>{status.textContent=amImportDisplayText(message)});
+          if(!report){status.textContent='Pemilihan proyek dibatalkan.';return}
+          close();
+        }else{
+          await openImportedProject(await downloadLinkedProject(link.url),{linked:true});
+          close();
+        }
+      }catch(error){
+        status.textContent=error.name==='AbortError'?'Permintaan melewati batas waktu. Periksa koneksi lalu coba lagi.':amImportDisplayText(error.message||'Impor proyek gagal.');
+      }finally{setBusy(false)}
+    };
+    q('[data-close]').onclick=close;
+    dialog.oncancel=event=>{if(dialog.hasAttribute('aria-busy'))event.preventDefault()};
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    document.body.append(dialog);dialog.showModal();
   }
 };
 
@@ -31515,29 +31762,56 @@ const AMCloudPackage={
         if(!response.ok){let detail;try{detail=await response.json()}catch{}throw Object.assign(Error(detail?.error||'Unduhan paket AM gagal (HTTP '+response.status+').'),{code:detail?.code,status:response.status})}
         if(!/application\/(?:zip|octet-stream)/i.test(response.headers.get('content-type')||'')||Number(response.headers.get('content-length'))>payload.maxPackageBytes)throw Error('Respons paket AM tidak valid atau melebihi batas ukuran.');
         const bytes=await this.read(response.body,payload.maxPackageBytes,payload.size||0);
-        const packageId=(window.crypto?.randomUUID?crypto.randomUUID().replaceAll('-',''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).padEnd(32,'0').slice(0,32));
-        cache={link:payload.shareLink,bytes,entries:this.index(bytes),id:packageId,projects:[]};
-        for(const entry of cache.entries.filter(e=>/\.xml$/i.test(e.name))){
-          if(entry.size>16777216)throw Error('XML proyek AM melebihi 16 MB.');
-          const xml=await(await this.extract(cache,entry)).text();
-          if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Deklarasi eksternal XML tidak diizinkan.');
-          const doc=new DOMParser().parseFromString(xml,'application/xml');
-          if(doc.querySelector('parsererror'))throw Error('XML paket AM rusak: '+entry.name);
-          if(doc.documentElement?.localName==='scene')cache.projects.push({name:entry.name,title:doc.documentElement.getAttribute('title')||entry.name,xml});
-        }
-        if(!cache.projects.length)throw Error('Paket tidak berisi XML scene AM.');this.cache=cache;
+        cache=await this.indexProjects(bytes,payload.shareLink);
       }finally{clearTimeout(timer)}
     }
+    return this.selectProject(cache,project,payload.provider,payload.shareLink);
+  },
+  async indexProjects(bytes,link){
+    const packageId=(window.crypto?.randomUUID?crypto.randomUUID().replaceAll('-',''):(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2)).padEnd(32,'0').slice(0,32));
+    const cache={link,bytes,entries:this.index(bytes),id:packageId,projects:[]};
+    for(const entry of cache.entries.filter(e=>/\.xml$/i.test(e.name))){
+      if(entry.size>16777216)throw Error('XML proyek AM melebihi 16 MB.');
+      const xml=await(await this.extract(cache,entry)).text();
+      if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('Deklarasi eksternal XML tidak diizinkan.');
+      const doc=new DOMParser().parseFromString(xml,'application/xml');
+      if(doc.querySelector('parsererror'))throw Error('XML paket AM rusak: '+entry.name);
+      if(doc.documentElement?.localName==='scene')cache.projects.push({name:entry.name,title:doc.documentElement.getAttribute('title')||entry.name,xml});
+    }
+    if(!cache.projects.length)throw Error('Paket tidak berisi XML scene AM.');this.cache=cache;
+    return cache;
+  },
+  async resolveDirect(link,project=''){
+    let cache=this.cache;
+    if(!cache||cache.link!==link){
+      const limit=256*1024*1024;
+
+      const url=new URL('api/am/absentmotion/package',AM_LINK_RUNTIME_ORIGIN);
+      url.searchParams.set('url',link);
+      const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),240000);
+      try{
+        const response=await fetch(url,{credentials:'omit',redirect:'error',signal:controller.signal});
+        if(!response.ok){
+          let detail;try{detail=await response.json()}catch{}
+          throw Error(detail?.error||'Resolver Paket Publik tidak tersedia di server ini (HTTP '+response.status+').');
+        }
+        if(Number(response.headers.get('content-length'))>limit)throw Error('Paket AM melebihi 256 MB.');
+        cache=await this.indexProjects(await this.read(response.body,limit),link);
+      }finally{clearTimeout(timer)}
+    }
+    return this.selectProject(cache,project,'direct',link);
+  },
+  selectProject(cache,project,provider,link){
     const selected=project?cache.projects.find(p=>p.name===project):cache.projects[0];if(!selected)throw Error('Proyek tersebut tidak ditemukan dalam paket AM.');
     const media=cache.entries.filter(e=>/\.(mp4|m4v|mov|webm|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|bmp|avif|heic|ttf|otf|woff2?)$/i.test(e.name)).map(e=>({name:e.name,filename:e.name,size:e.size,type:this.mime(e.name),zipEntry:e}));
-    return{xml:selected.xml,xmlName:selected.name,title:selected.title,packageId:cache.id,projects:cache.projects.map(({name,title})=>({name,title})),media,provider:payload.provider,resolver:'open-motion-official-am',shareLink:payload.shareLink};
+    return{xml:selected.xml,xmlName:selected.name,title:selected.title,packageId:cache.id,projects:cache.projects.map(({name,title})=>({name,title})),media,provider,resolver:provider==='direct'?'absentmotion-resolver':'open-motion-official-am',shareLink:link};
   }
 };
 
 const AMLinkPackageImporter={
   busy:false,
   async fetchTimed(url,options={},timeout=25000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}},
-  cleanShareLink(value){const u=new URL(String(value||'').trim());if(!/^https?:$/.test(u.protocol)||!/(^|\.)(alightcreative\.com|alight\.link)$/.test(u.hostname))throw Error('Gunakan link share Alight Motion.');u.hash='';return u.href},
+  cleanShareLink(value){const u=new URL(String(value||'').trim());if(!/^https?:$/.test(u.protocol)||!/(^|\.)(alightcreative\.com|alight\.link)$/.test(u.hostname)&&u.hostname!=='alight.page.link'||u.username||u.password||u.port)throw Error('Gunakan link share Alight Motion.');u.hash='';return u.href},
   fileName(value){let s=String(value||'').replace(/^amproj:/,'').split('?')[0].split('#')[0].split('/').pop();try{s=decodeURIComponent(s)}catch(e){}return s.normalize('NFC')},
   mediaKeys(e){return [...new Set([e.name,e.filename,e.fileName,e.uri,e.url,e.src,e.title].filter(Boolean).flatMap(v=>[v,this.fileName(v),'amproj:'+this.fileName(v)]))]},
   mediaTokens(e){
@@ -31583,6 +31857,7 @@ const AMLinkPackageImporter={
     this.currentPackageId=payload.packageId;return payload;
   },
   async resolve(link,project='',provider='official'){
+    if(provider==='direct'){const payload=await AMCloudPackage.resolveDirect(this.cleanShareLink(link),project);this.currentPackageId=payload.packageId;return payload}
     if(provider==='premium')throw Error('Akun premium AM saat ini tidak berfungsi. Gunakan opsi resmi 5 MB, atau impor XML + media lokal untuk proyek > 5 MB.');
     if(provider!=='official')throw Error('Pilihan resolver AM tidak valid.');
     await this.assertResolver(provider);link=this.cleanShareLink(link);
@@ -31686,7 +31961,6 @@ const AMLinkPackageImporter={
     if(l.video){el.muted=!!l.amSilentVideo;el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');l.cacheVideoFrame?.()}
   },
   async import(link,project='',provider='official',progress=()=>{}){
-    await this.assertResolver();
     if(this.busy)throw Error('Impor AM masih berjalan.');this.busy=true;
     try{
       let payload=await this.resolve(link,project,provider);const choices=this.projectChoices(payload);
@@ -39807,16 +40081,7 @@ $('#preRenderRecordBtn').onclick=()=>{
 if(window.__OMS_TEST__)Object.assign(window,{OMSAMComplex,AMIndependentLinkUI,AMLinkPackageImporter,AMNativeSceneImporter,XMLBridge,model,media,renderer,ui,clock,timeline,mediaAssets,exporter,omsExportResultPreview,openExportSheet});
 $('#playBtn').onclick=()=>clock.toggle();$('#jumpStart').onclick=()=>timeline.jumpBoundary(false);$('#jumpEnd').onclick=()=>timeline.jumpBoundary(true);$('#prevKey').onclick=()=>timeline.nearest(-1);$('#nextKey').onclick=()=>timeline.nearest(1);
 $('#ruler').onpointerdown=e=>{
-  timeline.cancelScrollFrameSettle();
-  omsDiagnostics.log('timeline','RULER_POINTER_DOWN','',{clientX:e.clientX,playing:!!model.playing,time:model.time});
-  model.time=timeline.snapTime(timeline.timeFromClientX(e.clientX));
-  timeline.updatePlayhead();
-  const pre=window.omsTimelinePreRender;
-  pre?.settleTraversal?.(model.time,1200);
-  const cached=pre?.tryShowAt?.(model.time,{scrub:true})||false;
-  if(!cached)pre?.requestSettledGapFill?.(model.time);
-  media.sync(model.time,false,false,{forceSeek:true,interactiveScrub:false,preserveFrameCache:false});
-  if(!cached&&!timeline.hasActiveScrubVideo?.(model.time))renderer.render()
+  if(e.pointerType==='mouse'&&e.button===0)timeline.seekFromRuler(e.clientX);
 };
 // V4.55 — a light timeline tap must not pause playback. Keep this listener in
 // capture phase so clip/keyframe/trim gestures cannot hide their pointermove,
@@ -39875,7 +40140,12 @@ $('#home')?.addEventListener('pointerdown',e=>{
   ui.exitProjectSelection();
 },{passive:true});
 applyHomeLanguage();
-$('#projectInput').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const text=await f.text(),isXML=/\.xml$/i.test(f.name)||/^\s*</.test(text),raw=isXML?XMLBridge.parse(text,f.name):JSON.parse(text),payload=!isXML&&['open-motion-v3','open-motion-v4'].includes(raw.format)?{project:raw.project,layers:raw.layers,selected:raw.selected,time:raw.time,mode3d:raw.mode3d,cameraView:raw.cameraView,snap:raw.snap}:raw;if(!payload.project||!Array.isArray(payload.layers))throw Error('schema');model.restore(payload,{timeOverride:0});history.clear();ui.authorizeEditorOpen();ui.showEditor();try{await persistentStore.saveCurrent();ui.loadProjectList?.()}catch(e){}setTimeout(()=>{try{ui?.fit?.();renderer?.render?.()}catch(e){}},30);toast(isXML?'XML dimigrasikan ke scene 3D':'Paket proyek dibuka')}catch(err){console.error(err);toast('File proyek/XML tidak valid')}e.target.value=''};
+$('#projectInput').onchange=async event=>{
+  const file=event.target.files?.[0];if(!file)return;
+  try{await openImportedProject(file)}
+  catch(error){console.error(error);toast('File proyek/XML tidak valid')}
+  finally{event.target.value=''}
+};
 function closeProjectEnvironment(){
   $('#projectEnvironmentDialog')?.close();
 }
@@ -39907,7 +40177,7 @@ function openProjectEnvironment(content){
   dialog.showModal();
 }
 bus.on('project:will-change',closeProjectEnvironment);
-$('#settingsBtn').onclick=()=>{if(!model.project)return;omsDiagnostics.log('ui','OPEN_SETTINGS','',{time:model.time});openProjectEnvironment(`<div class="drawerBody propPanel projectSettingsBody"><section class="projectSettingsCard"><h3>Proyek</h3><div class="propRow"><label for="projectNameEdit">Nama</label><input id="projectNameEdit" value="${esc(model.project.name)}"><span></span></div><div class="propRow"><label for="bgEdit">Latar belakang</label><input id="bgEdit" type="color" value="${model.project.bg}"></div><div class="switchRow"><label for="gridEdit">Grid Dunia 3D</label><input id="gridEdit" type="checkbox" ${model.project.grid?'checked':''}></div></section><section class="projectSettingsCard"><h3>Editor &amp; Preview</h3><div class="propRow"><label for="playheadModeSelect">Playhead</label><select id="playheadModeSelect"><option value="center">Tetap di Tengah</option><option value="moving">Bergerak (Mode Lama)</option></select><span></span></div><div class="propRow"><label for="portraitLayoutSelect">Layout 9:16</label><select id="portraitLayoutSelect"><option value="side">Samping (Baru)</option><option value="classic">Horizontal (Klasik)</option></select><span></span></div><div class="propRow"><label for="previewQualitySelect">Kualitas Preview</label><select id="previewQualitySelect"><option value="auto">Otomatis</option><option value="1">Penuh: 100%</option><option value="0.75">Tinggi: 75%</option><option value="0.5">Sedang: 50%</option><option value="0.25">Rendah: 25%</option></select><span></span></div><div class="switchRow"><label for="editorAmbientToggle">Ambient Editor</label><input id="editorAmbientToggle" type="checkbox" ${omsEditorAmbient.enabled?'checked':''}></div><div class="propRow"><label for="editorAmbientIntensity">Intensitas Ambient</label><input id="editorAmbientIntensity" type="range" min="0" max="100" step="5" value="${omsEditorAmbient.intensity}"><span id="editorAmbientIntensityValue">${omsEditorAmbient.intensity}%</span></div><details class="projectSettingsHelp"><summary>Bantuan Editor &amp; Preview</summary><div class="miniNote" id="playheadModeHelp">Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.</div><div class="miniNote" id="portraitLayoutHelp">Khusus komposisi 9:16 atau lebih tinggi pada mobile. Pilihan ini disimpan di perangkat.</div><div class="miniNote" id="previewQualityHelp">Kualitas preview hanya memengaruhi editor. Ekspor tetap memakai kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.</div><div class="miniNote" id="editorAmbientHelp">Aktif secara default dengan intensitas 100%. Cahaya memakai lapisan latar terpisah; sampling mengikuti frame baru dan berkurang saat playback berat. Intensitas 0% menghentikan sampling. Efek hanya pada UI editor, bukan hasil ekspor. Pilihan disimpan di perangkat.</div><div class="miniNote">Mengatur kekuatan warna ambient tanpa mengubah tampilan dasar UI. Piksel putih/abu terang otomatis diberi bobot lebih kecil agar tidak mendominasi ambient.</div></details></section><section class="projectSettingsCard"><h3>Pre-render &amp; Cache</h3><div class="switchRow"><label for="timelinePreRenderToggle">Pre-render Timeline</label><input id="timelinePreRenderToggle" type="checkbox" ${timelinePreRender.enabled?'checked':''}></div><div class="propRow"><label for="timelinePreRenderMode">Mode Pre-render</label><select id="timelinePreRenderMode"><option value="normal">Normal: Real-time</option><option value="follow">Real-time Mengejar: Tanpa Celah</option><option value="semi">Semi Kuat: Prioritas Cache</option><option value="complete">Kuat: Tanpa Lewat Frame</option></select><span></span></div><div class="propRow"><label for="timelinePreRenderStorage">Mode Cache</label><select id="timelinePreRenderStorage"><option value="lossless">Lossless: Hemat RAM</option><option value="classic">Klasik: RAM Besar, CPU Ringan</option><option value="video">Video HW: Hemat RAM & CPU</option></select><span></span></div><div class="propRow"><label for="clearTimelinePreRender">Cache Preview</label><button id="clearTimelinePreRender" class="preRenderSettingButton" type="button">BERSIHKAN</button><span></span></div><div class="miniNote" id="timelinePreRenderStatus">${timelinePreRender.statsText()}</div><details class="projectSettingsHelp"><summary>Cara kerja Pre-render &amp; Cache</summary><div class="miniNote" id="timelinePreRenderModeHelp">Normal menjaga real-time dan boleh melewatkan cache jika decoder tertinggal. Real-time Mengejar juga menjaga playhead/audio real-time, tetapi pre-render mempertahankan antrean frame berurutan di belakang playhead dan mengejar tanpa sengaja membuat celah. Semi Kuat memberi frame yang hilang waktu singkat untuk masuk cache sehingga playback boleh sedikit melambat. Kuat menunggu setiap frame. Tombol Rekam Pre-render tetap memaksa Mode Kuat selama aktif.</div><div class="miniNote" id="timelinePreRenderStorageHelp">Lossless memakai Hot ImageBitmap + PNG lossless. Klasik menyimpan ImageBitmap mentah dengan CPU paling ringan. Video HW memakai WebCodecs prefer-hardware untuk kompresi preview berkualitas tinggi: RAM jauh lebih hemat tanpa biaya PNG yang berat; ekspor tidak terpengaruh. ⚠️ Kompatibilitas Video HW bergantung pada browser, SoC, dan driver codec; prefer-hardware tidak menjamin encoder hardware benar-benar dipakai. Jika jalur video tidak didukung atau gagal, Open Motion akan fallback ke Cache Klasik.</div><div class="miniNote">Pre-render Timeline nonaktif secara default agar preview live mendapat prioritas penuh. Jika diaktifkan manual, pilihan disimpan di perangkat. Pada mobile/touch, Mode Normal dan Real-time Mengejar tidak menjalankan decoder pre-render kedua selama Play; Semi Kuat, Kuat, dan Rekam tetap tersedia sebagai mode eksplisit. Garis hijau menunjukkan frame yang benar-benar masih tersedia.</div><div class="miniNote">Editor Camera hanya mengubah sudut pandang kerja. PNG dan video selalu dirender melalui Main Camera tanpa grid atau gizmo editor.</div></details></section><section class="projectSettingsCard"><h3>Diagnostik &amp; Alat</h3><div class="propRow"><label for="openDiagnosticsHub">Diagnostik</label><button id="openDiagnosticsHub" class="preRenderSettingButton" type="button">BUKA</button><span id="diagnosticSettingState">Nonaktif</span></div><div class="propRow"><label for="nativeCapacityTestTarget">Uji 1080p</label><select id="nativeCapacityTestTarget"><option value="auto">Auto 4→16</option><option value="4">4 layer</option><option value="6">6 layer</option><option value="8">8 layer</option><option value="10">10 layer</option><option value="12">12 layer</option><option value="16">16 layer</option></select><button id="runNativeCapacityBenchmark" class="diamond" type="button" title="Uji kapasitas native 1080p">▶</button></div><details class="projectSettingsHelp"><summary>Rincian Diagnostik &amp; Uji</summary><div class="miniNote">Diagnostik modular untuk Timeline, Playback, Video, Audio, Render, Export, GPU Fast, Cache, Memory, dan UI. Semua nonaktif secara default; aktifkan hanya kategori yang sedang diuji.</div><div class="miniNote" id="nativeCapacityStatus">${omsNativeCapacity.summary()}</div><div class="miniNote">Adaptive N-Source mempertahankan sebanyak mungkin video pada decoder native. Saat beban melewati kapasitas terukur, Open Motion menurunkan cadence upload texture layer berprioritas rendah secara progresif sebelum memakai fallback WebCodecs.</div></details><div class="projectSettingsActions" data-project-settings-tools></div></section></div>`);$('#projectNameEdit').onchange=e=>{history.push();model.project.name=e.target.value;ui.syncProject()};$('#bgEdit').oninput=e=>{timelinePreRender.invalidate('background');model.project.bg=e.target.value;renderer.render()};$('#gridEdit').onchange=e=>{timelinePreRender.invalidate('grid');model.project.grid=e.target.checked;renderer.render()};const ph=$('#playheadModeSelect');ph.value=model.project.playheadMode||'center';const updateHelp=()=>{$('#playheadModeHelp').textContent=ph.value==='center'?'Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.':'Bergerak (Mode Lama): timeline tetap pada posisi scroll dan playhead bergerak mengikuti waktu.'};updateHelp();ph.onchange=e=>{history.push();model.project.playheadMode=e.target.value;const sc=$('#timelineScroll');if(model.project.playheadMode==='moving')sc.scrollLeft=0;timeline.rebuild();renderer.render();updateHelp()};const portraitSel=$('#portraitLayoutSelect');if(portraitSel){portraitSel.value=portraitSideControls?.layoutPreference?.()||'side';portraitSel.onchange=e=>{portraitSideControls?.setLayoutPreference?.(e.target.value);const changed=portraitSideControls?.sync?.({refit:false});requestAnimationFrame(()=>{ui.fit();timeline.rebuild();if(editorSplit?.isDrawerOpen?.())editorSplit.autoForDrawer(0);else editorSplit?.scheduleFit?.({render:true});if(changed)renderer.render()})}}const diagBtn=$('#openDiagnosticsHub');if(diagBtn)diagBtn.onclick=()=>{closeProjectEnvironment();omsDiagnostics.openPanel()};omsDiagnostics.updateSettingState();omsNativeCapacity.updateSettingState();const nativeBenchBtn=$('#runNativeCapacityBenchmark'),nativeBenchTarget=$('#nativeCapacityTestTarget');if(nativeBenchBtn)nativeBenchBtn.onclick=()=>{const target=nativeBenchTarget?.value||'auto';closeProjectEnvironment();omsNativeBenchmark.open(target)};const previewSel=$('#previewQualitySelect'),previewHelp=$('#previewQualityHelp');if(previewSel){previewSel.value=omsPreviewQualityPreference();const updatePreviewHelp=()=>{if(previewHelp)previewHelp.textContent=`Kualitas preview editor saat ini ${omsPreviewQualityPercent()}%. Ekspor tetap kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.`};updatePreviewHelp();previewSel.onchange=e=>{omsSetPreviewQuality(e.target.value);updatePreviewHelp();toast(`Kualitas preview ${omsPreviewQualityPercent()}%`)}}const ambientToggle=$('#editorAmbientToggle'),ambientHelp=$('#editorAmbientHelp');if(ambientToggle){ambientToggle.checked=!!omsEditorAmbient.enabled;ambientToggle.onchange=e=>{const enabled=omsEditorAmbient.setEnabled(e.target.checked);if(ambientHelp)ambientHelp.textContent=enabled?'Aktif • workspace mengikuti warna komposisi dengan sampling ±2 detik dan transisi ±2,4 detik. Hanya UI editor; ekspor tidak terpengaruh.':'Ambient Editor nonaktif. Aktifkan untuk membuat warna workspace mengikuti komposisi dengan sampling berkala dan transisi lambat; efek hanya pada UI editor dan tidak masuk ke hasil ekspor. Pilihan disimpan di perangkat.';toast(enabled?'Ambient Editor aktif':'Ambient Editor nonaktif')}}const ambientIntensity=$('#editorAmbientIntensity'),ambientIntensityValue=$('#editorAmbientIntensityValue');if(ambientIntensity){ambientIntensity.value=String(omsEditorAmbient.intensity);const updateAmbientIntensity=()=>{const v=omsEditorAmbient.setIntensity(ambientIntensity.value);if(ambientIntensityValue)ambientIntensityValue.textContent=`${v}%`};ambientIntensity.oninput=updateAmbientIntensity;ambientIntensity.onchange=updateAmbientIntensity}const preRenderToggle=$('#timelinePreRenderToggle');if(preRenderToggle)preRenderToggle.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const enabled=timelinePreRender.setEnabled(e.target.checked);omsDiagnostics.log('cache','PRERENDER_TOGGLE',enabled?'ON':'OFF',{mode:timelinePreRender.mode,storage:timelinePreRender.storageMode});toast(enabled?'Pre-render timeline aktif':'Pre-render timeline nonaktif');if(wasPlaying)clock.start()};const preRenderMode=$('#timelinePreRenderMode'),preRenderModeHelp=$('#timelinePreRenderModeHelp');if(preRenderMode){preRenderMode.value=timelinePreRender.mode;const updatePreRenderModeHelp=()=>{if(!preRenderModeHelp)return;if(preRenderMode.value==='complete')preRenderModeHelp.textContent='Kuat: setiap frame wajib masuk cache sebelum timeline maju. Area yang belum tercache boleh melambat dan hening agar audio tidak lari; saat playhead kembali ke area cache yang siap, audio otomatis diputar sinkron.';else if(preRenderMode.value==='semi')preRenderModeHelp.textContent='Semi Kuat: setiap frame yang hilang diberi waktu singkat untuk exact seek + capture. Playback boleh sedikit melambat dan audio dapat tertahan sesaat, tetapi satu frame berat tidak bisa menghentikan playback tanpa batas.';else if(preRenderMode.value==='follow')preRenderModeHelp.textContent='Real-time Mengejar: playhead dan audio tetap real-time. Pre-render B-frame-safe berjalan sebagai cursor berurutan di belakang playhead; jika perangkat lambat garis hijau akan tertinggal, bukan melompat ke depan dan meninggalkan celah. Worker terus mengejar sampai menyamai bagian timeline yang sudah dilewati.';else preRenderModeHelp.textContent='Normal: playback dan audio tetap real-time, tetapi frame yang masuk pre-render didecode melalui pipeline sequential presentation-order yang sama dengan Kuat/Rekam agar video B-frame aman. Jika decoder tidak sempat mengejar, frame cache boleh terlewat tanpa memperlambat playback.'};updatePreRenderModeHelp();preRenderMode.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setMode(e.target.value);omsDiagnostics.log('cache','PRERENDER_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderModeHelp();toast(mode==='complete'?'Pre-render Kuat aktif':mode==='semi'?'Pre-render Semi Kuat aktif':mode==='follow'?'Pre-render Real-time Mengejar aktif':'Pre-render Normal aktif');if(wasPlaying)clock.start()}}const preRenderStorage=$('#timelinePreRenderStorage'),preRenderStorageHelp=$('#timelinePreRenderStorageHelp');if(preRenderStorage){preRenderStorage.value=timelinePreRender.storageMode;const updatePreRenderStorageHelp=()=>{if(!preRenderStorageHelp)return;preRenderStorageHelp.textContent=preRenderStorage.value==='classic'?'Klasik: semua frame cache tetap sebagai ImageBitmap mentah. CPU paling ringan, tetapi RAM jauh lebih besar dan frame lama dieviksi saat batas tercapai.':preRenderStorage.value==='video'?'Video HW: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi sebagai keyframe video WebCodecs dengan preferensi hardware. RAM dan CPU biasanya jauh lebih hemat daripada PNG; kualitas preview sangat tinggi tetapi tidak pixel-identical. Ekspor tetap asli. ⚠️ Kompatibilitas bergantung pada browser, SoC, dan driver codec. prefer-hardware hanya preferensi dan tidak menjamin encoder hardware digunakan; jika encoder/decoder tidak didukung atau gagal, Open Motion otomatis fallback ke Cache Klasik.':'Lossless: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi PNG lossless. FPS/kualitas pixel cache tetap sama, RAM lebih hemat dengan biaya CPU tambahan.'};updatePreRenderStorageHelp();preRenderStorage.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setStorageMode(e.target.value);omsDiagnostics.log('cache','CACHE_STORAGE_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderStorageHelp();renderer.render();toast(mode==='classic'?'Cache Klasik aktif • CPU paling ringan':mode==='video'?'Cache Video HW aktif • RAM & CPU hemat':'Cache Lossless aktif • RAM lebih hemat');if(wasPlaying)clock.start()}}const clearPreRender=$('#clearTimelinePreRender');if(clearPreRender)clearPreRender.onclick=()=>{omsDiagnostics.log('cache','CACHE_CLEAR','manual',{stats:timelinePreRender.statsText?.()});timelinePreRender.clear('manual');renderer.render();toast('Cache pre-render dibersihkan')}};
+$('#settingsBtn').onclick=()=>{if(!model.project)return;omsDiagnostics.log('ui','OPEN_SETTINGS','',{time:model.time});openProjectEnvironment(`<div class="drawerBody propPanel projectSettingsBody"><section class="projectSettingsCard"><h3>Proyek</h3><div class="propRow"><label for="projectNameEdit">Nama</label><input id="projectNameEdit" value="${esc(model.project.name)}"><span></span></div><div class="propRow"><label for="bgEdit">Latar belakang</label><input id="bgEdit" type="color" value="${model.project.bg}"></div><div class="switchRow"><label for="gridEdit">Grid Dunia 3D</label><input id="gridEdit" type="checkbox" ${model.project.grid?'checked':''}></div></section><section class="projectSettingsCard"><h3>Editor &amp; Preview</h3><div class="propRow"><label for="playheadModeSelect">Playhead</label><select id="playheadModeSelect"><option value="center">Tetap di Tengah</option><option value="moving">Bergerak (Mode Lama)</option></select><span></span></div><div class="propRow"><label for="keyframeTimelineMode">Tampilan Keyframe</label><select id="keyframeTimelineMode"><option value="lanes">Baris Mengembang</option><option value="stacked">Tumpuk per Frame</option></select><span></span></div><div class="propRow"><label for="portraitLayoutSelect">Layout 9:16</label><select id="portraitLayoutSelect"><option value="side">Samping (Baru)</option><option value="classic">Horizontal (Klasik)</option></select><span></span></div><div class="propRow"><label for="previewQualitySelect">Kualitas Preview</label><select id="previewQualitySelect"><option value="auto">Otomatis</option><option value="1">Penuh: 100%</option><option value="0.75">Tinggi: 75%</option><option value="0.5">Sedang: 50%</option><option value="0.25">Rendah: 25%</option></select><span></span></div><div class="switchRow"><label for="editorAmbientToggle">Ambient Editor</label><input id="editorAmbientToggle" type="checkbox" ${omsEditorAmbient.enabled?'checked':''}></div><div class="propRow"><label for="editorAmbientIntensity">Intensitas Ambient</label><input id="editorAmbientIntensity" type="range" min="0" max="100" step="5" value="${omsEditorAmbient.intensity}"><span id="editorAmbientIntensityValue">${omsEditorAmbient.intensity}%</span></div><details class="projectSettingsHelp"><summary>Bantuan Editor &amp; Preview</summary><div class="miniNote" id="playheadModeHelp">Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.</div><div class="miniNote" id="portraitLayoutHelp">Khusus komposisi 9:16 atau lebih tinggi pada mobile. Pilihan ini disimpan di perangkat.</div><div class="miniNote" id="previewQualityHelp">Kualitas preview hanya memengaruhi editor. Ekspor tetap memakai kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.</div><div class="miniNote" id="editorAmbientHelp">Aktif secara default dengan intensitas 100%. Cahaya memakai lapisan latar terpisah; sampling mengikuti frame baru dan berkurang saat playback berat. Intensitas 0% menghentikan sampling. Efek hanya pada UI editor, bukan hasil ekspor. Pilihan disimpan di perangkat.</div><div class="miniNote">Mengatur kekuatan warna ambient tanpa mengubah tampilan dasar UI. Piksel putih/abu terang otomatis diberi bobot lebih kecil agar tidak mendominasi ambient.</div></details></section><section class="projectSettingsCard"><h3>Pre-render &amp; Cache</h3><div class="switchRow"><label for="timelinePreRenderToggle">Pre-render Timeline</label><input id="timelinePreRenderToggle" type="checkbox" ${timelinePreRender.enabled?'checked':''}></div><div class="propRow"><label for="timelinePreRenderMode">Mode Pre-render</label><select id="timelinePreRenderMode"><option value="normal">Normal: Real-time</option><option value="follow">Real-time Mengejar: Tanpa Celah</option><option value="semi">Semi Kuat: Prioritas Cache</option><option value="complete">Kuat: Tanpa Lewat Frame</option></select><span></span></div><div class="propRow"><label for="timelinePreRenderStorage">Mode Cache</label><select id="timelinePreRenderStorage"><option value="lossless">Lossless: Hemat RAM</option><option value="classic">Klasik: RAM Besar, CPU Ringan</option><option value="video">Video HW: Hemat RAM & CPU</option></select><span></span></div><div class="propRow"><label for="clearTimelinePreRender">Cache Preview</label><button id="clearTimelinePreRender" class="preRenderSettingButton" type="button">BERSIHKAN</button><span></span></div><div class="miniNote" id="timelinePreRenderStatus">${timelinePreRender.statsText()}</div><details class="projectSettingsHelp"><summary>Cara kerja Pre-render &amp; Cache</summary><div class="miniNote" id="timelinePreRenderModeHelp">Normal menjaga real-time dan boleh melewatkan cache jika decoder tertinggal. Real-time Mengejar juga menjaga playhead/audio real-time, tetapi pre-render mempertahankan antrean frame berurutan di belakang playhead dan mengejar tanpa sengaja membuat celah. Semi Kuat memberi frame yang hilang waktu singkat untuk masuk cache sehingga playback boleh sedikit melambat. Kuat menunggu setiap frame. Tombol Rekam Pre-render tetap memaksa Mode Kuat selama aktif.</div><div class="miniNote" id="timelinePreRenderStorageHelp">Lossless memakai Hot ImageBitmap + PNG lossless. Klasik menyimpan ImageBitmap mentah dengan CPU paling ringan. Video HW memakai WebCodecs prefer-hardware untuk kompresi preview berkualitas tinggi: RAM jauh lebih hemat tanpa biaya PNG yang berat; ekspor tidak terpengaruh. ⚠️ Kompatibilitas Video HW bergantung pada browser, SoC, dan driver codec; prefer-hardware tidak menjamin encoder hardware benar-benar dipakai. Jika jalur video tidak didukung atau gagal, Open Motion akan fallback ke Cache Klasik.</div><div class="miniNote">Pre-render Timeline nonaktif secara default agar preview live mendapat prioritas penuh. Jika diaktifkan manual, pilihan disimpan di perangkat. Pada mobile/touch, Mode Normal dan Real-time Mengejar tidak menjalankan decoder pre-render kedua selama Play; Semi Kuat, Kuat, dan Rekam tetap tersedia sebagai mode eksplisit. Garis hijau menunjukkan frame yang benar-benar masih tersedia.</div><div class="miniNote">Editor Camera hanya mengubah sudut pandang kerja. PNG dan video selalu dirender melalui Main Camera tanpa grid atau gizmo editor.</div></details></section><section class="projectSettingsCard"><h3>Diagnostik &amp; Alat</h3><div class="propRow"><label for="openDiagnosticsHub">Diagnostik</label><button id="openDiagnosticsHub" class="preRenderSettingButton" type="button">BUKA</button><span id="diagnosticSettingState">Nonaktif</span></div><div class="propRow"><label for="nativeCapacityTestTarget">Uji 1080p</label><select id="nativeCapacityTestTarget"><option value="auto">Auto 4→16</option><option value="4">4 layer</option><option value="6">6 layer</option><option value="8">8 layer</option><option value="10">10 layer</option><option value="12">12 layer</option><option value="16">16 layer</option></select><button id="runNativeCapacityBenchmark" class="diamond" type="button" title="Uji kapasitas native 1080p">▶</button></div><details class="projectSettingsHelp"><summary>Rincian Diagnostik &amp; Uji</summary><div class="miniNote">Diagnostik modular untuk Timeline, Playback, Video, Audio, Render, Export, GPU Fast, Cache, Memory, dan UI. Semua nonaktif secara default; aktifkan hanya kategori yang sedang diuji.</div><div class="miniNote" id="nativeCapacityStatus">${omsNativeCapacity.summary()}</div><div class="miniNote">Adaptive N-Source mempertahankan sebanyak mungkin video pada decoder native. Saat beban melewati kapasitas terukur, Open Motion menurunkan cadence upload texture layer berprioritas rendah secara progresif sebelum memakai fallback WebCodecs.</div></details><div class="projectSettingsActions" data-project-settings-tools></div></section></div>`);$('#projectNameEdit').onchange=e=>{history.push();model.project.name=e.target.value;ui.syncProject()};$('#bgEdit').oninput=e=>{timelinePreRender.invalidate('background');model.project.bg=e.target.value;renderer.render()};$('#gridEdit').onchange=e=>{timelinePreRender.invalidate('grid');model.project.grid=e.target.checked;renderer.render()};const keyframeMode=$('#keyframeTimelineMode');keyframeMode.value=usesStackedTimelineKeys()?'stacked':'lanes';keyframeMode.onchange=()=>{history.push();model.project.keyframeTimelineMode=keyframeMode.value;editorSplit.clearSelectedLayerFocus?.({restore:true});ui.setTimelineInspectorScope(ui.keyframeInteractionAllowed(),{rebuild:false});timeline.rebuild();ui.fit();bus.emit('model:changed')};const ph=$('#playheadModeSelect');ph.value=model.project.playheadMode||'center';const updateHelp=()=>{$('#playheadModeHelp').textContent=ph.value==='center'?'Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.':'Bergerak (Mode Lama): timeline tetap pada posisi scroll dan playhead bergerak mengikuti waktu.'};updateHelp();ph.onchange=e=>{history.push();model.project.playheadMode=e.target.value;const sc=$('#timelineScroll');if(model.project.playheadMode==='moving')sc.scrollLeft=0;timeline.rebuild();renderer.render();updateHelp()};const portraitSel=$('#portraitLayoutSelect');if(portraitSel){portraitSel.value=portraitSideControls?.layoutPreference?.()||'side';portraitSel.onchange=e=>{portraitSideControls?.setLayoutPreference?.(e.target.value);const changed=portraitSideControls?.sync?.({refit:false});requestAnimationFrame(()=>{ui.fit();timeline.rebuild();if(editorSplit?.isDrawerOpen?.())editorSplit.autoForDrawer(0);else editorSplit?.scheduleFit?.({render:true});if(changed)renderer.render()})}}const diagBtn=$('#openDiagnosticsHub');if(diagBtn)diagBtn.onclick=()=>{closeProjectEnvironment();omsDiagnostics.openPanel()};omsDiagnostics.updateSettingState();omsNativeCapacity.updateSettingState();const nativeBenchBtn=$('#runNativeCapacityBenchmark'),nativeBenchTarget=$('#nativeCapacityTestTarget');if(nativeBenchBtn)nativeBenchBtn.onclick=()=>{const target=nativeBenchTarget?.value||'auto';closeProjectEnvironment();omsNativeBenchmark.open(target)};const previewSel=$('#previewQualitySelect'),previewHelp=$('#previewQualityHelp');if(previewSel){previewSel.value=omsPreviewQualityPreference();const updatePreviewHelp=()=>{if(previewHelp)previewHelp.textContent=`Kualitas preview editor saat ini ${omsPreviewQualityPercent()}%. Ekspor tetap kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.`};updatePreviewHelp();previewSel.onchange=e=>{omsSetPreviewQuality(e.target.value);updatePreviewHelp();toast(`Kualitas preview ${omsPreviewQualityPercent()}%`)}}const ambientToggle=$('#editorAmbientToggle'),ambientHelp=$('#editorAmbientHelp');if(ambientToggle){ambientToggle.checked=!!omsEditorAmbient.enabled;ambientToggle.onchange=e=>{const enabled=omsEditorAmbient.setEnabled(e.target.checked);if(ambientHelp)ambientHelp.textContent=enabled?'Aktif • workspace mengikuti warna komposisi dengan sampling ±2 detik dan transisi ±2,4 detik. Hanya UI editor; ekspor tidak terpengaruh.':'Ambient Editor nonaktif. Aktifkan untuk membuat warna workspace mengikuti komposisi dengan sampling berkala dan transisi lambat; efek hanya pada UI editor dan tidak masuk ke hasil ekspor. Pilihan disimpan di perangkat.';toast(enabled?'Ambient Editor aktif':'Ambient Editor nonaktif')}}const ambientIntensity=$('#editorAmbientIntensity'),ambientIntensityValue=$('#editorAmbientIntensityValue');if(ambientIntensity){ambientIntensity.value=String(omsEditorAmbient.intensity);const updateAmbientIntensity=()=>{const v=omsEditorAmbient.setIntensity(ambientIntensity.value);if(ambientIntensityValue)ambientIntensityValue.textContent=`${v}%`};ambientIntensity.oninput=updateAmbientIntensity;ambientIntensity.onchange=updateAmbientIntensity}const preRenderToggle=$('#timelinePreRenderToggle');if(preRenderToggle)preRenderToggle.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const enabled=timelinePreRender.setEnabled(e.target.checked);omsDiagnostics.log('cache','PRERENDER_TOGGLE',enabled?'ON':'OFF',{mode:timelinePreRender.mode,storage:timelinePreRender.storageMode});toast(enabled?'Pre-render timeline aktif':'Pre-render timeline nonaktif');if(wasPlaying)clock.start()};const preRenderMode=$('#timelinePreRenderMode'),preRenderModeHelp=$('#timelinePreRenderModeHelp');if(preRenderMode){preRenderMode.value=timelinePreRender.mode;const updatePreRenderModeHelp=()=>{if(!preRenderModeHelp)return;if(preRenderMode.value==='complete')preRenderModeHelp.textContent='Kuat: setiap frame wajib masuk cache sebelum timeline maju. Area yang belum tercache boleh melambat dan hening agar audio tidak lari; saat playhead kembali ke area cache yang siap, audio otomatis diputar sinkron.';else if(preRenderMode.value==='semi')preRenderModeHelp.textContent='Semi Kuat: setiap frame yang hilang diberi waktu singkat untuk exact seek + capture. Playback boleh sedikit melambat dan audio dapat tertahan sesaat, tetapi satu frame berat tidak bisa menghentikan playback tanpa batas.';else if(preRenderMode.value==='follow')preRenderModeHelp.textContent='Real-time Mengejar: playhead dan audio tetap real-time. Pre-render B-frame-safe berjalan sebagai cursor berurutan di belakang playhead; jika perangkat lambat garis hijau akan tertinggal, bukan melompat ke depan dan meninggalkan celah. Worker terus mengejar sampai menyamai bagian timeline yang sudah dilewati.';else preRenderModeHelp.textContent='Normal: playback dan audio tetap real-time, tetapi frame yang masuk pre-render didecode melalui pipeline sequential presentation-order yang sama dengan Kuat/Rekam agar video B-frame aman. Jika decoder tidak sempat mengejar, frame cache boleh terlewat tanpa memperlambat playback.'};updatePreRenderModeHelp();preRenderMode.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setMode(e.target.value);omsDiagnostics.log('cache','PRERENDER_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderModeHelp();toast(mode==='complete'?'Pre-render Kuat aktif':mode==='semi'?'Pre-render Semi Kuat aktif':mode==='follow'?'Pre-render Real-time Mengejar aktif':'Pre-render Normal aktif');if(wasPlaying)clock.start()}}const preRenderStorage=$('#timelinePreRenderStorage'),preRenderStorageHelp=$('#timelinePreRenderStorageHelp');if(preRenderStorage){preRenderStorage.value=timelinePreRender.storageMode;const updatePreRenderStorageHelp=()=>{if(!preRenderStorageHelp)return;preRenderStorageHelp.textContent=preRenderStorage.value==='classic'?'Klasik: semua frame cache tetap sebagai ImageBitmap mentah. CPU paling ringan, tetapi RAM jauh lebih besar dan frame lama dieviksi saat batas tercapai.':preRenderStorage.value==='video'?'Video HW: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi sebagai keyframe video WebCodecs dengan preferensi hardware. RAM dan CPU biasanya jauh lebih hemat daripada PNG; kualitas preview sangat tinggi tetapi tidak pixel-identical. Ekspor tetap asli. ⚠️ Kompatibilitas bergantung pada browser, SoC, dan driver codec. prefer-hardware hanya preferensi dan tidak menjamin encoder hardware digunakan; jika encoder/decoder tidak didukung atau gagal, Open Motion otomatis fallback ke Cache Klasik.':'Lossless: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi PNG lossless. FPS/kualitas pixel cache tetap sama, RAM lebih hemat dengan biaya CPU tambahan.'};updatePreRenderStorageHelp();preRenderStorage.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setStorageMode(e.target.value);omsDiagnostics.log('cache','CACHE_STORAGE_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderStorageHelp();renderer.render();toast(mode==='classic'?'Cache Klasik aktif • CPU paling ringan':mode==='video'?'Cache Video HW aktif • RAM & CPU hemat':'Cache Lossless aktif • RAM lebih hemat');if(wasPlaying)clock.start()}}const clearPreRender=$('#clearTimelinePreRender');if(clearPreRender)clearPreRender.onclick=()=>{omsDiagnostics.log('cache','CACHE_CLEAR','manual',{stats:timelinePreRender.statsText?.()});timelinePreRender.clear('manual');renderer.render();toast('Cache pre-render dibersihkan')}};
 
 // === OPEN MOTION KEYBOARD SHORTCUTS & CUSTOM REMAPPING ===
 var OMS_DEFAULT_SHORTCUTS = {
@@ -41173,13 +41443,13 @@ const OMSSavedMediaRecovery=(()=>{
   let recoveryBusy=false;
   const recoveryProviders=[
     {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Untuk proyek > 5 MB, gunakan Tautkan Ulang Media lokal.'},
-    {id:'premium',label:'Akun premium AM (> 5 MB) — saat ini tidak berfungsi, gunakan 5 MB',note:'Opsi akun premium AM dari kontributor saat ini tidak berfungsi. Gunakan opsi resmi 5 MB di atas, atau pilih layer lalu gunakan Tautkan Ulang Media lokal.'}
   ];
-  const storedProvider=()=>'official';
+  const availableProviders=project=>project?.amLinkResolver==='direct'?[{id:'direct',label:'Resolver Paket Publik',note:'Ambil ulang paket Alight Motion melalui server Open Motion.'},...recoveryProviders]:recoveryProviders;
+  const storedProvider=project=>availableProviders(project)[0].id;
   async function recover(layers,progress=()=>{},selectedProvider=null){
     const project=model.project;if(!project?.amShareLink)throw Error('Proyek ini tidak menyimpan AM Link asal. Gunakan Tautkan Ulang Media pada layer.');
     const provider=selectedProvider===null?storedProvider(project):selectedProvider;
-    if(!recoveryProviders.some(p=>p.id===provider))throw Error('Pilihan resolver AM tidak valid.');
+    if(!availableProviders(project).some(p=>p.id===provider))throw Error('Pilihan resolver AM tidak valid.');
     if(recoveryBusy||AMLinkPackageImporter.busy)throw Error('Pemulihan atau impor media masih berjalan.');
     const targets=layers.filter(l=>isMedia(l)&&model.layers.includes(l));
     if(!targets.length)return {layers:0,provider};
@@ -41188,7 +41458,7 @@ const OMSSavedMediaRecovery=(()=>{
     recoveryBusy=true;AMLinkPackageImporter.busy=true;
     try{
       // This attempt uses one explicit provider; never fall back to another service.
-      progress('Mengambil salinan media melalui '+recoveryProviders.find(p=>p.id===provider).label+'…');
+      progress('Mengambil salinan media melalui '+availableProviders(project).find(p=>p.id===provider).label+'…');
       let payload=await AMLinkPackageImporter.resolve(project.amShareLink,project.amXMLName||'',provider);assertCurrent();
       const choices=AMLinkPackageImporter.projectChoices(payload);
       if(!project.amXMLName&&choices.length>1){const selected=await AMLinkPackageImporter.chooseProject(choices);assertCurrent();if(!selected)throw Error('Pemulihan dibatalkan.');payload=await AMLinkPackageImporter.resolve(project.amShareLink,selected,provider);assertCurrent();}
@@ -41219,9 +41489,9 @@ const OMSSavedMediaRecovery=(()=>{
     const note=document.createElement('p');note.textContent=`${layers.length} layer media belum dapat dibuka. Layer, keyframe, efek dan potongan waktu tidak akan diganti.`;
     const label=document.createElement('label');label.textContent='Resolver pemulihan';
     const select=document.createElement('select');select.dataset.recoveryResolver='';select.disabled=!project?.amShareLink;
-    for(const provider of recoveryProviders){const option=document.createElement('option');option.value=provider.id;option.textContent=provider.label;select.append(option)}select.value=storedProvider(project);label.append(select);
+    for(const provider of availableProviders(project)){const option=document.createElement('option');option.value=provider.id;option.textContent=provider.label;select.append(option)}select.value=storedProvider(project);label.append(select);
     const info=document.createElement('p');info.dataset.providerNote='';
-    const update=()=>{info.textContent=project?.amShareLink?'Ambil ulang hanya media dari AM Link asal. '+recoveryProviders.find(p=>p.id===select.value).note:'Tidak ada AM Link asal. Pilih layer lalu gunakan Tautkan Ulang Media untuk mencari file asli.';};update();
+    const update=()=>{info.textContent=project?.amShareLink?'Ambil ulang hanya media dari AM Link asal. '+availableProviders(project).find(p=>p.id===select.value).note:'Tidak ada AM Link asal. Pilih layer lalu gunakan Tautkan Ulang Media untuk mencari file asli.';};update();
     const status=document.createElement('p');status.setAttribute('role','status');status.dataset.recoveryStatus='';
     select.onchange=()=>{status.textContent='';update()};
     const button=document.createElement('button');button.type='button';button.dataset.recover='';button.textContent='Pulihkan Media AM';button.disabled=!project?.amShareLink;
@@ -56802,10 +57072,10 @@ const OMSFreehandGeometry=(()=>{
 
 // Mobile compatibility fixes: layout ownership, audio lifecycle, drawing and GPU recovery.
 const OMSMobileCompat=(()=>{
-  const root=document.documentElement,drawer=$('#drawer'),area=$('.timelineArea');let layoutRAF=0,freehand=null,recovery=0;
+  const root=document.documentElement,drawer=$('#drawer'),area=$('.timelineArea');let layoutRAF=0,freehand=null,recovery=0,stackedToolbar=44;
   const panelStorageKey='oms.panelSizes.v1',panelSizes=(()=>{try{const value=JSON.parse(localStorage.getItem(panelStorageKey)||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(_){return{};}})();let panelDrag=null;
   const panelKind=()=>`${drawer.classList.contains('addDrawer')?'add':'inspector'}:${innerWidth<900&&!root.classList.contains('omsMobileLandscapeDesktop')?'portrait':'wide'}`;
-  const panelBounds=()=>{const css=getComputedStyle(area),contentHeight=area.clientHeight-(parseFloat(css.paddingTop)||0)-(parseFloat(css.paddingBottom)||0),toolbar=Math.max(38,area.querySelector(':scope > .transport')?.getBoundingClientRect().height||38)+24,max=Math.max(64,Math.floor(contentHeight-toolbar-104));area.style.setProperty('--oms-panel-toolbar',toolbar+'px');return{min:Math.min(drawer.classList.contains('addDrawer')?128:116,max),max};};
+  const panelBounds=()=>{const css=getComputedStyle(area),contentHeight=area.clientHeight-(parseFloat(css.paddingTop)||0)-(parseFloat(css.paddingBottom)||0),transport=Math.max(38,area.querySelector(':scope > .transport')?.getBoundingClientRect().height||38),stacked=usesStackedTimelineKeys(),toolbar=stacked?stackedToolbar:transport+24,max=Math.max(stacked?48:64,Math.floor(contentHeight-toolbar-(stacked?74:104)));area.style.setProperty('--oms-panel-toolbar',toolbar+'px');return{min:Math.min(drawer.classList.contains('addDrawer')?128:116,max),max};};
   function savePanel(){try{localStorage.setItem(panelStorageKey,JSON.stringify(panelSizes));}catch(_){} }
   function finishPanel(cancel=false){
     if(!panelDrag)return;const state=panelDrag;panelDrag=null;
@@ -56832,8 +57102,8 @@ const OMSMobileCompat=(()=>{
   const usabilityOpenInspector=ui.openInspector;ui.openInspector=function(...args){const value=usabilityOpenInspector.apply(this,args);layout();return value;};
   function layout(){
     layoutRAF=0;const open=!!drawer&&!drawer.classList.contains('hidden'),portrait=innerWidth<900&&!root.classList.contains('omsMobileLandscapeDesktop');
-    root.classList.toggle('omsPanelOpen',open);root.classList.toggle('omsPanelPortrait',open&&portrait);
-    if(!open){finishPanel(true);return;}
+    root.classList.toggle('omsPanelOpen',open);root.classList.toggle('omsPanelPortrait',open&&portrait&&!usesStackedTimelineKeys());
+    if(!open){stackedToolbar=area.querySelector(':scope > .transport')?.getBoundingClientRect().height||44;finishPanel(true);return;}
     const handle=mountPanelHandle(),bounds=panelBounds(),saved=panelSizes[panelKind()],wanted=Number.isFinite(saved)?saved*bounds.max:(drawer.classList.contains('addDrawer')?251:Math.min(380,innerHeight*.38)),height=Math.floor(clamp(wanted,bounds.min,bounds.max)),value=height+'px';
     if(area.style.getPropertyValue('--oms-panel-height')!==value)area.style.setProperty('--oms-panel-height',value);
     handle.setAttribute('aria-valuemin',bounds.min);handle.setAttribute('aria-valuemax',bounds.max);handle.setAttribute('aria-valuenow',height);handle.setAttribute('aria-valuetext',height+' piksel');
@@ -61683,13 +61953,10 @@ THE SOFTWARE.
     try {
       const urlParams = new URLSearchParams(window.location.search);
       const shareParam = urlParams.get('am') || urlParams.get('share') || urlParams.get('import') || urlParams.get('url');
-      if (shareParam && /(alightcreative\.com|alight\.link)/i.test(shareParam)) {
+      if (shareParam) {
         setTimeout(() => {
-          if (typeof AMIndependentLinkUI !== 'undefined') {
-            AMIndependentLinkUI.open();
-            const input = document.querySelector('.amImportDialog [data-share]');
-            if (input) input.value = shareParam;
-          }
+          const link = projectImportLink(shareParam);
+          if (link?.am) AMIndependentLinkUI.open(link.url.href);
         }, 500);
       }
     } catch (e) {}
@@ -62902,6 +63169,82 @@ html.omsPanelOpen #editor .timelineArea>#drawer.addDrawer .amObjectsGrid>.amObje
 @media(max-width:540px){.omsMarkerRow{grid-template-columns:90px minmax(100px,1fr) 36px}.omsMarkerRow>label:nth-child(3){grid-column:1/-1;grid-row:2}.omsMarkerRow>select{grid-column:1/-1;grid-row:3;width:100%}.omsMarkerRow>[data-marker-delete]{grid-column:3;grid-row:1;align-self:end}}
 
 </style>
+
+<style id="oms-stacked-timeline-layout">
+#editor #tracks .kf.kfStacked{--kf-color:#f0f2f6!important}
+@media(max-width:899px){
+  html.omsStackedKeyframes:not(.omsMobileLandscapeDesktop) #editor .editorMain{
+    grid-template-rows:minmax(0,1fr) clamp(min(205px,55%),43%,340px)!important
+  }
+}
+html.omsStackedKeyframes.omsPanelOpen #editor .timelineArea:has(>#drawer:not(.hidden)){
+  display:grid!important;grid-template-rows:var(--oms-panel-toolbar,44px) minmax(0,1fr) minmax(0,var(--oms-panel-height,116px))!important
+}
+html.omsStackedKeyframes.omsPanelOpen #editor .timelineArea>.transport{
+  height:var(--oms-panel-toolbar,44px)!important
+}
+html.omsStackedKeyframes.omsPanelOpen #editor .timelineArea>#timelineScroll{min-height:0!important}
+html.omsStackedKeyframes.omsPanelOpen #editor .timelineArea>#drawer:not(.hidden){height:100%!important;min-height:0!important}
+</style>
+
+
+<style id="oms-timeline-top-ruler">
+/* Timeline header layout based on AbsentMotion Timeline.kt. */
+#editor .timelineArea>#timelineScroll{margin-top:0!important}
+#editor #timelineInner{padding-top:0}
+#editor #ruler{
+  position:sticky;top:0;left:auto;right:auto;margin-inline-start:98px;height:42px;
+  transform:none;will-change:auto;background:#1c1e24;border-bottom:1px solid #2a2d34
+}
+#editor #ruler .rulerTickBand,#editor #ruler .rulerEndTick{top:0;bottom:auto}
+#editor #ruler .rulerTickBand.frame{height:5px;--tick-color:#535760}
+#editor #ruler .rulerTickBand.half{height:12px;--tick-color:#676c76}
+#editor #ruler .rulerTickBand.second,#editor #ruler .rulerEndTick{height:18px}
+#editor #ruler .rulerTickBand.second{--tick-color:#898e98}
+#editor #ruler .rulerEndTick{background:#898e98}
+#editor #ruler .audioWaveCanvas,#editor #ruler .audioWaveLoading{top:auto;bottom:1px}
+html #editor .timelineArea>#timeRead.timeRead{
+  top:calc(var(--oms-ruler-top,38px) + 18px)!important;height:17px!important;min-width:70px!important;width:max-content!important;
+  padding:0 8px!important;border:0!important;border-radius:2px!important;background:#2f3239!important;color:#f2f3f5!important;
+  font:500 13px/1 ui-monospace,Consolas,monospace!important;letter-spacing:0!important;box-shadow:none!important;
+}
+#editor .timelineArea>#timeRead.timeRead::before{
+  content:"";position:absolute;left:0;top:-5px;width:5px;height:5px;background:inherit;clip-path:polygon(100% 0,100% 100%,0 100%);pointer-events:none
+}
+#editor .timelineArea.playhead-moving>#timeRead.timeRead{
+  left:clamp(38px,var(--oms-ruler-readout-x,50%),calc(100% - 38px))!important
+}
+#editor .timelineArea>#playhead.playhead{
+  top:var(--oms-ruler-top,38px)!important;width:1.5px!important;background:#f2f3f5
+}
+#editor .timelineArea>#playhead.playhead::before{display:none!important}
+#editor .timelineArea>#timeRead.omsAtMarker{outline:1px solid var(--marker-color);color:var(--marker-color)!important}
+#editor #ruler .omsRulerMarker:before{height:42px}
+@media(max-width:899px){
+  #editor #rulerLabels{display:none}
+}
+@media(min-width:900px){
+  #editor #ruler .rTick{top:1px;padding:0 0 0 5px;color:#c3c7cf;font:500 11px/12px ui-monospace,Consolas,monospace}
+}
+</style>
+<script>
+(() => {
+  const scroll = document.getElementById('timelineScroll');
+  const area = scroll?.parentElement;
+  if(!area)return;
+  const sync = () => {
+    if(!scroll.getClientRects().length)return;
+    const top=scroll.getBoundingClientRect().top-area.getBoundingClientRect().top;
+    area.style.setProperty('--oms-ruler-top',top+'px');
+  };
+  const observer=new ResizeObserver(sync);
+  observer.observe(area);observer.observe(scroll);
+  const transport=area.querySelector('.transport');
+  if(transport)observer.observe(transport);
+  window.addEventListener('resize',sync,{passive:true});
+  sync();
+})();
+</script>
 
 <style id="oms-effect-browser-fullscreen-20261205">
 /* Fullscreen AbsentMotion-style Effect Browser mounted directly on document.body */

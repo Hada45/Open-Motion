@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05 — Timeline Top Ruler, Stacked Keyframes, LINK / QR Importer & Transform X/Y Focus Fix
+
+- **Timeline Top Ruler & Touch Gestures:** Move the scale ruler to the top of the timeline (`position:sticky`, `42px` height, `17px` timecode readout below ticks, `0 px` vertical scroll drift), fix single-touch ruler tap seek vs. threshold-gated horizontal drag with single release snap, preserve 2-finger pinch zoom, marker toggle, centered/moving playhead readout tracking, and sync ruler offset on resize.
+- **Stacked Keyframes & Single-Layer Inspector Filter:** Add *Project & Environment → Tampilan Keyframe* (`Tumpuk per Frame` / `Baris Mengembang`) to collapse same-frame keyframes into one marker whose drag moves all member channels together, while filtering the timeline to the single selected layer when Inspector is open without shifting canvas or toolbar geometry.
+- **Transform Position X/Y & Rotation X/Y Focus Fix:** Store all stacked member properties (`data-kf-props`) and match canonical frames in `updateKeyframePlayheadState()` so isolating Y or adding Rotation X/Y on a frame shared with Position X/Y keeps the stacked marker focused (`transformKeyFocused` + `playheadHit`) instead of dimming, show all member labels in stacked tooltips, and fix missing layer argument in `ui.updateTransformKeyUI(l)` after keyframe drag end.
+- **LINK / QR Importer & Public Package Resolver:** Upgrade the home button to **LINK / QR** with paste support, local QR decoding (`BarcodeDetector` with bundled `assets/vendor/jsQR-1.4.0.js` Apache-2.0 fallback and multi-link picker), direct HTTPS XML/JSON project links, **Resolver Paket Publik** (`/api/am/absentmotion/package`) as default alongside the official 5 MB resolver, and remove the defunct AM Premium Account option from import and saved media recovery dialogs.
+- Refresh the PWA shell cache (`open-motion-pwa-20261205-timeline-merged-xy`) and include `assets/vendor/jsQR-1.4.0.js` and its attribution in `THIRD_PARTY_NOTICES.txt`.
+
 ## 2026-12-05 — Fullscreen Effect Browser, Pre-Rendered WebP Thumbnails & Direct Color Picker
 
 - Redesign the Effect Browser ("Tambah Efek") into a full-screen AbsentMotion-style layout (layout & interaction reference: AbsentMotion `EffectBrowser.kt`, GPL-3.0) with a Popular strip, swipeable Recent/Favorites quick band, 2-column category banners, 3-column category/search grid with swipe & quick-pill navigation, fullscreen/side-pane Effect Detail view (including all 7 Particular presets), and desktop two-pane layout with keyboard navigation (`Esc`, `←`, `→`). Preserves favorites/recent storage, Undo history, and existing inspector workflows.
