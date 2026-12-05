@@ -31914,7 +31914,7 @@ const AMCloudPackage={
     if(!cache||cache.link!==link){
       const limit=256*1024*1024;
 
-      const url=new URL('api/am/absentmotion/package',AM_LINK_RUNTIME_ORIGIN);
+      const url=new URL('api/am/public/package',AM_LINK_RUNTIME_ORIGIN);
       url.searchParams.set('url',link);
       const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),240000);
       try{
