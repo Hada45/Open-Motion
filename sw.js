@@ -1,7 +1,7 @@
-/* Open Motion AM Resolver Update (2026-12-05) PWA service worker.
+/* Open Motion Effect Browser & Direct Color Picker Update (2026-12-05) PWA service worker.
    Network-first navigation keeps GitHub deployments fresh while retaining an
    offline shell. User-imported Blob/File media is never cached here. */
-const CACHE_NAME = 'open-motion-pwa-20261205-am-resolver';
+const CACHE_NAME = 'open-motion-pwa-20261205-fx-browser';
 const SHELL = [
   './',
   './manifest.webmanifest',
@@ -56,7 +56,8 @@ self.addEventListener('fetch', event => {
 
   const isPwaAsset =
     url.pathname.endsWith('/manifest.webmanifest') ||
-    url.pathname.includes('/icons/');
+    url.pathname.includes('/icons/') ||
+    url.pathname.includes('/assets/effect-thumbs/');
   if (isPwaAsset) {
     event.respondWith((async () => {
       const cached = await caches.match(request);

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-05 — Fullscreen Effect Browser, Pre-Rendered WebP Thumbnails & Direct Color Picker
+
+- Redesign the Effect Browser ("Tambah Efek") into a full-screen AbsentMotion-style layout (layout & interaction reference: AbsentMotion `EffectBrowser.kt`, GPL-3.0) with a Popular strip, swipeable Recent/Favorites quick band, 2-column category banners, 3-column category/search grid with swipe & quick-pill navigation, fullscreen/side-pane Effect Detail view (including all 7 Particular presets), and desktop two-pane layout with keyboard navigation (`Esc`, `←`, `→`). Preserves favorites/recent storage, Undo history, and existing inspector workflows.
+- Add 315 lightweight pre-rendered `160×160` WebP preview thumbnails (~1.22 MB total, avg ~3.9 KB/file, lazy-loaded per category with zero runtime WebGL overhead on mobile) rendered directly by Open Motion's WebGL/AMEffectGPU engine over 10 verified Wikimedia Commons CC0 1.0 public-domain photographs + a native text layer (documented in `assets/effect-thumbs/CC0-SOURCES.md`), including 3/4 isometric 3D previews and green-screen/checkerboard keying previews.
+- Add lightweight GPU-composited CSS animations (`transform`, `opacity`, `clip-path`, honoring `prefers-reduced-motion`) on 40+ motion, opacity, 3D-flip, and wipe effect thumbnails (Swing, Fade In/Out, Blink, Pulse, Oscillate, Spin, Shake, 3D Flip, Wipes).
+- Replace separate `R / G / B / A` ruler sliders with a direct AbsentMotion-style inline Color Picker (live swatch + `#HEX`, 2D SV square, Hue/Alpha sliders, 12 quick swatches, optional raw `RGBA` toggle, atomic multi-channel keyframing, and live Canvas Eyedropper that temporarily bypasses keying/replace effects while sampling) across 130 color-bearing effects (242 color groups, including Chroma Key, Chromakey-Adv, Replace Color, 4-Color Gradient, Drop Shadow, Border, Layer Borders, Particular, and Audio Spectrum).
+- Refresh the PWA shell cache (`open-motion-pwa-20261205-fx-browser`) and cache lazy-loaded `assets/effect-thumbs/` assets on demand with stale-while-revalidate.
+
 ## 2026-12-05 — Official AM Link resolver default (5 MB)
 
 - Point the default AM Link resolver to `https://resolver.openmotionapp.my.id/` (official anonymous mode, up to 5 MB) and remove the third-party Zervida option from AM Link import and saved media recovery dialogs.

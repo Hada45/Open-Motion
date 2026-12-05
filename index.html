@@ -57169,6 +57169,1382 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
  const home=ui.showHome;ui.showHome=function(...a){cancel(true);return home.apply(this,a);};
 })();
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+/* OMS-EFFECT-BROWSER-FULLSCREEN-20261205-START */
+/* Fullscreen Effect Browser redesigned with AbsentMotion-style spatial navigation
+   (layout & interaction reference: AbsentMotion EffectBrowser.kt, GPL-3.0).
+   Preserves Open Motion catalog, renderer availability, favorites/recent storage,
+   Undo history, Particular presets, and existing Effects inspector workflow. */
+(() => {
+  'use strict';
+  if (typeof ui === 'undefined' || !ui || typeof ui.openEffectBrowser !== 'function') return;
+
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const FAVORITES_KEY = 'oms_effect_favorites_v239';
+  const RECENT_KEY = 'oms_effect_recent_v239';
+  const DESK_BREAKPOINT = 860;
+  const OVERLAY_ID = 'omsFxFsOverlay';
+  const THUMB_BASE = 'assets/effect-thumbs/';
+  const THUMB_VER = '?v=cc0-3d3';
+  const THUMB_FILES = {"_base-object":"_base-object.webp","_base-object2":"_base-object2.webp","brightness_contrast":"brightness_contrast.webp","vignette":"vignette.webp","crop":"crop.webp","directional_motion_blur":"directional_motion_blur.webp","zoom_motion_blur":"zoom_motion_blur.webp","curves":"curves.webp","levels":"levels.webp","am_lumakey3":"am_lumakey3.webp","am_brightcont":"am_brightcont.webp","am_brightcont2":"am_brightcont2.webp","am_cartoon":"am_cartoon.webp","am_colortemperature":"am_colortemperature.webp","am_gradientmap":"am_gradientmap.webp","am_gradientoverlay":"am_gradientoverlay.webp","am_gradientoverlay2":"am_gradientoverlay2.webp","am_layernormtest":"am_layernormtest.webp","am_lumakey":"am_lumakey.webp","am_lumakey2":"am_lumakey2.webp","am_palettemap":"am_palettemap.webp","am_spectralmap":"am_spectralmap.webp","_base-flowers":"_base-flowers.webp","hue_saturation":"hue_saturation.webp","fill":"fill.webp","color_balance_hls":"color_balance_hls.webp","am_colorbalance":"am_colorbalance.webp","am_hueshift":"am_hueshift.webp","am_satvib":"am_satvib.webp","am_replacecolor":"am_replacecolor.webp","am_solidcolor":"am_solidcolor.webp","am_invert":"am_invert.webp","am_posterize":"am_posterize.webp","am_channelmap":"am_channelmap.webp","am_channelmaphsv":"am_channelmaphsv.webp","am_coloradj":"am_coloradj.webp","am_colorhot":"am_colorhot.webp","am_colorhot2":"am_colorhot2.webp","am_colorize":"am_colorize.webp","am_colortint":"am_colortint.webp","am_colortune":"am_colortune.webp","am_colortune2":"am_colortune2.webp","am_fillbehind":"am_fillbehind.webp","am_fourcolorgradient":"am_fourcolorgradient.webp","am_halftonedotscmyk":"am_halftonedotscmyk.webp","am_halftonedots":"am_halftonedots.webp","am_halftonelines":"am_halftonelines.webp","am_pulsate":"am_pulsate.webp","am_pulsate2":"am_pulsate2.webp","am_spotcolor":"am_spotcolor.webp","am_spotcolor2":"am_spotcolor2.webp","am_threshold":"am_threshold.webp","gaussian_blur":"gaussian_blur.webp","am_dblur":"am_dblur.webp","am_gaussianblur":"am_gaussianblur.webp","am_lensblur2":"am_lensblur2.webp","am_sharpen":"am_sharpen.webp","am_zoomblur3":"am_zoomblur3.webp","am_boxblur":"am_boxblur.webp","am_boxblur2":"am_boxblur2.webp","am_boxblur3":"am_boxblur3.webp","am_fastboxblur":"am_fastboxblur.webp","am_innerblur":"am_innerblur.webp","am_lensblur":"am_lensblur.webp","am_mosaic":"am_mosaic.webp","am_testblur":"am_testblur.webp","am_unsharpmask":"am_unsharpmask.webp","am_vortexblur":"am_vortexblur.webp","am_warpblur":"am_warpblur.webp","am_zoomblur":"am_zoomblur.webp","am_zoomblur2":"am_zoomblur2.webp","unsharp_mask":"unsharp_mask.webp","gamma_exposure":"gamma_exposure.webp","am_exposure":"am_exposure.webp","color_temperature":"color_temperature.webp","grad_exposure":"grad_exposure.webp","diffusion":"diffusion.webp","chromatic_aberration":"chromatic_aberration.webp","spin_motion_blur":"spin_motion_blur.webp","glow":"glow.webp","find_edges":"find_edges.webp","am_rgbsep":"am_rgbsep.webp","am_rgb_gamma":"am_rgb_gamma.webp","am_rgb_mixer":"am_rgb_mixer.webp","am_chromaticvortexblur":"am_chromaticvortexblur.webp","am_chromaticzoomblur":"am_chromaticzoomblur.webp","am_darkglow":"am_darkglow.webp","am_edgeglow":"am_edgeglow.webp","am_findedges_edgeglow":"am_findedges_edgeglow.webp","am_findedges":"am_findedges.webp","am_inner_glow":"am_inner_glow.webp","am_glowscan":"am_glowscan.webp","am_hexarray":"am_hexarray.webp","am_lensflare":"am_lensflare.webp","am_lightglow":"am_lightglow.webp","am_radialrays":"am_radialrays.webp","am_rays":"am_rays.webp","am_spinblur":"am_spinblur.webp","am_spinblur2":"am_spinblur2.webp","am_streaks":"am_streaks.webp","am_streaks_spin":"am_streaks_spin.webp","am_streaks_zoom":"am_streaks_zoom.webp","am_streakstrips":"am_streakstrips.webp","anamorphic_flare":"anamorphic_flare.webp","deep_glow":"deep_glow.webp","_base-city":"_base-city.webp","am_mirror":"am_mirror.webp","am_360_reorient_sphere":"am_360_reorient_sphere.webp","am_bendwarp":"am_bendwarp.webp","am_curl":"am_curl.webp","am_offset":"am_offset.webp","am_polar":"am_polar.webp","am_scaleassist":"am_scaleassist.webp","am_squeeze":"am_squeeze.webp","am_vrcombined":"am_vrcombined.webp","am_vrplayer":"am_vrplayer.webp","wipe_jaws":"wipe_jaws.webp","_base-ocean":"_base-ocean.webp","wave_warp":"wave_warp.webp","bulge":"bulge.webp","am_circularripple2":"am_circularripple2.webp","am_randomdisplace":"am_randomdisplace.webp","am_swirl4":"am_swirl4.webp","am_wavewarp2":"am_wavewarp2.webp","am_pinchbulge2":"am_pinchbulge2.webp","am_circularripple":"am_circularripple.webp","am_fractalwarp":"am_fractalwarp.webp","am_fractalwarp2":"am_fractalwarp2.webp","am_fractalwarp3":"am_fractalwarp3.webp","am_fractalwarp4":"am_fractalwarp4.webp","am_perlindisplace":"am_perlindisplace.webp","am_pinchbulge":"am_pinchbulge.webp","am_pinchbulgeinside":"am_pinchbulgeinside.webp","am_swirl":"am_swirl.webp","am_swirl2":"am_swirl2.webp","am_swirl3":"am_swirl3.webp","am_turbulence":"am_turbulence.webp","am_turbulence2":"am_turbulence2.webp","am_turbulentdisplace":"am_turbulentdisplace.webp","am_turbulentdisplace2":"am_turbulentdisplace2.webp","am_turbulentdisplace3":"am_turbulentdisplace3.webp","am_wavewarp":"am_wavewarp.webp","shatter":"shatter.webp","_base-parkcity":"_base-parkcity.webp","motion_tile":"motion_tile.webp","twitch":"twitch.webp","am_tile":"am_tile.webp","am_blocknoise":"am_blocknoise.webp","am_blocknoise2":"am_blocknoise2.webp","am_checker":"am_checker.webp","am_checker2":"am_checker2.webp","am_dots":"am_dots.webp","am_dots2":"am_dots2.webp","am_energybeam":"am_energybeam.webp","am_grid":"am_grid.webp","am_grid2":"am_grid2.webp","am_grunge":"am_grunge.webp","am_hexrotate":"am_hexrotate.webp","am_hexshift":"am_hexshift.webp","am_hextile":"am_hextile.webp","am_irridescence":"am_irridescence.webp","am_irridescence2":"am_irridescence2.webp","am_jitter":"am_jitter.webp","am_kaleidoscope":"am_kaleidoscope.webp","am_lightning":"am_lightning.webp","am_noise":"am_noise.webp","am_noise2":"am_noise2.webp","am_noise3":"am_noise3.webp","am_ominodiff":"am_ominodiff.webp","am_pixelate":"am_pixelate.webp","am_pixelate2":"am_pixelate2.webp","am_ridges":"am_ridges.webp","am_ridges2":"am_ridges2.webp","am_shake":"am_shake.webp","am_shake2":"am_shake2.webp","am_smoothbevel":"am_smoothbevel.webp","am_star":"am_star.webp","am_stripes":"am_stripes.webp","am_test":"am_test.webp","am_test2":"am_test2.webp","am_test3":"am_test3.webp","am_tilerotate":"am_tilerotate.webp","am_tilerotate2":"am_tilerotate2.webp","am_tileshift":"am_tileshift.webp","am_tileshift2":"am_tileshift2.webp","am_voronoi":"am_voronoi.webp","am_voronoi2":"am_voronoi2.webp","am_shakeparts":"am_shakeparts.webp","transform":"transform.webp","drop_shadow":"drop_shadow.webp","border":"border.webp","transform_motion_blur":"transform_motion_blur.webp","oscillate":"oscillate.webp","swing":"swing.webp","am_motionblur2":"am_motionblur2.webp","am_motionblur3":"am_motionblur3.webp","am_motionblur4":"am_motionblur4.webp","am_oscillate":"am_oscillate.webp","am_oscillate3":"am_oscillate3.webp","am_spin":"am_spin.webp","am_swing":"am_swing.webp","am_swing2":"am_swing2.webp","am_vignette":"am_vignette.webp","am_wipe2":"am_wipe2.webp","am_checkerdissolve2":"am_checkerdissolve2.webp","am_checkerdissolve":"am_checkerdissolve.webp","am_contourgrad":"am_contourgrad.webp","am_contour":"am_contour.webp","am_contourstrips":"am_contourstrips.webp","am_dissolve":"am_dissolve.webp","am_feather":"am_feather.webp","am_flicker":"am_flicker.webp","am_flicker2":"am_flicker2.webp","am_highlightshadow":"am_highlightshadow.webp","am_border_center":"am_border_center.webp","am_border_inside":"am_border_inside.webp","am_border_outside":"am_border_outside.webp","am_border_three":"am_border_three.webp","am_border_two":"am_border_two.webp","am_border":"am_border.webp","am_shadow":"am_shadow.webp","am_longshadow":"am_longshadow.webp","am_longshadow2":"am_longshadow2.webp","am_lumastamper":"am_lumastamper.webp","am_mattechoke":"am_mattechoke.webp","am_mattechoke_source_9189ac19":"am_mattechoke_source_9189ac19.webp","am_motionblur":"am_motionblur.webp","am_oscillate2":"am_oscillate2.webp","am_outlinebad":"am_outlinebad.webp","am_outlinebasic":"am_outlinebasic.webp","am_outline":"am_outline.webp","am_pulseopacity":"am_pulseopacity.webp","am_pulseopacity2":"am_pulseopacity2.webp","am_radialshadow":"am_radialshadow.webp","am_radialshadow2":"am_radialshadow2.webp","am_roughenedges":"am_roughenedges.webp","am_shadow_source_61a24166":"am_shadow_source_61a24166.webp","am_smoothedges":"am_smoothedges.webp","am_solidmatte":"am_solidmatte.webp","am_transform":"am_transform.webp","am_wipe":"am_wipe.webp","am_echokf":"am_echokf.webp","am_link_motion_blur":"am_link_motion_blur.webp","layer_borders":"layer_borders.webp","layer_shadow":"layer_shadow.webp","am_radialwipe":"am_radialwipe.webp","am_shapefield":"am_shapefield.webp","am_stretch":"am_stretch.webp","am_stretch2":"am_stretch2.webp","am_stretchsegment":"am_stretchsegment.webp","am_line":"am_line.webp","am_grid_source_351f0151":"am_grid_source_351f0151.webp","am_repeat":"am_repeat.webp","am_scatter":"am_scatter.webp","am_radial":"am_radial.webp","am_flip3":"am_flip3.webp","am_extrude":"am_extrude.webp","am_cube":"am_cube.webp","am_cube2":"am_cube2.webp","am_flip":"am_flip.webp","am_flip2":"am_flip2.webp","am_pagecurl":"am_pagecurl.webp","am_box":"am_box.webp","am_cylinder":"am_cylinder.webp","am_ellipsoid":"am_ellipsoid.webp","am_heart":"am_heart.webp","am_heart2":"am_heart2.webp","am_hexprism":"am_hexprism.webp","am_hollowbox":"am_hollowbox.webp","am_octahedron":"am_octahedron.webp","am_plus":"am_plus.webp","am_pyramid":"am_pyramid.webp","am_ring":"am_ring.webp","am_starpoly":"am_starpoly.webp","am_starprism":"am_starprism.webp","am_torus":"am_torus.webp","am_triprism":"am_triprism.webp","am_triprism2":"am_triprism2.webp","am_spherize":"am_spherize.webp","am_spherize2":"am_spherize2.webp","am_tunnel":"am_tunnel.webp","am_chromakey":"am_chromakey.webp","am_chromakey_adv":"am_chromakey_adv.webp","am_spill_cleanup":"am_spill_cleanup.webp","fractal_noise":"fractal_noise.webp","gradient_ramp":"gradient_ramp.webp","four_color_gradient":"four_color_gradient.webp","light_sweep":"light_sweep.webp","particular":"particular.webp","am_clouds":"am_clouds.webp","am_clouds2":"am_clouds2.webp","am_clouds3":"am_clouds3.webp","am_ribbon":"am_ribbon.webp","am_simplestars":"am_simplestars.webp","am_simplestars2":"am_simplestars2.webp","am_starfield":"am_starfield.webp","am_starfield2":"am_starfield2.webp","am_starfield3":"am_starfield3.webp","am_volumetricclouds":"am_volumetricclouds.webp","radio_waves":"radio_waves.webp","audio_spectrum":"audio_spectrum.webp","particular--rain":"particular--rain.webp","particular--snow":"particular--snow.webp","particular--fire":"particular--fire.webp","particular--fireworks":"particular--fireworks.webp","particular--dust":"particular--dust.webp","particular--sparks":"particular--sparks.webp","particular--bokeh":"particular--bokeh.webp","am_textprogress":"am_textprogress.webp","am_textrand":"am_textrand.webp","am_timecode":"am_timecode.webp","am_textspacing":"am_textspacing.webp","am_texttransform":"am_texttransform.webp","text_animator":"text_animator.webp","text_style":"text_style.webp"};
+  const ANIM_EFFECTS = {
+    // Pendulum swing (Balloon)
+    swing:              { cls: 'fxAnim-swing',        base: '_base-object.webp' },
+    am_swing:           { cls: 'fxAnim-swing',        base: '_base-object.webp' },
+    am_swing2:          { cls: 'fxAnim-swing',        base: '_base-object.webp' },
+    // Opacity animations (varied over transparency checkerboard)
+    am_fade:            { cls: 'fxAnim-fade',         base: '_base-object.webp',   checker: true },
+    am_blink:           { cls: 'fxAnim-blink',        base: '_base-object2.webp',  checker: true },
+    am_blink2:          { cls: 'fxAnim-blink',        base: '_base-object2.webp',  checker: true },
+    am_pulseopacity:    { cls: 'fxAnim-pulse-op',     base: '_base-flowers.webp',  checker: true },
+    am_pulseopacity2:   { cls: 'fxAnim-pulse-op',     base: '_base-flowers.webp',  checker: true },
+    am_flicker:         { cls: 'fxAnim-flicker',      base: '_base-city.webp',     checker: true },
+    am_flicker2:        { cls: 'fxAnim-flicker',      base: '_base-city.webp',     checker: true },
+    // Motion / Oscillation / Spin / Shake (varied scenes!)
+    oscillate:          { cls: 'fxAnim-oscillate',    base: '_base-object2.webp' },
+    am_oscillate:       { cls: 'fxAnim-oscillate',    base: '_base-object2.webp' },
+    am_oscillate2:      { cls: 'fxAnim-oscillate',    base: '_base-object2.webp' },
+    am_oscillate3:      { cls: 'fxAnim-oscillate',    base: '_base-object2.webp' },
+    am_spin:            { cls: 'fxAnim-spin',         base: '_base-object.webp' },
+    twitch:             { cls: 'fxAnim-shake',        base: '_base-parkcity.webp' },
+    am_shake:           { cls: 'fxAnim-shake',        base: '_base-parkcity.webp' },
+    am_shake2:          { cls: 'fxAnim-shake',        base: '_base-parkcity.webp' },
+    am_shakeparts:      { cls: 'fxAnim-shake',        base: '_base-parkcity.webp' },
+    am_jitter:          { cls: 'fxAnim-shake',        base: '_base-city.webp' },
+    am_randomdisplace:  { cls: 'fxAnim-shake',        base: '_base-ocean.webp' },
+    am_perlindisplace:  { cls: 'fxAnim-shake',        base: '_base-ocean.webp' },
+    // Scale / Beat / Stretch (Butterfly & Balloon)
+    am_pulsate:         { cls: 'fxAnim-pulse-scale',  base: '_base-object2.webp' },
+    am_pulsate2:        { cls: 'fxAnim-pulse-scale',  base: '_base-object2.webp' },
+    beat_motion:        { cls: 'fxAnim-pulse-scale',  base: '_base-object.webp' },
+    am_scaleassist:     { cls: 'fxAnim-pulse-scale',  base: '_base-object2.webp' },
+    am_growparts:       { cls: 'fxAnim-pulse-scale',  base: '_base-object2.webp' },
+    am_stretch:         { cls: 'fxAnim-stretch',      base: '_base-object.webp' },
+    am_stretch2:        { cls: 'fxAnim-stretch',      base: '_base-object.webp' },
+    // 3D Flip & Path / Transform
+    am_flip:            { cls: 'fxAnim-flip3d',       base: '_base-object2.webp' },
+    am_flip2:           { cls: 'fxAnim-flip3d',       base: '_base-object2.webp' },
+    am_flip3:           { cls: 'fxAnim-flip3d',       base: '_base-object2.webp' },
+    am_offset:          { cls: 'fxAnim-orbit',        base: '_base-object.webp' },
+    am_movealongpath:   { cls: 'fxAnim-orbit',        base: '_base-object2.webp' },
+    am_movealongpath2:  { cls: 'fxAnim-orbit',        base: '_base-object2.webp' },
+    am_movealongpath3:  { cls: 'fxAnim-orbit',        base: '_base-object2.webp' },
+    transform:          { cls: 'fxAnim-transform',    base: '_base-object.webp' },
+    am_transform:       { cls: 'fxAnim-transform',    base: '_base-object.webp' },
+    // Animated Wipes / Transitions
+    am_wipe:            { cls: 'fxAnim-wipe-lin',     base: '_base-city.webp',     checker: true },
+    am_wipe2:           { cls: 'fxAnim-wipe-lin',     base: '_base-city.webp',     checker: true },
+    wipe_jaws:          { cls: 'fxAnim-wipe-jaws',    base: '_base-parkcity.webp', checker: true },
+    am_radialwipe:      { cls: 'fxAnim-wipe-rad',     base: '_base-ocean.webp',    checker: true }
+  };
+  const CAT_BANNER_PREF = {
+    Semua: 'chromatic_aberration',
+    Populer: 'vignette',
+    Blur: 'gaussian_blur',
+    Warna: 'hue_saturation',
+    Distorsi: 'wave_warp',
+    Gerak: 'swing',
+    Generator: 'four_color_gradient',
+    Stilisasi: 'find_edges',
+    Simulasi: 'particular--fire',
+    Cahaya: 'deep_glow',
+    Pengulangan: 'am_scatter',
+    Transisi: 'wipe_jaws',
+    Teks: 'am_textspacing',
+    'Border & Bayangan': 'border'
+  };
+  const thumbUrl = (id, allowAnim = true) => {
+    const anim = allowAnim && id ? ANIM_EFFECTS[id] : null;
+    const file = anim?.base || (id ? THUMB_FILES[id] : '');
+    return file ? (THUMB_BASE + file + THUMB_VER) : '';
+  };
+  const thumbImgHTML = (id, cls, allowAnim = true) => {
+    const anim = allowAnim && id ? ANIM_EFFECTS[id] : null;
+    const url = thumbUrl(id, allowAnim);
+    if (!url) return '';
+    const extraCls = anim ? (' omsFxAnim ' + anim.cls) : '';
+    return `<img class="${cls}${extraCls}" src="${esc(url)}" loading="lazy" decoding="async" alt="" onerror="this.remove()">`;
+  };
+  const catBannerThumbId = (catId, catalog) => {
+    const pref = CAT_BANNER_PREF[catId];
+    if (pref && THUMB_FILES[pref]) return pref;
+    const match = (catalog || []).find(s => s.category === catId && THUMB_FILES[s.id]);
+    return match ? match.id : '';
+  };
+
+  const loadList = (key) => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+      return Array.isArray(parsed) ? parsed.filter(v => typeof v === 'string' && v) : [];
+    } catch { return []; }
+  };
+  const saveList = (key, list) => {
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch {}
+  };
+
+  const CAT_THEME = {
+    Semua:        { g1: '#183746', g2: '#132036', acc: '#00d7a7', motif: 'grid' },
+    Populer:      { g1: '#3a2b1d', g2: '#1a1f32', acc: '#ffc857', motif: 'star' },
+    Warna:        { g1: '#2f1f3d', g2: '#152538', acc: '#ff7eb6', motif: 'spectrum' },
+    Blur:         { g1: '#172e44', g2: '#161b2f', acc: '#5cc8ff', motif: 'blur' },
+    Distorsi:     { g1: '#1b3539', g2: '#1c1d34', acc: '#4ce8d2', motif: 'wave' },
+    Gerak:        { g1: '#232847', g2: '#132833', acc: '#7aa2ff', motif: 'motion' },
+    Generator:    { g1: '#281f42', g2: '#182534', acc: '#b692ff', motif: 'mesh' },
+    Stilisasi:    { g1: '#362135', g2: '#171d31', acc: '#ff8a9b', motif: 'prism' },
+    Simulasi:     { g1: '#193236', g2: '#1b1d33', acc: '#63f5d0', motif: 'particles' },
+    'Efek Impor': { g1: '#1b2f3f', g2: '#181c30', acc: '#5eead4', motif: 'import' },
+    Mask:         { g1: '#29243e', g2: '#151b2b', acc: '#c4b5fd', motif: 'matte' },
+    Matte:        { g1: '#29243e', g2: '#151b2b', acc: '#c4b5fd', motif: 'matte' },
+    Opacity:      { g1: '#1f2d3c', g2: '#141926', acc: '#93c5fd', motif: 'opacity' },
+    '3D':         { g1: '#1d2b45', g2: '#141e30', acc: '#72d6ff', motif: 'cube' },
+    Repeat:       { g1: '#1c3336', g2: '#171d31', acc: '#67e8c4', motif: 'repeat' },
+    Ulang:        { g1: '#1c3336', g2: '#171d31', acc: '#67e8c4', motif: 'repeat' },
+    Text:         { g1: '#332939', g2: '#171f31', acc: '#ffd166', motif: 'text' },
+    Teks:         { g1: '#332939', g2: '#171f31', acc: '#ffd166', motif: 'text' },
+    Edge:         { g1: '#322234', g2: '#171d30', acc: '#f9a8d4', motif: 'edge' },
+    Drawing:      { g1: '#23303d', g2: '#171d2f', acc: '#6ee7b7', motif: 'edge' },
+    Audio:        { g1: '#2a2242', g2: '#151b2e', acc: '#c084fc', motif: 'audio' }
+  };
+
+  const themeFor = (cat) => {
+    if (CAT_THEME[cat]) return CAT_THEME[cat];
+    const low = String(cat || '').toLowerCase();
+    if (low.includes('mask') || low.includes('matte') || low.includes('key')) return CAT_THEME.Mask;
+    if (low.includes('opac') || low.includes('visib')) return CAT_THEME.Opacity;
+    if (low.includes('3d')) return CAT_THEME['3D'];
+    if (low.includes('repeat') || low.includes('ulang')) return CAT_THEME.Repeat;
+    if (low.includes('text') || low.includes('teks')) return CAT_THEME.Teks;
+    if (low.includes('edge') || low.includes('draw')) return CAT_THEME.Edge;
+    if (low.includes('impor')) return CAT_THEME['Efek Impor'];
+    if (low.includes('audio')) return CAT_THEME.Audio;
+    return { g1: '#1e283f', g2: '#141a2b', acc: '#5eead4', motif: 'grid' };
+  };
+
+  const motifSVG = (motif, acc) => {
+    const s = `stroke="${acc}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"`;
+    switch (motif) {
+      case 'star':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} d="M32 10l6.2 13.8L53 25.6l-11 10.2 2.8 14.8L32 43.3 19.2 50.6 22 35.8 11 25.6l14.8-1.8z" opacity=".92"/><circle cx="32" cy="32" r="22" stroke="${acc}" stroke-width="1" stroke-dasharray="3 5" fill="none" opacity=".32"/></svg>`;
+      case 'spectrum':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="26" cy="30" r="13" fill="#ff6b9d" opacity=".34"/><circle cx="38" cy="30" r="13" fill="#5ce1e6" opacity=".34"/><circle cx="32" cy="40" r="13" fill="#ffd166" opacity=".34"/><circle cx="32" cy="33" r="17" ${s} opacity=".85"/></svg>`;
+      case 'blur':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="22" fill="${acc}" opacity=".10"/><circle cx="32" cy="32" r="15" fill="${acc}" opacity=".20"/><circle cx="32" cy="32" r="9" fill="${acc}" opacity=".36"/><circle cx="32" cy="32" r="19" ${s} stroke-dasharray="4 4" opacity=".85"/></svg>`;
+      case 'wave':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} d="M10 24c6-8 14-8 22 0s16 8 22 0"/><path ${s} d="M10 34c6-8 14-8 22 0s16 8 22 0" opacity=".75"/><path ${s} d="M10 44c6-8 14-8 22 0s16 8 22 0" opacity=".45"/></svg>`;
+      case 'motion':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} d="M12 42h18M16 32h22M20 22h16" opacity=".55"/><path ${s} d="M36 22l14 10-14 10z" fill="${acc}" fill-opacity=".22"/></svg>`;
+      case 'mesh':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="7" ${s} opacity=".55"/><path ${s} d="M14 26h36M14 38h36M26 14v36M38 14v36" opacity=".45"/><circle cx="32" cy="32" r="5" fill="${acc}" opacity=".85"/></svg>`;
+      case 'prism':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 52,48 12,48" ${s} fill="${acc}" fill-opacity=".14"/><path ${s} d="M32 12v36M22 30h20" opacity=".55"/></svg>`;
+      case 'particles':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="5" fill="${acc}"/><circle cx="18" cy="22" r="3" fill="${acc}" opacity=".75"/><circle cx="47" cy="20" r="2.5" fill="${acc}" opacity=".7"/><circle cx="48" cy="42" r="3.5" fill="${acc}" opacity=".65"/><circle cx="20" cy="45" r="2.5" fill="${acc}" opacity=".55"/><circle cx="34" cy="14" r="2" fill="${acc}" opacity=".6"/><path ${s} d="M32 32L18 22M32 32L47 20M32 32L48 42M32 32L20 45" opacity=".32"/></svg>`;
+      case 'cube':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="32,12 50,22 50,42 32,52 14,42 14,22" ${s} fill="${acc}" fill-opacity=".12"/><path ${s} d="M32 32V52M32 32L50 22M32 32L14 22" opacity=".75"/></svg>`;
+      case 'matte':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="18" width="24" height="24" rx="5" ${s} opacity=".7"/><circle cx="39" cy="35" r="13" ${s} fill="${acc}" fill-opacity=".2"/></svg>`;
+      case 'opacity':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="7" ${s} opacity=".6"/><rect x="14" y="14" width="18" height="18" fill="${acc}" opacity=".35"/><rect x="32" y="32" width="18" height="18" fill="${acc}" opacity=".18"/></svg>`;
+      case 'repeat':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="24" width="20" height="20" rx="4" ${s} opacity=".45"/><rect x="22" y="19" width="20" height="20" rx="4" ${s} opacity=".7"/><rect x="30" y="14" width="20" height="20" rx="4" ${s} fill="${acc}" fill-opacity=".2"/></svg>`;
+      case 'import':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} d="M32 14v24M23 29l9 9 9-9"/><path ${s} d="M16 42v6a4 4 0 0 0 4 4h24a4 4 0 0 0 4-4v-6" opacity=".75"/></svg>`;
+      case 'edge':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="36" height="36" rx="6" ${s} stroke-dasharray="6 4"/><rect x="22" y="22" width="20" height="20" rx="3" ${s} fill="${acc}" fill-opacity=".16"/></svg>`;
+      case 'audio':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} stroke-width="2.6" d="M14 38v-12M22 46V18M30 42V22M38 50V14M46 40V24M54 36v-8"/></svg>`;
+      case 'text':
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><path ${s} d="M16 18h32M32 18v30M24 48h16" stroke-width="2.2"/></svg>`;
+      default:
+        return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="14" width="15" height="15" rx="4" ${s} fill="${acc}" fill-opacity=".18"/><rect x="35" y="14" width="15" height="15" rx="4" ${s} opacity=".65"/><rect x="14" y="35" width="15" height="15" rx="4" ${s} opacity=".65"/><rect x="35" y="35" width="15" height="15" rx="4" ${s} fill="${acc}" fill-opacity=".12"/></svg>`;
+    }
+  };
+
+  const iconForSpec = (spec) => {
+    const id = String(spec?.id || '').toLowerCase();
+    const t = themeFor(spec?.category);
+    if (id.includes('audio')) return motifSVG('audio', t.acc);
+    if (id.includes('blur')) return motifSVG('blur', t.acc);
+    if (id.includes('wave') || id.includes('bulge') || id.includes('tile') || id.includes('chromatic') || id.includes('swirl') || id.includes('ripple')) return motifSVG('wave', t.acc);
+    if (id.includes('particular') || id.includes('particle')) return motifSVG('particles', t.acc);
+    if (id.includes('glow') || id.includes('shadow') || id.includes('vignette')) return motifSVG('star', t.acc);
+    if (id.includes('oscillate') || id.includes('swing') || id.includes('twitch') || id.includes('transform') || id.includes('spin')) return motifSVG('motion', t.acc);
+    if (id.includes('gradient') || id.includes('hue') || id.includes('color') || id.includes('curves') || id.includes('levels') || id.includes('brightness') || id.includes('gamma') || id.includes('fill') || id.includes('sat')) return motifSVG('spectrum', t.acc);
+    if (id.includes('repeat') || id.includes('echo') || id.includes('scatter')) return motifSVG('repeat', t.acc);
+    if (id.includes('mask') || id.includes('matte') || id.includes('chroma') || id.includes('luma')) return motifSVG('matte', t.acc);
+    if (id.includes('fade') || id.includes('blink') || id.includes('opacity') || id.includes('wipe')) return motifSVG('opacity', t.acc);
+    if (id.includes('crop') || id.includes('border') || id.includes('edge')) return motifSVG('edge', t.acc);
+    if (id.includes('text')) return motifSVG('text', t.acc);
+    return motifSVG(t.motif, t.acc);
+  };
+
+  const state = {
+    open: false,
+    layer: null,
+    category: null,     // null = Home, 'Semua' or category name = Category page
+    searching: false,
+    query: '',
+    quickTab: 'recent', // 'recent' | 'favorites' (mobile home switcher)
+    detailId: null,     // effect spec id for detail sheet/pane
+    keyHandler: null,
+    resizeHandler: null
+  };
+
+  const isDesk = () => window.innerWidth >= DESK_BREAKPOINT;
+  const getCatalog = () => (Array.isArray(OMS_EFFECT_CATALOG) ? OMS_EFFECT_CATALOG : []);
+
+  const getCategories = () => {
+    const counts = new Map();
+    for (const spec of getCatalog()) {
+      const c = spec.category || 'Lainnya';
+      counts.set(c, (counts.get(c) || 0) + 1);
+    }
+    const ordered = ['Populer', 'Blur', 'Warna', 'Distorsi', 'Gerak', 'Generator', 'Stilisasi', 'Simulasi', 'Efek Impor', 'Mask', 'Opacity', '3D', 'Repeat', 'Text'];
+    const list = [{ id: 'Semua', label: 'Semua Efek', count: getCatalog().length }];
+    for (const name of ordered) {
+      if (counts.has(name)) {
+        list.push({ id: name, label: OMS_EFFECT_CATEGORY_LABELS[name] || name, count: counts.get(name) });
+        counts.delete(name);
+      }
+    }
+    for (const [name, count] of counts.entries()) {
+      list.push({ id: name, label: OMS_EFFECT_CATEGORY_LABELS[name] || name, count });
+    }
+    return list;
+  };
+
+  const getEffectPresets = (spec) => {
+    if (!spec) return [];
+    if (spec.id === 'particular' && typeof OMS_PARTICULAR_PRESETS === 'object' && OMS_PARTICULAR_PRESETS) {
+      return Object.entries(OMS_PARTICULAR_PRESETS).map(([id, p]) => ({
+        id,
+        label: p.label || id,
+        description: OMS_PARTICULAR_PRESET_META?.[id]?.description || '',
+        category: OMS_PARTICULAR_PRESET_META?.[id]?.category || '',
+        preset: p
+      }));
+    }
+    return [];
+  };
+
+  const cleanupFullscreen = () => {
+    state.open = false;
+    state.detailId = null;
+    document.getElementById(OVERLAY_ID)?.remove();
+    document.documentElement.classList.remove('omsFxFsOpen');
+    if (state.keyHandler) {
+      document.removeEventListener('keydown', state.keyHandler, true);
+      state.keyHandler = null;
+    }
+    if (state.resizeHandler) {
+      window.removeEventListener('resize', state.resizeHandler);
+      state.resizeHandler = null;
+    }
+  };
+
+  const closeToEffects = () => {
+    cleanupFullscreen();
+    if (model.selectedLayer?.()) ui.openInspector('effects');
+    else ui.closeDrawer?.(true);
+  };
+
+  const stepBack = () => {
+    if (state.detailId) {
+      state.detailId = null;
+      render();
+      return;
+    }
+    if (state.searching) {
+      state.searching = false;
+      state.query = '';
+      render();
+      return;
+    }
+    if (state.category !== null) {
+      state.category = null;
+      render();
+      return;
+    }
+    closeToEffects();
+  };
+
+  const addEffectToLayer = (spec, presetEntry = null) => {
+    const l = state.layer || model.selectedLayer?.();
+    if (!l || !spec) return;
+    if (!OMSUnifiedEffects.available(l, spec)) {
+      toast(`${spec.name}: ${OMSUnifiedEffects.reason(l, spec)}`);
+      return;
+    }
+    history.push();
+    let initialValues = {};
+    if (spec.id === 'particular') {
+      initialValues = presetEntry
+        ? ui.particularPresetTargetValues(spec, presetEntry.preset)
+        : ui.particularOpenMotionDefaultValues();
+    }
+    const inst = omsEffectInstance(spec.id, initialValues, { expanded: true });
+    if (spec.id === 'particular' && presetEntry) {
+      inst.particularPresetId = presetEntry.id;
+    }
+    omsEnsureEffectStack(l).push(inst);
+    ui._effectPanelSessionOpen = true;
+    ui.effectEaseEditorOpen = false;
+    ui.effectActiveInstanceId = inst.instanceId;
+    ui.effectActiveParamId = ((spec.params || []).find(p => p.type !== 'BOOL') || spec.params?.[0])?.id || null;
+    omsSyncLegacyEffects(l);
+    const recent = [spec.id, ...loadList(RECENT_KEY).filter(v => v !== spec.id)].slice(0, 24);
+    saveList(RECENT_KEY, recent);
+    try { timelinePreRender.invalidate('effect-add'); } catch {}
+    renderer.render();
+    timeline.rebuild();
+    cleanupFullscreen();
+    ui.openInspector('effects');
+    toast(presetEntry ? `${spec.name} (${presetEntry.label}) ditambahkan` : `${spec.name} ditambahkan`);
+  };
+
+  const toggleFavorite = (specId) => {
+    const favs = loadList(FAVORITES_KEY);
+    const next = favs.includes(specId) ? favs.filter(v => v !== specId) : [specId, ...favs].slice(0, 256);
+    saveList(FAVORITES_KEY, next);
+    render();
+  };
+
+  const tileHTML = (spec, favSet, opts = {}) => {
+    const l = state.layer || model.selectedLayer?.();
+    const available = OMSUnifiedEffects.available(l, spec);
+    const reason = available ? '' : OMSUnifiedEffects.reason(l, spec);
+    const isFav = favSet.has(spec.id);
+    const t = themeFor(spec.category);
+    const presets = getEffectPresets(spec);
+    const compact = !!opts.compact;
+    const badge = !available
+      ? `<span class="omsFxFsBadge na" title="${esc(reason)}">${OMS_EFFECT_RENDERABLE.has(spec.id) ? 'KHUSUS' : 'N/A'}</span>`
+      : (presets.length && !compact ? `<span class="omsFxFsBadge preset">${presets.length} preset</span>` : '');
+
+    const animMeta = ANIM_EFFECTS[spec.id] || null;
+    const hasThumb = !!(animMeta?.base || THUMB_FILES[spec.id]);
+    const thumbCls = 'omsFxFsThumb' + (hasThumb ? ' hasImg' : '') + (animMeta?.checker ? ' hasChecker' : '');
+
+    return `<div class="omsFxFsTile ${compact ? 'compact' : ''} ${available ? '' : 'unavailable'}" data-fx-tile="${esc(spec.id)}">
+      <div class="omsFxFsThumbWrap">
+        <button type="button" class="${thumbCls}" data-effect-library="${esc(spec.id)}" style="--fx-g1:${t.g1};--fx-g2:${t.g2};--fx-acc:${t.acc}" title="${esc(spec.name)}${reason ? ' — ' + esc(reason) : ''}" aria-label="Tambah ${esc(spec.name)}">
+          ${hasThumb ? '' : iconForSpec(spec)}
+          ${thumbImgHTML(spec.id, 'omsFxFsThumbImg', true)}
+          ${badge}
+        </button>
+        <button type="button" class="omsFxFsStar ${isFav ? 'active' : ''}" data-fx-fav="${esc(spec.id)}" aria-label="Favorit ${esc(spec.name)}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
+        ${compact ? '' : `<button type="button" class="omsFxFsInfoBtn" data-fx-detail="${esc(spec.id)}" aria-label="Detail ${esc(spec.name)}" title="Detail &amp; Preset">ⓘ</button>`}
+      </div>
+      <button type="button" class="omsFxFsTileName" data-effect-library-name="${esc(spec.id)}">${esc(spec.name)}</button>
+    </div>`;
+  };
+
+  const detailHTML = (spec, favSet, desk) => {
+    if (!spec) return '';
+    const l = state.layer || model.selectedLayer?.();
+    const available = OMSUnifiedEffects.available(l, spec);
+    const reason = available ? 'Renderer aktif' : OMSUnifiedEffects.reason(l, spec);
+    const isFav = favSet.has(spec.id);
+    const t = themeFor(spec.category);
+    const presets = getEffectPresets(spec);
+    const params = spec.params || [];
+    const paramChips = params.slice(0, 16).map(p => `<span>${esc(p.label || p.id)}</span>`).join('')
+      + (params.length > 16 ? `<span>+${params.length - 16} lainnya</span>` : '');
+
+    const presetRows = presets.map(entry => `
+      <button type="button" class="omsFxFsDetailRow ${available ? '' : 'disabled'}" data-fx-add-preset="${esc(entry.id)}" data-fx-spec="${esc(spec.id)}">
+        <span class="omsFxFsPresetThumb" style="--fx-g1:${t.g1};--fx-g2:${t.g2};--fx-acc:${t.acc}">${motifSVG('particles', t.acc)}${thumbImgHTML(spec.id + '--' + entry.id, 'omsFxFsPresetThumbImg')}</span>
+        <span class="omsFxFsPresetText">
+          <b>${esc(entry.label)}</b>
+          <small>${esc(entry.description || entry.category || 'Preset bawaan')}</small>
+        </span>
+        <span class="omsFxFsPresetAdd">＋</span>
+      </button>
+    `).join('');
+
+    const hasHeroThumb = !!(ANIM_EFFECTS[spec.id]?.base || THUMB_FILES[spec.id]);
+    return `<aside class="omsFxFsDetail" role="region" aria-label="Detail ${esc(spec.name)}">
+      <div class="omsFxFsDetailHero" style="--fx-g1:${t.g1};--fx-g2:${t.g2};--fx-acc:${t.acc}">
+        ${hasHeroThumb ? '' : `<div class="omsFxFsDetailHeroBg">${iconForSpec(spec)}</div>`}
+        ${thumbImgHTML(spec.id, 'omsFxFsDetailHeroImg', true)}
+        <div class="omsFxFsDetailHeroScrim"></div>
+        ${desk ? '<button type="button" class="omsFxFsDetailClose" data-fx-detail-close aria-label="Tutup detail">×</button>' : ''}
+        <div class="omsFxFsDetailHeroText">
+          <small>${esc(OMS_EFFECT_CATEGORY_LABELS[spec.category] || spec.category)} · ${params.length} parameter · ${esc(reason)}</small>
+          <h3>${esc(spec.name)}</h3>
+          ${spec.description ? `<p>${esc(spec.description)}</p>` : ''}
+        </div>
+      </div>
+      <div class="omsFxFsDetailBody">
+        <div class="omsFxFsStdRow">
+          <button type="button" class="omsFxFsStdBtn ${available ? '' : 'disabled'}" data-fx-add-std="${esc(spec.id)}">
+            <span>＋</span>
+            <b>Pengaturan Standar</b>
+          </button>
+          <button type="button" class="omsFxFsStdFav ${isFav ? 'active' : ''}" data-fx-fav="${esc(spec.id)}" aria-label="Favorit ${esc(spec.name)}" aria-pressed="${isFav}">${isFav ? '★' : '☆'}</button>
+        </div>
+        ${presets.length ? `<div class="omsFxFsDetailSectionTitle">Preset Bawaan (${presets.length})</div><div class="omsFxFsPresetList">${presetRows}</div>` : ''}
+        <div class="omsFxFsDetailSectionTitle">Parameter Efek</div>
+        <div class="omsFxFsParamChips">${paramChips || '<span>Tanpa parameter</span>'}</div>
+      </div>
+    </aside>`;
+  };
+
+  const render = () => {
+    if (!state.open) return;
+    const root = document.getElementById(OVERLAY_ID);
+    if (!root) return;
+
+    const desk = isDesk();
+    const catalog = getCatalog();
+    const categories = getCategories();
+    const favIds = loadList(FAVORITES_KEY);
+    const favSet = new Set(favIds);
+    const recentIds = loadList(RECENT_KEY);
+    const detailSpec = state.detailId ? omsEffectSpec(state.detailId) : null;
+    const stepping = state.category !== null || state.searching || (!desk && !!detailSpec);
+    const activeCatInfo = categories.find(c => c.id === state.category);
+    const heading = (!desk && detailSpec)
+      ? (OMS_EFFECT_CATEGORY_LABELS[detailSpec.category] || detailSpec.category || detailSpec.name)
+      : (activeCatInfo ? activeCatInfo.label : 'Tambah Efek');
+
+    const prevInput = root.querySelector('#effectSearch');
+    const keepSearchFocus = prevInput && document.activeElement === prevInput;
+    const caretPos = keepSearchFocus ? (prevInput.selectionStart ?? state.query.length) : null;
+
+    const topBarHTML = desk
+      ? `<header class="omsFxFsTop desk">
+          <div class="omsFxFsTopLeft">
+            ${stepping ? '<button type="button" class="omsFxFsIconBtn" data-fx-fs-back aria-label="Kembali">←</button>' : ''}
+            <h2 class="omsFxFsTitle">${esc(state.searching ? 'Tambah Efek' : heading)}</h2>
+          </div>
+          <div class="omsFxFsTopRight">
+            <div class="omsFxFsSearchDesk">
+              <span class="omsFxFsSearchGlyph" aria-hidden="true">⌕</span>
+              <input id="effectSearch" type="search" value="${esc(state.query)}" placeholder="Cari efek..." autocomplete="off" spellcheck="false" aria-label="Cari efek">
+              ${state.query ? '<button type="button" class="omsFxFsClearBtn" data-fx-fs-clear aria-label="Hapus pencarian">×</button>' : ''}
+            </div>
+            <button type="button" class="omsFxFsIconBtn" data-fx-fs-close aria-label="Tutup (Esc)" title="Tutup (Esc)">×</button>
+          </div>
+        </header>`
+      : `<header class="omsFxFsTop mobile">
+          <button type="button" class="omsFxFsIconBtn" data-fx-fs-back aria-label="${stepping ? 'Kembali' : 'Tutup'}">${stepping ? '←' : '×'}</button>
+          ${state.searching
+            ? `<div class="omsFxFsSearchMobile">
+                <input id="effectSearch" type="search" value="${esc(state.query)}" placeholder="Cari efek..." autocomplete="off" spellcheck="false" aria-label="Cari efek">
+                ${state.query ? '<button type="button" class="omsFxFsClearBtn" data-fx-fs-clear aria-label="Hapus pencarian">×</button>' : ''}
+              </div>`
+            : `<h2 class="omsFxFsTitle centered">${esc(heading)}</h2>`
+          }
+          <button type="button" class="omsFxFsIconBtn ${state.searching ? 'active' : ''}" data-fx-fs-search-toggle aria-label="Cari efek">⌕</button>
+        </header>`;
+
+    let mainHTML = '';
+
+    if (state.searching || state.category !== null) {
+      const q = state.query.trim().toLowerCase();
+      let list = [];
+      if (state.searching) {
+        list = catalog.filter(spec => {
+          if (!q) return true;
+          const catLabel = (OMS_EFFECT_CATEGORY_LABELS[spec.category] || spec.category || '').toLowerCase();
+          const presets = getEffectPresets(spec);
+          return spec.name.toLowerCase().includes(q)
+            || spec.id.toLowerCase().includes(q)
+            || catLabel.includes(q)
+            || presets.some(p => p.label.toLowerCase().includes(q));
+        });
+      } else if (state.category === 'Semua') {
+        list = [...catalog];
+      } else {
+        list = catalog.filter(spec => spec.category === state.category);
+      }
+      list.sort((a, b) => {
+        const avA = OMSUnifiedEffects.available(state.layer, a) ? 0 : 1;
+        const avB = OMSUnifiedEffects.available(state.layer, b) ? 0 : 1;
+        if (avA !== avB) return avA - avB;
+        return a.name.localeCompare(b.name);
+      });
+
+      const quickCatStrip = !state.searching
+        ? `<nav class="omsFxFsCatPills" aria-label="Kategori efek">${categories.map(c =>
+            `<button type="button" class="omsFxFsCatPill ${c.id === state.category ? 'active' : ''}" data-fx-open-cat="${esc(c.id)}">${esc(c.label)}</button>`
+          ).join('')}</nav>`
+        : '';
+
+      mainHTML = `<div class="omsFxFsPageWrap">
+        ${quickCatStrip}
+        <div class="omsFxFsGridScroll" data-fx-swipe-cat="${!state.searching ? '1' : '0'}">
+          ${list.length
+            ? `<div class="omsFxFsGrid">${list.map(spec => tileHTML(spec, favSet)).join('')}</div>`
+            : `<div class="omsFxFsEmpty">Tidak ada efek yang cocok dengan "${esc(state.query)}".</div>`
+          }
+        </div>
+      </div>`;
+    } else {
+      const featuredSpecs = OMS_EFFECT_FEATURED.map(id => omsEffectSpec(id)).filter(Boolean);
+      const recentSpecs = recentIds.map(id => omsEffectSpec(id)).filter(Boolean).slice(0, desk ? 12 : 10);
+      const favSpecs = favIds.map(id => omsEffectSpec(id)).filter(Boolean);
+
+      const recBandHTML = featuredSpecs.length
+        ? `<section class="omsFxFsRecBand">
+            <div class="omsFxFsSectionLabel">Populer</div>
+            <div class="omsFxFsRecRow">${featuredSpecs.map(spec => tileHTML(spec, favSet, { compact: false })).join('')}</div>
+          </section>`
+        : '';
+
+      const quickItems = (desk || state.quickTab === 'recent') ? recentSpecs : favSpecs;
+      const quickEmptyText = (!desk && state.quickTab === 'favorites')
+        ? 'Belum ada efek favorit. Ketuk ikon ★ pada efek untuk menyimpannya di sini.'
+        : 'Belum ada efek yang baru dipakai.';
+
+      const quickBandHTML = desk
+        ? `<section class="omsFxFsQuickDesk">
+            <div class="omsFxFsSectionLabel">Baru dipakai</div>
+            ${recentSpecs.length
+              ? `<div class="omsFxFsQuickRowDesk">${recentSpecs.map(spec => tileHTML(spec, favSet, { compact: true })).join('')}</div>`
+              : `<div class="omsFxFsQuickEmpty">Belum ada efek yang baru dipakai.</div>`
+            }
+          </section>`
+        : `<section class="omsFxFsQuickMobile" data-fx-swipe-quick="1">
+            <div class="omsFxFsQuickMobileBody">
+              ${quickItems.length
+                ? `<div class="omsFxFsQuickGridMobile ${state.quickTab === 'favorites' ? 'favScroll' : ''}">${quickItems.map(spec => tileHTML(spec, favSet, { compact: true })).join('')}</div>`
+                : `<div class="omsFxFsQuickEmpty">${quickEmptyText}</div>`
+              }
+            </div>
+            <div class="omsFxFsPageDots" role="tablist" aria-label="Baru dipakai atau Favorit">
+              <button type="button" role="tab" aria-selected="${state.quickTab === 'recent'}" class="${state.quickTab === 'recent' ? 'active' : ''}" data-fx-quick-tab="recent">◷ <span>Baru</span></button>
+              <button type="button" role="tab" aria-selected="${state.quickTab === 'favorites'}" class="${state.quickTab === 'favorites' ? 'active' : ''}" data-fx-quick-tab="favorites">★ <span>Favorit${favSpecs.length ? ' (' + favSpecs.length + ')' : ''}</span></button>
+            </div>
+          </section>`;
+
+      const catTilesHTML = categories.map(cat => {
+        const t = themeFor(cat.id);
+        const bannerId = catBannerThumbId(cat.id, catalog);
+        return `<button type="button" class="omsFxFsCatTile" data-fx-open-cat="${esc(cat.id)}" style="--fx-g1:${t.g1};--fx-g2:${t.g2};--fx-acc:${t.acc}">
+          <span class="omsFxFsCatBg" aria-hidden="true">${motifSVG(t.motif, t.acc)}</span>
+          ${thumbImgHTML(bannerId, 'omsFxFsCatImg', false)}
+          <span class="omsFxFsCatScrim" aria-hidden="true"></span>
+          <span class="omsFxFsCatLabel"><b>${esc(cat.label)}</b><small>${cat.count} efek</small></span>
+        </button>`;
+      }).join('');
+
+      mainHTML = `<div class="omsFxFsHomeScroll">
+        ${recBandHTML}
+        ${quickBandHTML}
+        <section class="omsFxFsCatSection">
+          <div class="omsFxFsCatGrid">${catTilesHTML}</div>
+        </section>
+      </div>`;
+    }
+
+    let rightPaneHTML = '';
+    if (desk) {
+      const favSpecs = favIds.map(id => omsEffectSpec(id)).filter(Boolean);
+      rightPaneHTML = `<aside class="omsFxFsSidePane">
+        <div class="omsFxFsSideFav">
+          <div class="omsFxFsSideHead"><span>★ Favorit</span><small>${favSpecs.length}</small></div>
+          ${favSpecs.length
+            ? `<div class="omsFxFsSideGrid">${favSpecs.map(spec => tileHTML(spec, favSet)).join('')}</div>`
+            : `<div class="omsFxFsSideEmpty">Belum ada efek favorit.<br>Klik ikon ★ pada efek untuk menyematkannya di sini.</div>`
+          }
+        </div>
+        ${detailSpec ? detailHTML(detailSpec, favSet, true) : ''}
+      </aside>`;
+    } else if (detailSpec) {
+      rightPaneHTML = `<div class="omsFxFsDetailOverlay">${detailHTML(detailSpec, favSet, false)}</div>`;
+    }
+
+    root.innerHTML = `${topBarHTML}<div class="omsFxFsBody ${desk ? 'twoPane' : 'singlePane'}"><div class="omsFxFsMainPane">${mainHTML}</div>${rightPaneHTML}</div>`;
+
+    // Center active category pill horizontally without scrolling document
+    const pillsEl = root.querySelector('.omsFxFsCatPills');
+    const activePill = pillsEl?.querySelector('.omsFxFsCatPill.active');
+    if (pillsEl && activePill) {
+      pillsEl.scrollLeft = Math.max(0, activePill.offsetLeft - (pillsEl.clientWidth - activePill.clientWidth) / 2);
+    }
+
+    root.querySelector('[data-fx-fs-back]')?.addEventListener('click', stepBack);
+    root.querySelector('[data-fx-fs-close]')?.addEventListener('click', closeToEffects);
+    root.querySelector('[data-fx-fs-search-toggle]')?.addEventListener('click', () => {
+      state.detailId = null;
+      if (state.searching) {
+        state.searching = false;
+        state.query = '';
+        render();
+      } else {
+        state.searching = true;
+        render();
+        setTimeout(() => root.querySelector('#effectSearch')?.focus(), 20);
+      }
+    });
+    root.querySelector('[data-fx-fs-clear]')?.addEventListener('click', () => {
+      state.query = '';
+      if (desk) state.searching = false;
+      render();
+      setTimeout(() => root.querySelector('#effectSearch')?.focus(), 10);
+    });
+
+    const searchInput = root.querySelector('#effectSearch');
+    if (searchInput) {
+      if (keepSearchFocus) {
+        searchInput.focus();
+        try { searchInput.setSelectionRange(caretPos, caretPos); } catch {}
+      }
+      searchInput.addEventListener('input', () => {
+        state.query = searchInput.value;
+        if (desk) {
+          state.searching = state.query.trim().length > 0;
+          if (state.searching) state.detailId = null;
+        }
+        render();
+      });
+    }
+
+    root.querySelectorAll('[data-fx-quick-tab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const next = btn.dataset.fxQuickTab;
+        if (next && next !== state.quickTab) {
+          state.quickTab = next;
+          render();
+        }
+      });
+    });
+
+    const quickBand = root.querySelector('[data-fx-swipe-quick]');
+    if (quickBand && !desk) {
+      let sx = 0, sy = 0, tracking = false;
+      quickBand.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') return;
+        sx = e.clientX; sy = e.clientY; tracking = true;
+      }, { passive: true });
+      quickBand.addEventListener('pointerup', e => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          const next = dx < 0 ? 'favorites' : 'recent';
+          if (next !== state.quickTab) { state.quickTab = next; render(); }
+        }
+      }, { passive: true });
+    }
+
+    const catSwipe = root.querySelector('[data-fx-swipe-cat="1"]');
+    if (catSwipe && !desk && state.category !== null) {
+      let sx = 0, sy = 0, tracking = false;
+      catSwipe.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' || e.clientX < 24 || e.clientX > window.innerWidth - 24) return;
+        sx = e.clientX; sy = e.clientY; tracking = true;
+      }, { passive: true });
+      catSwipe.addEventListener('pointerup', e => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.abs(dx) >= 64 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+          const idx = categories.findIndex(c => c.id === state.category);
+          const nextIdx = idx + (dx < 0 ? 1 : -1);
+          if (idx >= 0 && nextIdx >= 0 && nextIdx < categories.length) {
+            state.category = categories[nextIdx].id;
+            render();
+          }
+        }
+      }, { passive: true });
+    }
+
+    root.querySelectorAll('[data-fx-open-cat]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.category = btn.dataset.fxOpenCat;
+        state.searching = false;
+        state.query = '';
+        state.detailId = null;
+        render();
+      });
+    });
+
+    const bindEffectTrigger = (btn, id) => {
+      let holdTimer = null, held = false;
+      btn.addEventListener('pointerdown', e => {
+        held = false;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        holdTimer = setTimeout(() => {
+          held = true;
+          state.detailId = id;
+          render();
+        }, 460);
+      });
+      const cancelHold = () => { if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; } };
+      btn.addEventListener('pointermove', cancelHold);
+      btn.addEventListener('pointerup', cancelHold);
+      btn.addEventListener('pointercancel', cancelHold);
+      btn.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        cancelHold();
+        state.detailId = id;
+        render();
+      });
+      btn.addEventListener('click', e => {
+        if (held) { e.preventDefault(); held = false; return; }
+        const spec = omsEffectSpec(id);
+        if (spec) addEffectToLayer(spec, null);
+      });
+    };
+
+    root.querySelectorAll('[data-effect-library]').forEach(btn => bindEffectTrigger(btn, btn.dataset.effectLibrary));
+    root.querySelectorAll('[data-effect-library-name]').forEach(btn => bindEffectTrigger(btn, btn.dataset.effectLibraryName));
+
+    root.querySelectorAll('[data-fx-fav]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleFavorite(btn.dataset.fxFav);
+      });
+    });
+
+    root.querySelectorAll('[data-fx-detail]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        state.detailId = btn.dataset.fxDetail;
+        render();
+      });
+    });
+
+    root.querySelector('[data-fx-detail-close]')?.addEventListener('click', () => {
+      state.detailId = null;
+      render();
+    });
+    root.querySelector('[data-fx-add-std]')?.addEventListener('click', e => {
+      const spec = omsEffectSpec(e.currentTarget.dataset.fxAddStd);
+      if (spec) addEffectToLayer(spec, null);
+    });
+    root.querySelectorAll('[data-fx-add-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const spec = omsEffectSpec(btn.dataset.fxSpec);
+        const presetEntry = getEffectPresets(spec).find(p => p.id === btn.dataset.fxAddPreset);
+        if (spec && presetEntry) addEffectToLayer(spec, presetEntry);
+      });
+    });
+  };
+
+  const origDrawerShell = ui.drawerShell;
+  ui.drawerShell = function(...args) {
+    cleanupFullscreen();
+    return origDrawerShell.apply(this, args);
+  };
+  const origCloseDrawer = ui.closeDrawer;
+  ui.closeDrawer = function(...args) {
+    cleanupFullscreen();
+    return origCloseDrawer.apply(this, args);
+  };
+
+  ui.openEffectBrowser = function(l = model.selectedLayer()) {
+    if (!l) return;
+    cleanupFullscreen();
+    this._effectPanelSessionOpen = true;
+    this.effectEaseEditorOpen = false;
+    this.effectCurveReturnToEasing = false;
+    this.drawerMode = 'effect-browser';
+    this.effectBrowserCategory = 'Semua';
+
+    const overlay = document.createElement('div');
+    overlay.id = OVERLAY_ID;
+    overlay.className = 'omsFxFsOverlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Tambah Efek');
+    document.body.appendChild(overlay);
+    document.documentElement.classList.add('omsFxFsOpen');
+
+    state.open = true;
+    state.layer = l;
+    state.category = null;
+    state.searching = false;
+    state.query = '';
+    state.detailId = null;
+
+    state.keyHandler = (e) => {
+      if (!state.open) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        stepBack();
+        return;
+      }
+      if (isDesk() && !state.query && state.category !== null && !state.detailId && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        const cats = getCategories();
+        const idx = cats.findIndex(c => c.id === state.category);
+        const nextIdx = idx + (e.key === 'ArrowRight' ? 1 : -1);
+        if (idx >= 0 && nextIdx >= 0 && nextIdx < cats.length) {
+          e.preventDefault();
+          state.category = cats[nextIdx].id;
+          render();
+        }
+      }
+    };
+    document.addEventListener('keydown', state.keyHandler, true);
+
+    let lastDesk = isDesk();
+    state.resizeHandler = () => {
+      const nowDesk = isDesk();
+      if (nowDesk !== lastDesk) {
+        lastDesk = nowDesk;
+        render();
+      }
+    };
+    window.addEventListener('resize', state.resizeHandler);
+
+    render();
+  };
+
+  if (window.__OMS_TEST__) {
+    window.__OMS_FX_THUMB_API__ = {
+      catalog: () => getCatalog(),
+      available: (l, s) => OMSUnifiedEffects.available(l, s),
+      ensureStack: omsEnsureEffectStack,
+      syncLegacy: omsSyncLegacyEffects,
+      defaults: omsEffectDefaults,
+      particularPresets: OMS_PARTICULAR_PRESETS,
+      renderer: typeof renderer !== 'undefined' ? renderer : null,
+      amGPU: typeof AMEffectGPU !== 'undefined' ? AMEffectGPU : null
+    };
+  }
+
+  bus.on('project:will-change', cleanupFullscreen);
+  bus.on('model:reset', cleanupFullscreen);
+
+  /* =========================================================================
+     AbsentMotion-style Direct Color Picker + Canvas Eyedropper for Effects
+     Automatically collapses RGB/RGBA 0..1 scalar slider sets (Chroma Key,
+     Chromakey-Adv, Replace Color, Drop Shadow, Border, Fill, Gradient, etc.)
+     into a single live color swatch row + inline HSV picker + video pipet.
+     ========================================================================= */
+  const QUICK_COLOR_SWATCHES = [
+    '#00FF00', '#00CC44', '#0047FF', '#00D7FF',
+    '#FF00FF', '#FF2D55', '#FF9500', '#FFD60A',
+    '#FFFFFF', '#94A3B8', '#1E293B', '#000000'
+  ];
+
+  const cleanColorTitle = (rawLabel, prefix) => {
+    const cleaned = String(rawLabel || '')
+      .replace(/\s*\b(red|green|blue|alpha|merah|hijau|biru|r|g|b|a)\b\s*$/i, '')
+      .replace(/[_-]+/g, ' ')
+      .trim();
+    if (cleaned) return cleaned;
+    const fromPrefix = String(prefix || 'Warna')
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .replace(/[_-]+/g, ' ')
+      .trim();
+    return fromPrefix ? (fromPrefix[0].toUpperCase() + fromPrefix.slice(1)) : 'Warna';
+  };
+
+  const detectColorGroups = (spec) => {
+    if (!spec || spec.id === 'am_rgb_mixer') return [];
+    const params = spec?.params || [];
+    const byId = new Map(params.map(p => [p.id, p]));
+    const isUnitScalar = (p) => p && p.type === 'SCALAR' && Math.abs(Number(p.min) || 0) < 1e-6 && Math.abs((Number(p.max) || 0) - 1) < 1e-6;
+    const used = new Set();
+    const groups = [];
+
+    for (const p of params) {
+      if (used.has(p.id) || !isUnitScalar(p)) continue;
+      let prefix = null, sep = '';
+      if (p.id.endsWith('_r') && p.id.length > 2) {
+        prefix = p.id.slice(0, -2); sep = '_';
+      } else if (p.id.endsWith('R') && p.id.length > 1 && !/[A-Z]/.test(p.id[p.id.length - 2])) {
+        prefix = p.id.slice(0, -1); sep = '';
+      } else if (/^b\d+R$/.test(p.id)) {
+        prefix = p.id.slice(0, -1); sep = '';
+      }
+      if (prefix === null) continue;
+
+      const rParam = p;
+      const gParam = byId.get(sep ? (prefix + '_g') : (prefix + 'G'));
+      const bParam = byId.get(sep ? (prefix + '_b') : (prefix + 'B'));
+      const aParam = byId.get(sep ? (prefix + '_a') : (prefix + 'A')) || null;
+      if (!isUnitScalar(gParam) || !isUnitScalar(bParam)) continue;
+
+      const channels = [rParam, gParam, bParam];
+      if (isUnitScalar(aParam)) channels.push(aParam);
+      channels.forEach(c => used.add(c.id));
+
+      groups.push({
+        key: prefix + (sep ? '_rgba' : 'RGBA'),
+        label: cleanColorTitle(rParam.label, prefix),
+        r: rParam,
+        g: gParam,
+        b: bParam,
+        a: isUnitScalar(aParam) ? aParam : null,
+        channels
+      });
+    }
+    // Disambiguate duplicate labels in multi-color effects (e.g. Chromakey-Adv -> Color 1..4)
+    const labelCounts = new Map();
+    for (const g of groups) labelCounts.set(g.label, (labelCounts.get(g.label) || 0) + 1);
+    const seen = new Map();
+    for (const g of groups) {
+      if ((labelCounts.get(g.label) || 0) > 1) {
+        const idx = (seen.get(g.label) || 0) + 1;
+        seen.set(g.label, idx);
+        g.label = `${g.label} ${idx}`;
+      }
+    }
+    return groups;
+  };
+
+  const openColorPopovers = new Set(); // key = instanceId:groupKey
+
+  const readGroupColor = (l, inst, grp) => {
+    const r = clamp(Number(omsEffectRawValue(l, inst, grp.r.id, model.time)) || 0, 0, 1);
+    const g = clamp(Number(omsEffectRawValue(l, inst, grp.g.id, model.time)) || 0, 0, 1);
+    const b = clamp(Number(omsEffectRawValue(l, inst, grp.b.id, model.time)) || 0, 0, 1);
+    const a = grp.a ? clamp(Number(omsEffectRawValue(l, inst, grp.a.id, model.time)) || 0, 0, 1) : 1;
+    const hex = omsRgbToHex(r * 255, g * 255, b * 255);
+    return { r, g, b, a, hex };
+  };
+
+  const drawSvBox = (canvas, h, s, v) => {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const gH = ctx.createLinearGradient(0, 0, W, 0);
+    gH.addColorStop(0, '#ffffff');
+    gH.addColorStop(1, `hsl(${Math.round(h)} 100% 50%)`);
+    ctx.fillStyle = gH;
+    ctx.fillRect(0, 0, W, H);
+    const gV = ctx.createLinearGradient(0, 0, 0, H);
+    gV.addColorStop(0, 'rgba(0,0,0,0)');
+    gV.addColorStop(1, '#000000');
+    ctx.fillStyle = gV;
+    ctx.fillRect(0, 0, W, H);
+    const x = clamp(s, 0, 1) * W;
+    const y = clamp(1 - v, 0, 1) * H;
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 9.5, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(0,0,0,0.65)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  };
+
+  const syncColorWidgetUI = (widget, l, inst, grp) => {
+    if (!widget || !l || !inst || !grp) return;
+    // Mirror conditional visibility of the underlying R parameter row (e.g. text_animator)
+    const rawR = widget.closest('.effectCard')?.querySelector(`.effectParamRow[data-effect-param-id="${grp.r.id}"]`);
+    if (rawR) {
+      const condHidden = rawR.classList.contains('effectParamConditionalHidden');
+      widget.classList.toggle('effectParamConditionalHidden', condHidden);
+    }
+    const col = readGroupColor(l, inst, grp);
+    const swatchFill = widget.querySelector('[data-fx-color-fill]');
+    const hexLabel = widget.querySelector('[data-fx-color-hex-label]');
+    const alphaBadge = widget.querySelector('[data-fx-color-alpha-badge]');
+    const keyBtn = widget.querySelector('[data-fx-color-key]');
+    if (swatchFill) swatchFill.style.background = omsColorCss(col.hex, col.a);
+    if (hexLabel) hexLabel.textContent = col.hex;
+    if (alphaBadge) {
+      if (grp.a && col.a < 0.995) {
+        alphaBadge.textContent = Math.round(col.a * 100) + '%';
+        alphaBadge.hidden = false;
+      } else {
+        alphaBadge.hidden = true;
+      }
+    }
+    if (keyBtn) {
+      const keyed = grp.channels.some(ch => model.anim.hasKeyAt(l, omsEffectParamPath(inst.instanceId, ch.id), model.time, .015));
+      keyBtn.classList.toggle('on', keyed);
+    }
+
+    const panel = widget.querySelector('.omsFxColorPop');
+    if (panel && !panel.hidden && !widget._omsColorDragging) {
+      const hsv = omsRgbToHsv(col.r * 255, col.g * 255, col.b * 255);
+      // Preserve last hue when color is pure grayscale so hue slider doesn't jump to 0
+      if (hsv.s < 0.005 && Number.isFinite(widget._lastHue)) hsv.h = widget._lastHue;
+      else widget._lastHue = hsv.h;
+      const svCanvas = panel.querySelector('[data-fx-color-sv]');
+      const hueInput = panel.querySelector('[data-fx-color-hue]');
+      const alphaInput = panel.querySelector('[data-fx-color-alpha]');
+      const alphaOut = panel.querySelector('[data-fx-color-alpha-out]');
+      const hexInput = panel.querySelector('[data-fx-color-hex-input]');
+      drawSvBox(svCanvas, hsv.h, hsv.s, hsv.v);
+      if (hueInput && document.activeElement !== hueInput) hueInput.value = String(Math.round(hsv.h));
+      if (alphaInput && document.activeElement !== alphaInput) alphaInput.value = String(Math.round(col.a * 100));
+      if (alphaOut) alphaOut.textContent = Math.round(col.a * 100) + '%';
+      if (hexInput && document.activeElement !== hexInput) hexInput.value = col.hex;
+      panel.querySelectorAll('[data-fx-swatch]').forEach(b => {
+        b.classList.toggle('active', b.dataset.fxSwatch === col.hex);
+      });
+    }
+  };
+
+  const enhanceEffectColorPickers = (l) => {
+    const drawer = document.getElementById('drawer');
+    if (!l || !drawer) return;
+    const stack = omsEnsureEffectStack(l);
+    const byId = new Map(stack.map(inst => [inst.instanceId, inst]));
+
+    drawer.querySelectorAll('.effectCard[data-effect-instance]').forEach(card => {
+      const inst = byId.get(card.dataset.effectInstance);
+      const spec = inst && omsEffectSpec(inst.specId);
+      if (!inst || !spec) return;
+      const colorGroups = detectColorGroups(spec);
+      if (!colorGroups.length) return;
+
+      for (const grp of colorGroups) {
+        const rawRows = grp.channels
+          .map(ch => card.querySelector(`.effectParamRow[data-effect-param-id="${ch.id}"]`))
+          .filter(Boolean);
+        if (rawRows.length < 3) continue;
+        const firstRow = rawRows[0];
+        const groupWrap = firstRow.closest('.effectParamGroup');
+        if (card.querySelector(`.omsFxColorBlock[data-fx-color-group="${grp.key}"]`)) continue;
+
+        const popId = `${inst.instanceId}:${grp.key}`;
+        const isOpen = openColorPopovers.has(popId);
+
+        // Hide raw R/G/B/(A) rows cleanly by default (still toggleable via RGBA button)
+        rawRows.forEach(r => { r.classList.add('omsFxColorRawHidden'); r.hidden = true; });
+
+        // If the parent .effectParamGroup ONLY contains this color group, hide redundant accordion heading
+        if (groupWrap) {
+          const allRowsInGroup = [...groupWrap.querySelectorAll(':scope > .effectParamRow')];
+          if (allRowsInGroup.length === rawRows.length) {
+            groupWrap.classList.add('omsFxColorSoloGroup');
+            groupWrap.querySelectorAll(':scope > .effectParamGroupTitle, :scope > .omsFxParamSection').forEach(el => {
+              el.classList.add('omsFxColorRedundantTitle');
+              el.hidden = true;
+            });
+          }
+        }
+
+        const block = document.createElement('div');
+        block.className = 'omsFxColorBlock';
+        block.dataset.fxColorGroup = grp.key;
+        block.dataset.fxColorInst = inst.instanceId;
+        block._omsColorGroup = grp;
+
+        const initCol = readGroupColor(l, inst, grp);
+        const initHsv = omsRgbToHsv(initCol.r * 255, initCol.g * 255, initCol.b * 255);
+        block._lastHue = initHsv.h;
+
+        const swatchesHTML = QUICK_COLOR_SWATCHES.map(hex =>
+          `<button type="button" class="omsFxColorChip ${hex === initCol.hex ? 'active' : ''}" data-fx-swatch="${hex}" style="background:${hex}" title="${hex}" aria-label="Pilih warna ${hex}"></button>`
+        ).join('');
+
+        block.innerHTML = `
+          <div class="omsFxColorRow">
+            <span class="omsFxColorLabel">${esc(grp.label)}</span>
+            <div class="omsFxColorActions">
+              <button type="button" class="omsFxColorSwatchBtn ${isOpen ? 'open' : ''}" data-fx-color-toggle aria-expanded="${isOpen}" aria-label="Pilih ${esc(grp.label)}">
+                <span class="omsFxColorSwatchBox"><i data-fx-color-fill style="background:${omsColorCss(initCol.hex, initCol.a)}"></i></span>
+                <code data-fx-color-hex-label>${initCol.hex}</code>
+                <small data-fx-color-alpha-badge ${(grp.a && initCol.a < 0.995) ? '' : 'hidden'}>${Math.round(initCol.a * 100)}%</small>
+              </button>
+              <button type="button" class="omsFxColorEyeBtn" data-fx-color-eye title="Ambil warna langsung dari video/canvas" aria-label="Pipet warna dari canvas">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+              </button>
+              <button type="button" class="effectParamKey omsFxColorKeyBtn" data-fx-color-key aria-label="Keyframe ${esc(grp.label)}">◇</button>
+            </div>
+          </div>
+          <div class="omsFxColorPop" ${isOpen ? '' : 'hidden'}>
+            <div class="omsFxColorSvWrap">
+              <canvas class="omsFxColorSv" data-fx-color-sv width="280" height="148"></canvas>
+            </div>
+            <div class="omsFxColorSliderRow">
+              <span>H</span>
+              <input type="range" class="omsFxColorHue" data-fx-color-hue min="0" max="359" step="1" value="${Math.round(initHsv.h)}" aria-label="Hue">
+            </div>
+            ${grp.a ? `<div class="omsFxColorSliderRow">
+              <span>A</span>
+              <input type="range" class="omsFxColorAlpha" data-fx-color-alpha min="0" max="100" step="1" value="${Math.round(initCol.a * 100)}" aria-label="Alpha">
+              <output data-fx-color-alpha-out>${Math.round(initCol.a * 100)}%</output>
+            </div>` : ''}
+            <div class="omsFxColorSwatches">${swatchesHTML}</div>
+            <div class="omsFxColorFoot">
+              <input type="text" class="omsFxColorHexInput" data-fx-color-hex-input maxlength="7" spellcheck="false" value="${initCol.hex}" aria-label="Kode warna Hex">
+              <button type="button" class="omsFxColorMiniBtn" data-fx-color-eye2>Ambil dari Canvas</button>
+              <button type="button" class="omsFxColorMiniBtn" data-fx-color-raw-toggle aria-pressed="false">RGBA</button>
+            </div>
+          </div>
+        `;
+
+        firstRow.parentNode.insertBefore(block, firstRow);
+
+        const writeRGBA = (r, g, b, a, pushHistory = true) => {
+          if (pushHistory) history.push();
+          const vals = [clamp(r, 0, 1), clamp(g, 0, 1), clamp(b, 0, 1)];
+          if (grp.a) vals.push(clamp(a, 0, 1));
+          grp.channels.forEach((ch, idx) => {
+            const val = vals[idx];
+            const path = omsEffectParamPath(inst.instanceId, ch.id);
+            const key = model.anim.nearestKey(l, path, model.time, .015);
+            if (key) key.v = val;
+            else inst.values[ch.id] = val;
+            const row = card.querySelector(`.effectParamRow[data-effect-param-id="${ch.id}"]`);
+            if (row) {
+              const rng = row.querySelector('[data-effect-param-range]');
+              const num = row.querySelector('[data-effect-param-number]');
+              if (rng) rng.value = String(val);
+              if (num) num.value = ui.effectParamDisplay(ch, val);
+              if (ui.effectParamControlKind(spec, ch) === 'ruler') ui.updateEffectRulerVisual(row, ch, val);
+            }
+          });
+          omsSyncLegacyEffects(l);
+          try { const e = renderer?.textures?.get?.(l.id); if (e) e.signature = null; } catch {}
+          try { timelinePreRender.invalidate('effect-color'); } catch {}
+          editorInvalidation.requestRender('effect-color');
+          syncColorWidgetUI(block, l, inst, grp);
+        };
+
+        const toggleBtn = block.querySelector('[data-fx-color-toggle]');
+        const pop = block.querySelector('.omsFxColorPop');
+        const svCanvas = block.querySelector('[data-fx-color-sv]');
+        const hueInput = block.querySelector('[data-fx-color-hue]');
+        const alphaInput = block.querySelector('[data-fx-color-alpha]');
+        const hexInput = block.querySelector('[data-fx-color-hex-input]');
+        const rawToggleBtn = block.querySelector('[data-fx-color-raw-toggle]');
+        const keyBtn = block.querySelector('[data-fx-color-key]');
+
+        toggleBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          ui.setActiveEffectParameter?.(l, inst, grp.r);
+          const nextOpen = pop.hidden;
+          pop.hidden = !nextOpen;
+          toggleBtn.classList.toggle('open', nextOpen);
+          toggleBtn.setAttribute('aria-expanded', String(nextOpen));
+          if (nextOpen) {
+            openColorPopovers.add(popId);
+            syncColorWidgetUI(block, l, inst, grp);
+          } else {
+            openColorPopovers.delete(popId);
+          }
+        });
+
+        // 2D Saturation/Value square drag
+        let svHistoryPushed = false;
+        const applySvEvent = (e) => {
+          const rect = svCanvas.getBoundingClientRect();
+          const s = clamp((e.clientX - rect.left) / Math.max(1, rect.width), 0, 1);
+          const v = clamp(1 - (e.clientY - rect.top) / Math.max(1, rect.height), 0, 1);
+          const h = Number(hueInput.value) || 0;
+          block._lastHue = h;
+          const rgb = omsHsvToRgb(h, s, v);
+          const a = alphaInput ? (Number(alphaInput.value) / 100) : 1;
+          drawSvBox(svCanvas, h, s, v);
+          writeRGBA(rgb.r / 255, rgb.g / 255, rgb.b / 255, a, !svHistoryPushed);
+          svHistoryPushed = true;
+        };
+        svCanvas.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          svCanvas.setPointerCapture?.(e.pointerId);
+          block._omsColorDragging = true;
+          svHistoryPushed = false;
+          applySvEvent(e);
+        });
+        svCanvas.addEventListener('pointermove', (e) => {
+          if (!block._omsColorDragging) return;
+          e.preventDefault();
+          applySvEvent(e);
+        });
+        const endSv = (e) => {
+          if (!block._omsColorDragging) return;
+          block._omsColorDragging = false;
+          svHistoryPushed = false;
+          try { svCanvas.releasePointerCapture?.(e.pointerId); } catch {}
+          syncColorWidgetUI(block, l, inst, grp);
+        };
+        svCanvas.addEventListener('pointerup', endSv);
+        svCanvas.addEventListener('pointercancel', endSv);
+
+        // Hue slider
+        let hueHistoryPushed = false;
+        hueInput.addEventListener('pointerdown', () => { hueHistoryPushed = false; block._omsColorDragging = true; });
+        hueInput.addEventListener('input', () => {
+          const cur = readGroupColor(l, inst, grp);
+          const curHsv = omsRgbToHsv(cur.r * 255, cur.g * 255, cur.b * 255);
+          const s = curHsv.s < 0.02 ? 0.85 : curHsv.s;
+          const v = curHsv.v < 0.02 ? 0.9 : curHsv.v;
+          const h = Number(hueInput.value) || 0;
+          block._lastHue = h;
+          const rgb = omsHsvToRgb(h, s, v);
+          drawSvBox(svCanvas, h, s, v);
+          writeRGBA(rgb.r / 255, rgb.g / 255, rgb.b / 255, cur.a, !hueHistoryPushed);
+          hueHistoryPushed = true;
+        });
+        hueInput.addEventListener('change', () => { block._omsColorDragging = false; hueHistoryPushed = false; syncColorWidgetUI(block, l, inst, grp); });
+
+        // Alpha slider
+        if (alphaInput) {
+          let aHistoryPushed = false;
+          alphaInput.addEventListener('pointerdown', () => { aHistoryPushed = false; block._omsColorDragging = true; });
+          alphaInput.addEventListener('input', () => {
+            const cur = readGroupColor(l, inst, grp);
+            const nextA = clamp(Number(alphaInput.value) / 100, 0, 1);
+            const out = block.querySelector('[data-fx-color-alpha-out]');
+            if (out) out.textContent = Math.round(nextA * 100) + '%';
+            writeRGBA(cur.r, cur.g, cur.b, nextA, !aHistoryPushed);
+            aHistoryPushed = true;
+          });
+          alphaInput.addEventListener('change', () => { block._omsColorDragging = false; aHistoryPushed = false; syncColorWidgetUI(block, l, inst, grp); });
+        }
+
+        // Quick Swatches
+        block.querySelectorAll('[data-fx-swatch]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const rgb = omsHexToRgb(btn.dataset.fxSwatch);
+            const cur = readGroupColor(l, inst, grp);
+            const hsv = omsRgbToHsv(rgb.r, rgb.g, rgb.b);
+            if (hsv.s > 0.01) block._lastHue = hsv.h;
+            writeRGBA(rgb.r / 255, rgb.g / 255, rgb.b / 255, cur.a, true);
+          });
+        });
+
+        // Hex Input
+        hexInput.addEventListener('change', () => {
+          const clean = String(hexInput.value || '').trim();
+          if (!/^#?[0-9a-f]{3}([0-9a-f]{3})?$/i.test(clean)) {
+            syncColorWidgetUI(block, l, inst, grp);
+            return;
+          }
+          const rgb = omsHexToRgb(clean);
+          const cur = readGroupColor(l, inst, grp);
+          writeRGBA(rgb.r / 255, rgb.g / 255, rgb.b / 255, cur.a, true);
+        });
+        hexInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); hexInput.blur(); } });
+
+        // Direct Canvas Eyedropper (bypasses keying effect during the 1-frame sample so true original video color is read!)
+        const startEyedrop = (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const bypassWhilePicking = /chromakey|replacecolor|spill/i.test(inst.specId);
+          const wasEnabled = inst.enabled !== false;
+          const restoreBypass = () => {
+            if (bypassWhilePicking && inst.enabled !== wasEnabled) {
+              inst.enabled = wasEnabled;
+              omsSyncLegacyEffects(l);
+              try { const entry = renderer?.textures?.get?.(l.id); if (entry) entry.signature = null; } catch {}
+              renderer?.render?.();
+            }
+          };
+          if (bypassWhilePicking && wasEnabled) {
+            inst.enabled = false;
+            omsSyncLegacyEffects(l);
+            try { const entry = renderer?.textures?.get?.(l.id); if (entry) entry.signature = null; } catch {}
+            renderer?.render?.();
+          }
+          omsStartCanvasColorPick((sampled) => {
+            restoreBypass();
+            const rgb = omsHexToRgb(sampled.hex);
+            const cur = readGroupColor(l, inst, grp);
+            writeRGBA(rgb.r / 255, rgb.g / 255, rgb.b / 255, cur.a, true);
+            toast(`${grp.label}: ${sampled.hex}`);
+          }, () => {
+            restoreBypass();
+          });
+        };
+        block.querySelector('[data-fx-color-eye]')?.addEventListener('click', startEyedrop);
+        block.querySelector('[data-fx-color-eye2]')?.addEventListener('click', startEyedrop);
+
+        // Toggle raw R/G/B/A sliders for power users
+        rawToggleBtn?.addEventListener('click', (e) => {
+          e.preventDefault();
+          const showing = rawToggleBtn.getAttribute('aria-pressed') === 'true';
+          rawToggleBtn.setAttribute('aria-pressed', String(!showing));
+          rawToggleBtn.classList.toggle('active', !showing);
+          rawRows.forEach(r => {
+            r.classList.toggle('omsFxColorRawHidden', showing);
+            r.hidden = showing;
+          });
+        });
+
+        // Atomic Keyframe toggle across all channels of the color group
+        keyBtn?.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          history.push();
+          const anyKeyed = grp.channels.some(ch => model.anim.hasKeyAt(l, omsEffectParamPath(inst.instanceId, ch.id), model.time, .015));
+          for (const ch of grp.channels) {
+            const path = omsEffectParamPath(inst.instanceId, ch.id);
+            if (anyKeyed) {
+              model.anim.removeKeyAt(l, path, model.time, .015);
+            } else {
+              const v = clamp(Number(omsEffectRawValue(l, inst, ch.id, model.time)) || 0, 0, 1);
+              model.anim.setKey(l, path, model.time, v, 'ease-in-out', .015);
+            }
+          }
+          timeline.rebuild();
+          syncColorWidgetUI(block, l, inst, grp);
+          ui.updateEffectEaseRail?.(l);
+        });
+
+        syncColorWidgetUI(block, l, inst, grp);
+      }
+    });
+  };
+
+  const origBindEffectStack = ui.bindEffectStack;
+  if (typeof origBindEffectStack === 'function') {
+    ui.bindEffectStack = function(l, ...args) {
+      const res = origBindEffectStack.call(this, l, ...args);
+      try { enhanceEffectColorPickers(l || model.selectedLayer?.()); } catch (err) { console.error('ColorPicker enhance failed', err); }
+      return res;
+    };
+  }
+  const origUpdateParamVis = ui.updateEffectParamVisibility;
+  if (typeof origUpdateParamVis === 'function') {
+    ui.updateEffectParamVisibility = function(card, l, inst, spec, ...args) {
+      const res = origUpdateParamVis.call(this, card, l, inst, spec, ...args);
+      try {
+        card?.querySelectorAll?.('.omsFxColorBlock').forEach(block => {
+          if (block._omsColorGroup) syncColorWidgetUI(block, l, inst, block._omsColorGroup);
+        });
+      } catch {}
+      return res;
+    };
+  }
+  const origUpdateEffectLive = ui.updateEffectLiveValues;
+  if (typeof origUpdateEffectLive === 'function') {
+    ui.updateEffectLiveValues = function(l = model.selectedLayer?.(), ...args) {
+      const res = origUpdateEffectLive.call(this, l, ...args);
+      try {
+        const drawer = document.getElementById('drawer');
+        if (l && drawer && !drawer.classList.contains('hidden')) {
+          const stack = omsEnsureEffectStack(l);
+          const byId = new Map(stack.map(inst => [inst.instanceId, inst]));
+          drawer.querySelectorAll('.omsFxColorBlock').forEach(block => {
+            const inst = byId.get(block.dataset.fxColorInst);
+            if (inst && block._omsColorGroup) syncColorWidgetUI(block, l, inst, block._omsColorGroup);
+          });
+        }
+      } catch {}
+      return res;
+    };
+  }
+})();
+/* OMS-EFFECT-BROWSER-FULLSCREEN-20261205-END */
+
 if(window.__OMS_TEST__)Object.assign(window,{omsEffectSpec,omsEffectInstance,omsEffectRawValue,omsHistory:history});
 })();
 window.__omsStartup?.progress(85,'Memverifikasi beranda...');
@@ -57625,6 +59001,7 @@ html.omsMobileLandscapeDesktop #desktopCanvasSplitHandle{display:flex}
   try{screen.orientation?.addEventListener?.('change',schedule)}catch(e){}
   setTimeout(schedule,0);
 })();
+
 </script>
 
 <style id="oms-v432-desktop-toolbar-split-autofit">
@@ -61524,4 +62901,1082 @@ html.omsPanelOpen #editor .timelineArea>#drawer.addDrawer .amObjectsGrid>.amObje
 .omsMarkerEmpty{color:#aebed0}
 @media(max-width:540px){.omsMarkerRow{grid-template-columns:90px minmax(100px,1fr) 36px}.omsMarkerRow>label:nth-child(3){grid-column:1/-1;grid-row:2}.omsMarkerRow>select{grid-column:1/-1;grid-row:3;width:100%}.omsMarkerRow>[data-marker-delete]{grid-column:3;grid-row:1;align-self:end}}
 
+</style>
+
+<style id="oms-effect-browser-fullscreen-20261205">
+/* Fullscreen AbsentMotion-style Effect Browser mounted directly on document.body */
+.omsFxFsOverlay{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100dvh;
+  z-index:95000;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  background:#141824;
+  color:#e8eef8;
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-left:env(safe-area-inset-left,0px);
+  padding-right:env(safe-area-inset-right,0px);
+  box-sizing:border-box;
+  animation:omsFxFsIn .16s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes omsFxFsIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* Top Bar */
+.omsFxFsTop{
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  height:48px;
+  padding:0 6px;
+  background:#141824;
+  border-bottom:1px solid #232a3d;
+  box-sizing:border-box;
+}
+.omsFxFsTop.desk{height:54px;padding:0 12px;justify-content:space-between}
+.omsFxFsTopLeft,.omsFxFsTopRight{display:flex;align-items:center;gap:8px;min-width:0}
+.omsFxFsTitle{
+  margin:0;
+  font-size:16px;
+  font-weight:700;
+  color:#eef3fb;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.omsFxFsTitle.centered{flex:1;text-align:center;font-size:17px;font-weight:650}
+.omsFxFsIconBtn{
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:#dce4f2;
+  font-size:21px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.omsFxFsIconBtn:hover{background:rgba(255,255,255,.08)}
+.omsFxFsIconBtn:active{background:rgba(0,215,167,.16);color:#00d7a7}
+.omsFxFsIconBtn.active{color:#00d7a7}
+
+.omsFxFsSearchMobile{
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  background:#1c2335;
+  border:1px solid #35415c;
+  border-radius:10px;
+  height:36px;
+  padding:0 4px 0 12px;
+}
+.omsFxFsSearchMobile:focus-within{border-color:#00d7a7}
+.omsFxFsSearchMobile input{
+  flex:1;
+  min-width:0;
+  height:100%;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#f2f6ff;
+  font-size:15px;
+}
+.omsFxFsSearchDesk{
+  position:relative;
+  display:flex;
+  align-items:center;
+  width:270px;
+  height:36px;
+  background:#1c2335;
+  border:1px solid #313c55;
+  border-radius:10px;
+  padding:0 4px 0 32px;
+  box-sizing:border-box;
+}
+.omsFxFsSearchDesk:focus-within{border-color:#00d7a7}
+.omsFxFsSearchGlyph{
+  position:absolute;
+  left:10px;
+  color:#7f8ea9;
+  font-size:16px;
+  pointer-events:none;
+}
+.omsFxFsSearchDesk input{
+  flex:1;
+  min-width:0;
+  height:100%;
+  border:0;
+  outline:0;
+  background:transparent;
+  color:#f2f6ff;
+  font-size:13.5px;
+}
+.omsFxFsClearBtn{
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#9aa8c2;
+  font-size:17px;
+  cursor:pointer;
+}
+.omsFxFsClearBtn:hover{background:rgba(255,255,255,.1);color:#fff}
+
+/* Main Body */
+.omsFxFsBody{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.omsFxFsMainPane{
+  flex:1 1 auto;
+  min-width:0;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.omsFxFsHomeScroll{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding-bottom:calc(18px + env(safe-area-inset-bottom,0px));
+}
+.omsFxFsSectionLabel{
+  font-size:12px;
+  font-weight:650;
+  color:#8f9db7;
+  letter-spacing:.2px;
+  margin-bottom:8px;
+}
+
+/* Populer / Recommended Band */
+.omsFxFsRecBand{
+  background:#191f2e;
+  padding:10px 12px 12px;
+  border-bottom:1px solid #22293b;
+}
+.omsFxFsRecRow{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  padding-bottom:2px;
+}
+.omsFxFsRecRow::-webkit-scrollbar{display:none}
+.omsFxFsRecRow>.omsFxFsTile{flex:0 0 94px;width:94px}
+
+/* Mobile Recent / Favorites Switchable Band */
+.omsFxFsQuickMobile{
+  background:#141824;
+  padding:10px 10px 8px;
+  border-bottom:1px solid #22293b;
+}
+.omsFxFsQuickMobileBody{
+  min-height:132px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.omsFxFsQuickGridMobile{
+  width:100%;
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:6px;
+  align-content:start;
+}
+.omsFxFsQuickGridMobile.favScroll{
+  display:grid;
+  grid-auto-flow:column;
+  grid-template-rows:repeat(2,auto);
+  grid-template-columns:none;
+  grid-auto-columns:72px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  padding-bottom:2px;
+}
+.omsFxFsQuickGridMobile.favScroll::-webkit-scrollbar{display:none}
+.omsFxFsQuickEmpty{
+  width:100%;
+  padding:22px 18px;
+  text-align:center;
+  color:#7e8ca6;
+  font-size:13px;
+  line-height:1.45;
+}
+.omsFxFsPageDots{
+  display:flex;
+  justify-content:center;
+  gap:6px;
+  margin-top:8px;
+}
+.omsFxFsPageDots button{
+  height:28px;
+  padding:0 12px;
+  border:1px solid transparent;
+  border-radius:999px;
+  background:#1c2233;
+  color:#8d9bb5;
+  font-size:11.5px;
+  font-weight:650;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  cursor:pointer;
+}
+.omsFxFsPageDots button.active{
+  border-color:rgba(0,215,167,.55);
+  background:rgba(0,215,167,.14);
+  color:#6af2d2;
+}
+
+/* Desktop Quick Recent Band */
+.omsFxFsQuickDesk{padding:14px 20px 6px}
+.omsFxFsQuickRowDesk{display:flex;flex-wrap:wrap;gap:8px}
+.omsFxFsQuickRowDesk>.omsFxFsTile{width:88px;flex:0 0 88px}
+
+/* Category Banner Grid */
+.omsFxFsCatSection{padding:0}
+.omsFxFsCatGrid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:2px;
+  background:#0e121c;
+}
+.omsFxFsCatTile{
+  position:relative;
+  height:72px;
+  border:0;
+  padding:0 12px;
+  margin:0;
+  background:linear-gradient(135deg,var(--fx-g1,#1d263b),var(--fx-g2,#141a2a));
+  color:#fff;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  cursor:pointer;
+  transition:transform .1s ease,filter .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.omsFxFsCatTile:active{transform:scale(.98);filter:brightness(1.12)}
+.omsFxFsCatTile:hover{filter:brightness(1.14)}
+.omsFxFsCatBg{
+  position:absolute;
+  inset:0;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  opacity:.36;
+  pointer-events:none;
+}
+.omsFxFsCatBg svg{width:92px;height:92px;transform:scale(1.15)}
+.omsFxFsCatImg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  pointer-events:none;
+  filter:saturate(1.08);
+  transition:transform .2s ease;
+}
+.omsFxFsCatTile:hover .omsFxFsCatImg{transform:scale(1.06)}
+.omsFxFsCatScrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(10,13,22,.42),rgba(10,13,22,.72));
+  pointer-events:none;
+}
+.omsFxFsCatLabel{
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  text-align:center;
+}
+.omsFxFsCatLabel b{font-size:15px;font-weight:750;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.omsFxFsCatLabel small{font-size:11px;font-weight:600;color:rgba(220,232,248,.78)}
+
+/* Category Page & Search Results */
+.omsFxFsPageWrap{
+  flex:1 1 auto;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.omsFxFsCatPills{
+  flex:0 0 auto;
+  display:flex;
+  gap:6px;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  padding:8px 12px;
+  background:#171c2b;
+  border-bottom:1px solid #242b3e;
+}
+.omsFxFsCatPills::-webkit-scrollbar{display:none}
+.omsFxFsCatPill{
+  flex:0 0 auto;
+  height:30px;
+  padding:0 12px;
+  border:1px solid #303a52;
+  border-radius:999px;
+  background:#1f2638;
+  color:#a8b5cd;
+  font-size:12px;
+  font-weight:650;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.omsFxFsCatPill.active{
+  border-color:#00d7a7;
+  background:rgba(0,215,167,.16);
+  color:#79f4d7;
+}
+.omsFxFsGridScroll{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  padding:12px 12px calc(24px + env(safe-area-inset-bottom,0px));
+}
+.omsFxFsGrid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px 10px;
+  align-content:start;
+}
+.omsFxFsEmpty{
+  padding:48px 20px;
+  text-align:center;
+  color:#8593ad;
+  font-size:14px;
+}
+
+/* AbsentMotion-style Square Effect Tile (Star & Info pinned inside ThumbWrap) */
+.omsFxFsTile{
+  position:relative;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+}
+.omsFxFsTile.unavailable .omsFxFsThumb,
+.omsFxFsTile.unavailable .omsFxFsTileName{opacity:.42}
+.omsFxFsThumbWrap{
+  position:relative;
+  width:100%;
+  aspect-ratio:1/1;
+}
+.omsFxFsThumb{
+  position:relative;
+  width:100%;
+  height:100%;
+  padding:0;
+  margin:0;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,.09);
+  background:radial-gradient(circle at 30% 25%,var(--fx-g1,#22304a),var(--fx-g2,#151b2b) 85%);
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  cursor:pointer;
+  transition:transform .1s ease,border-color .12s ease,filter .12s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.omsFxFsThumb:hover{border-color:rgba(0,215,167,.45);filter:brightness(1.1)}
+.omsFxFsThumb:active{transform:scale(.96)}
+.omsFxFsThumb svg{width:56%;height:56%;display:block;pointer-events:none}
+.omsFxFsThumbImg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  z-index:1;
+  pointer-events:none;
+}
+.omsFxFsThumb.hasImg{background:#182032;contain:layout paint}
+.omsFxFsThumb.hasChecker{
+  background-color:#151b2a;
+  background-image:
+    linear-gradient(45deg,#212a3e 25%,transparent 25%),
+    linear-gradient(-45deg,#212a3e 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#212a3e 75%),
+    linear-gradient(-45deg,transparent 75%,#212a3e 75%);
+  background-size:16px 16px;
+  background-position:0 0,0 8px,8px -8px,-8px 0;
+}
+
+/* Lightweight GPU-composited animations for motion / opacity / wipe effect previews */
+.omsFxAnim{will-change:transform,opacity}
+.omsFxAnim.fxAnim-swing{transform-origin:50% 10%;animation:omsFxAnimSwing 2.1s ease-in-out infinite}
+.omsFxAnim.fxAnim-fade{animation:omsFxAnimFade 2.6s ease-in-out infinite}
+.omsFxAnim.fxAnim-blink{animation:omsFxAnimBlink 1.3s steps(1,end) infinite}
+.omsFxAnim.fxAnim-pulse-op{animation:omsFxAnimPulseOp 1.8s ease-in-out infinite}
+.omsFxAnim.fxAnim-flicker{animation:omsFxAnimFlicker 1.9s linear infinite}
+.omsFxAnim.fxAnim-oscillate{animation:omsFxAnimOscillate 1.8s ease-in-out infinite}
+.omsFxAnim.fxAnim-spin{animation:omsFxAnimSpin 3.6s linear infinite}
+.omsFxAnim.fxAnim-shake{animation:omsFxAnimShake 1.1s linear infinite}
+.omsFxAnim.fxAnim-pulse-scale{animation:omsFxAnimPulseScale 1.4s ease-in-out infinite}
+.omsFxAnim.fxAnim-stretch{animation:omsFxAnimStretch 1.7s ease-in-out infinite}
+.omsFxAnim.fxAnim-flip3d{animation:omsFxAnimFlip3D 2.8s ease-in-out infinite}
+.omsFxAnim.fxAnim-orbit{animation:omsFxAnimOrbit 2.6s ease-in-out infinite}
+.omsFxAnim.fxAnim-transform{animation:omsFxAnimTransform 2.8s ease-in-out infinite}
+.omsFxAnim.fxAnim-wipe-lin{animation:omsFxAnimWipeLin 2.4s ease-in-out infinite}
+.omsFxAnim.fxAnim-wipe-jaws{animation:omsFxAnimWipeJaws 2.2s ease-in-out infinite}
+.omsFxAnim.fxAnim-wipe-rad{animation:omsFxAnimWipeRad 2.4s ease-in-out infinite}
+
+@keyframes omsFxAnimSwing{
+  0%,100%{transform:rotate(-16deg)}
+  50%{transform:rotate(16deg)}
+}
+@keyframes omsFxAnimFade{
+  0%,12%{opacity:.04}
+  42%,58%{opacity:1}
+  88%,100%{opacity:.04}
+}
+@keyframes omsFxAnimBlink{
+  0%,55%{opacity:1}
+  56%,100%{opacity:.06}
+}
+@keyframes omsFxAnimPulseOp{
+  0%,100%{opacity:.18}
+  50%{opacity:1}
+}
+@keyframes omsFxAnimFlicker{
+  0%,18%,24%,54%,60%,100%{opacity:1}
+  20%,56%{opacity:.14}
+  22%,58%{opacity:.78}
+  74%{opacity:.22}
+  78%{opacity:.95}
+}
+@keyframes omsFxAnimOscillate{
+  0%,100%{transform:translate(-11%, -7%)}
+  50%{transform:translate(11%, 7%)}
+}
+@keyframes omsFxAnimSpin{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+@keyframes omsFxAnimShake{
+  0%,100%{transform:scale(1.16) translate(0,0) rotate(0deg)}
+  15%{transform:scale(1.16) translate(-4px,-3px) rotate(-2.2deg)}
+  30%{transform:scale(1.16) translate(4px,2px) rotate(1.8deg)}
+  45%{transform:scale(1.16) translate(-3px,4px) rotate(-1.5deg)}
+  60%{transform:scale(1.16) translate(4px,-3px) rotate(2.4deg)}
+  75%{transform:scale(1.16) translate(-4px,1px) rotate(-1.6deg)}
+  90%{transform:scale(1.16) translate(2px,3px) rotate(1.2deg)}
+}
+@keyframes omsFxAnimPulseScale{
+  0%,100%{transform:scale(.82)}
+  45%{transform:scale(1.10)}
+  60%{transform:scale(.96)}
+  75%{transform:scale(1.06)}
+}
+@keyframes omsFxAnimStretch{
+  0%,100%{transform:scale(1.16,.84)}
+  50%{transform:scale(.84,1.16)}
+}
+@keyframes omsFxAnimFlip3D{
+  0%,12%{transform:perspective(280px) rotateY(0deg)}
+  45%,58%{transform:perspective(280px) rotateY(180deg)}
+  88%,100%{transform:perspective(280px) rotateY(360deg)}
+}
+@keyframes omsFxAnimOrbit{
+  0%{transform:translate(0%,-10%) scale(.92)}
+  25%{transform:translate(11%,0%) scale(.92)}
+  50%{transform:translate(0%,10%) scale(.92)}
+  75%{transform:translate(-11%,0%) scale(.92)}
+  100%{transform:translate(0%,-10%) scale(.92)}
+}
+@keyframes omsFxAnimTransform{
+  0%,100%{transform:translate(-5%,4%) scale(.88) rotate(-8deg)}
+  50%{transform:translate(5%,-4%) scale(1.06) rotate(8deg)}
+}
+@keyframes omsFxAnimWipeLin{
+  0%,10%{clip-path:inset(0 100% 0 0)}
+  45%,58%{clip-path:inset(0 0 0 0)}
+  90%,100%{clip-path:inset(0 0 0 100%)}
+}
+@keyframes omsFxAnimWipeJaws{
+  0%,12%{clip-path:inset(48% 0 48% 0)}
+  46%,58%{clip-path:inset(0 0 0 0)}
+  88%,100%{clip-path:inset(48% 0 48% 0)}
+}
+@keyframes omsFxAnimWipeRad{
+  0%,12%{clip-path:circle(10% at 50% 50%)}
+  46%,58%{clip-path:circle(76% at 50% 50%)}
+  88%,100%{clip-path:circle(10% at 50% 50%)}
+}
+@media(prefers-reduced-motion:reduce){
+  .omsFxAnim{animation:none!important}
+}
+.omsFxFsTile.compact .omsFxFsThumb{border-radius:8px}
+.omsFxFsTileName{
+  width:100%;
+  border:0;
+  background:transparent;
+  padding:0 2px;
+  margin:0;
+  font-size:11px;
+  font-weight:600;
+  line-height:1.25;
+  color:#dfe7f5;
+  text-align:center;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  overflow-wrap:break-word;
+  cursor:pointer;
+}
+.omsFxFsTile.compact .omsFxFsTileName{font-size:10px;line-height:1.2}
+.omsFxFsBadge{
+  position:absolute;
+  left:5px;
+  top:5px;
+  z-index:2;
+  padding:2px 5px;
+  border-radius:5px;
+  font-size:8.5px;
+  font-weight:750;
+  letter-spacing:.2px;
+  line-height:1.1;
+  pointer-events:none;
+}
+.omsFxFsBadge.na{background:rgba(15,19,30,.88);color:#9aa8c0;border:1px solid #35405a}
+.omsFxFsBadge.preset{background:rgba(10,28,26,.82);color:#7bf4d8;border:1px solid rgba(0,215,167,.5)}
+.omsFxFsStar{
+  position:absolute;
+  top:4px;
+  right:4px;
+  width:26px;
+  height:26px;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:rgba(14,18,28,.76);
+  color:#cbd5e7;
+  font-size:14px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  z-index:3;
+}
+.omsFxFsTile.compact .omsFxFsStar{top:3px;right:3px;width:20px;height:20px;font-size:11px;border-radius:5px}
+.omsFxFsStar:hover{background:rgba(14,18,28,.95);color:#fff}
+.omsFxFsStar.active{color:#ffd166;background:rgba(14,18,28,.86)}
+.omsFxFsInfoBtn{
+  position:absolute;
+  right:4px;
+  bottom:4px;
+  width:24px;
+  height:24px;
+  padding:0;
+  border:0;
+  border-radius:7px;
+  background:rgba(14,18,28,.74);
+  color:#cfd9ea;
+  font-size:12px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  z-index:3;
+  opacity:.9;
+}
+.omsFxFsInfoBtn:hover{opacity:1;background:rgba(0,215,167,.22);color:#7ef5da}
+
+/* Desktop Two-Pane Right Sidebar + Detail Pane */
+.omsFxFsSidePane{
+  position:relative;
+  flex:0 0 320px;
+  width:320px;
+  max-width:34vw;
+  min-height:0;
+  background:#181e2d;
+  border-left:1px solid #262e42;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.omsFxFsSideFav{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
+  padding:14px 12px 20px;
+}
+.omsFxFsSideHead{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  font-size:14px;
+  font-weight:700;
+  color:#e8effa;
+  margin-bottom:12px;
+  padding:0 4px;
+}
+.omsFxFsSideHead small{color:#8897b3;font-size:12px}
+.omsFxFsSideGrid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px 8px;
+}
+.omsFxFsSideEmpty{
+  padding:40px 16px;
+  text-align:center;
+  color:#7f8ea9;
+  font-size:13px;
+  line-height:1.5;
+}
+
+/* Detail Overlay */
+.omsFxFsDetailOverlay{
+  position:absolute;
+  inset:0;
+  z-index:10;
+  background:#141824;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.omsFxFsSidePane .omsFxFsDetail{
+  position:absolute;
+  inset:0;
+  z-index:10;
+  background:#161b29;
+}
+.omsFxFsDetail{
+  display:flex;
+  flex-direction:column;
+  width:100%;
+  height:100%;
+  min-height:0;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.omsFxFsDetailHero{
+  position:relative;
+  flex:0 0 auto;
+  min-height:164px;
+  background:linear-gradient(135deg,var(--fx-g1,#1e2a42),var(--fx-g2,#141824));
+  display:flex;
+  align-items:flex-end;
+  padding:16px;
+  box-sizing:border-box;
+  overflow:hidden;
+}
+.omsFxFsDetailHeroBg{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  opacity:.42;
+  pointer-events:none;
+}
+.omsFxFsDetailHeroBg svg{width:130px;height:130px}
+.omsFxFsDetailHeroImg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  pointer-events:none;
+  opacity:.78;
+}
+.omsFxFsDetailHeroScrim{
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,rgba(16,20,32,.22) 0%,rgba(16,20,32,.78) 68%,#141824 100%);
+  pointer-events:none;
+}
+.omsFxFsDetailClose{
+  position:absolute;
+  top:10px;
+  right:10px;
+  z-index:2;
+  width:34px;
+  height:34px;
+  border:0;
+  border-radius:9px;
+  background:rgba(15,19,30,.65);
+  color:#e4ecf8;
+  font-size:20px;
+  cursor:pointer;
+}
+.omsFxFsDetailClose:hover{background:rgba(255,255,255,.16)}
+.omsFxFsDetailHeroText{position:relative;z-index:1;min-width:0}
+.omsFxFsDetailHeroText small{display:block;font-size:11.5px;color:#93e9d2;margin-bottom:4px}
+.omsFxFsDetailHeroText h3{margin:0;font-size:22px;font-weight:750;color:#fff;line-height:1.2}
+.omsFxFsDetailHeroText p{margin:6px 0 0;font-size:13px;color:#c2cde0;line-height:1.4}
+.omsFxFsDetailBody{
+  padding:14px 16px calc(28px + env(safe-area-inset-bottom,0px));
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+}
+.omsFxFsStdRow{display:flex;gap:8px;align-items:center}
+.omsFxFsStdBtn{
+  flex:1;
+  height:46px;
+  border:1px solid rgba(0,215,167,.55);
+  border-radius:11px;
+  background:rgba(0,215,167,.16);
+  color:#8ff8df;
+  font-size:14px;
+  font-weight:700;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  cursor:pointer;
+}
+.omsFxFsStdBtn:hover:not(.disabled){background:rgba(0,215,167,.24)}
+.omsFxFsStdBtn.disabled{opacity:.4;cursor:not-allowed}
+.omsFxFsStdFav{
+  flex:0 0 46px;
+  width:46px;
+  height:46px;
+  border:1px solid #323c54;
+  border-radius:11px;
+  background:#1d2436;
+  color:#97a6c2;
+  font-size:20px;
+  cursor:pointer;
+}
+.omsFxFsStdFav.active{border-color:rgba(255,209,102,.6);color:#ffd166;background:rgba(255,209,102,.12)}
+.omsFxFsDetailSectionTitle{font-size:12px;font-weight:700;color:#8f9db7;text-transform:uppercase;letter-spacing:.4px}
+.omsFxFsPresetList{display:flex;flex-direction:column;gap:8px}
+.omsFxFsDetailRow{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  padding:8px 10px;
+  border:1px solid #2a3349;
+  border-radius:10px;
+  background:#1b2132;
+  color:#e8effa;
+  text-align:left;
+  cursor:pointer;
+}
+.omsFxFsDetailRow:hover:not(.disabled){border-color:#00d7a7;background:#202b3e}
+.omsFxFsDetailRow.disabled{opacity:.4;cursor:not-allowed}
+.omsFxFsPresetThumb{
+  position:relative;
+  flex:0 0 44px;
+  width:44px;
+  height:44px;
+  border-radius:8px;
+  background:linear-gradient(135deg,var(--fx-g1),var(--fx-g2));
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+}
+.omsFxFsPresetThumb svg{width:28px;height:28px}
+.omsFxFsPresetThumbImg{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+  pointer-events:none;
+}
+.omsFxFsPresetText{flex:1;min-width:0}
+.omsFxFsPresetText b{display:block;font-size:14px;font-weight:650}
+.omsFxFsPresetText small{display:block;font-size:11.5px;color:#8f9db7;margin-top:2px}
+.omsFxFsPresetAdd{font-size:18px;color:#00d7a7;font-weight:700}
+.omsFxFsParamChips{display:flex;flex-wrap:wrap;gap:6px}
+.omsFxFsParamChips span{
+  padding:4px 9px;
+  border-radius:7px;
+  background:#1d2436;
+  border:1px solid #2b344a;
+  color:#b9c5db;
+  font-size:11.5px;
+}
+
+/* Desktop Responsive Polish */
+@media(min-width:860px){
+  .omsFxFsRecBand{padding:14px 20px 16px;background:transparent;border-bottom:0}
+  .omsFxFsRecRow{
+    background:#181e2d;
+    border:1px solid #252d41;
+    border-radius:12px;
+    padding:10px;
+    flex-wrap:wrap;
+    overflow:visible;
+  }
+  .omsFxFsRecRow>.omsFxFsTile{flex:0 0 108px;width:108px}
+  .omsFxFsCatSection{padding:14px 20px 24px}
+  .omsFxFsCatGrid{
+    grid-template-columns:repeat(auto-fill,minmax(185px,1fr));
+    gap:10px;
+    background:transparent;
+  }
+  .omsFxFsCatTile{height:76px;border-radius:10px;border:1px solid rgba(255,255,255,.07)}
+  .omsFxFsGridScroll{padding:16px 20px 28px}
+  .omsFxFsGrid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 12px}
+  .omsFxFsTileName{font-size:12px}
+}
+@media(max-width:360px){
+  .omsFxFsQuickGridMobile{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .omsFxFsGrid{gap:10px 7px}
+  .omsFxFsTileName{font-size:10.5px}
+}
+
+/* AbsentMotion-style Direct Effect Color Picker */
+#drawer .omsEffects239 .effectCard .effectParamRow.omsFxColorRawHidden,
+#drawer .effectCard .effectParamRow.effectParamRulerRow.omsFxColorRawHidden,
+#drawer .effectCard .effectParamRow.omsFxColorRawHidden,
+#drawer .omsFxParamSection.omsFxColorRedundantTitle,
+#drawer .effectParamGroupTitle.omsFxColorRedundantTitle{display:none!important}
+#drawer .effectParamGroup.omsFxColorSoloGroup{padding:0!important;border:0!important;background:transparent!important;gap:0!important}
+.omsFxColorBlock{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding:6px 8px;
+  border-radius:10px;
+  background:rgba(255,255,255,.03);
+  border:1px solid rgba(255,255,255,.07);
+}
+.omsFxColorRow{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  min-height:34px;
+}
+.omsFxColorLabel{
+  font-size:12px;
+  font-weight:650;
+  color:#dce5f4;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.omsFxColorActions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex:0 0 auto;
+}
+.omsFxColorSwatchBtn{
+  height:32px;
+  padding:3px 9px 3px 4px;
+  border-radius:8px;
+  border:1px solid #35415c;
+  background:#1a2132;
+  color:#eaf1ff;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  cursor:pointer;
+  font-size:12px;
+  transition:border-color .12s ease,background .12s ease;
+}
+.omsFxColorSwatchBtn:hover,.omsFxColorSwatchBtn.open{
+  border-color:#00d7a7;
+  background:#1f2a3d;
+}
+.omsFxColorSwatchBox{
+  position:relative;
+  width:22px;
+  height:22px;
+  border-radius:6px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.22);
+  background-color:#151b2a;
+  background-image:
+    linear-gradient(45deg,#33415c 25%,transparent 25%),
+    linear-gradient(-45deg,#33415c 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#33415c 75%),
+    linear-gradient(-45deg,transparent 75%,#33415c 75%);
+  background-size:8px 8px;
+  background-position:0 0,0 4px,4px -4px,-4px 0;
+  flex:0 0 auto;
+}
+.omsFxColorSwatchBox i{position:absolute;inset:0;display:block}
+.omsFxColorSwatchBtn code{
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:11.5px;
+  font-weight:700;
+  letter-spacing:.2px;
+}
+.omsFxColorSwatchBtn small{
+  font-size:10px;
+  color:#94a3b8;
+  font-weight:600;
+}
+.omsFxColorEyeBtn{
+  width:32px;
+  height:32px;
+  padding:0;
+  border-radius:8px;
+  border:1px solid #35415c;
+  background:#1a2132;
+  color:#98e8d4;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.omsFxColorEyeBtn:hover{border-color:#00d7a7;background:rgba(0,215,167,.16);color:#fff}
+.omsFxColorPop{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  padding-top:6px;
+  border-top:1px solid rgba(255,255,255,.07);
+}
+.omsFxColorPop[hidden]{display:none!important}
+.omsFxColorSvWrap{
+  position:relative;
+  width:100%;
+  height:142px;
+  border-radius:8px;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.14);
+  touch-action:none;
+}
+.omsFxColorSv{
+  width:100%;
+  height:100%;
+  display:block;
+  cursor:crosshair;
+  touch-action:none;
+}
+.omsFxColorSliderRow{
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.omsFxColorSliderRow span{
+  width:14px;
+  font-size:11px;
+  font-weight:750;
+  color:#94a3b8;
+  text-align:center;
+}
+.omsFxColorSliderRow output{
+  min-width:34px;
+  font-size:11px;
+  color:#cbd5e1;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.omsFxColorHue{
+  flex:1;
+  -webkit-appearance:none;
+  appearance:none;
+  height:12px;
+  border-radius:999px;
+  outline:0;
+  background:linear-gradient(90deg,#ff0000 0%,#ffff00 17%,#00ff00 33%,#00ffff 50%,#0000ff 67%,#ff00ff 83%,#ff0000 100%);
+  cursor:pointer;
+}
+.omsFxColorAlpha{
+  flex:1;
+  -webkit-appearance:none;
+  appearance:none;
+  height:12px;
+  border-radius:999px;
+  outline:0;
+  background:linear-gradient(90deg,rgba(0,215,167,.1),#00d7a7);
+  cursor:pointer;
+}
+.omsFxColorHue::-webkit-slider-thumb,.omsFxColorAlpha::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  width:18px;
+  height:18px;
+  border-radius:50%;
+  background:#fff;
+  border:2px solid #0f172a;
+  box-shadow:0 1px 4px rgba(0,0,0,.5);
+}
+.omsFxColorSwatches{
+  display:grid;
+  grid-template-columns:repeat(12,minmax(0,1fr));
+  gap:5px;
+}
+.omsFxColorChip{
+  aspect-ratio:1/1;
+  width:100%;
+  padding:0;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,.22);
+  cursor:pointer;
+  transition:transform .1s ease,box-shadow .1s ease;
+}
+.omsFxColorChip:active{transform:scale(.9)}
+.omsFxColorChip.active{
+  box-shadow:0 0 0 2px #141824,0 0 0 3.5px #00d7a7;
+}
+.omsFxColorFoot{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.omsFxColorHexInput{
+  width:86px;
+  height:30px;
+  padding:0 8px;
+  border-radius:7px;
+  border:1px solid #35415c;
+  background:#121725;
+  color:#f1f5f9;
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12px;
+  font-weight:700;
+  text-transform:uppercase;
+}
+.omsFxColorHexInput:focus{outline:0;border-color:#00d7a7}
+.omsFxColorMiniBtn{
+  height:30px;
+  padding:0 9px;
+  border-radius:7px;
+  border:1px solid #323d56;
+  background:#1b2335;
+  color:#cbd5e1;
+  font-size:11px;
+  font-weight:650;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.omsFxColorMiniBtn:hover,.omsFxColorMiniBtn.active{
+  border-color:#00d7a7;
+  background:rgba(0,215,167,.16);
+  color:#79f4d7;
+}
 </style>
