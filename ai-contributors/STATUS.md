@@ -1,10 +1,11 @@
 # Project status
 
-Last reviewed on 2026-12-01. See the [changelog](../CHANGELOG.md) for release history and [open issues](https://github.com/Hada45/Open-Motion/issues) for live status.
+Last reviewed on 2026-12-05. See the [changelog](../CHANGELOG.md) for release history and [open issues](https://github.com/Hada45/Open-Motion/issues) for live status.
 
 | Area | Verified state | Next check |
 | --- | --- | --- |
 | Transform, Effects, and Bézier easing | The [2026-12-01 build](https://github.com/Hada45/Open-Motion/commit/0ef2d2a42a8fd4fde8890823d967f2893a25b9ca) shipped via [GitHub Pages](https://hada45.github.io/Open-Motion/). Chrome mouse and simulated touch checks passed. [Issue #35](https://github.com/Hada45/Open-Motion/issues/35) was closed as completed after deployment verification. | Re-check affected controls when changing the inspector or easing graph. Physical mobile testing remains unrecorded for this release. |
+| Effects, editor panels, and PNG export | See the [2026-12-05 changelog](../CHANGELOG.md#2026-12-05--effect-controls-project-settings-and-png-export) for the UI updates. Chrome checks include the current-frame PNG on static and video fixtures, encoding failure and retry, VP9 export, and JSON/XML downloads. | Verify downloads and touch workflows on physical phones. |
 | Community editor changes | [PR #37](https://github.com/Hada45/Open-Motion/pull/37) is included. The 2026-12-01 build passed layer rename, Undo, project dimensions, and export-menu capability checks in Chrome. | Retest these paths when changing the layer header, project setup, or export menu. |
 | [Alight Motion effect integration](#alight-motion-effect-integration) | Inventory, raster compilation, and scoped runtime tests are documented below. | Verify the remaining runtime cases and visual parity on original Android output. |
 | AM resolver documentation | [Issue #39](https://github.com/Hada45/Open-Motion/issues/39) was closed as completed on 2026-12-01. | — |

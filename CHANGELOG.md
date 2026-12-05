@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-05 — Effect controls, project settings, and PNG export
+
+- Give effect keyframe and easing controls the Transform icons. Add collapsible parameter groups and wider rulers, with ruler keyframes controlled from the left rail.
+- Keep numeric readouts compact and fixed in width during drag. Fit effect easing graphs to the full editor column.
+- Restore square canvas corners and remove extra preview padding while preserving composition aspect ratio.
+- Anchor a smaller Layer Actions menu to its toolbar button. Open Project & Environment in a centered 65% dialog with grouped settings.
+- Put all export formats above video settings and fold engine guidance. Generate the current-frame PNG before showing the preview and download button, and report failures with a retry path.
+- Refresh the PWA shell cache.
+
 ## 2026-12-01 — Transform controls, easing and effects panel
 
 - Add horizontal rulers and numeric entry for size and skew. Linked size uses a single ruler, while unlinked size has separate width and height rulers.
