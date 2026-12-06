@@ -26225,7 +26225,8 @@ class UIController{
       pad.classList.remove('padMotion-horizontal','padMotion-vertical','padMotion-both');
       pad.classList.add('padMotion-'+spec.motion);
       const hint=pad.querySelector('.padHint');
-      if(hint)hint.textContent=spec.hint;
+      const simpleXY=spec.group==='position'&&spec.axes.length===2&&spec.axes.includes('x')&&spec.axes.includes('y')&&!this.cameraOrbitActive(l);
+      if(hint)hint.textContent=simpleXY?'Geser ke sini untuk memindahkan layer':spec.hint;
     }
     this.updateTransformKeyUI(l);
   }
@@ -26893,10 +26894,18 @@ class UIController{
     let center='';
     if(m==='position'){
       const padSpec=this.transformPadSpec(l);
-      const positionButton=item=>{const axis=item.axis,value=p[axis],active=padSpec.group==='position'&&padSpec.axes.includes(axis),label=item.label;return `<div class="transformValue positionAxisValue ${active?'active':''}" role="button" tabindex="0" data-positionaxis="${axis}" aria-pressed="${active}" aria-label="${label}; ketuk untuk memilih, tekan lama untuk mengedit angka" title="Ketuk untuk memilih ${label} • tekan lama untuk mengetik nilai"><span id="tv${axis.toUpperCase()}" class="positionAxisNumber" data-transform-inline-number data-position-inline="${item.prop}">${value.toFixed(1)}</span><small>${label}</small></div>`};
-      const orbitOffset=this.cameraOrbitActive(l)?' Offset':'';
-      const inlineRotation=`<div class="transformReadouts cameraRotationInline" aria-label="Rotasi layer XYZ">${this.transformRotationAxes(l).map(item=>{const value=Number(model.prop(l,item.prop))||0,active=padSpec.group==='rotation'&&padSpec.axes.includes(item.axis),motionName=item.axis==='x'?'Pitch':item.axis==='y'?'Yaw':'Roll';return `<div class="transformValue cameraRotationField ${active?'padActive':''}" role="button" tabindex="0" data-camera-rotation-field="${item.prop}" data-camera-rotation-axis="${item.axis}" aria-pressed="${active}" aria-label="${item.label}; ketuk untuk memilih, tekan lama untuk mengedit angka" title="Ketuk untuk memilih ${item.label} • tekan lama untuk mengetik nilai"><div class="cameraRotationNumber"><span data-transform-inline-number data-camera-rotation-inline="${item.prop}">${value.toFixed(1)}</span><span class="cameraRotationDegree" aria-hidden="true">°</span></div><small>${item.axis.toUpperCase()} Rotation • ${motionName}${orbitOffset}</small></div>`}).join('')}</div>`;
-      center=`<div class="transformReadouts">${positionAxes.map(positionButton).join('')}</div>${inlineRotation}<div id="positionPad" class="transformPad padMotion-${padSpec.motion}" data-pad-target="${padSpec.group}" data-pad-axis-mode="${padSpec.mode}"><div class="padHint">${padSpec.hint}</div></div>`;
+      const shortPosLabel=(item)=>this.cameraOrbitActive(l)?(item.axis==='x'?'AZ':item.axis==='y'?'EL':'DIST'):item.axis.toUpperCase();
+      const positionCell=item=>{const axis=item.axis,value=p[axis],active=padSpec.group==='position'&&padSpec.axes.includes(axis),label=item.label,shortLbl=shortPosLabel(item);return `<div class="transformValue positionAxisValue omsPadCoordCell ${active?'active':''}" role="button" tabindex="0" data-positionaxis="${axis}" data-full-label="${esc(label)}" aria-pressed="${active}" aria-label="${esc(label)}; ketuk untuk memilih, tekan lama untuk mengedit angka" title="Ketuk untuk memilih ${esc(label)} • tekan lama untuk mengetik nilai"><span id="tv${axis.toUpperCase()}" class="positionAxisNumber" data-transform-inline-number data-position-inline="${item.prop}">${value.toFixed(1)}</span><small>${esc(shortLbl)}</small></div>`};
+      const xyCells=positionAxes.slice(0,2).map(positionCell).join('');
+      const zCell=positionAxes[2]?positionCell(positionAxes[2]):'';
+      const rotAxes=this.transformRotationAxes(l);
+      const rotCell=item=>{const value=Number(model.prop(l,item.prop))||0,active=padSpec.group==='rotation'&&padSpec.axes.includes(item.axis),shortLbl='ROT '+item.axis.toUpperCase();return `<div class="transformValue cameraRotationField omsPadCoordCell omsPadRotCoordCell ${active?'padActive':''}" role="button" tabindex="0" data-camera-rotation-field="${item.prop}" data-camera-rotation-axis="${item.axis}" data-full-label="${esc(item.label)}" aria-pressed="${active}" aria-label="${esc(item.label)}; ketuk untuk memilih, tekan lama untuk mengedit angka" title="Ketuk untuk memilih ${esc(item.label)} • tekan lama untuk mengetik nilai"><div class="cameraRotationNumber"><span data-transform-inline-number data-camera-rotation-inline="${item.prop}">${value.toFixed(1)}</span><span class="cameraRotationDegree" aria-hidden="true">°</span></div><small>${esc(shortLbl)}</small></div>`};
+      const rotXYCells=rotAxes.slice(0,2).map(rotCell).join('');
+      const rotZCell=rotAxes[2]?rotCell(rotAxes[2]):'';
+      const topHud=`<div class="omsPadTopHud" onpointerdown="event.stopPropagation()"><div class="omsPadHudRow"><div class="omsPadXYPill">${xyCells}</div>${zCell?`<div class="omsPadZPill">${zCell}</div>`:''}</div><div class="omsPadHudRow omsPadRotRow" aria-label="Rotasi layer XYZ"><div class="omsPadXYPill omsPadRotXYPill">${rotXYCells}</div>${rotZCell?`<div class="omsPadZPill omsPadRotZPill">${rotZCell}</div>`:''}</div></div>`;
+      const simpleXY=padSpec.group==='position'&&padSpec.axes.length===2&&padSpec.axes.includes('x')&&padSpec.axes.includes('y')&&!this.cameraOrbitActive(l);
+      const hintText=simpleXY?'Geser ke sini untuk memindahkan layer':padSpec.hint;
+      center=`<div id="positionPad" class="transformPad omsFullBleedPad padMotion-${padSpec.motion}" data-pad-target="${padSpec.group}" data-pad-axis-mode="${padSpec.mode}"><i class="omsPadCorner tl" aria-hidden="true"></i><i class="omsPadCorner tr" aria-hidden="true"></i><i class="omsPadCorner bl" aria-hidden="true"></i><i class="omsPadCorner br" aria-hidden="true"></i>${topHud}<div class="padHint">${esc(hintText)}</div></div>`;
     }
     if(m==='rotation'){
       if(l.type==='camera'){
@@ -26938,19 +26947,31 @@ class UIController{
     const keyLabel=keyable?(keyed?'Hapus keyframe pada waktu ini':'Tambah keyframe pada waktu ini'):'Parameter lensa ini terkunci';
     const easeLabel=keyable?'Buka editor easing':'Parameter lensa ini terkunci';
     const actions=`<div class="transformActions omsTransformActionRail">
+      <button id="transformBackSide" type="button" class="transformActionBtn transformBackBtn" title="Kembali ke Inspector" aria-label="Kembali">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      </button>
       <button id="transformKeySide" type="button" class="transformActionBtn transformKeyToggle ${keyed?'transformKeyOn':''}" ${keyable?'':'disabled'} title="${keyLabel}" aria-label="${keyLabel}">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 18.5 12 12 20.5 5.5 12Z M9.7 12h4.6"/><path class="omsKeyframePlus" d="M12 9.7v4.6"/></svg>
       </button>
       <button id="transformEaseSide" type="button" class="transformActionBtn transformEaseBtn ${this.transformEaseEditorOpen||easeName!=='linear'?'active':''}" ${keyable?'':'disabled'} title="${easeLabel}" aria-label="${easeLabel}" aria-expanded="${Boolean(this.transformEaseEditorOpen)}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5v15h15M7.5 16c4 0 4-8 8-8"/><circle cx="7.5" cy="16" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5" stroke-dasharray="2.2 2.2" opacity=".72"/><path d="M6.5 17.5C11.5 17.5 12.5 6.5 17.5 6.5"/><circle cx="6.5" cy="17.5" r="1.45" fill="currentColor" stroke="none"/><circle cx="17.5" cy="6.5" r="1.45" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <button id="transformMoreSide" type="button" class="transformActionBtn transformMoreBtn" title="Opsi Transform lainnya" aria-label="Opsi Transform lainnya" aria-haspopup="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>
       </button>
     </div>`;
     if(this.transformEaseEditorOpen){
       return `<div class="drawerBody"><div class="transformStudio easeEditing">${actions}<div class="transformMain">${this.transformEaseEditorHTML(l)}</div>${this.transformEasePresetRailHTML(l)}</div></div>`;
     }
     const resetLabel=m==='position'?(this.cameraOrbitActive(l)?'Reset Orbit + Rotasi':'Reset Posisi + Rotasi'):(m==='rotation'&&l.type==='camera'?'Reset Camera Optics':'Reset');
-    const secondModeIcon=l.type==='camera'?'◉':'↻',secondModeTitle=l.type==='camera'?'Camera Optics':'Rotasi';
-    return `<div class="drawerBody"><div class="transformStudio">${actions}<div class="transformMain">${center}<div class="transformFoot"><button id="transformReset">${resetLabel}</button></div></div><div class="transformModes"><button class="transformModeBtn ${m==='position'?'active':''}" data-transformmode="position" title="Posisi">✥</button><button class="transformModeBtn ${m==='rotation'?'active':''}" data-transformmode="rotation" title="${secondModeTitle}">${secondModeIcon}</button><button class="transformModeBtn ${m==='scale'?'active':''}" data-transformmode="scale" title="Scale">↗</button><button class="transformModeBtn ${m==='skew'?'active':''}" data-transformmode="skew" title="Skew">▱</button></div></div></div>`
+    const secondModeTitle=l.type==='camera'?'Camera Optics':'Rotasi';
+    const moveSvg=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M9.2 6.3 12 3.5l2.8 2.8M9.2 17.7 12 20.5l2.8-2.8M6.3 9.2 3.5 12l2.8 2.8M17.7 9.2 20.5 12l-2.8 2.8"/></svg>`;
+    const rotSvg=l.type==='camera'
+      ?`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.8"/></svg>`
+      :`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="6" height="6" rx="1"/><path d="M6.2 9.2A6.8 6.8 0 0 1 16.5 6.8M17.8 14.8A6.8 6.8 0 0 1 7.5 17.2"/><path d="M16.8 4.4v2.9h-2.9M7.2 19.6v-2.9h2.9"/></svg>`;
+    const scaleSvg=`<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="4.5" width="15" height="15" rx="2"/><path d="M4.5 14h5.5v5.5"/><path d="M10.5 13.5 16.8 7.2M12.8 7.2h4v4"/></svg>`;
+    const skewSvg=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 6v12" stroke-dasharray="2 2" opacity=".65"/><path d="M8.5 6h11l-4 12h-11Z"/></svg>`;
+    return `<div class="drawerBody"><div class="transformStudio omsTransformModern"><button id="transformReset" type="button" hidden>${esc(resetLabel)}</button>${actions}<div class="transformMain">${center}</div><div class="transformModes"><button class="transformModeBtn ${m==='position'?'active':''}" data-transformmode="position" title="Posisi" aria-label="Posisi">${moveSvg}</button><button class="transformModeBtn ${m==='rotation'?'active':''}" data-transformmode="rotation" title="${secondModeTitle}" aria-label="${secondModeTitle}">${rotSvg}</button><button class="transformModeBtn ${m==='scale'?'active':''}" data-transformmode="scale" title="Scale" aria-label="Scale">${scaleSvg}</button><button class="transformModeBtn ${m==='skew'?'active':''}" data-transformmode="skew" title="Skew" aria-label="Skew">${skewSvg}</button></div></div></div>`
   }
   bindTransformStudio(l){
     this.updateTransformKeyUI(l);
@@ -26977,7 +26998,7 @@ class UIController{
     const openNumberEditor=(field,input)=>{
       if(!field||!input)return;
       const prop=input.dataset.positionInline||input.dataset.cameraRotationInline;
-      const label=field.querySelector('small')?.textContent||prop;
+      const label=field.dataset.fullLabel||field.querySelector('small')?.textContent||prop;
       this.openTransformNumberEditor(l,prop,label);
     };
     const bindLongPressNumber=(field,group,axis,input)=>{
@@ -27122,6 +27143,63 @@ class UIController{
     $('#transformKeySide')?.addEventListener('click',()=>{
       renderer.endInteraction();
       this.toggleTransformKeys(l);
+    });
+
+    $('#transformBackSide')?.addEventListener('click',()=>{
+      renderer.endInteraction();
+      document.querySelector('.omsTransformMoreMenu')?.remove();
+      if(this.transformEaseEditorOpen){
+        this.transformEaseEditorOpen=false;
+        this._transformEasePinContext='';
+        this._transformEasePinnedSegments=[];
+        this.curveReturnToEasing=false;
+        this.openInspector('move');
+        return;
+      }
+      this.openInspectorRoot();
+    });
+
+    $('#transformMoreSide')?.addEventListener('click',ev=>{
+      ev.stopPropagation();
+      renderer.endInteraction();
+      const existing=document.querySelector('.omsTransformMoreMenu');
+      if(existing){existing.remove();return}
+      const btn=ev.currentTarget,rect=btn.getBoundingClientRect();
+      const isLocal=l.transformSpace!=='world';
+      const mMode=this.transformMode||'position';
+      const resetTxt=$('#transformReset')?.textContent||'Reset';
+      const menu=document.createElement('div');
+      menu.className='omsTransformMoreMenu';
+      menu.setAttribute('role','menu');
+      menu.innerHTML=`
+        <button type="button" data-tf-more="space"><span>Acuan Ruang</span><b class="${isLocal?'isLocal':''}">${isLocal?'LOCAL':'WORLD'}</b></button>
+        <button type="button" data-tf-more="curve"><span>Curve Editor</span><b>Buka</b></button>
+        ${l.type==='camera'&&mMode==='position'?`<button type="button" data-tf-more="orbit"><span>Orbit Kamera 360°</span><b>${this.cameraOrbitActive(l)?'ON':'OFF'}</b></button>`:''}
+        ${l.type==='camera'&&mMode==='rotation'?`<button type="button" data-tf-more="lens"><span>Jenis Lensa</span><b>Atur</b></button>`:''}
+        <button type="button" data-tf-more="reset"><span>${esc(resetTxt)}</span><b>↺</b></button>
+        <button type="button" data-tf-more="close" class="muted"><span>Tutup Panel</span><b>×</b></button>`;
+      document.body.appendChild(menu);
+      const mw=menu.offsetWidth||200,mh=menu.offsetHeight||160;
+      const left=Math.min(window.innerWidth-mw-8,Math.max(8,rect.right+6));
+      const top=Math.max(8,Math.min(window.innerHeight-mh-8,rect.bottom-mh));
+      menu.style.left=left+'px';
+      menu.style.top=top+'px';
+      const closeMenu=()=>{menu.remove();window.removeEventListener('pointerdown',outside,true);window.removeEventListener('keydown',escKey,true)};
+      const outside=e=>{if(!menu.contains(e.target)&&e.target!==btn&&!btn.contains(e.target))closeMenu()};
+      const escKey=e=>{if(e.key==='Escape')closeMenu()};
+      setTimeout(()=>{window.addEventListener('pointerdown',outside,true);window.addEventListener('keydown',escKey,true)},0);
+      menu.querySelector('[data-tf-more="space"]')?.addEventListener('click',()=>{closeMenu();$('#transformSpaceToggle')?.click()});
+      menu.querySelector('[data-tf-more="curve"]')?.addEventListener('click',()=>{
+        closeMenu();
+        const props=this.transformModeProps(l);
+        if(props[0])this.graphProp=props[0];
+        this.curveReturnToEasing=false;
+        this.openInspector('keys');
+      });
+      menu.querySelector('[data-tf-more="orbit"]')?.addEventListener('click',()=>{closeMenu();$('#cameraOrbitShortcut')?.click()});
+      menu.querySelector('[data-tf-more="lens"]')?.addEventListener('click',()=>{closeMenu();$('#cameraLensShortcut')?.click()});
+      menu.querySelector('[data-tf-more="reset"]')?.addEventListener('click',()=>{closeMenu();$('#transformReset')?.click()});
+      menu.querySelector('[data-tf-more="close"]')?.addEventListener('click',()=>{closeMenu();this.closeDrawer()});
     });
 
     $('#transformEaseSide')?.addEventListener('click',()=>{
@@ -65386,16 +65464,17 @@ html #editor .timelineArea>#timeRead.timeRead{
 }
 .omsKfMultiDock{
   position:absolute;
-  top:4px;
-  right:8px;
+  top:calc(var(--oms-ruler-top, 40px) + 6px);
+  left:6px;
+  right:auto;
   z-index:45;
   display:flex;
   align-items:center;
   gap:4px;
-  padding:3px 5px;
-  border-radius:9px;
-  border:1px solid rgba(115,226,189,.36);
-  background:rgba(15,20,31,.92);
+  padding:2px 4px;
+  border-radius:8px;
+  border:1px solid rgba(115,226,189,.34);
+  background:rgba(15,20,31,.94);
   backdrop-filter:blur(6px);
   box-shadow:0 4px 14px rgba(0,0,0,.45);
   pointer-events:auto;
@@ -65423,5 +65502,299 @@ html #editor .timelineArea>#timeRead.timeRead{
   color:#79f4d7;
   padding:0 4px;
   font-variant-numeric:tabular-nums;
+}
+</style>
+
+<style id="oms-transform-redesign-20261206">
+/* Transform Inspector Redesign (Reference-style Full-Bleed Touchpad + Dual Icon Rails) */
+#drawer.transformDrawer:not(.transformEaseDrawer) > .drawerHead {
+  display:none!important;
+}
+#drawer.transformDrawer:not(.transformEaseDrawer) > .drawerBody {
+  padding:0!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+@media(max-width:899px){
+  html.omsStackedKeyframes.omsPanelOpen:not(.omsMobileLandscapeDesktop) #editor:has(#drawer.transformDrawer:not(.hidden)) .editorMain {
+    grid-template-rows:minmax(0,1fr) clamp(min(225px,56%),46%,365px)!important;
+  }
+}
+#drawer.transformDrawer .transformStudio.omsTransformModern {
+  flex:1 1 0!important;
+  height:100%!important;
+  min-height:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#171a23!important;
+  grid-template-columns:50px minmax(0,1fr) 50px!important;
+}
+@media(max-width:420px){
+  #drawer.transformDrawer .transformStudio.omsTransformModern {
+    grid-template-columns:46px minmax(0,1fr) 46px!important;
+  }
+}
+#drawer.transformDrawer .omsTransformModern > .omsTransformActionRail,
+#drawer.transformDrawer .omsTransformModern > .transformModes {
+  background:#141720!important;
+  border:0!important;
+  grid-template-rows:repeat(4,minmax(0,1fr))!important;
+  padding:4px!important;
+  gap:4px!important;
+  min-height:0!important;
+}
+#drawer.transformDrawer .omsTransformModern > .omsTransformActionRail {
+  border-right:1px solid rgba(255,255,255,.05)!important;
+}
+#drawer.transformDrawer .omsTransformModern > .transformModes {
+  border-left:1px solid rgba(255,255,255,.05)!important;
+}
+#drawer.transformDrawer .omsTransformModern .transformActionBtn,
+#drawer.transformDrawer .omsTransformModern .transformModeBtn {
+  border:0!important;
+  border-radius:9px!important;
+  background:transparent!important;
+  color:#d3dbe9!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  display:grid!important;
+  place-items:center!important;
+  padding:0!important;
+  box-shadow:none!important;
+  transition:background .12s ease,color .12s ease;
+}
+#drawer.transformDrawer .omsTransformModern .transformActionBtn:hover:not(:disabled),
+#drawer.transformDrawer .omsTransformModern .transformModeBtn:hover:not(.active) {
+  background:rgba(255,255,255,.06)!important;
+}
+#drawer.transformDrawer .omsTransformModern .transformModeBtn svg,
+#drawer.transformDrawer .omsTransformModern .transformActionBtn svg {
+  width:21px!important;
+  height:21px!important;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+#drawer.transformDrawer .omsTransformModern .transformModeBtn.active {
+  background:#1c2529!important;
+  color:#00d7a7!important;
+  box-shadow:inset 0 0 0 1px rgba(0,215,167,.22)!important;
+}
+#drawer.transformDrawer .omsTransformModern .transformActionBtn.transformKeyOn {
+  background:rgba(0,215,167,.14)!important;
+  color:#00e5b5!important;
+  box-shadow:inset 0 0 0 1px rgba(0,215,167,.28)!important;
+}
+#drawer.transformDrawer .omsTransformModern .transformActionBtn.transformEaseBtn.active {
+  background:rgba(0,215,167,.14)!important;
+  color:#00d7a7!important;
+}
+
+/* Center column & Full-Bleed Touchpad */
+#drawer.transformDrawer .omsTransformModern > .transformMain {
+  padding:6px 8px!important;
+  gap:6px!important;
+  height:100%!important;
+  min-height:0!important;
+  background:#202431!important;
+}
+#drawer.transformDrawer .omsTransformModern > .transformMain:has(> #positionPad) {
+  padding:0!important;
+  gap:0!important;
+}
+#drawer.transformDrawer #positionPad.omsFullBleedPad {
+  position:relative!important;
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#222634!important;
+  overflow:hidden!important;
+}
+#drawer.transformDrawer #positionPad.omsFullBleedPad::before,
+#drawer.transformDrawer #positionPad.omsFullBleedPad::after {
+  opacity:0;
+  transition:opacity .15s ease;
+}
+#drawer.transformDrawer #positionPad.omsFullBleedPad:active::before,
+#drawer.transformDrawer #positionPad.omsFullBleedPad:active::after {
+  opacity:.35;
+}
+#drawer.transformDrawer #positionPad.omsFullBleedPad .omsPadCorner {
+  position:absolute;
+  width:10px;
+  height:10px;
+  border-color:rgba(168,179,202,.46);
+  border-style:solid;
+  border-width:0;
+  pointer-events:none;
+  z-index:2;
+}
+#drawer.transformDrawer #positionPad.omsFullBleedPad .omsPadCorner.tl { top:8px; left:8px; border-top-width:1.5px; border-left-width:1.5px; }
+#drawer.transformDrawer #positionPad.omsFullBleedPad .omsPadCorner.tr { top:8px; right:8px; border-top-width:1.5px; border-right-width:1.5px; }
+#drawer.transformDrawer #positionPad.omsFullBleedPad .omsPadCorner.bl { bottom:8px; left:8px; border-bottom-width:1.5px; border-left-width:1.5px; }
+#drawer.transformDrawer #positionPad.omsFullBleedPad .omsPadCorner.br { bottom:8px; right:8px; border-bottom-width:1.5px; border-right-width:1.5px; }
+
+/* Floating Top Coordinate Pills: Position [ X  Y ] [ Z ] + Rotation [ ROT X  ROT Y ] [ ROT Z ] */
+.omsPadTopHud {
+  position:absolute;
+  top:13px;
+  left:20px;
+  right:20px;
+  z-index:5;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:15px;
+  pointer-events:none;
+}
+.omsPadHudRow {
+  display:flex;
+  justify-content:center;
+  align-items:flex-start;
+  gap:8px;
+  pointer-events:none;
+}
+.omsPadXYPill,
+.omsPadZPill {
+  display:inline-flex;
+  align-items:stretch;
+  pointer-events:auto;
+}
+.omsPadXYPill {
+  background:#313648;
+  border-radius:6px;
+  padding:2px 4px;
+  gap:2px;
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.omsPadZPill {
+  background:#313648;
+  border-radius:6px;
+  padding:2px 4px;
+  box-shadow:0 2px 8px rgba(0,0,0,.22);
+}
+.omsPadRotXYPill,
+.omsPadRotZPill {
+  background:#2a2f40;
+  box-shadow:0 2px 6px rgba(0,0,0,.18);
+}
+#drawer.transformDrawer .omsPadCoordCell {
+  position:relative;
+  background:transparent!important;
+  border:0!important;
+  border-radius:4px!important;
+  padding:3px 10px 2px!important;
+  min-width:60px;
+  text-align:center;
+  cursor:pointer;
+  box-shadow:none!important;
+  opacity:1!important;
+}
+#drawer.transformDrawer .omsPadCoordCell:hover {
+  background:rgba(255,255,255,.06)!important;
+}
+#drawer.transformDrawer .omsPadCoordCell .positionAxisNumber,
+#drawer.transformDrawer .omsPadCoordCell .cameraRotationNumber {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  font-size:12px!important;
+  font-weight:650!important;
+  line-height:1.2!important;
+  color:#dce4f3!important;
+  font-variant-numeric:tabular-nums;
+}
+#drawer.transformDrawer .omsPadCoordCell .cameraRotationNumber [data-camera-rotation-inline] {
+  width:auto!important;
+  color:inherit!important;
+}
+#drawer.transformDrawer .omsPadCoordCell.active .positionAxisNumber,
+#drawer.transformDrawer .omsPadRotCoordCell.padActive .cameraRotationNumber {
+  color:#00d7a7!important;
+}
+#drawer.transformDrawer .omsPadRotCoordCell.padActive {
+  background:rgba(0,215,167,.12)!important;
+}
+#drawer.transformDrawer .omsPadCoordCell small {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:-12px;
+  margin:0!important;
+  font-size:8px!important;
+  font-weight:650;
+  letter-spacing:.04em;
+  color:#8c96ad!important;
+  pointer-events:none;
+  white-space:nowrap;
+}
+#drawer.transformDrawer .omsPadCoordCell.active small,
+#drawer.transformDrawer .omsPadRotCoordCell.padActive small {
+  color:#8ae9d3!important;
+}
+
+/* Center Touchpad Hint */
+#drawer.transformDrawer #positionPad.omsFullBleedPad .padHint {
+  inset:94px 14px 12px!important;
+  font-size:12px!important;
+  font-weight:450;
+  color:#8f98ae!important;
+  letter-spacing:.01em;
+}
+
+/* Transform More (•••) Anchored Popover */
+.omsTransformMoreMenu {
+  position:fixed;
+  z-index:96000;
+  min-width:196px;
+  padding:5px;
+  border-radius:10px;
+  border:1px solid #354059;
+  background:#1a2030;
+  box-shadow:0 10px 28px rgba(0,0,0,.55);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.omsTransformMoreMenu button {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  height:32px;
+  padding:0 10px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#e2e8f5;
+  font-size:12px;
+  font-weight:550;
+  cursor:pointer;
+  text-align:left;
+}
+.omsTransformMoreMenu button:hover {
+  background:rgba(255,255,255,.07);
+}
+.omsTransformMoreMenu button b {
+  font-size:10.5px;
+  font-weight:750;
+  color:#94a3b8;
+}
+.omsTransformMoreMenu button b.isLocal {
+  color:#00d7a7;
+}
+.omsTransformMoreMenu button.muted {
+  color:#9aa6bc;
+  border-top:1px solid rgba(255,255,255,.06);
+  margin-top:2px;
+  padding-top:2px;
 }
 </style>

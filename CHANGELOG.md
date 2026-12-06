@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-06 — Transform Inspector Full-Bleed Touchpad Redesign
+
+- **Spacious Full-Bleed Transform Touchpad:** Remove the redundant Transform drawer header and bottom reset bar so the Position touchpad expands from `~50 px` to `246 px` (`159 px` clear thumb-drag area) in *Tumpuk per Frame* mobile mode, framed by corner brackets with two aligned floating coordinate pill rows inside the top of the pad: Position `[ X   Y ]` + `[ Z ]` and Rotation `[ ROT X   ROT Y ]` + `[ ROT Z ]` (tap to isolate axis, long-press for numeric input).
+- **Dual 4-Icon Rails & More Menu (`•••`):** Upgrade the left rail to `←` (Back), `◆+` (Keyframe), Easing curve icon, and `•••` (popover menu for `WORLD / LOCAL` transform space, Curve Editor, Camera Orbit/Lens shortcuts, Reset, and Close Panel), and upgrade the right rail with crisp custom SVG icons for Move, Rotation, Scale, and Skew.
+- **Timeline Multi-Select Button Placement:** Anchor the `Pilih ◆` keyframe multi-select button inside the empty left ruler corner so it never overlaps right-side transport buttons.
+- Refresh the PWA shell cache (`open-motion-pwa-20261206-transform-ui`).
+
 ## 2026-12-06 — Template Editor Media Slots
 
 - Group XML-imported clips by their shared media reference while the source files are missing. Replacing a slot updates every clip that uses that source and preserves clip timing and keyframes.
