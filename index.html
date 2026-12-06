@@ -8040,6 +8040,8 @@ body #desktopCanvasSplitToolbarBtn,
 #bundleSaveAs {min-height:42px;padding:6px 12px;color:#dcebfa;background:#213043;border:1px solid #435674;border-radius:8px}
 #bundleSaveAs:focus-visible {outline:2px solid #7fe1c8;outline-offset:2px}
 #exportSheet .exportSettingsCard label {margin-top:4px;font-size:11px;color:#cad8e9}
+#exportSheet .exportBitrateLabel {display:flex;align-items:center;justify-content:space-between;gap:8px}
+#exportBitrateValue {color:#84edce;font-size:11px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #exportSheet .exportSettingsCard select {
   min-width:0;width:100%;height:34px;padding:0 8px;border:1px solid #40516b;
   border-radius:7px;background:#141d2b;color:#e3edf9;
@@ -8870,7 +8872,8 @@ body #desktopCanvasSplitToolbarBtn,
           <div><b>Cepat Realtime</b> Merekam preview langsung; cepat, tetapi proyek berat dapat menjatuhkan frame.</div>
         </div></details>
         <label for="exportFps">Frame Rate</label><select id="exportFps"><option>15</option><option>18</option><option>20</option><option>24</option><option>25</option><option selected>30</option><option>48</option><option>50</option><option>60</option><option>90</option><option>120</option></select>
-        <label for="qualityRange">Kualitas</label><input id="qualityRange" style="width:100%" type="range" min="3" max="16" value="10"><div class="progress"><i id="exportProgress"></i></div>
+        <div class="exportBitrateLabel"><label for="qualityRange" id="exportBitrateLabel">Bitrate Video</label><output id="exportBitrateValue" for="qualityRange" aria-live="off">10 Mbps</output></div>
+        <input id="qualityRange" style="width:100%" type="range" min="3" max="60" step="1" value="10" aria-valuetext="10 Mbps"><div class="progress"><i id="exportProgress"></i></div>
       </div>
 
     <section id="exportBundlePanel" class="exportSettingsCard" aria-labelledby="bundleTitle" hidden>
@@ -31049,13 +31052,17 @@ function mediaCapabilitiesContentType(codec,width,height,fps=30){
 // A supported configuration is not a guarantee that a complete project will encode.
 let exportResolutionGeneration=0,exportResolutionTimer=null;
 
+function selectedVideoBitrate(){
+  return (+$('#qualityRange').value||10)*1_000_000;
+}
+
 function exportResolutionSettings(){
   const project=model.project;
   return {
     projectId:project?.id,width:project?.width,height:project?.height,
     engine:selectedExportEngine(),codec:selectedExportCodec(),
     fps:Math.min(120,Math.max(1,+$('#exportFps').value||project?.fps||30)),
-    bitrate:Math.max(250000,+$('#qualityRange').value*1000000||8000000),
+    bitrate:selectedVideoBitrate(),
     webCodecs:typeof VideoEncoder!=='undefined'&&typeof VideoFrame!=='undefined',
     platform:String(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||'')
   };
@@ -31198,10 +31205,11 @@ function updateResolutionEstimate(){
   if(!model.project)return;
   const {width,height}=selectedExportDimensions();
   const fps=+$('#exportFps').value||model.project.fps||30;
-  const q=+$('#qualityRange').value||10;
-  // Rough estimate only: current export maps quality slider to Mb/s.
-  const mbps=q;
-  const mb=(mbps*1_000_000/8)*model.project.duration/1_000_000;
+  const bitrate=selectedVideoBitrate();
+  const display=(bitrate/1_000_000)+' Mbps';
+  $('#exportBitrateValue').value=display;
+  $('#qualityRange').setAttribute('aria-valuetext',display);
+  const mb=(bitrate/8)*model.project.duration/1_000_000;
   if(currentExportFormat==='video')$('#estSize').textContent=`~${Math.max(1,Math.round(mb))} MB`;
   const hint=$('#resolutionSupportHint');
   if(hint && hint.dataset.resolutionPolicy!=='engine-specific' && !hint.textContent.includes('Maksimum'))hint.textContent=`Output ${width}×${height} • ${fps} fps`;
@@ -31375,6 +31383,7 @@ function updateExportFormatUI(format='video'){
   $('#exportBundlePanel').hidden=format!=='bundle';
   const isId=(typeof homeLanguage!=='undefined'&&homeLanguage==='id')||(document.documentElement.lang==='id');
   $('#exportBundleLabel').textContent=isId?'Bundel Proyek':'Project Bundle';
+  $('#exportBitrateLabel').textContent=isId?'Bitrate Video':'Video Bitrate';
   const options=$$('#exportSheet .exportOption');
   options.forEach(opt=>{
     const isTarget=(opt.dataset.exportFormat||'video')===format;
@@ -32095,7 +32104,7 @@ const AMCloudPackage={
   maxZip:536870912,
   maxExpanded:1073741824,
   maxEntry:536870912,
-  mime(name){const ext=name.toLowerCase().split('.').pop();return({mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',heic:'image/heic',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'})[ext]||'application/octet-stream'},
+  mime(name){const ext=name.toLowerCase().split('.').pop();return({mp4:'video/mp4',m4v:'video/mp4',mov:'video/quicktime',webm:'video/webm',mkv:OMSMediaTypes.video.mkv,mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg',flac:'audio/flac',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',heic:'image/heic',ttf:'font/ttf',otf:'font/otf',woff:'font/woff',woff2:'font/woff2'})[ext]||'application/octet-stream'},
   async read(stream,limit,expected=0){
     const reader=stream.getReader(),chunks=[];let length=0;
     try{
@@ -32194,7 +32203,7 @@ const AMCloudPackage={
   },
   selectProject(cache,project,provider,link){
     const selected=project?cache.projects.find(p=>p.name===project):cache.projects[0];if(!selected)throw Error('Proyek tersebut tidak ditemukan dalam paket AM.');
-    const media=cache.entries.filter(e=>/\.(mp4|m4v|mov|webm|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|bmp|avif|heic|ttf|otf|woff2?)$/i.test(e.name)).map(e=>({name:e.name,filename:e.name,size:e.size,type:this.mime(e.name),zipEntry:e}));
+    const media=cache.entries.filter(e=>/\.(mp4|m4v|mov|webm|mkv|mp3|m4a|aac|wav|ogg|flac|png|jpe?g|gif|webp|bmp|avif|heic|ttf|otf|woff2?)$/i.test(e.name)).map(e=>({name:e.name,filename:e.name,size:e.size,type:this.mime(e.name),zipEntry:e}));
     return{xml:selected.xml,xmlName:selected.name,title:selected.title,packageId:cache.id,projects:cache.projects.map(({name,title})=>({name,title})),media,provider,resolver:provider==='direct'?'open-motion-public-am':'open-motion-official-am',shareLink:link};
   }
 };
@@ -38895,7 +38904,7 @@ class Exporter{
     }
 
     const fps=Math.min(120,Math.max(1,+$('#exportFps').value||model.project?.fps||30));
-    const bitrate=Math.max(250000,+$('#qualityRange').value*1_000_000||8_000_000);
+    const bitrate=selectedVideoBitrate();
     const size=selectedExportDimensions();
     const selected=selectedExportCodec();
     const codec=codecStringForWebCodecs(selected,size.width,size.height,fps);
@@ -38927,7 +38936,7 @@ class Exporter{
 
     this.running=true;
     const fps=Math.min(120,Math.max(1,+$('#exportFps').value||model.project?.fps||30));
-    const bitrate=Math.max(250000,+$('#qualityRange').value*1_000_000||8_000_000);
+    const bitrate=selectedVideoBitrate();
     const exportSize=selectedExportDimensions();
     const selected=selectedExportCodec();
     const exportDuration=this.exportDuration();
@@ -39532,7 +39541,7 @@ class Exporter{
     this.running=true;
 
     const fps=Math.min(120,Math.max(1,+$('#exportFps').value||model.project.fps||30));
-    const bitrate=Math.max(250000,+$('#qualityRange').value*1_000_000||8_000_000);
+    const bitrate=selectedVideoBitrate();
     const exportSize=selectedExportDimensions();
     const selected=selectedExportCodec();
     const exportDuration=this.exportDuration();
@@ -39737,7 +39746,7 @@ class Exporter{
 
     this.running=true;
     const fps=Math.min(120,Math.max(1,+$('#exportFps').value||model.project.fps||30));
-    const bitrate=Math.max(250000,+$('#qualityRange').value*1_000_000||8_000_000);
+    const bitrate=selectedVideoBitrate();
     const exportSize=selectedExportDimensions();
     const requestedCodec=selectedExportCodec();
     const selected=forceSafeWebM
@@ -39892,7 +39901,7 @@ class Exporter{
 
     this.running=true;
     const fps=Math.min(120,Math.max(1,+$('#exportFps').value||model.project?.fps||30));
-    const bitrate=+$('#qualityRange').value*1_000_000;
+    const bitrate=selectedVideoBitrate();
     const exportSize=selectedExportDimensions();
     const codec=selectedExportCodec();
 
@@ -57690,7 +57699,7 @@ const OMSExportDiagnostics302=(()=>{
  let reporter={deviceModel:'',browserContext:''};try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&typeof old==='object')for(const k of Object.keys(reporter))reporter[k]=text(old[k],100);}catch(_){}
  function setReporter(patch){for(const k of Object.keys(reporter))if(Object.hasOwn(patch,k))reporter[k]=text(patch[k],100);try{localStorage.setItem(KEY,JSON.stringify(reporter));}catch(_){}return copy(reporter);}
  function project(){const p=model.project;return p?{id:text(p.id,160),name:text(p.name,160),width:number(p.width),height:number(p.height),fps:number(p.fps),duration:number(p.duration),layerCount:model.layers.length}:null;}
- function settings(){let codec=null,dimensions=null;try{codec=selectedExportCodec();dimensions=selectedExportDimensions();}catch(_){}return{project:project(),engine:selectedExportEngine(),codec:codec?{id:text(codec.id,80),mime:text(codec.mime,160)}:null,dimensions,fps:Math.min(120,Math.max(1,+document.querySelector('#exportFps')?.value||model.project?.fps||30)),bitrate:Math.max(250000,+document.querySelector('#qualityRange')?.value*1000000||8000000),resolutionHint:text(document.querySelector('#resolutionSupportHint')?.textContent,400)};}
+ function settings(){let codec=null,dimensions=null;try{codec=selectedExportCodec();dimensions=selectedExportDimensions();}catch(_){}return{project:project(),engine:selectedExportEngine(),codec:codec?{id:text(codec.id,80),mime:text(codec.mime,160)}:null,dimensions,fps:Math.min(120,Math.max(1,+document.querySelector('#exportFps')?.value||model.project?.fps||30)),bitrate:selectedVideoBitrate(),resolutionHint:text(document.querySelector('#resolutionSupportHint')?.textContent,400)};}
  function environment(){return{reportedDeviceModel:reporter.deviceModel||null,reportedBrowserContext:reporter.browserContext||null,modelEvidence:reporter.deviceModel?'user-entered, not inferred from user agent':'not provided; do not guess an exact model',userAgent:text(navigator.userAgent),platform:text(navigator.platform,160),hardwareConcurrency:number(navigator.hardwareConcurrency),deviceMemoryGiBHint:number(navigator.deviceMemory),secureContext:window.isSecureContext===true,crossOriginIsolated:window.crossOriginIsolated===true,protocol:location.protocol,standalone:!!(navigator.standalone||window.matchMedia?.('(display-mode: standalone)').matches),visibility:document.visibilityState,viewport:{width:innerWidth,height:innerHeight,devicePixelRatio:number(devicePixelRatio)},screen:{width:screen.width,height:screen.height},apis:{videoEncoder:typeof VideoEncoder!=='undefined',videoEncoderProbe:typeof VideoEncoder!=='undefined'&&typeof VideoEncoder.isConfigSupported==='function',videoDecoder:typeof VideoDecoder!=='undefined',videoFrame:typeof VideoFrame!=='undefined',mediaRecorder:typeof MediaRecorder!=='undefined',mediaCapabilitiesEncoding:typeof navigator.mediaCapabilities?.encodingInfo==='function'}};}
  function glInfo(gl,label='renderer'){if(!gl)return{label,available:false};const lost=!!gl.isContextLost?.(),get=name=>{try{return gl[name]===undefined?null:plain(gl.getParameter(gl[name]));}catch(_){return null;}};const result={label,available:true,contextLost:lost,drawingBuffer:{width:gl.drawingBufferWidth,height:gl.drawingBufferHeight}};if(lost)return result;Object.assign(result,{version:get('VERSION'),vendor:get('VENDOR'),renderer:get('RENDERER'),shadingLanguage:get('SHADING_LANGUAGE_VERSION'),maxTextureSize:get('MAX_TEXTURE_SIZE'),maxRenderbufferSize:get('MAX_RENDERBUFFER_SIZE'),maxViewportDims:get('MAX_VIEWPORT_DIMS')});try{const ext=gl.getExtension('WEBGL_debug_renderer_info');if(ext){result.unmaskedVendor=text(gl.getParameter(ext.UNMASKED_VENDOR_WEBGL));result.unmaskedRenderer=text(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));}}catch(_){}return result;}
  function watch(gl,label){const canvas=gl?.canvas;if(!canvas||watched.has(canvas))return;watched.add(canvas);contextNames.set(gl,label);for(const name of['webglcontextlost','webglcontextrestored'])canvas.addEventListener(name,event=>{push(events,{at:stamp(),event:name,label,statusMessage:text(event.statusMessage,500),project:project(),sessionId:currentSession?.id||null,frame:exporter.gpuFastDiag?.frame??null,operation:exporter.gpuFastDiag?.operation||null},'events',LIMITS.events);/* The renderer, not diagnostics, owns preventDefault/recovery. */});}

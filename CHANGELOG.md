@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — AM Link MKV Import and Video Bitrate
+
+- Recognize MKV video files in AM Link ZIP packages so the importer can attach embedded media to its layers.
+- Show the video bitrate target in Mbps and update the file-size estimate as the slider moves. The range is 3–60 Mbps, with a 10 Mbps default.
+- Refresh the PWA shell cache.
+
 ## 2026-12-06 — Project Bundle File Extension
 
 - Import Open Motion bundles saved with an extra `.zip` extension. Export uses the native project bundle file type and suggests `.omproj`.
