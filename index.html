@@ -8035,6 +8035,10 @@ body #desktopCanvasSplitToolbarBtn,
 }
 #exportSheet #videoExportSettings {display:grid;gap:6px}
 #exportSheet .exportSettingsCard h3 {font-size:13px;margin:0 0 4px}
+#exportBundlePanel p {margin:8px 0;font-size:12px;line-height:1.5;color:#cad8e9}
+#exportBundlePanel p:empty {display:none}
+#bundleSaveAs {min-height:42px;padding:6px 12px;color:#dcebfa;background:#213043;border:1px solid #435674;border-radius:8px}
+#bundleSaveAs:focus-visible {outline:2px solid #7fe1c8;outline-offset:2px}
 #exportSheet .exportSettingsCard label {margin-top:4px;font-size:11px;color:#cad8e9}
 #exportSheet .exportSettingsCard select {
   min-width:0;width:100%;height:34px;padding:0 8px;border:1px solid #40516b;
@@ -8708,7 +8712,7 @@ body #desktopCanvasSplitToolbarBtn,
 
 
 <input id="mediaInput" type="file" multiple accept="image/*,video/*,audio/*" hidden>
-<input id="projectInput" type="file" accept="application/json,text/xml,.json,.xml" hidden>
+<input id="projectInput" type="file" accept="application/json,text/xml,.json,.xml,.omproj" hidden>
 
 <div id="layerActionsShade" class="layerActionsShade hidden" aria-hidden="true">
   <section id="layerActionsPopup" class="layerActionsPopup" role="dialog" aria-modal="true" aria-label="Aksi Layer">
@@ -8827,6 +8831,7 @@ body #desktopCanvasSplitToolbarBtn,
     <div class="exportOption exportOptionVideo" data-export-format="video"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false"><span class="radioDot" aria-hidden="true"></span><b>Video</b></button><span class="exportFormatBadge">MP4 / WebM</span></div>
     <div class="exportOption nonVideoExportOption" data-export-format="png"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false"><span class="radioDot" aria-hidden="true"></span><b>Frame Saat Ini</b></button><button class="exportFormatBadge" type="button" id="exportPng" aria-label="Ekspor Frame Saat Ini">PNG</button></div>
     <div class="exportOption nonVideoExportOption" data-export-format="json"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false"><span class="radioDot" aria-hidden="true"></span><b>Paket Proyek</b></button><button class="exportFormatBadge" type="button" id="exportJson" aria-label="Ekspor Paket Proyek">JSON</button></div>
+     <div class="exportOption nonVideoExportOption" data-export-format="bundle"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false" aria-controls="exportBundlePanel"><span class="radioDot" aria-hidden="true"></span><b id="exportBundleLabel">Bundel Proyek</b></button><span class="exportFormatBadge">OMPROJ</span></div>
     <div class="exportOption nonVideoExportOption" data-export-format="xml"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false"><span class="radioDot" aria-hidden="true"></span><b>XML Interchange</b></button><button class="exportFormatBadge" type="button" id="exportXml" aria-label="Ekspor XML Interchange">XML</button></div>
     <div class="exportOption nonVideoExportOption" data-export-format="amlink"><button class="radioRow exportFormatChoice" type="button" aria-pressed="false"><span class="radioDot" aria-hidden="true"></span><b>Link Share Alight Motion</b></button><button class="exportFormatBadge" type="button" id="exportAmLink" aria-label="Ekspor Link Share Alight Motion">Link AM</button></div>
     </div>
@@ -8868,6 +8873,13 @@ body #desktopCanvasSplitToolbarBtn,
         <label for="qualityRange">Kualitas</label><input id="qualityRange" style="width:100%" type="range" min="3" max="16" value="10"><div class="progress"><i id="exportProgress"></i></div>
       </div>
 
+    <section id="exportBundlePanel" class="exportSettingsCard" aria-labelledby="bundleTitle" hidden>
+      <h3 id="bundleTitle">Bundel Proyek</h3>
+      <p id="bundleDescription"></p>
+      <p id="bundleDestination"></p>
+      <button id="bundleSaveAs" type="button" hidden>Simpan sebagai…</button>
+      <p id="bundleStatus" role="status" aria-live="polite"></p>
+    </section>
     <section id="exportPNGPanel" class="exportSettingsCard" hidden>
       <h3>Frame Saat Ini sebagai PNG</h3>
       <p id="exportPNGStatus" role="status"></p>
@@ -31360,7 +31372,9 @@ function updateExportFormatUI(format='video'){
   currentExportFormat=format;
   $('#exportSheet').dataset.activeFormat=format;
   $('#exportPNGPanel').hidden=format!=='png';
+  $('#exportBundlePanel').hidden=format!=='bundle';
   const isId=(typeof homeLanguage!=='undefined'&&homeLanguage==='id')||(document.documentElement.lang==='id');
+  $('#exportBundleLabel').textContent=isId?'Bundel Proyek':'Project Bundle';
   const options=$$('#exportSheet .exportOption');
   options.forEach(opt=>{
     const isTarget=(opt.dataset.exportFormat||'video')===format;
@@ -31377,12 +31391,14 @@ function updateExportFormatUI(format='video'){
     if(format==='video')btn.textContent=isId?'Ekspor Video':'Export Video';
     else if(format==='png')btn.textContent=exportFramePNGURL?(isId?'Unduh PNG':'Download PNG'):(isId?'Ekspor PNG':'Export PNG');
     else if(format==='json')btn.textContent=isId?'Ekspor Paket Proyek':'Export Project Package';
+    else if(format==='bundle')btn.textContent=isId?'Ekspor Bundel':'Export Bundle';
     else if(format==='xml')btn.textContent=isId?'Ekspor XML':'Export XML';
     else if(format==='amlink')btn.textContent=isId?'Terbitkan Link AM':'Publish AM Link';
   }
   const est=$('#estSize');
   if(est){
     if(format==='png')est.textContent='1 frame';
+    else if(format==='bundle')OMSProjectBundle.describe();
     else if(format==='json'||format==='xml')est.textContent='< 1 MB';
     else if(format==='amlink')est.textContent=isId?'Unggah resmi ke server AM':'Official upload to AM server';
     else updateResolutionEstimate();
@@ -31405,9 +31421,11 @@ function initExportFormatOptions(){
     });
   });
 
+  $('#bundleSaveAs').onclick=()=>OMSProjectBundle.save(true);
   const doExportBtn=$('#doExport');
   if(doExportBtn){
     doExportBtn.onclick=()=>{
+      if(currentExportFormat==='bundle')return OMSProjectBundle.save();
       if(currentExportFormat==='png')return exportFramePNGURL?document.getElementById('exportPNGDownload').click():exportCurrentFramePNG();
       if(currentExportFormat==='video'){
         const state=$('#exportRes')?.dataset.capabilityState;
@@ -31450,32 +31468,197 @@ function initExportFormatOptions(){
   if(btnAmLink)btnAmLink.onclick=e=>{e.stopPropagation();triggerDirect(()=>exporter.exportAMLink())};
 }
 
-function omsCreateSimpleZip(files){
+const omsZipCrcTable=Uint32Array.from({length:256},(_,i)=>{
+  let c=i;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;return c>>>0;
+});
+function omsZipCrc(bytes,crc=0xffffffff){
+  for(let i=0;i<bytes.length;i++)crc=omsZipCrcTable[(crc^bytes[i])&255]^(crc>>>8);
+  return crc;
+}
+function omsZipParts(files){
   const enc=new TextEncoder(),localHeaders=[],centralHeaders=[];let offset=0;
-  const crcTable=new Uint32Array(256);
-  for(let i=0;i<256;i++){let c=i;for(let k=0;k<8;k++)c=(c&1)?0xedb88320^(c>>>1):c>>>1;crcTable[i]=c>>>0}
-  function calcCrc(buf){let crc=0xffffffff;for(let i=0;i<buf.length;i++)crc=crcTable[(crc^buf[i])&255]^(crc>>>8);return (crc^0xffffffff)>>>0}
+  if(files.length>65535)throw Error('ZIP supports up to 65535 files.');
   for(const file of files){
     const nameBuf=enc.encode(file.name);
-    const dataBuf=file.data instanceof Uint8Array?file.data:enc.encode(String(file.data||''));
-    const crc=calcCrc(dataBuf),size=dataBuf.length;
+    const {data:dataBuf,size,crc}=file;
+    if(nameBuf.length>65535||size>0xffffffff||offset+30+nameBuf.length+size>0xffffffff)throw Error('ZIP exceeds the supported size.');
     const local=new Uint8Array(30+nameBuf.length),lv=new DataView(local.buffer);
     lv.setUint32(0,0x04034b50,true);lv.setUint16(4,20,true);lv.setUint16(6,0,true);lv.setUint16(8,0,true);lv.setUint16(10,0,true);lv.setUint16(12,0,true);lv.setUint32(14,crc,true);lv.setUint32(18,size,true);lv.setUint32(22,size,true);lv.setUint16(26,nameBuf.length,true);lv.setUint16(28,0,true);
     local.set(nameBuf,30);localHeaders.push(local,dataBuf);
     const central=new Uint8Array(46+nameBuf.length),cv=new DataView(central.buffer);
     cv.setUint32(0,0x02014b50,true);cv.setUint16(4,20,true);cv.setUint16(6,20,true);cv.setUint16(8,0,true);cv.setUint16(10,0,true);cv.setUint16(12,0,true);cv.setUint16(14,0,true);cv.setUint32(16,crc,true);cv.setUint32(20,size,true);cv.setUint32(24,size,true);cv.setUint16(28,nameBuf.length,true);cv.setUint16(30,0,true);cv.setUint16(32,0,true);cv.setUint16(34,0,true);cv.setUint16(36,0,true);cv.setUint32(38,0,true);cv.setUint32(42,offset,true);
     central.set(nameBuf,46);centralHeaders.push(central);
-    offset+=local.length+dataBuf.length;
+    offset+=local.length+size;
   }
   const centralDirOffset=offset;let centralDirSize=0;
   for(const c of centralHeaders)centralDirSize+=c.length;
   const eocd=new Uint8Array(22),ev=new DataView(eocd.buffer);
   ev.setUint32(0,0x06054b50,true);ev.setUint16(4,0,true);ev.setUint16(6,0,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,centralDirSize,true);ev.setUint32(16,centralDirOffset,true);ev.setUint16(20,0,true);
-  const totalLength=offset+centralDirSize+22,result=new Uint8Array(totalLength);let pos=0;
+  const totalLength=offset+centralDirSize+22;
+  if(totalLength>0xffffffff)throw Error('ZIP exceeds the supported size.');
+  return {localHeaders,centralHeaders,eocd,totalLength};
+}
+function omsCreateSimpleZip(files){
+  const encoder=new TextEncoder();
+  const entries=files.map(file=>{
+    const data=file.data instanceof Uint8Array?file.data:encoder.encode(String(file.data||''));
+    return {name:file.name,data,size:data.length,crc:(omsZipCrc(data)^0xffffffff)>>>0};
+  });
+  const {localHeaders,centralHeaders,eocd,totalLength}=omsZipParts(entries);
+  const result=new Uint8Array(totalLength);let pos=0;
   for(const h of localHeaders){result.set(h,pos);pos+=h.length}
   for(const c of centralHeaders){result.set(c,pos);pos+=c.length}
   result.set(eocd,pos);return result;
 }
+
+const OMSProjectBundle=(()=>{
+  const extension='.omproj',manifestName='project.json',encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+  const entryPattern=/^media\/[1-9]\d*\.[a-z0-9]{1,10}$/;
+  const isId=()=>homeLanguage==='id'||document.documentElement.lang==='id';
+  const tr=(id,en)=>isId()?id:en;
+  const invalid=()=>Error(tr('Bundel Open Motion rusak atau formatnya tidak didukung.','The Open Motion bundle is damaged or unsupported.'));
+  const formatSize=bytes=>new Intl.NumberFormat(isId()?'id':'en',{maximumFractionDigits:1}).format(bytes>=1e6?bytes/1e6:bytes/1e3)+(bytes>=1e6?' MB':' KB');
+  const isBundle=file=>/\.omproj$/i.test(file.name||'');
+  let busy=false;
+
+  function snapshot(){
+    const scene=JSON.parse(JSON.stringify(model.serialize({includeMedia:false,captureMedia:false})));
+    const assets=new Map();
+    for(let i=0;i<scene.layers.length;i++){
+      const layer=scene.layers[i],live=model.layers[i];
+      if(!mediaAssets.isMedia(layer))continue;
+      const source=live.dataUrl||mediaAssets.sources.get(live.assetId)||'';
+      const blob=mediaAssets.blobs.get(live.assetId);
+      const key=live.assetId||source||live.id;
+      if(!assets.has(key))assets.set(key,{source,blob,label:live.name||live.id});
+      const asset=assets.get(key);
+      asset.id ||= assets.size;
+      const name=asset.blob?.name||live.templateMediaName||live.name||'';
+      const ext=/\.([a-z0-9]{1,10})$/i.exec(name)?.[1]?.toLowerCase()||'bin';
+      asset.path ||= 'media/'+asset.id+'.'+ext;
+      layer.assetId=asset.path;
+    }
+    return {scene,assets:[...assets.values()]};
+  }
+
+  async function checksum(blob){
+    let crc=0xffffffff;
+    for(let pos=0;pos<blob.size;pos+=1048576){
+      const chunk=new Uint8Array(await blob.slice(pos,pos+1048576).arrayBuffer());
+      crc=omsZipCrc(chunk,crc);
+    }
+    return (crc^0xffffffff)>>>0;
+  }
+
+  async function create(){
+    const {scene,assets}=snapshot(),files=[],media=[];
+    for(const asset of assets){
+      let bytes=asset.blob;
+      if(!(bytes instanceof Blob)&&asset.source){
+        try{bytes=await omsMediaBlobFromDataV200(asset.source)}catch{}
+      }
+      if(!(bytes instanceof Blob)||!bytes.size)throw Error(tr('Media belum tersedia: ','Media unavailable: ')+asset.label);
+      files.push({name:asset.path,data:bytes,size:bytes.size,crc:await checksum(bytes)});
+      media.push({path:asset.path,type:bytes.type,name:bytes.name||asset.label});
+    }
+    const json=encoder.encode(JSON.stringify({format:'open-motion-bundle',version:1,scene,media}));
+    files.unshift({name:manifestName,data:json,size:json.length,crc:(omsZipCrc(json)^0xffffffff)>>>0});
+    const zip=omsZipParts(files);
+    return new Blob([...zip.localHeaders,...zip.centralHeaders,zip.eocd],{type:'application/zip'});
+  }
+
+  async function read(file){
+    const view=async(start,end)=>new DataView(await file.slice(start,end).arrayBuffer());
+    if(file.size<22||file.size>0xffffffff)throw invalid();
+    const end=file.size-22, eocd=await view(end,file.size);
+    const count=eocd.getUint16(10,true),central=eocd.getUint32(16,true);
+    if(eocd.getUint32(0,true)!==0x06054b50||eocd.getUint32(4,true)!==0||!count||
+      count!==eocd.getUint16(8,true)||eocd.getUint16(20,true)!==0||central+eocd.getUint32(12,true)!==end)throw invalid();
+    const entries=new Map();
+    let offset=0,centralOffset=central;
+    for(let i=0;i<count;i++){
+      if(offset+30>central||centralOffset+46>end)throw invalid();
+      const local=await view(offset,offset+30),dir=await view(centralOffset,centralOffset+46);
+      const size=local.getUint32(22,true),nameSize=local.getUint16(26,true),crc=local.getUint32(14,true),start=offset+30+nameSize;
+      if(local.getUint32(0,true)!==0x04034b50||local.getUint32(6,true)!==0||local.getUint16(28,true)!==0||
+        local.getUint32(18,true)!==size||!nameSize||nameSize>32||start+size>central||
+        dir.getUint32(0,true)!==0x02014b50||dir.getUint32(8,true)!==0||dir.getUint32(16,true)!==crc||
+        dir.getUint32(20,true)!==size||dir.getUint32(24,true)!==size||dir.getUint16(28,true)!==nameSize||
+        dir.getUint32(30,true)!==0||dir.getUint16(34,true)!==0||dir.getUint32(42,true)!==offset||centralOffset+46+nameSize>end)throw invalid();
+      const name=decoder.decode(await file.slice(offset+30,start).arrayBuffer());
+      if((name!==manifestName&&!entryPattern.test(name))||entries.has(name)||
+        name!==decoder.decode(await file.slice(centralOffset+46,centralOffset+46+nameSize).arrayBuffer()))throw invalid();
+      entries.set(name,{bytes:file.slice(start,start+size),crc});
+      offset=start+size;
+      centralOffset+=46+nameSize;
+    }
+    const manifest=entries.get(manifestName);
+    if(!manifest||offset!==central||centralOffset!==end||await checksum(manifest.bytes)!==manifest.crc)throw invalid();
+    let data;
+    try{data=JSON.parse(await manifest.bytes.text())}catch{throw invalid()}
+    const {scene,media}=data||{};
+    if(data?.format!=='open-motion-bundle'||data.version!==1||!scene?.project?.id||!Array.isArray(scene.layers)||
+      !Array.isArray(media)||media.length!==entries.size-1||scene.layers.some(l=>!l||typeof l.id!=='string'||typeof l.type!=='string'))throw invalid();
+    const assets=new Map();
+    for(const item of media){
+      const path=item?.path,entry=entries.get(path);
+      if(!entryPattern.test(path)||!entry||!entry.bytes.size||assets.has(path)||await checksum(entry.bytes)!==entry.crc)throw invalid();
+      const type=/^(?:image|audio|video)\/[a-z0-9.+-]+$/i.test(item.type)?item.type:'application/octet-stream';
+      assets.set(path,{id:uid('asset'),file:new File([entry.bytes],typeof item.name==='string'?item.name:path,{type})});
+    }
+    if(scene.layers.some(l=>mediaAssets.isMedia(l)&&!assets.has(l.assetId)))throw invalid();
+    // Restore as a new local project so importing a backup cannot overwrite its source.
+    scene.project.id=uid('project');
+    scene.project.created=scene.project.updated=Date.now();
+    for(const layer of scene.layers){
+      if(!mediaAssets.isMedia(layer))continue;
+      const asset=assets.get(layer.assetId);
+      layer.assetId=asset.id;
+      layer.dataUrl=mediaAssets.attachBlob(asset.id,asset.file);
+    }
+    return scene;
+  }
+
+  function describe(){
+    const {scene,assets}=snapshot();
+    const known=assets.every(a=>a.blob instanceof Blob);
+    const size=known?'~'+formatSize(encoder.encode(JSON.stringify(scene)).length+assets.reduce((total,a)=>total+a.blob.size+156,250)):tr('Saat ekspor','On export');
+    $('#estSize').textContent=size;
+    $('#bundleTitle').textContent=tr('Bundel Proyek','Project Bundle');
+    $('#bundleDescription').textContent=tr('Satu file .omproj berisi proyek yang bisa diedit dan media aslinya. Buka kembali lewat menu Impor.','One .omproj file contains the editable project and its original media. Reopen it from Import.');
+    $('#bundleDestination').textContent=tr('Ekspor menyimpan file melalui unduhan browser.','Export saves the file through browser downloads.');
+    $('#bundleSaveAs').textContent=tr('Simpan sebagai…','Save as…');
+    $('#bundleSaveAs').hidden=typeof window.showSaveFilePicker!=='function';
+    $('#bundleStatus').textContent='';
+  }
+
+  async function save(pickLocation=false){
+    if(busy||exporter.running)return;
+    const sheet=$('#exportSheet'),button=$('#doExport'),close=$('#closeExport'),saveAs=$('#bundleSaveAs'),status=$('#bundleStatus');
+    const formats=sheet.querySelector('.exportFormats'),name=safe(model.project.name)+extension;
+    busy=true;
+    button.disabled=close.disabled=saveAs.disabled=formats.inert=true;
+    sheet.setAttribute('aria-busy','true');
+    status.textContent=tr('Menyiapkan bundel…','Preparing the bundle…');
+    try{
+      const handle=pickLocation?await window.showSaveFilePicker({suggestedName:name,types:[{description:'Open Motion Project Bundle',accept:{'application/zip':[extension]}}]}):null;
+      const bundle=await create();
+      if(handle){
+        const writable=await handle.createWritable();
+        try{await writable.write(bundle);await writable.close()}catch(error){await writable.abort().catch(()=>{});throw error}
+      }else download(bundle,name);
+      $('#estSize').textContent=formatSize(bundle.size);
+      status.textContent=handle?tr('Bundel disimpan.','Bundle saved.'):tr('Unduhan bundel dimulai.','Bundle download started.');
+    }catch(error){
+      status.textContent=error.name==='AbortError'?'':tr('Ekspor gagal. ','Export failed. ')+error.message;
+    }finally{
+      busy=false;
+      button.disabled=close.disabled=saveAs.disabled=formats.inert=false;
+      sheet.removeAttribute('aria-busy');
+    }
+  }
+  return {create,read,isBundle,describe,save,isBusy:()=>busy};
+})();
 
 const XMLBridge={
   attr(el,names,fallback=null){for(const name of names){if(el.hasAttribute?.(name))return el.getAttribute(name);const found=[...(el.attributes||[])].find(a=>a.name.toLowerCase()===name.toLowerCase());if(found)return found.value}return fallback},
@@ -31797,19 +31980,20 @@ async function downloadLinkedProject(url){
 }
 
 async function openImportedProject(file,{linked=false}={}){
-  const text=await file.text(),isXML=/\.xml$/i.test(file.name)||/^\s*</.test(text);
+  const bundle=OMSProjectBundle.isBundle(file);
+  const text=bundle?'':await file.text(),isXML=/\.xml$/i.test(file.name)||/^\s*</.test(text);
   if(isXML&&linked){
     const doc=new DOMParser().parseFromString(text,'application/xml');
     if(doc.querySelector('parsererror')||!doc.querySelector('scene, project, composition'))throw Error('File XML proyek tidak valid.');
   }
-  const raw=isXML?XMLBridge.parse(text,file.name):JSON.parse(text);
+  const raw=bundle?await OMSProjectBundle.read(file):isXML?XMLBridge.parse(text,file.name):JSON.parse(text);
   const payload=!isXML&&['open-motion-v3','open-motion-v4'].includes(raw?.format)?
     {project:raw.project,layers:raw.layers,selected:raw.selected,time:raw.time,mode3d:raw.mode3d,cameraView:raw.cameraView,snap:raw.snap}:raw;
   if(!payload?.project||!Array.isArray(payload.layers))throw Error('Format paket proyek tidak valid.');
-  model.restore(payload,{timeOverride:0});history.clear();ui.authorizeEditorOpen();ui.showEditor();
+  model.restore(payload,bundle?{}:{timeOverride:0});history.clear();ui.authorizeEditorOpen();ui.showEditor();
   try{await persistentStore.saveCurrent();ui.loadProjectList?.()}catch(e){}
   setTimeout(()=>{try{ui.fit?.();renderer.render?.()}catch(e){}},30);
-  toast(isXML?'XML dimigrasikan ke scene 3D':'Paket proyek dibuka');
+  toast(bundle?(homeLanguage==='id'?'Bundel proyek dibuka':'Project bundle opened'):isXML?'XML dimigrasikan ke scene 3D':'Paket proyek dibuka');
 }
 
 const AMIndependentLinkUI={
@@ -40006,6 +40190,7 @@ class Exporter{
 const exporter=new Exporter();
 
 async function openExportSheet({keepLayerSelection=false}={}){
+  if(OMSProjectBundle.isBusy())return;
   if(window.omsAMGPU?.legacyProject()&&!confirm('Proyek ini masih memakai konversi AM lama. Kurva rotasi/efek yang hilang tidak pulih hanya dengan membuka HTML baru. Simpan cadangan lalu impor ulang link/XML sebagai proyek baru untuk akurasi terbaru. Tetap ekspor proyek lama tanpa mengubahnya?'))return;
   if(exportFramePNGBusy)return;
   clearExportFramePNG();
@@ -40045,7 +40230,7 @@ async function openExportSheet({keepLayerSelection=false}={}){
 }
 
 function closeExportSheet(){
-  if(exportFramePNGBusy)return;
+  if(exportFramePNGBusy||OMSProjectBundle.isBusy())return;
   clearExportFramePNG();
   window.omsWakeLock?.release('exportSheet');
   $('#exportSheet').classList.add('hidden');
@@ -40450,9 +40635,10 @@ $('#home')?.addEventListener('pointerdown',e=>{
 applyHomeLanguage();
 $('#projectInput').onchange=async event=>{
   const file=event.target.files?.[0];if(!file)return;
+  event.target.disabled=true;
   try{await openImportedProject(file)}
-  catch(error){console.error(error);toast('File proyek/XML tidak valid')}
-  finally{event.target.value=''}
+  catch(error){console.error(error);toast(OMSProjectBundle.isBundle(file)?error.message:'File proyek/XML tidak valid')}
+  finally{event.target.value='';event.target.disabled=false}
 };
 function closeProjectEnvironment(){
   $('#projectEnvironmentDialog')?.close();

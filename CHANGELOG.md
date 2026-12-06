@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 — Project Bundle
+
+- Export an editable project and its original image, video, and audio files as one `.omproj` archive. Layers that share a source store one copy of that media.
+- Open a bundle from Import to restore the project as a new local copy with its media, keyframes, and playhead position. Choose Save as… in browsers that support a file picker.
+- Refresh the PWA shell cache.
+
 ## 2026-12-06 — Inspector Root Total Redesign & Transform Height Parity
 
 - **3-Row Inspector Root Layout:** Redesign the layer Inspector Root into a chrome-less 3-row mobile layout matching Transform height (`222 px`, `0 px` layout shift):
