@@ -8712,7 +8712,7 @@ body #desktopCanvasSplitToolbarBtn,
 
 
 <input id="mediaInput" type="file" multiple accept="image/*,video/*,audio/*" hidden>
-<input id="projectInput" type="file" accept="application/json,text/xml,.json,.xml,.omproj" hidden>
+<input id="projectInput" type="file" accept="application/json,text/xml,.json,.xml,.omproj,.zip" hidden>
 
 <div id="layerActionsShade" class="layerActionsShade hidden" aria-hidden="true">
   <section id="layerActionsPopup" class="layerActionsPopup" role="dialog" aria-modal="true" aria-label="Aksi Layer">
@@ -31512,13 +31512,13 @@ function omsCreateSimpleZip(files){
 }
 
 const OMSProjectBundle=(()=>{
-  const extension='.omproj',manifestName='project.json',encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+  const extension='.omproj',mimeType='application/vnd.openmotion.project-bundle',manifestName='project.json',encoder=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
   const entryPattern=/^media\/[1-9]\d*\.[a-z0-9]{1,10}$/;
   const isId=()=>homeLanguage==='id'||document.documentElement.lang==='id';
   const tr=(id,en)=>isId()?id:en;
   const invalid=()=>Error(tr('Bundel Open Motion rusak atau formatnya tidak didukung.','The Open Motion bundle is damaged or unsupported.'));
   const formatSize=bytes=>new Intl.NumberFormat(isId()?'id':'en',{maximumFractionDigits:1}).format(bytes>=1e6?bytes/1e6:bytes/1e3)+(bytes>=1e6?' MB':' KB');
-  const isBundle=file=>/\.omproj$/i.test(file.name||'');
+  const isBundle=file=>/\.(?:omproj|zip)$/i.test(file.name||'');
   let busy=false;
 
   function snapshot(){
@@ -31564,7 +31564,7 @@ const OMSProjectBundle=(()=>{
     const json=encoder.encode(JSON.stringify({format:'open-motion-bundle',version:1,scene,media}));
     files.unshift({name:manifestName,data:json,size:json.length,crc:(omsZipCrc(json)^0xffffffff)>>>0});
     const zip=omsZipParts(files);
-    return new Blob([...zip.localHeaders,...zip.centralHeaders,zip.eocd],{type:'application/zip'});
+    return new Blob([...zip.localHeaders,...zip.centralHeaders,zip.eocd],{type:mimeType});
   }
 
   async function read(file){
@@ -31641,7 +31641,7 @@ const OMSProjectBundle=(()=>{
     sheet.setAttribute('aria-busy','true');
     status.textContent=tr('Menyiapkan bundel…','Preparing the bundle…');
     try{
-      const handle=pickLocation?await window.showSaveFilePicker({suggestedName:name,types:[{description:'Open Motion Project Bundle',accept:{'application/zip':[extension]}}]}):null;
+      const handle=pickLocation?await window.showSaveFilePicker({suggestedName:name,types:[{description:'Open Motion Project Bundle',accept:{[mimeType]:[extension]}}]}):null;
       const bundle=await create();
       if(handle){
         const writable=await handle.createWritable();

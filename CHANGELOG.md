@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-06 — Project Bundle File Extension
+
+- Import Open Motion bundles saved with an extra `.zip` extension. Export uses the native project bundle file type and suggests `.omproj`.
+- Refresh the PWA shell cache.
+
 ## 2026-12-06 — Project Bundle
 
 - Export an editable project and its original image, video, and audio files as one `.omproj` archive. Layers that share a source store one copy of that media.
