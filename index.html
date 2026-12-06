@@ -23191,7 +23191,8 @@ class UIController{
     // Setiap inspector/properti harus keluar dari mode menu "+".
     // Jika addDrawer dibiarkan aktif, CSS .addDrawer .drawerHead akan
     // menyembunyikan header beserta tombol X.
-    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer');
+    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern');
+    document.getElementById('omsInsRootMoreMenu')?.remove();
 
     $('#plusBtn')?.classList.remove('open');
 
@@ -59847,6 +59848,379 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
 })();
 /* OMS-UX-DAILY-20261205-END */
 
+/* OMS-INSPECTOR-ROOT-REDESIGN-20261206-START */
+(function installInspectorRootRedesign20261206() {
+  if (window.__OMS_INSPECTOR_ROOT_REDESIGN_20261206__) return;
+  window.__OMS_INSPECTOR_ROOT_REDESIGN_20261206__ = true;
+
+  const SVG = {
+    speed: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.8a7.8 7.8 0 1 1 15 0"/><path d="M12 6.8v1.6M7.2 9.1l1.1 1.1M16.8 9.1l-1.1 1.1M5.5 13.6h1.6M16.9 13.6h1.6"/><path d="M12 15.8L9.6 10.7"/><circle cx="12" cy="15.8" r="1.25" fill="currentColor" stroke="none"/></svg>`,
+    trimLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M5 8.5h4.2v7H5" stroke-dasharray="2 2"/><path d="M19 8.5h-4.2v7H19"/></svg>`,
+    split: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M5 8.5h4.2v7H5"/><path d="M19 8.5h-4.2v7H19"/></svg>`,
+    trimRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.5v15"/><path d="M5 8.5h4.2v7H5"/><path d="M19 8.5h-4.2v7H19" stroke-dasharray="2 2"/></svg>`,
+    volumeOn: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 9.5h3.5L13 5.8v12.4l-4.7-3.7H4.8z"/><path d="M16 9.3a3.8 3.8 0 0 1 0 5.4"/><path d="M18.4 7a6.8 6.8 0 0 1 0 10"/></svg>`,
+    volumeOff: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.8 9.5h3.5L13 5.8v12.4l-4.7-3.7H4.8z"/><path d="M16.2 9.7l4 4.6M20.2 9.7l-4 4.6"/></svg>`,
+    color: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.7 12.1l6-6 6.7 6.7-5.3 5.3a1.5 1.5 0 0 1-2.1 0l-5.3-5.3a.5.5 0 0 1 0-.7z"/><path d="M7.6 4.4l3.1 3.1"/><path d="M5.6 12.4h9.7"/><path d="M18.8 14.3c1.1 1.6 1.7 2.6 1.7 3.5a1.7 1.7 0 1 1-3.4 0c0-.9.6-1.9 1.7-3.5z"/></svg>`,
+    border: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.4"/><rect x="7.5" y="7.5" width="9" height="9" rx="1.8"/></svg>`,
+    blend: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12,4.4 19.4,9 12,13.6 4.6,9" fill="currentColor" stroke="currentColor" stroke-width="1.2"/><path d="M4.6 12.8L12 17.4l7.4-4.6"/><path d="M4.6 16.3L12 20.9l7.4-4.6"/></svg>`,
+    move: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7.2v9.6M7.2 12h9.6"/><path d="M10.2 9L12 7.2 13.8 9M10.2 15L12 16.8 13.8 15M9 10.2L7.2 12 9 13.8M15 10.2L16.8 12 15 13.8"/><path d="M14.8 4.1a8.4 8.4 0 0 1 5.1 5.1"/><path d="M20.3 6.8l-.4 2.4-2.4-.4"/><path d="M9.2 19.9a8.4 8.4 0 0 1-5.1-5.1"/><path d="M3.7 17.2l.4-2.4 2.4.4"/></svg>`,
+    shape: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.8" cy="7.8" r="2.8"/><path d="M16.2 5l2.9 5.3h-5.8z"/><rect x="5" y="13.6" width="5.5" height="5.5" rx=".8"/><path d="M16.2 19.1c-1.8-1.3-3-2.5-3-3.9a1.65 1.65 0 0 1 3-.9 1.65 1.65 0 0 1 3 .9c0 1.4-1.2 2.6-3 3.9z"/></svg>`,
+    text: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 6.8h13M12 6.8v11.4M9 18.2h6"/></svg>`,
+    group: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="11" height="11" rx="2"/><path d="M9 19.5h9a2 2 0 0 0 2-2v-9"/></svg>`,
+    more: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4.3l2.2 4.6 5.1.7-3.7 3.6.9 5.1L12 15.9l-4.5 2.4.9-5.1-3.7-3.6 5.1-.7z"/></svg>`,
+    effects: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M12 4.2v4.3M12 15.5v4.3M4.2 12h4.3M15.5 12h4.3M6.5 6.5l3 3M14.5 14.5l3 3M17.5 6.5l-3 3M9.5 14.5l-3 3"/></svg>`
+  };
+
+  function closeMoreMenu() {
+    document.getElementById('omsInsRootMoreMenu')?.remove();
+  }
+
+  function buildQuickRowHTML(l) {
+    const context = ui.mediaQuickContext(l);
+    const hasAudio = l.type === 'video' || l.type === 'audio';
+    const speed = clamp(+l.playbackRate || 1, 0.25, 4);
+    const speedMod = Math.abs(speed - 1) > 0.005;
+    const speedBadge = speedMod ? `<span class="omsInsMiniBadge">${speed.toFixed(speed % 1 === 0 ? 0 : 1)}×</span>` : '';
+    const vol = Math.round(clamp(l.volume ?? 1, 0, 1) * 100);
+    const muted = !hasAudio || vol <= 0;
+
+    let midHTML = '';
+    if (context === 'inside') {
+      midHTML = `
+        <div class="omsInsQuickSeg" role="group" aria-label="Trim dan Split">
+          <button type="button" class="omsInsQuickBtn isSeg" data-mediaquick="trimLeft" title="Trim Kiri" aria-label="Trim Kiri">${SVG.trimLeft}</button>
+          <button type="button" class="omsInsQuickBtn isSeg" data-mediaquick="split" title="Split" aria-label="Split">${SVG.split}</button>
+          <button type="button" class="omsInsQuickBtn isSeg" data-mediaquick="trimRight" title="Trim Kanan" aria-label="Trim Kanan">${SVG.trimRight}</button>
+        </div>`;
+    } else {
+      const dir = context === 'before' ? 'kiri' : 'kanan';
+      midHTML = `
+        <div class="omsInsQuickSeg outside" role="group" aria-label="Posisikan ke Playhead">
+          <button type="button" class="omsInsQuickBtn isSeg recall" data-mediaquick="extendToPlayhead" title="Perpanjang ujung ${dir} layer sampai playhead" aria-label="Perpanjang ke Playhead">${ui.mediaQuickRecallIcon('extend', context)}</button>
+          <button type="button" class="omsInsQuickBtn isSeg recall" data-mediaquick="moveEdgeToPlayhead" title="Pindahkan layer agar ujung ${dir} tepat di playhead" aria-label="Pindah Ujung ke Playhead">${ui.mediaQuickRecallIcon('move', context)}</button>
+        </div>`;
+    }
+
+    const volHTML = hasAudio
+      ? `<button type="button" class="omsInsQuickBtn solo${vol <= 0 ? ' isMuted' : ''}" data-mediaquick="volume" title="Volume Layer (${vol}%)" aria-label="Volume Layer ${vol}%">${muted ? SVG.volumeOff : SVG.volumeOn}${vol < 100 && vol > 0 ? `<span class="omsInsMiniBadge">${vol}%</span>` : ''}</button>`
+      : `<button type="button" class="omsInsQuickBtn solo isDisabled" disabled tabindex="-1" title="Layer ini tidak memiliki audio" aria-label="Tidak ada audio">${SVG.volumeOff}</button>`;
+
+    return `
+      <div id="mediaQuickTools" class="omsInsQuickTools" data-quick-context="${context}" data-layer-id="${l.id}">
+        <div class="omsInsRow1">
+          <button type="button" class="omsInsQuickBtn solo${speedMod ? ' isAccent' : ''}" data-mediaquick="speed" title="Kecepatan Layer (${speed.toFixed(2)}×)" aria-label="Kecepatan Layer ${speed.toFixed(2)}×">${SVG.speed}${speedBadge}</button>
+          ${midHTML}
+          ${volHTML}
+        </div>
+        <div id="mediaQuickPanel" class="mediaQuickPanel"></div>
+      </div>`;
+  }
+
+  function bindModernQuick(l) {
+    const root = document.getElementById('mediaQuickTools');
+    if (!root) return;
+    root.querySelectorAll('[data-mediaquick]').forEach(b => {
+      b.onclick = () => {
+        const mode = b.dataset.mediaquick;
+        if (mode === 'trimLeft' || mode === 'trimRight' || mode === 'split') {
+          ui.trimMediaAtPlayhead(l, mode);
+          return;
+        }
+        if (mode === 'extendToPlayhead' || mode === 'moveEdgeToPlayhead') {
+          ui.recallLayerToPlayhead(l, mode);
+          return;
+        }
+        const panel = document.getElementById('mediaQuickPanel');
+        if (ui.mediaQuickMode === mode && panel?.classList.contains('show')) {
+          ui.mediaQuickMode = null;
+          panel.className = 'mediaQuickPanel';
+          panel.innerHTML = '';
+          root.querySelectorAll('[data-mediaquick]').forEach(x => x.classList.remove('active'));
+          return;
+        }
+        root.querySelectorAll('[data-mediaquick]').forEach(x => x.classList.toggle('active', x === b));
+        ui.showMediaQuickPanel(l, mode);
+      };
+    });
+    if (ui.mediaQuickMode === 'speed' || ui.mediaQuickMode === 'volume') {
+      const activeBtn = root.querySelector(`[data-mediaquick="${ui.mediaQuickMode}"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('active');
+        ui.showMediaQuickPanel(l, ui.mediaQuickMode);
+      }
+    }
+  }
+
+  function syncRelinkDot(moreBtn, legacyHost) {
+    if (!moreBtn || !legacyHost) return;
+    const relinkBtn = legacyHost.querySelector('#omsInspectorRelinkBtn');
+    const missing = !!relinkBtn?.classList.contains('relinkMissing');
+    moreBtn.classList.toggle('hasRelinkMissing', missing);
+  }
+
+  function openMoreMenu(anchor, l, secondaryItems, legacyDelete) {
+    const existing = document.getElementById('omsInsRootMoreMenu');
+    if (existing) { existing.remove(); return; }
+
+    const menu = document.createElement('div');
+    menu.id = 'omsInsRootMoreMenu';
+    menu.className = 'omsInsMoreMenu';
+    menu.setAttribute('role', 'menu');
+
+    const title = document.createElement('div');
+    title.className = 'omsInsMoreHead';
+    title.innerHTML = `<span>${esc(l.name || 'Layer')}</span>${model.layer3DEnabled(l) ? '<b class="badgeOn">3D</b>' : ''}`;
+    menu.appendChild(title);
+
+    const list = document.createElement('div');
+    list.className = 'omsInsMoreList';
+    for (const item of secondaryItems) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'omsInsMoreItem' + (item.warn ? ' warn' : '') + (item.active ? ' active' : '');
+      if (item.insId) btn.dataset.moreIns = item.insId;
+      btn.innerHTML = `<span class="ico">${item.ico || '•'}</span><span class="lbl">${esc(item.label)}</span>${item.badge ? `<b class="tag">${esc(item.badge)}</b>` : ''}`;
+      btn.onclick = () => {
+        closeMoreMenu();
+        item.run();
+      };
+      list.appendChild(btn);
+    }
+    if (legacyDelete) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'omsInsMoreItem danger';
+      del.dataset.moreAction = 'delete';
+      del.innerHTML = `<span class="ico">🗑</span><span class="lbl">Hapus Layer</span>`;
+      del.onclick = () => {
+        closeMoreMenu();
+        legacyDelete.click();
+      };
+      list.appendChild(del);
+    }
+    menu.appendChild(list);
+    document.body.appendChild(menu);
+
+    const rect = anchor.getBoundingClientRect();
+    const mw = menu.offsetWidth || 210;
+    const mh = menu.offsetHeight || 220;
+    const left = clamp(rect.right - mw, 8, Math.max(8, window.innerWidth - mw - 8));
+    const top = Math.max(8, rect.top - mh - 8);
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(top)}px`;
+
+    const onOutside = ev => {
+      if (menu.contains(ev.target) || anchor.contains(ev.target)) return;
+      closeMoreMenu();
+      document.removeEventListener('pointerdown', onOutside, true);
+    };
+    setTimeout(() => document.addEventListener('pointerdown', onOutside, true), 0);
+  }
+
+  function decorateInspectorRoot() {
+    if (ui.drawerMode !== 'root') return;
+    const l = model.selectedLayer?.();
+    const drawer = document.getElementById('drawer');
+    const body = drawer?.querySelector('.drawerBody');
+    if (!l || !drawer || !body) return;
+
+    closeMoreMenu();
+    drawer.classList.add('omsInspectorRootModern');
+
+    // Collect every original button created by openInspectorRoot() and downstream wrappers
+    const origByIns = new Map();
+    const extraLegacyButtons = [];
+    body.querySelectorAll('.inspectorGrid > button').forEach(btn => {
+      const key = btn.dataset.ins;
+      if (key && !origByIns.has(key)) origByIns.set(key, btn);
+      else extraLegacyButtons.push(btn);
+    });
+    const legacyDelete = body.querySelector('#deleteLayer');
+
+    // Preserve secondary/legacy buttons in a hidden host (keeps #omsInspectorRelinkBtn & #deleteLayer live!)
+    const legacyHost = document.createElement('div');
+    legacyHost.className = 'omsInsLegacyHost';
+    legacyHost.hidden = true;
+    const primaryKeys = new Set(['move', 'color', 'border-shadow', 'blend', 'effects', 'shape', 'text', 'groups']);
+    for (const [k, btn] of origByIns.entries()) {
+      if (!primaryKeys.has(k)) legacyHost.appendChild(btn);
+    }
+    for (const btn of extraLegacyButtons) legacyHost.appendChild(btn);
+    if (legacyDelete) legacyHost.appendChild(legacyDelete);
+
+    // Determine primary button states
+    const canColor = !['audio', 'camera', 'null'].includes(l.type) && origByIns.has('color');
+    const canBorder = origByIns.has('border-shadow');
+    const canBlend = origByIns.has('blend');
+    const canMove = origByIns.has('move');
+    const canEffects = origByIns.has('effects');
+
+    let editMeta = { ins: 'shape', icon: SVG.shape, label: 'Edit Bentuk', enabled: false, orig: null };
+    if (l.type === 'text' && origByIns.has('text')) {
+      editMeta = { ins: 'text', icon: SVG.text, label: 'Edit Teks', enabled: true, orig: origByIns.get('text') };
+    } else if (l.type === 'shape' && origByIns.has('shape')) {
+      editMeta = { ins: 'shape', icon: SVG.shape, label: 'Edit Bentuk', enabled: true, orig: origByIns.get('shape') };
+    } else if (l.type === 'group' && origByIns.has('groups')) {
+      editMeta = { ins: 'groups', icon: SVG.group, label: 'Isi Grup', enabled: true, orig: origByIns.get('groups') };
+    }
+
+    // Build secondary tool items for Slot 3 ("Lainnya") popover
+    const secondaryItems = [];
+    const pushInsItem = (key, ico, fallbackLabel, opts = {}) => {
+      const orig = origByIns.get(key);
+      if (!orig) return;
+      secondaryItems.push({
+        insId: key,
+        ico,
+        label: opts.label || fallbackLabel,
+        badge: opts.badge || '',
+        warn: !!opts.warn,
+        active: !!opts.active,
+        run: () => orig.click()
+      });
+    };
+    pushInsItem('mask', '⬡', 'Mask');
+    pushInsItem('keys', '⌁', 'Keyframes');
+    pushInsItem('hier', '◎', 'Scene Graph');
+    pushInsItem('three', '◇', 'Ruang 3D', {
+      active: !!model.layer3DEnabled(l),
+      badge: model.layer3DEnabled(l) ? 'AKTIF' : ''
+    });
+    if (origByIns.has('relink')) {
+      const rb = origByIns.get('relink');
+      const missing = rb.classList.contains('relinkMissing');
+      pushInsItem('relink', '↻', 'Tautkan Ulang', {
+        warn: missing,
+        badge: missing ? 'HILANG' : ''
+      });
+    }
+    pushInsItem('camera-track', '⌖', 'Tracking');
+    pushInsItem('group-settings', '⚙', 'Pengaturan Grup');
+    for (const extraBtn of extraLegacyButtons) {
+      const label = (extraBtn.textContent || '').replace(/^[^\wA-Za-z]+/, '').trim() || 'Alat Layer';
+      secondaryItems.push({
+        insId: '',
+        ico: '✦',
+        label,
+        run: () => extraBtn.click()
+      });
+    }
+
+    const fxCount = (l.effectStack || []).length;
+    const is3D = !!model.layer3DEnabled(l);
+    const relinkMissing = !!origByIns.get('relink')?.classList.contains('relinkMissing');
+
+    const tileHTML = ({ ins, icon, label, enabled, badge = '', extraClass = '', attr = '' }) =>
+      `<button type="button" class="omsInsCard${enabled ? '' : ' isDisabled'}${extraClass ? ' ' + extraClass : ''}"${ins && enabled ? ` data-ins="${ins}"` : ''}${enabled ? '' : ' disabled tabindex="-1"'}${attr}><span class="omsInsCardIcon">${icon}</span><span class="omsInsCardLabel">${esc(label)}</span>${badge}</button>`;
+
+    const fxBadge = fxCount > 0 ? `<span class="omsInsCountDot" title="${fxCount} efek aktif">${fxCount}</span>` : '';
+    const moreBadge = relinkMissing
+      ? `<span class="omsInsStatusDot warn" title="Media hilang — buka Tautkan Ulang"></span>`
+      : (is3D ? `<span class="omsInsStatusDot accent" title="TRUE 3D aktif"></span>` : '');
+
+    body.innerHTML = `
+      <div class="omsInsModernRoot">
+        ${buildQuickRowHTML(l)}
+        <div class="omsInsRow2">
+          ${tileHTML({ ins: 'color', icon: SVG.color, label: 'Color & Fill', enabled: canColor })}
+          ${tileHTML({ ins: 'border-shadow', icon: SVG.border, label: 'Border & Bayangan', enabled: canBorder })}
+          ${tileHTML({ ins: 'blend', icon: SVG.blend, label: 'Blending & Opacity', enabled: canBlend })}
+        </div>
+        <div class="omsInsRow3">
+          ${tileHTML({ ins: 'move', icon: SVG.move, label: 'Move & Transform', enabled: canMove })}
+          ${tileHTML({ ins: editMeta.ins, icon: editMeta.icon, label: editMeta.label, enabled: editMeta.enabled })}
+          ${tileHTML({ ins: '', icon: SVG.more, label: 'Lainnya', enabled: true, badge: moreBadge, extraClass: relinkMissing ? 'hasRelinkMissing' : '', attr: ' data-ins-more="1" aria-haspopup="menu" aria-label="Lainnya (Mask, Keyframes, Scene Graph, 3D)"' })}
+          ${tileHTML({ ins: 'effects', icon: SVG.effects, label: 'Efek', enabled: canEffects, badge: fxBadge })}
+        </div>
+      </div>`;
+    body.appendChild(legacyHost);
+
+    // Wire visible primary tiles directly to the real original button handlers
+    body.querySelectorAll('.omsInsModernRoot [data-ins]').forEach(btn => {
+      const key = btn.dataset.ins;
+      const orig = origByIns.get(key);
+      if (orig) btn.onclick = () => orig.click();
+    });
+
+    // Wire Slot 3 ("Lainnya") popover
+    const moreBtn = body.querySelector('[data-ins-more="1"]');
+    if (moreBtn) {
+      moreBtn.onclick = () => {
+        // Refresh missing-media badge status dynamically before opening
+        const relinkItem = secondaryItems.find(it => it.insId === 'relink');
+        const rb = legacyHost.querySelector('#omsInspectorRelinkBtn');
+        if (relinkItem && rb) {
+          const miss = rb.classList.contains('relinkMissing');
+          relinkItem.warn = miss;
+          relinkItem.badge = miss ? 'HILANG' : '';
+        }
+        openMoreMenu(moreBtn, l, secondaryItems, legacyDelete);
+      };
+      syncRelinkDot(moreBtn, legacyHost);
+    }
+
+    bindModernQuick(l);
+  }
+
+  // Wrap openInspectorRoot (runs after all downstream wrappers!)
+  const origOpenRoot = ui.openInspectorRoot.bind(ui);
+  ui.openInspectorRoot = function(...args) {
+    const res = origOpenRoot(...args);
+    decorateInspectorRoot();
+    return res;
+  };
+
+  // Wrap updateMediaQuickContext so playhead crossing clip bounds updates Row 1 cleanly
+  const origUpdateQuickCtx = ui.updateMediaQuickContext.bind(ui);
+  ui.updateMediaQuickContext = function(...args) {
+    if (this.drawerMode !== 'root') return origUpdateQuickCtx(...args);
+    const l = model.selectedLayer?.();
+    const wrap = document.getElementById('mediaQuickTools');
+    if (!l || !wrap || !wrap.classList.contains('omsInsQuickTools') || wrap.dataset.layerId !== l.id) {
+      return origUpdateQuickCtx(...args);
+    }
+    const next = this.mediaQuickContext(l);
+    if (wrap.dataset.quickContext === next) return;
+    wrap.outerHTML = buildQuickRowHTML(l);
+    this.mediaQuickMode = null;
+    bindModernQuick(l);
+  };
+
+  // Wrap showMediaQuickPanel to add a compact close button inside the in-drawer overlay
+  const origShowQuickPanel = ui.showMediaQuickPanel.bind(ui);
+  ui.showMediaQuickPanel = function(l, mode) {
+    const res = origShowQuickPanel(l, mode);
+    const panel = document.getElementById('mediaQuickPanel');
+    const drawer = document.getElementById('drawer');
+    if (panel && drawer?.classList.contains('omsInspectorRootModern') && panel.classList.contains('show')) {
+      const head = panel.querySelector('.mediaQuickPanelHead');
+      if (head && !head.querySelector('.omsInsQuickClose')) {
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'omsInsQuickClose';
+        closeBtn.setAttribute('aria-label', 'Tutup panel');
+        closeBtn.textContent = '×';
+        closeBtn.onclick = () => {
+          ui.mediaQuickMode = null;
+          panel.className = 'mediaQuickPanel';
+          panel.innerHTML = '';
+          document.querySelectorAll('#mediaQuickTools [data-mediaquick]').forEach(x => x.classList.remove('active'));
+        };
+        head.appendChild(closeBtn);
+      }
+    }
+    return res;
+  };
+
+  const origCloseDrawer = ui.closeDrawer.bind(ui);
+  ui.closeDrawer = function(...args) {
+    closeMoreMenu();
+    document.getElementById('drawer')?.classList.remove('omsInspectorRootModern');
+    return origCloseDrawer(...args);
+  };
+})();
+/* OMS-INSPECTOR-ROOT-REDESIGN-20261206-END */
+
 
 if(window.__OMS_TEST__)Object.assign(window,{omsEffectSpec,omsEffectInstance,omsEffectRawValue,omsHistory:history});
 })();
@@ -65791,5 +66165,408 @@ html #editor .timelineArea>#timeRead.timeRead{
   border-top:1px solid rgba(255,255,255,.06);
   margin-top:2px;
   padding-top:2px;
+}
+</style>
+
+<style id="oms-inspector-root-redesign-20261206">
+/* Inspector Root Total Redesign — Clean 3-Row Alight Motion Layout (Exact Height Parity with Transform) */
+#drawer.omsInspectorRootModern:not(.hidden)::before,
+#drawer.omsInspectorRootModern::before,
+#drawer.omsInspectorRootModern > .drawerHead {
+  display:none!important;
+}
+html.omsPanelOpen #drawer.omsInspectorRootModern > .omsPanelResize {
+  height:11px!important;
+  min-height:11px!important;
+  opacity:.55;
+}
+#drawer.omsInspectorRootModern {
+  background:#151824!important;
+}
+#drawer.omsInspectorRootModern > .drawerBody {
+  position:relative!important;
+  padding:12px 12px calc(10px + var(--oms-sab, 0px)) 12px!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+  background:#151824!important;
+}
+#drawer.omsInspectorRootModern .omsInsModernRoot {
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:100%!important;
+  display:grid!important;
+  grid-template-rows:40px minmax(0,1fr) minmax(0,1fr)!important;
+  gap:8px!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickTools {
+  position:static!important;
+  display:flex!important;
+  flex-direction:column!important;
+  min-height:0!important;
+  margin:0!important;
+}
+#drawer.omsInspectorRootModern .omsInsRow1 {
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) minmax(0,3.15fr) minmax(0,1fr)!important;
+  gap:6px!important;
+  height:40px!important;
+  min-height:40px!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickSeg {
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  background:#222839!important;
+  border:1px solid rgba(255,255,255,.045)!important;
+  border-radius:6px!important;
+  overflow:hidden!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickSeg.outside {
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn {
+  position:relative!important;
+  width:100%!important;
+  min-width:0!important;
+  height:100%!important;
+  min-height:0!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  background:#222839!important;
+  color:#e7ecf7!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  cursor:pointer!important;
+  touch-action:manipulation!important;
+  transition:background .12s ease, transform .08s ease!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.solo {
+  border:1px solid rgba(255,255,255,.045)!important;
+  border-radius:6px!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.isSeg {
+  border-radius:0!important;
+  background:transparent!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.isSeg + .omsInsQuickBtn.isSeg {
+  border-left:1px solid rgba(255,255,255,.06)!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn:hover:not(:disabled) {
+  background:#2a3247!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn:active:not(:disabled) {
+  background:#313b54!important;
+  transform:scale(.97)!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.active {
+  background:#1c3534!important;
+  color:#6af2d3!important;
+  border-color:rgba(0,215,167,.42)!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.isAccent {
+  color:#79f4d7!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.isMuted {
+  color:#9aa4ba!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.isDisabled,
+#drawer.omsInspectorRootModern .omsInsQuickBtn:disabled {
+  opacity:.36!important;
+  cursor:default!important;
+  color:#8f99b0!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn svg {
+  width:21px!important;
+  height:21px!important;
+  display:block!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickBtn.recall .mqRecallIcon svg {
+  width:24px!important;
+  height:18px!important;
+}
+#drawer.omsInspectorRootModern .omsInsMiniBadge {
+  position:absolute;
+  top:2px;
+  right:3px;
+  padding:1px 3px;
+  border-radius:4px;
+  background:rgba(0,215,167,.18);
+  color:#79f4d7;
+  font-size:8px;
+  font-weight:800;
+  line-height:1.1;
+  pointer-events:none;
+}
+
+/* Row 2 (3 cards) & Row 3 (4 cards) */
+#drawer.omsInspectorRootModern .omsInsRow2 {
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:7px!important;
+  min-height:0!important;
+}
+#drawer.omsInspectorRootModern .omsInsRow3 {
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:7px!important;
+  min-height:0!important;
+}
+#drawer.omsInspectorRootModern .omsInsCard {
+  position:relative!important;
+  height:100%!important;
+  min-height:0!important;
+  padding:6px 4px!important;
+  border-radius:6px!important;
+  border:1px solid rgba(255,255,255,.045)!important;
+  background:#222839!important;
+  color:#eef2fb!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:6px!important;
+  cursor:pointer!important;
+  touch-action:manipulation!important;
+  overflow:hidden!important;
+  transition:background .12s ease, transform .08s ease!important;
+}
+#drawer.omsInspectorRootModern .omsInsCard:hover:not(:disabled) {
+  background:#2a3247!important;
+}
+#drawer.omsInspectorRootModern .omsInsCard:active:not(:disabled) {
+  background:#313b54!important;
+  transform:scale(.97)!important;
+}
+#drawer.omsInspectorRootModern .omsInsCard.isDisabled,
+#drawer.omsInspectorRootModern .omsInsCard:disabled {
+  opacity:.42!important;
+  cursor:default!important;
+}
+#drawer.omsInspectorRootModern .omsInsCardIcon {
+  display:grid!important;
+  place-items:center!important;
+  color:#eef2fb!important;
+  flex:0 0 auto!important;
+}
+#drawer.omsInspectorRootModern .omsInsCardIcon svg {
+  width:23px!important;
+  height:23px!important;
+  display:block!important;
+}
+#drawer.omsInspectorRootModern .omsInsRow3 .omsInsCardIcon svg {
+  width:22px!important;
+  height:22px!important;
+}
+#drawer.omsInspectorRootModern .omsInsCardLabel {
+  font-size:10.5px!important;
+  font-weight:500!important;
+  line-height:1.15!important;
+  color:#7f8aa3!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  max-width:100%!important;
+  letter-spacing:.005em!important;
+}
+#drawer.omsInspectorRootModern .omsInsRow3 .omsInsCard {
+  padding:6px 2px!important;
+}
+#drawer.omsInspectorRootModern .omsInsRow3 .omsInsCardLabel {
+  font-size:9.1px!important;
+  letter-spacing:-.015em!important;
+}
+@media(max-width:360px) {
+  #drawer.omsInspectorRootModern .omsInsCardLabel { font-size:9.3px!important; }
+  #drawer.omsInspectorRootModern .omsInsRow3 .omsInsCardLabel { font-size:8.4px!important; }
+}
+#drawer.omsInspectorRootModern .omsInsCountDot {
+  position:absolute;
+  top:5px;
+  right:6px;
+  min-width:15px;
+  height:15px;
+  padding:0 4px;
+  border-radius:999px;
+  background:rgba(0,215,167,.2);
+  border:1px solid rgba(0,215,167,.48);
+  color:#7cf5d9;
+  font-size:9px;
+  font-weight:800;
+  display:grid;
+  place-items:center;
+  line-height:1;
+}
+#drawer.omsInspectorRootModern .omsInsStatusDot {
+  position:absolute;
+  top:6px;
+  right:7px;
+  width:7px;
+  height:7px;
+  border-radius:999px;
+}
+#drawer.omsInspectorRootModern .omsInsStatusDot.accent {
+  background:#00d7a7;
+  box-shadow:0 0 6px rgba(0,215,167,.7);
+}
+#drawer.omsInspectorRootModern .omsInsStatusDot.warn {
+  background:#ff6b81;
+  box-shadow:0 0 6px rgba(255,107,129,.75);
+}
+
+/* Inline Speed / Volume Overlay Panel — stays inside fixed drawer height (zero layout jump!) */
+#drawer.omsInspectorRootModern #mediaQuickPanel.mediaQuickPanel {
+  display:none!important;
+}
+#drawer.omsInspectorRootModern #mediaQuickPanel.mediaQuickPanel.show {
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  gap:8px!important;
+  position:absolute!important;
+  inset:56px 12px calc(10px + var(--oms-sab, 0px)) 12px!important;
+  z-index:20!important;
+  margin:0!important;
+  padding:10px 12px!important;
+  border-radius:8px!important;
+  border:1px solid rgba(255,255,255,.1)!important;
+  background:#1d2334!important;
+  box-shadow:0 8px 24px rgba(0,0,0,.48)!important;
+  overflow:auto!important;
+}
+#drawer.omsInspectorRootModern #mediaQuickPanel .mediaQuickPanelHead {
+  display:flex!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+#drawer.omsInspectorRootModern #mediaQuickPanel .mediaQuickPanelHead small {
+  margin-right:auto!important;
+}
+#drawer.omsInspectorRootModern .omsInsQuickClose {
+  width:24px;
+  height:24px;
+  border-radius:6px;
+  border:1px solid rgba(255,255,255,.1);
+  background:#283148;
+  color:#d9e2f3;
+  font-size:15px;
+  line-height:1;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+
+/* Slot 3 ("Lainnya") Anchored Popover Menu */
+.omsInsMoreMenu {
+  position:fixed;
+  z-index:96000;
+  min-width:206px;
+  max-width:min(260px, calc(100vw - 16px));
+  padding:6px;
+  border-radius:10px;
+  border:1px solid #354059;
+  background:#1a2030;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+}
+.omsInsMoreHead {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:3px 8px 5px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  font-size:11px;
+  font-weight:700;
+  color:#9aa6be;
+}
+.omsInsMoreHead span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.omsInsMoreHead .badgeOn {
+  font-size:9px;
+  font-weight:800;
+  padding:1px 5px;
+  border-radius:4px;
+  background:rgba(0,215,167,.18);
+  color:#79f4d7;
+}
+.omsInsMoreList {
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.omsInsMoreItem {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  height:32px;
+  padding:0 9px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#e4eaf6;
+  font-size:12px;
+  font-weight:550;
+  cursor:pointer;
+  text-align:left;
+}
+.omsInsMoreItem:hover {
+  background:rgba(255,255,255,.08);
+}
+.omsInsMoreItem .ico {
+  width:18px;
+  text-align:center;
+  font-size:14px;
+  color:#90a2c2;
+  flex:0 0 18px;
+}
+.omsInsMoreItem .lbl {
+  flex:1;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.omsInsMoreItem .tag {
+  font-size:9px;
+  font-weight:800;
+  padding:2px 5px;
+  border-radius:4px;
+  background:rgba(255,255,255,.08);
+  color:#aeb9ce;
+}
+.omsInsMoreItem.active .ico,
+.omsInsMoreItem.active .tag {
+  color:#79f4d7;
+  background:rgba(0,215,167,.16);
+}
+.omsInsMoreItem.active .ico {
+  background:transparent;
+}
+.omsInsMoreItem.warn .ico,
+.omsInsMoreItem.warn .tag {
+  color:#ff8fa3;
+  background:rgba(255,107,129,.18);
+}
+.omsInsMoreItem.warn .ico {
+  background:transparent;
+}
+.omsInsMoreItem.danger {
+  margin-top:3px;
+  padding-top:3px;
+  border-top:1px solid rgba(255,255,255,.07);
+  border-radius:0 0 7px 7px;
+  color:#ff8ea3;
+}
+.omsInsMoreItem.danger .ico {
+  color:#ff8ea3;
 }
 </style>

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-06 — Inspector Root Total Redesign & Transform Height Parity
+
+- **3-Row Inspector Root Layout:** Redesign the layer Inspector Root into a chrome-less 3-row mobile layout matching Transform height (`222 px`, `0 px` layout shift):
+  - **Row 1 (Quick Action Bar):** Standalone Speed button (opens an in-drawer overlay without resizing the drawer), 3-segment joined Trim Left / Split / Trim Right bar (automatically switches to Extend / Move Edge recall actions when the playhead is outside the clip), and Volume/Mute button (active for video/audio layers, dimmed on non-audio layers).
+  - **Row 2 (3 Equal Cards):** Color & Fill, Border & Bayangan, and Blending & Opacity with crisp monochrome SVG icons.
+  - **Row 3 (4 Equal Cards):** Move & Transform, dynamic Edit Bentuk / Edit Teks / Isi Grup, Lainnya popover (Mask, Keyframes, Scene Graph, Ruang 3D, Tautkan Ulang with missing-media badge, Video Tracking, Pengaturan Grup, and Hapus Layer), and Efek (with active effect count badge).
+- Refresh the PWA shell cache (`open-motion-pwa-20261206-inspector-ui`).
+
 ## 2026-12-06 — Transform Inspector Full-Bleed Touchpad Redesign
 
 - **Spacious Full-Bleed Transform Touchpad:** Remove the redundant Transform drawer header and bottom reset bar so the Position touchpad expands from `~50 px` to `246 px` (`159 px` clear thumb-drag area) in *Tumpuk per Frame* mobile mode, framed by corner brackets with two aligned floating coordinate pill rows inside the top of the pad: Position `[ X   Y ]` + `[ Z ]` and Rotation `[ ROT X   ROT Y ]` + `[ ROT Z ]` (tap to isolate axis, long-press for numeric input).
