@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 — About Dialog Credits
+
+- Use the standard credit card layout for project references. Keep the attribution, technical summary, source links, and license notices.
+
 ## 2026-12-07 — About Dialog and Credits
 
 - Reorganize the About dialog, clarify project references and attribution, and keep license notices searchable.
