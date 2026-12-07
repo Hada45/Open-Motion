@@ -32306,13 +32306,6 @@ const AMIndependentLinkUI={
           <input data-qr type="file" accept="image/*" hidden>
         </div>
         <label data-qr-results hidden>Tautan dari gambar<select data-qr-select></select></label>
-        <label data-am-method>Metode impor AM Link
-          <select data-resolver>
-            <option value="official">Resolver resmi Open Motion (maks. 5 MB)</option>
-            <option value="direct" selected>Resolver Paket Publik</option>
-          </select>
-        </label>
-        <p data-provider-note></p>
         <p data-status role="status"></p>
         <div class="amDialogActions"><button data-import type="submit">Impor proyek</button><button data-close type="button">Batal</button></div>
       </form>`;
@@ -32323,16 +32316,8 @@ const AMIndependentLinkUI={
       if(value)dialog.setAttribute('aria-busy','true');else dialog.removeAttribute('aria-busy');
     };
     const close=()=>dialog.close();
-    const method=q('[data-resolver]'),methodRow=q('[data-am-method]'),note=q('[data-provider-note]');
-    const updateMethod=()=>{
-      methodRow.hidden=projectImportLink(input.value)?.am===false;
-      if(methodRow.hidden)note.textContent='File XML atau JSON akan dibuka langsung di timeline.';
-      else if(method.value==='direct')note.textContent='Mengambil langsung dari server Alight Motion.';
-      else note.textContent='Resolver resmi mendukung paket hingga 5 MB tanpa akun.';
-    };
-    input.value=initial;updateMethod();
-    input.oninput=()=>{status.textContent='';results.hidden=true;updateMethod()};
-    method.onchange=()=>{status.textContent='';updateMethod()};
+    input.value=initial;
+    input.oninput=()=>{status.textContent='';results.hidden=true};
     q('[data-paste]').onclick=async()=>{
       try{
         const pasted=await navigator.clipboard.readText();
@@ -32351,22 +32336,21 @@ const AMIndependentLinkUI={
         const links=[...new Set((await readProjectQr(file)).map(projectImportLink).filter(Boolean).map(link=>link.url.href))];
         if(!links.length){status.textContent='Tidak ada tautan proyek yang didukung di gambar ini.';return}
         for(const link of links)choices.add(new Option(link,link));
-        input.value=links[0];results.hidden=links.length===1;updateMethod();
+        input.value=links[0];results.hidden=links.length===1;
         status.textContent=links.length===1?'Tautan QR siap diimpor.':links.length+' tautan ditemukan. Pilih satu proyek untuk diimpor.';
       }catch(error){status.textContent=error.message||'Gambar QR tidak dapat dibaca.'}
       finally{setBusy(false)}
     };
-    choices.onchange=()=>{input.value=choices.value;status.textContent='';updateMethod()};
+    choices.onchange=()=>{input.value=choices.value;status.textContent=''};
     q('form').onsubmit=async event=>{
       event.preventDefault();
       if(dialog.hasAttribute('aria-busy'))return;
       const link=projectImportLink(input.value);
       if(!link){status.textContent='Masukkan AM Link atau URL HTTPS langsung ke file XML / JSON.';input.focus();return}
-      const provider=method.value;
       setBusy(true);status.textContent='Memuat proyek…';
       try{
         if(link.am){
-          const report=await AMLinkPackageImporter.import(link.url.href,'',provider,message=>{status.textContent=amImportDisplayText(message)});
+          const report=await AMLinkPackageImporter.import(link.url.href,'','auto',message=>{status.textContent=amImportDisplayText(message)});
           if(!report){status.textContent='Pemilihan proyek dibatalkan.';return}
           close();
         }else{
@@ -32494,6 +32478,7 @@ const AMCloudPackage={
   }
 };
 
+const AM_PUBLIC_PACKAGE_MIN_BYTES=5*1024*1024;
 const AMLinkPackageImporter={
   busy:false,
   async fetchTimed(url,options={},timeout=25000){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);try{return await fetch(url,{...options,signal:controller.signal})}finally{clearTimeout(timer)}},
@@ -32532,24 +32517,37 @@ const AMLinkPackageImporter={
     const response=await this.fetchTimed(url,{credentials:'omit'},timeout);
     if(!response.ok){
       let detail;try{detail=await response.json()}catch(error){}
-      const failure=Error(amImportDisplayText(detail?.error||('Resolver AM HTTP '+response.status)));failure.code=detail?.code;throw failure;
+      const failure=Error(amImportDisplayText(detail?.error||('Resolver AM HTTP '+response.status)));failure.code=detail?.code;failure.packageSize=detail?.size;throw failure;
     }
     return response;
   },
-  async requestJSON(request){
+  async requestJSON(request,{automatic=false}={}){
     const response=await this.officialFetch(request.href,240000),payload=await response.json();
+    if(payload.provider!=='official'||payload.resolver!=='open-motion-official-am')throw Error('Respons paket AM tidak sesuai.');
+    // The official metadata includes ZIP size before any project media is downloaded.
+    if(automatic&&Number(payload.size)>=AM_PUBLIC_PACKAGE_MIN_BYTES){
+      return this.resolve(request.searchParams.get('url'),request.searchParams.get('project')||'','direct');
+    }
     if(payload.transport==='zip'){const parsed=await AMCloudPackage.resolve(payload,request.searchParams.get('project')||'');this.currentPackageId=parsed.packageId;return parsed}
     if(!/^[a-f0-9]{32}$/.test(payload.packageId||''))throw Error('Identitas paket AM tidak valid.');
     this.currentPackageId=payload.packageId;return payload;
   },
-  async resolve(link,project='',provider='official'){
+  async resolve(link,project='',provider='auto'){
     if(provider==='direct'){const payload=await AMCloudPackage.resolveDirect(this.cleanShareLink(link),project);this.currentPackageId=payload.packageId;return payload}
     if(provider==='premium')throw Error('Akun premium AM saat ini tidak berfungsi. Gunakan opsi resmi 5 MB, atau impor XML + media lokal untuk proyek > 5 MB.');
-    if(provider!=='official')throw Error('Pilihan resolver AM tidak valid.');
-    await this.assertResolver(provider);link=this.cleanShareLink(link);
-    const request=new URL(AM_LINK_PACKAGE_API);request.searchParams.set('url',link);request.searchParams.set('provider',provider);if(project)request.searchParams.set('project',project);
-    const payload=await this.requestJSON(request),expected='open-motion-official-am';
-    if(!payload.xml||payload.provider!==provider||payload.resolver!==expected)throw Error('Respons bukan dari resolver AM yang dipilih.');return payload;
+    const automatic=provider==='auto';
+    if(!automatic&&provider!=='official')throw Error('Pilihan resolver AM tidak valid.');
+    link=this.cleanShareLink(link);await this.assertResolver('official');
+    const request=new URL(AM_LINK_PACKAGE_API);request.searchParams.set('url',link);request.searchParams.set('provider','official');if(project)request.searchParams.set('project',project);
+    try{
+      const payload=await this.requestJSON(request,{automatic});
+      if(!payload.xml)throw Error('Respons paket AM tidak memuat proyek.');
+      return payload;
+    }catch(error){
+      const knownSize=Number.isFinite(error.packageSize);
+      if(!automatic||error.code!=='AM_PACKAGE_TOO_LARGE'||(knownSize&&error.packageSize<AM_PUBLIC_PACKAGE_MIN_BYTES))throw error;
+      return this.resolve(link,project,'direct');
+    }
   },
   projectChoices(p){return(p.projects||[]).map(x=>typeof x==='string'?{value:x,label:x}:{value:x.name||x.id,label:x.title||x.name})},
   chooseProject(choices){return new Promise(resolve=>{
@@ -32646,13 +32644,13 @@ const AMLinkPackageImporter={
     if(l.video||l.audio){l.sourceDuration=el.duration;if(l.sourceOut==null)l.sourceOut=el.duration;try{el.currentTime=Math.min(l.sourceIn||0,Math.max(0,el.duration-.001))}catch(e){}}
     if(l.video){el.muted=!!l.amSilentVideo;el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');l.cacheVideoFrame?.()}
   },
-  async import(link,project='',provider='official',progress=()=>{}){
+  async import(link,project='',provider='auto',progress=()=>{}){
     if(this.busy)throw Error('Impor AM masih berjalan.');this.busy=true;
     try{
       let payload=await this.resolve(link,project,provider);const choices=this.projectChoices(payload);
-      if(!project&&choices.length>1){project=await this.chooseProject(choices);if(!project)return null;payload=await this.resolve(link,project,provider)}
+      if(!project&&choices.length>1){project=await this.chooseProject(choices);if(!project)return null;payload=await this.resolve(link,project,payload.provider)}
       toast('Memuat XML dan media AM…');const scene=XMLBridge.parse(payload.xml,payload.xmlName||'AM.xml');
-      scene.project.amShareLink=this.cleanShareLink(link);scene.project.amPackageId=payload.packageId||null;scene.project.importSource='alight-motion-link';scene.project.amLinkResolver=provider;scene.project.amXMLName=payload.xmlName||'';
+      scene.project.amShareLink=this.cleanShareLink(link);scene.project.amPackageId=payload.packageId||null;scene.project.importSource='alight-motion-link';scene.project.amLinkResolver=payload.provider;scene.project.amXMLName=payload.xmlName||'';
       const assets=await this.materializeMedia(payload.media,scene,progress),attached=this.attachMedia(scene,assets);
       const gpuState=await window.omsAMGPU.prepare(renderer,scene.layers);
       const usedShaderIds=window.omsAMGPU.requiredEffects(scene.layers);
@@ -32661,7 +32659,7 @@ const AMLinkPackageImporter={
       const initialLayers=model.layers.filter(l=>!mediaAssets.isMedia(l)||!window.omsPreviewResources||window.omsPreviewResources.shouldWarm(l,model.time));
       const failures=[];for(let i=0;i<initialLayers.length;i+=4){await Promise.all(initialLayers.slice(i,i+4).map(l=>this.prepareLayer(l).catch(e=>failures.push(e.message))))}
       media.sync(model.time,false,true);ui.rebuildAll();renderer.render();setTimeout(()=>{try{ui?.fit?.();renderer?.render?.()}catch(e){}},30);
-      const report={resolver:provider,layers:model.layers.length,attached,assets:assets.loaded.length,groups:model.layers.filter(l=>l.type==='group').length,nulls:model.layers.filter(l=>l.type==='null').length,threeD:model.layers.filter(l=>l.space3d).length,failures,warnings:scene.project.amWarnings};
+      const report={resolver:payload.provider,layers:model.layers.length,attached,assets:assets.loaded.length,groups:model.layers.filter(l=>l.type==='group').length,nulls:model.layers.filter(l=>l.type==='null').length,threeD:model.layers.filter(l=>l.space3d).length,failures,warnings:scene.project.amWarnings};
       this.lastReport=report;toast(`AM: ${report.layers} layer, ${attached} media, ${report.groups} grup. ${failures.length?'Ada media gagal didekode.':'Siap diputar.'}${report.warnings.length?' Efek AM belum seluruhnya didukung.':''}`);
       if(failures.length)alert(failures.join('\n'));
       return report;
@@ -36273,7 +36271,7 @@ const OMSAMComplex={
     const fDesc=Number.isFinite(m.fontBoundingBoxDescent)&&m.fontBoundingBoxDescent>0?m.fontBoundingBoxDescent:size*500/2048;
     const fam=String(st.family||'').trim().toLowerCase();
     // Android StaticLayout(includePad=true) uses head fTop/fBottom on first/last line
-    // and fAscent/fDescent on interior lines (matches Alight Motion & AbsentMotion text.cpp:436-450).
+    // and fAscent/fDescent on interior lines.
     const topPad=fam==='roboto'?Math.max(fAsc,size*2163/2048):fam==='roboto mono'?Math.max(fAsc,size*2146/2048):fAsc;
     const botPad=fam==='roboto'||fam==='roboto mono'?Math.max(fDesc,size*555/2048):fDesc;
     const top=Math.ceil(topPad),bottom=Math.ceil(botPad),midAsc=Math.round(fAsc),midDesc=Math.round(fDesc);
@@ -42700,16 +42698,8 @@ const OMSSavedMediaRecovery=(()=>{
     return failures;
   }
   let recoveryBusy=false;
-  const recoveryProviders=[
-    {id:'direct',label:'Resolver Paket Publik',note:'Mengambil paket Alight Motion langsung dari server publik (mendukung proyek > 5 MB).'},
-    {id:'official',label:'Open Motion: resmi, tanpa akun, maks. 5 MB',note:'Menggunakan resolver Open Motion tanpa akun. Maksimal 5 MB untuk seluruh paket ZIP, sesuai izin server AM. Untuk proyek > 5 MB, gunakan Resolver Paket Publik atau Tautkan Ulang Media lokal.'},
-  ];
-  const availableProviders=()=>recoveryProviders;
-  const storedProvider=()=>recoveryProviders[0].id;
-  async function recover(layers,progress=()=>{},selectedProvider=null){
+  async function recover(layers,progress=()=>{},provider='auto'){
     const project=model.project;if(!project?.amShareLink)throw Error('Proyek ini tidak menyimpan AM Link asal. Gunakan Tautkan Ulang Media pada layer.');
-    const provider=selectedProvider===null?storedProvider(project):selectedProvider;
-    if(!availableProviders(project).some(p=>p.id===provider))throw Error('Pilihan resolver AM tidak valid.');
     if(recoveryBusy||AMLinkPackageImporter.busy)throw Error('Pemulihan atau impor media masih berjalan.');
     const targets=layers.filter(l=>isMedia(l)&&model.layers.includes(l));
     if(!targets.length)return {layers:0,provider};
@@ -42717,17 +42707,16 @@ const OMSSavedMediaRecovery=(()=>{
     const assertCurrent=()=>{if(model.project!==project||targets.some(l=>!model.layers.includes(l)))throw Error('Proyek berubah. Tidak ada media yang diganti.');};
     recoveryBusy=true;AMLinkPackageImporter.busy=true;
     try{
-      // This attempt uses one explicit provider; never fall back to another service.
-      progress('Mengambil salinan media melalui '+availableProviders(project).find(p=>p.id===provider).label+'…');
+      progress('Mengambil media dari AM Link asal…');
       let payload=await AMLinkPackageImporter.resolve(project.amShareLink,project.amXMLName||'',provider);assertCurrent();
       const choices=AMLinkPackageImporter.projectChoices(payload);
-      if(!project.amXMLName&&choices.length>1){const selected=await AMLinkPackageImporter.chooseProject(choices);assertCurrent();if(!selected)throw Error('Pemulihan dibatalkan.');payload=await AMLinkPackageImporter.resolve(project.amShareLink,selected,provider);assertCurrent();}
+      if(!project.amXMLName&&choices.length>1){const selected=await AMLinkPackageImporter.chooseProject(choices);assertCurrent();if(!selected)throw Error('Pemulihan dibatalkan.');payload=await AMLinkPackageImporter.resolve(project.amShareLink,selected,payload.provider);assertCurrent();}
       // Only missing source references are downloaded. The XML is not parsed:
       // original layer ids, trim, parent links, effects and keyframes stay intact.
       const assets=await AMLinkPackageImporter.materializeMedia(payload.media,{project,layers:targets},progress);assertCurrent();
       const replacements=targets.map(l=>({layer:l,asset:assets.byKey.get(AMLinkPackageImporter.fileName(l.sourceRef))}));
       if(replacements.some(x=>!x.asset))throw Error('Media pemulihan belum lengkap. Proyek tidak diganti.');
-      history.push();clock.stop?.();project.amLinkResolver=provider;
+      history.push();clock.stop?.();project.amLinkResolver=payload.provider;
       for(const {layer:l,asset:a} of replacements){
         model.disposeLayerRuntime(l);l.assetId=a.id;l.dataUrl=a.blob instanceof Blob?mediaAssets.attachBlob(a.id,a.blob):a.dataUrl;
         if(l.dataUrl)mediaAssets.sources.set(a.id,l.dataUrl);
@@ -42739,7 +42728,7 @@ const OMSSavedMediaRecovery=(()=>{
       bus.emit('model:changed');const saved=await persistentStore.saveCurrent();
       if(failures.length)throw Error(`${failures.length} media sudah diunduh tetapi belum dapat didekode. Periksa format file asli.`);
       toast(saved&&persistentStore.lastMediaSaveComplete?'Media lama dipulihkan dan tersimpan; editan tetap utuh.':'Media dipulihkan. Simpan cadangan proyek; penyimpanan browser belum lengkap.');
-      return {layers:targets.length,saved:saved&&persistentStore.lastMediaSaveComplete,provider};
+      return {layers:targets.length,saved:saved&&persistentStore.lastMediaSaveComplete,provider:payload.provider};
     }finally{recoveryBusy=false;AMLinkPackageImporter.busy=false;AMLinkPackageImporter.currentPackageId=null;AMCloudPackage.cache=null}
   }
   function open(layers=model.layers.filter(l=>isMedia(l)&&!ready(l)&&!(!(l.img||l.audio||l.video)&&window.omsPreviewResources?.hasSourceBytes(l)))){
@@ -42747,19 +42736,15 @@ const OMSSavedMediaRecovery=(()=>{
     const d=document.createElement('dialog');d.className='amDialog amRecoveryDialog';d.style.cssText='width:480px;max-width:90vw;background:#171c27;color:white;padding:24px;border:1px solid #65d4c9;border-radius:14px';
     const title=document.createElement('h3');title.textContent='Pulihkan media proyek lama';
     const note=document.createElement('p');note.textContent=`${layers.length} layer media belum dapat dibuka. Layer, keyframe, efek dan potongan waktu tidak akan diganti.`;
-    const label=document.createElement('label');label.textContent='Resolver pemulihan';
-    const select=document.createElement('select');select.dataset.recoveryResolver='';select.disabled=!project?.amShareLink;
-    for(const provider of availableProviders(project)){const option=document.createElement('option');option.value=provider.id;option.textContent=provider.label;select.append(option)}select.value=storedProvider(project);label.append(select);
-    const info=document.createElement('p');info.dataset.providerNote='';
-    const update=()=>{info.textContent=project?.amShareLink?'Ambil ulang hanya media dari AM Link asal. '+availableProviders(project).find(p=>p.id===select.value).note:'Tidak ada AM Link asal. Pilih layer lalu gunakan Tautkan Ulang Media untuk mencari file asli.';};update();
     const status=document.createElement('p');status.setAttribute('role','status');status.dataset.recoveryStatus='';
-    select.onchange=()=>{status.textContent='';update()};
+    const info=document.createElement('p');info.hidden=!!project?.amShareLink;
+    info.textContent='Tidak ada AM Link asal. Pilih layer lalu gunakan Tautkan Ulang Media untuk mencari file asli.';
     const button=document.createElement('button');button.type='button';button.dataset.recover='';button.textContent='Pulihkan Media AM';button.disabled=!project?.amShareLink;
     const close=document.createElement('button');close.type='button';close.dataset.close='';close.textContent='Nanti';
     const actions=document.createElement('div');actions.className='amDialogActions';actions.append(button,close);
     close.onclick=()=>{if(!recoveryBusy){d.close();d.remove()}};d.oncancel=e=>{if(recoveryBusy)e.preventDefault();else d.remove()};
-    button.onclick=async()=>{button.disabled=true;close.disabled=true;select.disabled=true;d.setAttribute('aria-busy','true');try{if(model.project!==project)throw Error('Proyek berubah. Buka kembali pemulihan media dari proyek yang aktif.');await recover(layers,message=>status.textContent=amImportDisplayText(message),select.value);d.close();d.remove()}catch(e){status.textContent=amImportDisplayText(e.message)}finally{button.disabled=!project?.amShareLink;select.disabled=!project?.amShareLink;close.disabled=false;d.removeAttribute('aria-busy')}};
-    d.append(title,note,label,info,status,actions);document.body.append(d);d.showModal();
+    button.onclick=async()=>{button.disabled=true;close.disabled=true;d.setAttribute('aria-busy','true');try{if(model.project!==project)throw Error('Proyek berubah. Buka kembali pemulihan media dari proyek yang aktif.');await recover(layers,message=>status.textContent=amImportDisplayText(message));d.close();d.remove()}catch(e){status.textContent=amImportDisplayText(e.message)}finally{button.disabled=!project?.amShareLink;close.disabled=false;d.removeAttribute('aria-busy')}};
+    d.append(title,note,info,status,actions);document.body.append(d);d.showModal();
   }
 
   const openBefore=ui.loadLocal.bind(ui);

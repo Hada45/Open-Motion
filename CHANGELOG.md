@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 — Automatic AM Link Import Routing
+
+- Choose the AM Link resolver automatically in link and QR imports and in saved-media recovery. Use the official route below 5 MiB and the Public Package Resolver from 5 MiB.
+- Remove manual resolver controls and descriptions from both dialogs. Refresh the PWA shell cache.
+
 ## 2026-12-07 — Desktop Realtime Preview Performance & Shared GPU Texture Pool
 
 - **Shared GPU Image Texture Pool & WebGL2 Mipmaps:** Upload plain rectangular image layers directly to WebGL (skipping Canvas2D allocation/draw) and share one GPU texture per `assetId` with WebGL2 `LINEAR_MIPMAP_LINEAR` mipmaps. Eliminates duplicate decodes/VRAM across copied image layers (`1.31 GiB → 326.7 MiB`, `0` texture evictions, `0` media unloads on a 691-layer / 257-image-layer project).
