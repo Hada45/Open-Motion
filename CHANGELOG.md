@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 — Interface Localization
+
+- Update core labels across the 14 supported languages, including mobile navigation, link and QR import, project settings, export, and credits.
+- Centralize language selection, persistence, fallback, and formatting. Bind new interface text to explicit message keys and process updates only where the DOM changes.
+- Complete Simplified Chinese translations for the updated interface strings and the full effect catalog. Search effects by translated name, original name, or ID.
+- Preserve user-entered names, effects, preset IDs, and favorite and recent history when switching languages.
+
 ## 2026-12-07 — About Dialog Credits
 
 - Use the standard credit card layout for project references. Keep the attribution, technical summary, source links, and license notices.
