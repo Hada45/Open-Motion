@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-07 — About Dialog and Credits
+
+- Reorganize the About dialog, clarify project references and attribution, and keep license notices searchable.
+
 ## 2026-12-07 — Automatic AM Link Import Routing
 
 - Choose the AM Link resolver automatically in link and QR imports and in saved-media recovery. Use the official route below 5 MiB and the Public Package Resolver from 5 MiB.

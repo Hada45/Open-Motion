@@ -35,6 +35,21 @@ SOFTWARE.
 
 ======================================================================
 
+AbsentMotion (design and implementation reference)
+https://github.com/Comett1225/AbsentMotion
+Apache-2.0 - see the Apache License text in this file.
+Open Motion uses selected design and workflow ideas and adapts selected behavior for its browser implementation. Render references include text layout, nested-scene timing, blend and mask compositing, and shape styles. See the upstream repository for the original implementation.
+
+Upstream NOTICE:
+AbsentMotion
+Copyright 2026 The AbsentMotion authors
+
+Based on AbsentMotion by the AbsentMotion authors, https://github.com/Comett1225/AbsentMotion
+
+Anyone who redistributes AbsentMotion or builds on it must keep this NOTICE file and show the credit above where their app lists licences or credits.
+
+======================================================================
+
 FishTools-Studio
 0.5.132 / revisi tersemat
 Copyright (c) 2026 FishTool Studio Team
