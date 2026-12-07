@@ -15623,6 +15623,10 @@ class WebGLRenderer{
     return clamp(screenBlur*texPerScreen,.0,42)
   }
   layerValues(l,t=model.time){return{x:model.prop(l,'x',t),y:model.prop(l,'y',t),z:model.prop(l,'z',t),sx:model.prop(l,'scaleX',t),sy:model.prop(l,'scaleY',t),sz:model.prop(l,'scaleZ',t),rx:model.prop(l,'rotX',t),ry:model.prop(l,'rotY',t),rz:model.prop(l,'rotZ',t)+model.prop(l,'rotation',t),skx:model.prop(l,'skewX',t),sky:model.prop(l,'skewY',t),opacity:model.prop(l,'opacity',t)}}
+  amCameraBase(layer,t=model.time){
+    const c=this.resolveCamera(model.cameraState(layer,t),t),W=model.project.width,H=model.project.height;
+    return{x:(+c.x||0)+W/2,y:H/2-(+c.y||0),z:-(+c.z||0),sx:1,sy:1,sz:1,rx:0,ry:0,rz:0,skx:0,sky:0,opacity:1};
+  }
   localMatrix(l,t=model.time,use3d=this.layerUses3D(l)){
     if(l?.type==='camera'){
       const c=this.resolveCamera(model.cameraState(l,t),t);
@@ -15630,9 +15634,8 @@ class WebGLRenderer{
       if(l.amImport?.semanticVersion===192&&window.omsAMGPU){
         const st=window.omsAMGPU.states?.get?.(this);
         if(st?.ready&&window.omsAMGPU.effects(l,t).length){
-          const W=model.project.width,H=model.project.height,amX=(+c.x||0)+W/2,amY=H/2-(+c.y||0),amZ=-(+c.z||0);
-          const tv=window.omsAMGPU.transform(st,l,t,{x:amX,y:amY,z:amZ,sx:1,sy:1,sz:1,rx:0,ry:0,rz:0,skx:0,sky:0,opacity:1});
-          m=Mat4.multiply(Mat4.translation((tv.x??amX)-amX,-((tv.y??amY)-amY),-((tv.z??amZ)-amZ)),m);
+          const cb=this.amCameraBase(l,t),tv=window.omsAMGPU.transform(st,l,t,cb);
+          m=Mat4.multiply(Mat4.translation((tv.x??cb.x)-cb.x,-((tv.y??cb.y)-cb.y),-((tv.z??cb.z)-cb.z)),m);
           if(tv.rz)m=Mat4.multiply(m,Mat4.rotationZ(rad(-tv.rz)));
         }
       }
@@ -15655,9 +15658,8 @@ class WebGLRenderer{
     if(layer?.amImport?.semanticVersion===192&&window.omsAMGPU){
       const st=window.omsAMGPU.states?.get?.(this);
       if(st?.ready&&window.omsAMGPU.effects(layer,t).length){
-        const W=model.project.width,H=model.project.height,amX=(+c.x||0)+W/2,amY=H/2-(+c.y||0),amZ=-(+c.z||0);
-        const tv=window.omsAMGPU.transform(st,layer,t,{x:amX,y:amY,z:amZ,sx:1,sy:1,sz:1,rx:0,ry:0,rz:0,skx:0,sky:0,opacity:1});
-        m=Mat4.multiply(Mat4.translation((tv.x??amX)-amX,-((tv.y??amY)-amY),-((tv.z??amZ)-amZ)),m);
+        const cb=this.amCameraBase(layer,t),tv=window.omsAMGPU.transform(st,layer,t,cb);
+        m=Mat4.multiply(Mat4.translation((tv.x??cb.x)-cb.x,-((tv.y??cb.y)-cb.y),-((tv.z??cb.z)-cb.z)),m);
         if(tv.rz)m=Mat4.multiply(m,Mat4.rotationZ(rad(-tv.rz)));
       }
     }
@@ -16063,7 +16065,7 @@ class WebGLRenderer{
       const a=l.amImport,fv=OMSAMComplex.value(a.fillChannel,l),ss=a.stroke?OMSAMComplex.value(a.stroke.size,l)[0]:'',sc=a.stroke?OMSAMComplex.value(a.stroke.color,l).join(','):'',cc=a.cornerChannel?OMSAMComplex.value(a.cornerChannel,l)[0]:'',dm=OMSAMComplex.dimensions(l);
       let stS='';
       if(l.type==='shape'&&a.stroke&&!a.svgPath)stS=`|${Math.round(Math.abs(model.prop(l,'scaleX',model.time)||1)*100)},${Math.round(Math.abs(model.prop(l,'scaleY',model.time)||1)*100)}`;
-      amSignature=`${fv[0]},${fv[1]},${fv[2]},${fv[3]}|${ss}|${sc}|${cc}|${dm[0]},${dm[1]}${stS}`;
+      amSignature=`${fv[0]},${fv[1]},${fv[2]},${fv[3]}|${ss}|${sc}|${cc}|${dm[0]},${dm[1]}${stS}${l.type==='text'?'|f'+(l._omsFontRev||0):''}`;
     }
     if(e.amSignature!==amSignature){e.signature=null;e.amSignature=amSignature}
     const previewInfo=this.previewVideoDirectTextureInfo(l);
@@ -31926,7 +31928,9 @@ const AMNativeSceneImporter={
         layers.push(l);
         if(sub){
           l.amCollapsed=false;l.w=N(sub,'width',W);l.h=N(sub,'height',H);
-          const speed=N(el,'speed',1)||1,childScale=timeScale/speed;
+          const speed=N(el,'speed',1)||1,retimeMode=A(sub,'retime','off'),subTotal=N(sub,'totalTime',0)/1000;
+          const parentSpan=Math.max(.001,(localEnd-localStart)/1000);
+          const childScale=retimeMode==='stretch'&&subTotal>0?timeScale*(parentSpan/subTotal):timeScale/speed;
           visit(sub,l,originalStart-N(el,'inTime')/1000*childScale,childScale,start,end);
         }else if(type==='null')l.amCollapsed=false;
       }
@@ -35965,7 +35969,44 @@ const OMSAMComplex={
     return a.v.map((v,i)=>v+(b.v[i]-v)*u);
   },
   css(color){return `rgba(${color.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')},${clamp(color[3]??1,0,1)})`},
-  dimensions(l){return l.amImport?.semanticVersion===192&&l.amImport.animatedSize?[Math.max(2,model.prop(l,'amSizeX')),Math.max(2,model.prop(l,'amSizeY'))]:[Math.max(2,l.w),Math.max(2,l.h)]},
+  textLayout(ctx,l,w,st){
+    const rawText=window.omsAMScriptEffects?.text(l,model.time)??l.text;
+    const fontStr=omsTextCanvasFont(st);
+    const trackingActive=!!window.omsAMNativeEffects?.spacingActive(l);
+    const key=`${rawText}|${fontStr}|${Math.round(w*10)}|${trackingActive?Math.round((st.tracking||0)*100):0}|${Math.round((st.lineHeight||1)*1000)}|${l._omsFontRev||0}`;
+    if(l._omsAMTextLayout?.key===key)return l._omsAMTextLayout;
+    const c=ctx||this._measureCtx||(this._measureCtx=document.createElement('canvas').getContext('2d'));
+    c.save();c.font=fontStr;c.textBaseline='alphabetic';
+    if('letterSpacing'in c)c.letterSpacing=trackingActive?(st.tracking+'px'):'0px';
+    const lines=omsWrapTextLines(c,rawText,w,trackingActive?st.tracking:0);
+    const m=c.measureText('Mg'),size=st.fontSize;
+    const fAsc=Number.isFinite(m.fontBoundingBoxAscent)&&m.fontBoundingBoxAscent>0?m.fontBoundingBoxAscent:size*1900/2048;
+    const fDesc=Number.isFinite(m.fontBoundingBoxDescent)&&m.fontBoundingBoxDescent>0?m.fontBoundingBoxDescent:size*500/2048;
+    const fam=String(st.family||'').trim().toLowerCase();
+    // Android StaticLayout(includePad=true) uses head fTop/fBottom on first/last line
+    // and fAscent/fDescent on interior lines (matches Alight Motion & AbsentMotion text.cpp:436-450).
+    const topPad=fam==='roboto'?Math.max(fAsc,size*2163/2048):fam==='roboto mono'?Math.max(fAsc,size*2146/2048):fAsc;
+    const botPad=fam==='roboto'||fam==='roboto mono'?Math.max(fDesc,size*555/2048):fDesc;
+    const top=Math.ceil(topPad),bottom=Math.ceil(botPad),midAsc=Math.round(fAsc),midDesc=Math.round(fDesc);
+    const spacing=Number.isFinite(st.lineHeight)?st.lineHeight:1;
+    let v=0;const laid=[];
+    for(let i=0;i<lines.length;i++){
+      const above=i===0?top:midAsc,below=i===lines.length-1?bottom:midDesc;
+      laid.push({text:lines[i].text,lastInParagraph:lines[i].lastInParagraph,baseline:v+above});
+      v+=above+below+(i+1<lines.length?Math.round((above+below)*(spacing-1)):0);
+    }
+    c.restore();
+    const result={key,lines:laid,height:Math.max(1,v)};
+    l._omsAMTextLayout=result;
+    return result;
+  },
+  dimensions(l){
+    if(l.amImport?.semanticVersion===192&&l.type==='text'){
+      const st=omsTextStyleState(l,model.time),w=Math.max(2,+l.w||512),lay=this.textLayout(null,l,w,st);
+      return[w,Math.max(2,lay.height)];
+    }
+    return l.amImport?.semanticVersion===192&&l.amImport.animatedSize?[Math.max(2,model.prop(l,'amSizeX')),Math.max(2,model.prop(l,'amSizeY'))]:[Math.max(2,l.w),Math.max(2,l.h)];
+  },
   gradient(c,g,w,h){
     if(g.type!=='radial')return omsAMCanvasGradient(c,g,w,h);
     const sx=g.start[0]*w,sy=g.start[1]*h,r=Math.max(.0001,Math.hypot((g.end[0]-g.start[0])*w,(g.end[1]-g.start[1])*h)),out=c.createRadialGradient(sx,sy,0,sx,sy,r);
@@ -36027,10 +36068,9 @@ const OMSAMComplex={
     }
     if(l.type==='text'){
       a.font=attr(el,'font','Roboto');const match=a.font.match(/name=([^&]+)/);let family=match?decodeURIComponent(match[1]):a.font;family=family.replace(/\.(?:ttf|otf)$/i,'');
-      l.fontFamily=family||'Roboto';l.fontSize=(+attr(el,'size','18')||18)*3;l.fontWeight=+(a.font.match(/weight=(\d+)/)?.[1]||400);l.fontStyle=a.font.includes('italic=1')?'italic':'normal';l.align=attr(el,'align','center');l.lineHeight=1.2;
-      l.w=+attr(el,'wrapWidth')||l.w;
-      const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');ctx.font=omsTextCanvasFont(omsTextStyleState(l,l.start));
-      const lines=omsWrapTextLines(ctx,l.text,l.w,0);l.h=Math.max(1,lines.length*l.fontSize*l.lineHeight);
+      l.fontFamily=family||'Roboto';l.fontSize=(+attr(el,'size','18')||18)*3;l.fontWeight=+(a.font.match(/weight=(\d+)/)?.[1]||400);l.fontStyle=a.font.includes('italic=1')?'italic':'normal';l.align=attr(el,'align','left');l.lineHeight=1;
+      l.w=Math.max(1,+attr(el,'wrapWidth')||l.w||512);
+      l.h=this.textLayout(null,l,l.w,omsTextStyleState(l,l.start)).height;
     }
     // A media fill keeps the primitive silhouette; XML size is not the media size.
     if(['image','video'].includes(l.type)&&!['.rect',''].includes(a.shapeType)){l.mask.enabled=true;l.mask.type=a.shapeType==='.circle'||a.shapeType==='.ellipse'?'ellipse':'rect';}
@@ -36078,9 +36118,28 @@ const OMSAMComplex={
       c.beginPath();if(a.shapeType==='.circle'||a.shapeType==='.ellipse')c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);else if(a.shapeType==='.roundrect')c.roundRect(0,0,w,h,Math.min(w/2,h/2,Math.max(0,this.value(a.cornerChannel,l)?.[0]*2||l.radius)));else if(a.shapeType==='.plus'){const t=.25;c.moveTo(w*t,0);c.lineTo(w*(1-t),0);c.lineTo(w*(1-t),h*t);c.lineTo(w,h*t);c.lineTo(w,h*(1-t));c.lineTo(w*(1-t),h*(1-t));c.lineTo(w*(1-t),h);c.lineTo(w*t,h);c.lineTo(w*t,h*(1-t));c.lineTo(0,h*(1-t));c.lineTo(0,h*t);c.lineTo(w*t,h*t);c.closePath();}else c.rect(0,0,w,h);window.omsAMNativeEffects?.importedPrimitive(c,l,w,h);return true;};
     if(l.type==='text'){
       omsRequestTextFont(l);
-      const st=omsTextStyleState(l,model.time);c.font=omsTextCanvasFont(st);c.textAlign=l.align;c.textBaseline='middle';const lines=omsWrapTextLines(c,window.omsAMScriptEffects?.text(l,model.time)??l.text,w,st.tracking),lineHeight=st.fontSize*st.lineHeight,firstY=h/2-(lines.length-1)*lineHeight/2;
-      const x=l.align==='left'?0:l.align==='right'?w:w/2;if(window.omsAMNativeEffects?.spacingActive(l)&&'letterSpacing'in c)c.letterSpacing=st.tracking+'px';
-      for(const [i,line]of lines.entries()){if(sw>0)c.strokeText(line.text,x,firstY+i*lineHeight);if(a.fillType!=='none')c.fillText(line.text,x,firstY+i*lineHeight);}
+      const st=omsTextStyleState(l,model.time);
+      const lay=this.textLayout(c,l,w,st);
+      const align=st.align||l.align||'left';
+      c.font=omsTextCanvasFont(st);c.textAlign=align==='justify'?'left':align;c.textBaseline='alphabetic';
+      const trackingActive=!!window.omsAMNativeEffects?.spacingActive(l);
+      if(trackingActive&&'letterSpacing'in c)c.letterSpacing=st.tracking+'px';
+      const x=align==='left'||align==='justify'?0:align==='right'?w:w/2,yOff=(h-lay.height)/2;
+      for(const line of lay.lines){
+        const y=yOff+line.baseline;
+        if(align==='justify'&&!line.lastInParagraph&&line.text.includes(' ')){
+          const words=line.text.split(' '),gaps=words.length-1,extra=(w-c.measureText(line.text).width)/gaps;
+          let cx=0;
+          for(let wi=0;wi<words.length;wi++){
+            if(sw>0)c.strokeText(words[wi],cx,y);
+            if(a.fillType!=='none')c.fillText(words[wi],cx,y);
+            cx+=c.measureText(words[wi]+' ').width+extra;
+          }
+        }else{
+          if(sw>0)c.strokeText(line.text,x,y);
+          if(a.fillType!=='none')c.fillText(line.text,x,y);
+        }
+      }
     }else if(l.type==='shape'){if(trace()){if(a.fillType!=='none')c.fill();if(sw>0)c.stroke();}}
     else{
       if(!['.rect',''].includes(a.shapeType)){trace();c.clip();}
@@ -36171,6 +36230,7 @@ const AMEffectGPU={
   },
   transform(s,l,t,base){
     if(!this.enabled||!s.ready)return base;if(!this.effects(l,t).length)return window.omsAMParts?.inherited(l,t,base)||base;
+    if(l.type==='camera'&&l.amImport?.semanticVersion===192&&s.r?.amCameraBase)base=s.r.amCameraBase(l,t);
     const measuring=!!s.omsMotionMeasuring;
     const hit=s.frame.get(l);if(!measuring&&hit&&hit.t===t)return{...base,...hit.values};
     const e=s.engine,fxs=this.effects(l,t),start=l.amImport?.originalStart??l.start,span=l.amImport?.originalDuration??l.duration,ratio=(t-start)/Math.max(.001,span),local=t-start;
@@ -36192,7 +36252,7 @@ const AMEffectGPU={
     // Measurement evaluates non-motion animators without changing shader groups
     // or the frame cache; this bounds parent recursion and preserves render order.
     if(measuring)return{...base,...values};
-    const previousTime=window.omsAMTime?.previous(l,t)??t-1/model.project.fps;const previous=sample(previousTime,s.baseValues(l,previousTime));
+    const previousTime=window.omsAMTime?.previous(l,t)??t-1/model.project.fps;const prevBase=(l.type==='camera'&&l.amImport?.semanticVersion===192&&s.r?.amCameraBase)?s.r.amCameraBase(l,previousTime):s.baseValues(l,previousTime);const previous=sample(previousTime,prevBase);
     let vel={x:out.transform.location.x-previous.transform.location.x,y:out.transform.location.y-previous.transform.location.y,scale:out.transform.scale.x-previous.transform.scale.x,angle:out.transform.angle-previous.transform.angle};
     const motion=fxs.some(fx=>!fx.disabled&&/\.motionblur[234]$/.test(fx.id))&&window.omsMotionBlur?.amVelocity(s,l,t,vel);
     if(motion)vel=motion.screen;
