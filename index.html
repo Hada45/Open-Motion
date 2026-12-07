@@ -4561,32 +4561,85 @@ SOFTWARE. -->
 
 </style>
 <style id="oms-border-shadow-v247">
-.omsStyle247 .omsFxHeader239 [data-fx-presets],
-.omsStyle247 .omsFxHeader239 [data-fx-save-preset],
-.omsStyle247 #addEffectBtn,
-.omsStyle247 .effectCard [data-effect-drag],
-.omsStyle247 .effectCard [data-effect-delete],
-.omsStyle247 .effectCard [data-effect-menu] { display: none !important; }
-.omsStyle247 .effectCardHead { grid-template-columns: 29px minmax(0,1fr) 29px !important; }
-.omsStyle247 .omsStyleHidden247,
-.omsStyle247 [data-style-empty][hidden],
-.omsStyle247 [data-style-remove][hidden],
-.omsStyle247 [data-style-slots][hidden] { display: none !important; }
-.omsStyleTabs247 { display: flex; gap: 7px; margin-bottom: 9px; position: sticky; top: 0; z-index: 4; background: #141d2b; padding-bottom: 4px; }
-.omsStyleTabs247 button { flex: 1; min-height: 34px; border: 1px solid #3e5061; border-radius: 8px; background: #1b2535; color: #c5d4e4; }
-.omsStyleSlots247 { display: grid; grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px; margin-bottom: 8px; position: sticky; top: 38px; z-index: 3; background: #141d2b; padding-bottom: 4px; }
-.omsStyleSlots247 button { min-width: 0; min-height: 31px; padding: 2px; border: 1px solid #344557; border-radius: 6px; background: #172130; color: #afc1d2; font-size: 10px; }
-.omsStyle247 .omsStyleTabs247 .active,
-.omsStyle247 .omsStyleSlots247 .active { border-color: #6fcab3; color: #a0ebd6; background: #2d73652b; }
-.omsStyleActions247 { display: flex; gap: 7px; margin-bottom: 9px; }
-.omsStyleActions247 button { flex: 1; min-width: 0; font-size: 10px; }
-.omsStyleActions247 [data-style-remove] { border: 1px solid #74505d; border-radius: 7px; background: #3b1e2a55; color: #edb6c1; }
-.omsStyle247 .omsStyleColor247 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #c8d9e9; padding: 6px 3px; }
-.omsStyleColor247 input[type=color] { width: 48px; height: 32px; padding: 2px; border: 1px solid #476476; border-radius: 6px; background: #14232c; }
-.omsStyleColor247 span { flex: 1; min-width: 110px; font-size: 9px; color: #91a8ba; }
-.omsStyle247 .miniNote { line-height: 1.5; margin: 8px 2px; }
-@media(max-width:420px) { .omsStyle247 .effectCardHead { grid-template-columns: 24px minmax(0,1fr) 27px !important; } }
-
+.drawer.borderShadowDrawer{height:min(350px,68%);max-height:68%;overflow:hidden}
+.drawer.borderShadowDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
+.drawer.borderShadowDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+.drawer.borderShadowDrawer .drawerBody.omsBSStudio{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr) 52px;background:#171c29;color:#e8edf8}
+.omsBSLeftRail,.omsBSRightRail{background:#141824;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
+.omsBSLeftRail{border-right:1px solid #283044}
+.omsBSRightRail{border-left:1px solid #283044;padding:8px 5px;gap:8px}
+.omsBSRailBtn,.omsBSTabBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omsBSRailBtn:active,.omsBSTabBtn:active{transform:scale(.95)}
+.omsBSRailBtn:disabled{opacity:.32;pointer-events:none}
+.omsBSRailBtn svg,.omsBSTabBtn svg{width:20px;height:20px;display:block}
+.omsBSRailBtn.has-kf{color:#d8e6f7}
+.omsBSRailBtn.on-kf{background:rgba(24,214,154,.14);border-color:rgba(24,214,154,.45);color:#18d69a}
+.omsBSRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
+.omsBSTabBtn.active{background:#21283b;border-color:#34415e;color:#18d69a;box-shadow:inset 0 0 0 1px rgba(24,214,154,.2)}
+.omsBSTabDot{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:#18d69a;box-shadow:0 0 5px rgba(24,214,154,.7);display:none}
+.omsBSTabBtn.enabled .omsBSTabDot{display:block}
+.omsBSCenter{min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding:10px 10px 16px;display:flex;flex-direction:column;gap:9px}
+.omsBSHeadRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:2px 2px}
+.omsBSHeadTitle{display:flex;align-items:center;gap:10px;min-width:0;font-size:13px;font-weight:750;color:#eef2fb}
+.omsBSSwatchBtn{width:28px;height:28px;flex:0 0 28px;border-radius:7px;border:1.5px solid rgba(255,255,255,.35);padding:0;overflow:hidden;position:relative;cursor:pointer;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/10px 10px}
+.omsBSSwatchBtn>i{position:absolute;inset:0;display:block}
+.omsBSToggle{appearance:none;width:44px;height:24px;flex:0 0 44px;border-radius:999px;border:1px solid #3c465f;background:#262d40;position:relative;cursor:pointer;transition:background .16s,border-color .16s}
+.omsBSToggle:before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#d8e0ef;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .16s}
+.omsBSToggle:checked{background:#18d69a;border-color:#18d69a}
+.omsBSToggle:checked:before{transform:translateX(20px);background:#ffffff}
+.omsBSToggle:disabled{opacity:.45;cursor:not-allowed}
+.omsBSParamRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:2px 0;border:0;background:transparent}
+.omsBSParamRow.noLabel{grid-template-columns:minmax(0,1fr) auto}
+.omsBSPillLabel{height:38px;min-width:64px;padding:0 10px;border:1px solid #30394f;border-radius:7px;background:#22283a;color:#cfd7e8;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;white-space:nowrap}
+.omsBSParamRow.active .omsBSPillLabel,.omsBSColorRow.active .omsBSPillLabel{color:var(--accent);border-color:rgba(0,215,167,.45);background:#1b2c32}
+.omsBSKfDot{width:5px;height:5px;border-radius:50%;background:#ff6b9d;display:none}
+.has-keys>.omsBSPillLabel .omsBSKfDot{display:inline-block}
+.omsBSRuler{position:relative;height:38px;min-height:38px;min-width:0;border:1px solid #30394f;border-radius:7px;background:#181e2d;box-shadow:none;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none}
+.omsBSRuler:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.omsBSRulerViewport{position:absolute;inset:0;overflow:hidden;border-radius:6px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 50%,transparent);mask-image:linear-gradient(90deg,transparent,#000 50%,transparent)}
+.omsBSRulerContent{position:absolute;top:0;bottom:0;left:0;will-change:transform;pointer-events:none}
+.omsBSRulerMinor{position:absolute;inset:7px 0;background:linear-gradient(90deg,#c2cce245 0 1px,transparent 1px);background-size:calc(var(--bs-spacing,12px) / 2) 100%}
+.omsBSRulerMajor{display:none}
+.omsBSRulerDefault{position:absolute;top:7px;bottom:7px;width:1px;margin-left:3px;border-radius:0;background:#c2cce2;opacity:.55;box-shadow:none;pointer-events:none}
+.omsBSRulerPlayhead{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:0;background:#b8c3d7;box-shadow:none;pointer-events:none}
+.omsBSParamRow.active .omsBSRulerPlayhead,.omsBSRuler.active .omsBSRulerPlayhead{background:var(--accent)}
+.omsBSNumBox{box-sizing:border-box;width:62px;height:38px;border:1px solid #30394f;border-radius:7px;background:#242a3e;color:#e8ebf2;text-align:center;font:600 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 6px;outline:none;appearance:textfield;-moz-appearance:textfield}
+.omsBSNumBox::-webkit-inner-spin-button,.omsBSNumBox::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.omsBSNumBox:focus{border-color:var(--accent)}
+.omsBSParamRow.active .omsBSNumBox{color:var(--accent)}
+.omsBSNumWrap{position:relative;display:inline-flex;align-items:center}
+.omsBSNumWrap.pct .omsBSNumBox{width:64px;padding:0 18px 0 6px}
+.omsBSNumWrap.pct:after{content:"%";position:absolute;right:7px;color:#9aa6be;font-size:10px;pointer-events:none}
+.omsBSCapJoinRow{display:flex;align-items:center;gap:8px}
+.omsBSSegIcons{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#141824;border:1px solid #2b3348;border-radius:8px;padding:2px}
+.omsBSSegIcons button{height:32px;border:1px solid transparent;border-radius:6px;background:#22283a;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0}
+.omsBSSegIcons button.active{background:#2d364d;border-color:#18d69a;color:#18d69a}
+.omsBSSegIcons svg{width:28px;height:20px;display:block}
+.omsBSEndsRow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.omsBSSelectPill{position:relative;height:34px;border:1px solid #2e374e;border-radius:7px;background:#22283a;display:flex;align-items:center;padding:0 8px}
+.omsBSSelectPill select{width:100%;height:100%;border:0;background:transparent;color:#e6ecf8;font-size:11.5px;font-weight:650;appearance:none;text-align:center;outline:none;cursor:pointer;padding-right:14px}
+.omsBSSelectPill select option{background:#1b2030;color:#eef2fb}
+.omsBSSelectPill:after{content:"▾";position:absolute;right:9px;top:5px;color:#8e9ab2;font-size:10px;pointer-events:none}
+.omsBSAddBtn{width:100%;min-height:42px;border:1px solid #353f59;border-radius:8px;background:#23293b;color:#eef2fb;font-size:12px;font-weight:750;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;touch-action:manipulation}
+.omsBSAddBtn:active{background:#2b3349}
+.omsBSAddBtn:disabled{opacity:.42;cursor:not-allowed}
+.omsBSBorderCard{background:#1d2333;border:1px solid #2e3750;border-radius:10px;padding:8px 9px;display:flex;flex-direction:column;gap:8px}
+.omsBSBorderHead{display:flex;align-items:center;gap:6px;min-height:28px}
+.omsBSCollapseBtn{flex:1;min-width:0;border:0;background:transparent;color:#e8edf8;font-size:12.5px;font-weight:700;display:flex;align-items:center;gap:7px;padding:2px 0;text-align:left;cursor:pointer}
+.omsBSDeleteBtn{width:30px;height:28px;border:1px solid #3a3448;border-radius:7px;background:#252130;color:#d8c4ce;display:grid;place-items:center;cursor:pointer;padding:0}
+.omsBSDeleteBtn:hover{border-color:#ff667c;color:#ff8fa0}
+.omsBSDirSeg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#252c40;border:1px solid #323b54;border-radius:7px;overflow:hidden}
+.omsBSDirSeg button{height:31px;border:0;border-right:1px solid #323b54;background:transparent;color:#c2cbe0;font-size:10.5px;font-weight:750;letter-spacing:.03em;cursor:pointer}
+.omsBSDirSeg button:last-child{border-right:0}
+.omsBSDirSeg button.active{background:#2e3750;color:#18d69a}
+.omsBSColorRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 4px;border-radius:8px;border:1px solid transparent;cursor:pointer}
+.omsBSColorRow.active{background:rgba(24,214,154,.07);border-color:rgba(24,214,154,.36)}
+.omsBSColorRight{display:flex;align-items:center;gap:8px}
+.omsBSRgbText{font:600 10.5px/1 ui-monospace,Consolas,monospace;color:#8e9ab2;letter-spacing:.03em}
+.omsBSPosGrid{display:flex;flex-direction:column;gap:8px}
+.omsBSBorderCard.collapsed .omsBSBorderBody{display:none}
+.omsBSMiniNote{font-size:9.5px;color:#7f8ca4;line-height:1.4;margin:2px 2px 0}
+@media(max-width:440px){.drawer.borderShadowDrawer .drawerBody.omsBSStudio{grid-template-columns:40px minmax(0,1fr) 46px}.omsBSNumBox{width:58px}.omsBSNumWrap.pct .omsBSNumBox{width:62px;padding:0 16px 0 4px}.omsBSPillLabel{min-width:56px;padding:0 7px;font-size:10px}}
 </style>
 <style id="oms-groups-v248">
 .clip.group{background:#567fab;color:#fff;border:1px solid #94b5da}
@@ -9668,18 +9721,21 @@ function omsDrawColorWheel(canvas,state){
   ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.arc(hx,hy,(R-r)*.29,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#101521';ctx.lineWidth=2;ctx.stroke();
   const sx=bx+state.s*box,sy=by+(1-state.v)*box;ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.beginPath();ctx.arc(sx,sy,11,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='#111827';ctx.lineWidth=2;ctx.stroke()
 }
-function omsOpenTextColorStudio(layer){
+function omsOpenColorStudio(opts={}){
   document.getElementById('omsTextColorStudio')?.remove();
-  const original={color:layer.color||'#FFFFFF',alpha:Number.isFinite(+layer.textFillOpacity)?clamp(+layer.textFillOpacity,0,1):1},rgb=omsHexToRgb(original.color);
-  const state={...omsRgbToHsv(rgb.r,rgb.g,rgb.b),alpha:original.alpha};let checkpoint=false,wheelDrag=null;
+  const title=String(opts.title||'Color Studio');
+  const showAlpha=opts.showAlpha!==false;
+  const origRgb=Array.isArray(opts.rgba)?{r:Math.round(clamp(opts.rgba[0],0,1)*255),g:Math.round(clamp(opts.rgba[1],0,1)*255),b:Math.round(clamp(opts.rgba[2],0,1)*255)}:omsHexToRgb(opts.color||'#FFFFFF');
+  const original={color:omsRgbToHex(origRgb.r,origRgb.g,origRgb.b),alpha:Number.isFinite(+opts.alpha)?clamp(+opts.alpha,0,1):(Array.isArray(opts.rgba)&&Number.isFinite(+opts.rgba[3])?clamp(+opts.rgba[3],0,1):1),rgb:origRgb};
+  const state={...omsRgbToHsv(origRgb.r,origRgb.g,origRgb.b),alpha:original.alpha};let checkpoint=false,wheelDrag=null;
   const overlay=document.createElement('div');overlay.id='omsTextColorStudio';overlay.className='omsStudioOverlay';
-  overlay.innerHTML=`<header class="omsStudioTop"><button data-cancel aria-label="Batal">←</button><b>Color Studio</b><button data-done aria-label="Selesai">✓</button></header>
+  overlay.innerHTML=`<header class="omsStudioTop"><button data-cancel aria-label="Batal">←</button><b>${esc(title)}</b><button data-done aria-label="Selesai">✓</button></header>
   <div class="omsStudioBody omsColorStudioBody">
     <section class="omsColorPreview"><div class="omsColorPreviewBox"><i data-color-preview></i></div><div class="omsColorPreviewText" data-color-label></div></section>
     <nav class="omsColorTabs"><button class="omsColorTab active" data-color-tab="wheel">WHEEL</button><button class="omsColorTab" data-color-tab="rgb">RGB</button><button class="omsColorTab" data-color-tab="palette">PALETTE</button></nav>
     <section class="omsColorPane active" data-color-pane="wheel">
       <div class="omsColorWheelWrap"><canvas class="omsColorWheel" data-color-wheel width="540" height="540"></canvas></div>
-      <div class="omsColorSliders"><div class="omsColorSliderRow"><label>A</label><input data-alpha type="range" min="0" max="100" step="1"><output data-alpha-out></output></div></div>
+      <div class="omsColorSliders" ${showAlpha?'':'hidden'}><div class="omsColorSliderRow"><label>A</label><input data-alpha type="range" min="0" max="100" step="1"><output data-alpha-out></output></div></div>
       <div class="omsColorHexRow"><input data-hex maxlength="7" spellcheck="false"><button class="omsColorEyedrop" data-eyedrop>⌾ AMBIL DARI CANVAS</button></div>
     </section>
     <section class="omsColorPane" data-color-pane="rgb">
@@ -9687,7 +9743,7 @@ function omsOpenTextColorStudio(layer){
         <div class="omsColorSliderRow"><label>R</label><input data-r type="range" min="0" max="255"><output data-r-out></output></div>
         <div class="omsColorSliderRow"><label>G</label><input data-g type="range" min="0" max="255"><output data-g-out></output></div>
         <div class="omsColorSliderRow"><label>B</label><input data-b type="range" min="0" max="255"><output data-b-out></output></div>
-        <div class="omsColorSliderRow"><label>A</label><input data-alpha-rgb type="range" min="0" max="255"><output data-alpha-rgb-out></output></div>
+        <div class="omsColorSliderRow" ${showAlpha?'':'hidden'}><label>A</label><input data-alpha-rgb type="range" min="0" max="255"><output data-alpha-rgb-out></output></div>
       </div>
       <div class="omsColorHexRow"><input data-hex-rgb maxlength="7" spellcheck="false"><button class="omsColorEyedrop" data-eyedrop-rgb>⌾ CANVAS</button></div>
     </section>
@@ -9697,16 +9753,17 @@ function omsOpenTextColorStudio(layer){
   const wheel=overlay.querySelector('[data-color-wheel]'),palette=overlay.querySelector('[data-palette]');
   for(const color of OMS_TEXT_SWATCHES){const b=document.createElement('button');b.type='button';b.dataset.swatch=color;b.style.background=color;b.onclick=()=>{const c=omsHexToRgb(color);Object.assign(state,omsRgbToHsv(c.r,c.g,c.b));apply(true)};palette.append(b)}
   const currentRgb=()=>omsHsvToRgb(state.h,state.s,state.v),currentHex=()=>{const c=currentRgb();return omsRgbToHex(c.r,c.g,c.b)};
+  const payload=()=>{const c=currentRgb(),a=clamp(state.alpha,0,1);return{hex:omsRgbToHex(c.r,c.g,c.b),r:Math.round(c.r),g:Math.round(c.g),b:Math.round(c.b),a,rgba:[c.r/255,c.g/255,c.b/255,a]}};
   const checkpointNow=()=>{if(!checkpoint){history.push();checkpoint=true}};
   const apply=(commit=true)=>{
-    const hex=currentHex(),c=currentRgb(),a=clamp(state.alpha,0,1);
-    overlay.querySelector('[data-color-preview]').style.background=omsColorCss(hex,a);overlay.querySelector('[data-color-label]').textContent=`${hex} (${Math.round(a*100)}%)`;
-    overlay.querySelectorAll('[data-hex],[data-hex-rgb]').forEach(el=>{if(document.activeElement!==el)el.value=hex});
-    overlay.querySelector('[data-alpha]').value=Math.round(a*100);overlay.querySelector('[data-alpha-out]').textContent=`${Math.round(a*100)}%`;
-    for(const k of ['r','g','b']){overlay.querySelector(`[data-${k}]`).value=Math.round(c[k]);overlay.querySelector(`[data-${k}-out]`).textContent=Math.round(c[k])}
-    overlay.querySelector('[data-alpha-rgb]').value=Math.round(a*255);overlay.querySelector('[data-alpha-rgb-out]').textContent=Math.round(a*255);
-    overlay.querySelectorAll('[data-swatch]').forEach(b=>b.classList.toggle('active',b.dataset.swatch.toUpperCase()===hex));omsDrawColorWheel(wheel,state);
-    if(commit){checkpointNow();layer.color=hex;layer.textFillOpacity=a;omsInvalidateTextLayer(layer,'text-color-studio')}
+    const p=payload();
+    overlay.querySelector('[data-color-preview]').style.background=omsColorCss(p.hex,p.a);overlay.querySelector('[data-color-label]').textContent=showAlpha?`${p.hex} (${Math.round(p.a*100)}%)`:p.hex;
+    overlay.querySelectorAll('[data-hex],[data-hex-rgb]').forEach(el=>{if(document.activeElement!==el)el.value=p.hex});
+    overlay.querySelector('[data-alpha]').value=Math.round(p.a*100);overlay.querySelector('[data-alpha-out]').textContent=`${Math.round(p.a*100)}%`;
+    for(const k of ['r','g','b']){overlay.querySelector(`[data-${k}]`).value=p[k];overlay.querySelector(`[data-${k}-out]`).textContent=p[k]}
+    overlay.querySelector('[data-alpha-rgb]').value=Math.round(p.a*255);overlay.querySelector('[data-alpha-rgb-out]').textContent=Math.round(p.a*255);
+    overlay.querySelectorAll('[data-swatch]').forEach(b=>b.classList.toggle('active',b.dataset.swatch.toUpperCase()===p.hex));omsDrawColorWheel(wheel,state);
+    if(commit){checkpointNow();opts.onChange?.(p)}
   };
   apply(false);
   overlay.querySelectorAll('[data-color-tab]').forEach(btn=>btn.onclick=()=>{overlay.querySelectorAll('[data-color-tab]').forEach(b=>b.classList.toggle('active',b===btn));overlay.querySelectorAll('[data-color-pane]').forEach(p=>p.classList.toggle('active',p.dataset.colorPane===btn.dataset.colorTab))});
@@ -9728,8 +9785,18 @@ function omsOpenTextColorStudio(layer){
   bindHex('[data-hex]');bindHex('[data-hex-rgb]');
   const eyedrop=()=>{overlay.style.display='none';omsStartCanvasColorPick(sampled=>{const c=omsHexToRgb(sampled.hex);Object.assign(state,omsRgbToHsv(c.r,c.g,c.b));overlay.style.display='flex';apply(true)},()=>{overlay.style.display='flex'})};
   overlay.querySelector('[data-eyedrop]').onclick=eyedrop;overlay.querySelector('[data-eyedrop-rgb]').onclick=eyedrop;
-  overlay.querySelector('[data-done]').onclick=()=>{overlay.remove();ui.openInspector('text');renderer.render()};
-  overlay.querySelector('[data-cancel]').onclick=()=>{layer.color=original.color;layer.textFillOpacity=original.alpha;omsInvalidateTextLayer(layer,'text-color-cancel');overlay.remove();ui.openInspector('text')}
+  overlay.querySelector('[data-done]').onclick=()=>{const p=payload();overlay.remove();opts.onDone?.(p,checkpoint)};
+  overlay.querySelector('[data-cancel]').onclick=()=>{overlay.remove();opts.onCancel?.(original,checkpoint)};
+  return overlay;
+}
+function omsOpenTextColorStudio(layer){
+  const original={color:layer.color||'#FFFFFF',alpha:Number.isFinite(+layer.textFillOpacity)?clamp(+layer.textFillOpacity,0,1):1};
+  return omsOpenColorStudio({
+    title:'Color Studio',color:original.color,alpha:original.alpha,
+    onChange:p=>{layer.color=p.hex;layer.textFillOpacity=p.a;omsInvalidateTextLayer(layer,'text-color-studio')},
+    onDone:()=>{ui.openInspector('text');renderer.render()},
+    onCancel:orig=>{layer.color=orig.color;layer.textFillOpacity=orig.alpha;omsInvalidateTextLayer(layer,'text-color-cancel');ui.openInspector('text')}
+  });
 }
 const BLEND_MODE_GROUPS=[
   {id:'normal',label:'Normal',modes:[['source-over','Normal']]},
@@ -15749,7 +15816,7 @@ class WebGLRenderer{
     if(info){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,info.texture);gl.uniform1i(uniforms.trackMatte,2);gl.activeTexture(gl.TEXTURE0)}
   }
   hex(value,alpha=1){let h=String(value||'#ffffff').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[Number.isFinite(n)?((n>>16)&255)/255:1,Number.isFinite(n)?((n>>8)&255)/255:1,Number.isFinite(n)?(n&255)/255:1,alpha]}
-  sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale();return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,l.stroke,l.strokeWidth,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])}
+  sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])}
   textureSignature(l){return this.sourceTextureSignature(l)+'|fx:'+omsEffectRenderSignature(l,model.time)}
   textureEntry(l){
     const gl=this.gl;let e=this.textures.get(l.id);if(!e){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');const texture=gl.createTexture();e={canvas,ctx,texture,signature:null,gpuWidth:0,gpuHeight:0,contentGpuWidth:0,contentGpuHeight:0,renderWidth:Math.max(1,+l.w||1),renderHeight:Math.max(1,+l.h||1),rasterScale:1,rasterOutset:0,rasterPadPx:0,sourceRotation:0};this.textures.set(l.id,e);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return e
@@ -15763,6 +15830,7 @@ class WebGLRenderer{
     if(!nativeDirect&&!l.frameCacheReady)return null;
     if(l.mask?.enabled)return null;
     if(omsEffectHasRasterActive(l))return null;
+    {const stStroke=omsResolveStrokeState(l,model.time);if(stStroke.enabled&&stStroke.width>0)return null;}
     const nativeFrameToken=nativeDirect?Math.max(0,+l._nativePreviewFrameToken||0):0;
     const nativeMediaTime=nativeDirect?(Number.isFinite(+l._nativePreviewMediaTime)?+l._nativePreviewMediaTime:(+l.video?.currentTime||0)):0;
     return{source,sw:Math.max(2,Math.round(sw)),sh:Math.max(2,Math.round(sh)),nativeDirect,nativeFrameToken,nativeMediaTime}
@@ -15806,6 +15874,7 @@ class WebGLRenderer{
     // Ordered V5.124 effects currently rasterize through the Canvas2D bridge.
     // Keep native direct export only for layers with no active supported effect.
     if(omsEffectHasRasterActive(l))return false;
+    {const stStroke=omsResolveStrokeState(l,model.time);if(stStroke.enabled&&stStroke.width>0)return false;}
     return true
   }
   gpuFastSourceInfo(l){
@@ -16036,36 +16105,64 @@ class WebGLRenderer{
   }
   paintTexture(l,e){
     if(window.omsTextGpu?.paintNative(this,l,e))return;
-    const gl=this.gl,w=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[0]:Math.max(2,+l.w||2),h=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[1]:Math.max(2,+l.h||2),amStrokeSw=l.amImport?.semanticVersion===192?(+OMSAMComplex.value(l.amImport.stroke?.size,l)?.[0]||0):0;
-    const amScaledStroke=l.type==='shape'&&l.amImport?.semanticVersion===192&&!l.amImport.svgPath&&amStrokeSw>0;
-    const strokeSx=amScaledStroke?Math.max(1,Math.min(8,Math.abs(model.prop(l,'scaleX',model.time)||1))):1,strokeSy=amScaledStroke?Math.max(1,Math.min(8,Math.abs(model.prop(l,'scaleY',model.time)||1))):1;
-    const useScaledStroke=amScaledStroke&&(strokeSx>1.15||strokeSy>1.15);
-    const dw=useScaledStroke?w*strokeSx:w,dh=useScaledStroke?h*strokeSy:h;
-    const rawOutset=Math.max(omsRasterEffectOutset(l,model.time),amStrokeSw),outset=window.omsTextGpu?.rasterOutset(this,l,e,dw,dh,rawOutset)??rawOutset,rw=dw+outset*2,rh=dh+outset*2,limit=(this._maxTexSize||(this._maxTexSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048))),previewQ=this.exporting?1:omsPreviewQualityScale(),q=window.omsTextGpu&&(l.type==='text'||this.exporting||omsTextGpu.previewBorder(l))?omsTextGpu.rasterScale(this,l,e,rw,rh,limit):Math.min(1,limit/Math.max(rw,rh))*previewQ,cw=Math.max(2,Math.round(rw*q)),ch=Math.max(2,Math.round(rh*q)),padPx=outset*q,c=e.ctx,orderedMotionBlur=window.omsEffectsTexturePipeline?.sourceOnly(l)||window.omsUnifiedRender?.deferNative(l)?false:(omsEffectHasOrderedMotionBlur(l,model.time)||!!window.omsUnifiedRender?.needsRaster(l));
+    const gl=this.gl,w=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[0]:Math.max(2,+l.w||2),h=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[1]:Math.max(2,+l.h||2);
+    const stStroke=omsResolveStrokeState(l,model.time),sw=stStroke.enabled?stStroke.width:0;
+    const [effSx,effSy]=sw>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1];
+    const canUpscaleAM=l.type==='shape'&&l.amImport?.semanticVersion===192&&!l.amImport.svgPath&&sw>0;
+    const renderSx=canUpscaleAM&&effSx>1.15?Math.min(8,effSx):1,renderSy=canUpscaleAM&&effSy>1.15?Math.min(8,effSy):1;
+    const useScaledSurface=renderSx>1.001||renderSy>1.001;
+    const dw=w*renderSx,dh=h*renderSy;
+    const strokeScaleX=sw>0?effSx/renderSx:1,strokeScaleY=sw>0?effSy/renderSy:1;
+    const hasEnds=stStroke.start!=='none'||stStroke.end!=='none';
+    const strokeOutset=sw>0?Math.ceil((sw*.5*(hasEnds?Math.max(1,stStroke.endSize*2):1))/Math.min(strokeScaleX,strokeScaleY)+2):0;
+    const rawOutset=Math.max(omsRasterEffectOutset(l,model.time),strokeOutset),outset=window.omsTextGpu?.rasterOutset(this,l,e,dw,dh,rawOutset)??rawOutset,rw=dw+outset*2,rh=dh+outset*2,limit=(this._maxTexSize||(this._maxTexSize=Math.min(2048,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048))),previewQ=this.exporting?1:omsPreviewQualityScale(),q=window.omsTextGpu&&(l.type==='text'||this.exporting||omsTextGpu.previewBorder(l))?omsTextGpu.rasterScale(this,l,e,rw,rh,limit):Math.min(1,limit/Math.max(rw,rh))*previewQ,cw=Math.max(2,Math.round(rw*q)),ch=Math.max(2,Math.round(rh*q)),padPx=outset*q,c=e.ctx,orderedMotionBlur=window.omsEffectsTexturePipeline?.sourceOnly(l)||window.omsUnifiedRender?.deferNative(l)?false:(omsEffectHasOrderedMotionBlur(l,model.time)||!!window.omsUnifiedRender?.needsRaster(l));
     if(e.canvas.width!==cw||e.canvas.height!==ch){e.canvas.width=cw;e.canvas.height=ch}
-    e.renderWidth=useScaledStroke?(w+outset*2/strokeSx):rw;e.renderHeight=useScaledStroke?(h+outset*2/strokeSy):rh;e.rasterScale=q;e.rasterOutset=outset;e.rasterPadPx=padPx;e.contentGpuWidth=Math.max(1,dw*q);e.contentGpuHeight=Math.max(1,dh*q);
+    e.renderWidth=useScaledSurface?(w+outset*2/renderSx):rw;e.renderHeight=useScaledSurface?(h+outset*2/renderSy):rh;e.rasterScale=q;e.rasterOutset=outset;e.rasterPadPx=padPx;e.contentGpuWidth=Math.max(1,dw*q);e.contentGpuHeight=Math.max(1,dh*q);
     // Directional pass reads the scale through the layer only for this synchronous
     // paint. It is removed before returning so no project/model state is persisted.
-    l._omsRasterScale=q;l._omsRasterExporting=!!this.exporting;
+    l._omsRasterScale=q;l._omsRasterExporting=!!this.exporting;l._omsStrokeScale=[strokeScaleX,strokeScaleY];
     c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.globalCompositeOperation='source-over';c.filter='none';c.clearRect(0,0,cw,ch);
     c.setTransform(q,0,0,q,padPx,padPx);c.save();
     if(l.mask?.enabled&&l.amImport?.semanticVersion!==192){c.beginPath();if(l.mask.type==='ellipse')c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);else if(c.roundRect)c.roundRect(0,0,w,h,+l.radius||0);else c.rect(0,0,w,h);c.clip()}
     c.filter=window.omsEffectsTexturePipeline?.sourceOnly(l)||orderedMotionBlur||window.omsUnifiedRender?.deferNative(l)||window.omsBackgroundRemoval?.has(l)?'none':omsEffectCssFilter(l,model.time,0,q);
+    const drawNativeStrokeOutline=(isMedia)=>{
+      const nativeSw=isMedia?sw:(stStroke.enabled?sw:(l.shape==='line'?8:0));
+      if(!(nativeSw>0)&&!(l.shape==='vector'&&!l.vectorClosed))return;
+      const effWidth=nativeSw>0?nativeSw:(l.shape==='line'?8:4);
+      c.save();c.strokeStyle=stStroke.colorCss||l.stroke||l.color||'#ffffff';c.lineCap=stStroke.cap||'round';c.lineJoin=stStroke.join||'bevel';c.miterLimit=12;
+      const ssx=strokeScaleX,ssy=strokeScaleY,scaled=Math.abs(ssx-1)>.002||Math.abs(ssy-1)>.002;
+      if(isMedia){
+        if(scaled){c.scale(1/ssx,1/ssy);c.lineWidth=effWidth;c.beginPath();if(l.mask?.enabled&&l.mask.type==='ellipse')c.ellipse(w*ssx/2,h*ssy/2,w*ssx/2,h*ssy/2,0,0,Math.PI*2);else if(l.mask?.enabled&&c.roundRect){const r=+l.radius||0;c.roundRect(0,0,w*ssx,h*ssy,[{x:r*ssx,y:r*ssy}]);}else c.rect(0,0,w*ssx,h*ssy);c.stroke();}
+        else{c.lineWidth=effWidth;c.beginPath();if(l.mask?.enabled&&l.mask.type==='ellipse')c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);else if(l.mask?.enabled&&c.roundRect)c.roundRect(0,0,w,h,+l.radius||0);else c.rect(0,0,w,h);c.stroke();}
+      }else if(scaled){
+        c.scale(1/ssx,1/ssy);c.lineWidth=effWidth;this.texturePath(c,l,w*ssx,h*ssy);c.stroke();
+      }else{
+        c.lineWidth=effWidth;this.texturePath(c,l,w,h);c.stroke();
+      }
+      if(!isMedia&&hasEnds&&effWidth>0&&l.type==='shape'&&window.omsAMNativeEffects?.outline){
+        const rawD=window.omsAMNativeEffects.outline(l,model.time);
+        if(rawD){
+          if(scaled){const m=new DOMMatrix().translate(w*ssx/2,h*ssy/2).scale(ssx,ssy);c.lineWidth=effWidth;omsDrawStrokeEnds(c,rawD,{...stStroke,width:effWidth},m);}
+          else{const m=new DOMMatrix().translate(w/2,h/2);c.lineWidth=effWidth;omsDrawStrokeEnds(c,rawD,{...stStroke,width:effWidth},m);}
+        }
+      }
+      c.restore();
+    };
     if(OMSAMComplex.draw(c,l,dw,dh)){}
-    else if(l.type==='shape'){c.fillStyle=l.color||'#ffffff';if(l.amImport?.gradient){c.fillStyle=omsAMCanvasGradient(c,l.amImport.gradient,w,h);}c.strokeStyle=l.stroke||l.color||'#ffffff';this.texturePath(c,l,w,h);if(l.shape==='vector'){if(l.vectorClosed)c.fill();if((+l.strokeWidth||0)>0||!l.vectorClosed){c.lineWidth=+l.strokeWidth||4;c.stroke()}}else{if(l.shape!=='line')c.fill();if((+l.strokeWidth||0)>0||l.shape==='line'){c.lineWidth=+l.strokeWidth||8;c.stroke()}}}
+    else if(l.type==='shape'){c.fillStyle=l.color||'#ffffff';if(l.amImport?.gradient){c.fillStyle=omsAMCanvasGradient(c,l.amImport.gradient,w,h);}this.texturePath(c,l,w,h);if(l.shape!=='line'&&(l.shape!=='vector'||l.vectorClosed))c.fill();drawNativeStrokeOutline(false);}
     else if(l.type==='text'){omsDrawTextLayer(c,l,{x:0,y:0,w,h,time:model.time})}
-    else if(l.type==='image'){if(l.img?.complete&&l.img.naturalWidth)c.drawImage(l.img,0,0,w,h);else this.paintMissingMedia(c,l,w,h)}
-    else if(l.type==='video'){const sample=l._gpuFastVideoSample;if(sample?.draw){try{OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true)}catch(err){this.paintMissingMedia(c,l,w,h)}}else{const source=window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));if(source)try{OMSAMVideoSource.draw(c,l,source,0,0,w,h)}catch(err){this.paintMissingMedia(c,l,w,h)}else this.paintMissingMedia(c,l,w,h)}}
-    c.restore();window.omsBackgroundRemoval?.apply(l,e,model.time);if(orderedMotionBlur)this.applyOrderedRasterEffects(l,e,model.time);delete l._omsRasterScale;delete l._omsRasterExporting;e.sourceRotation=0;if(e.omsLocalHandoff267){delete e.omsLocalHandoff267;return;}if(window.omsTextGpu?.filterCanvas(this,l,e))return;gl.bindTexture(gl.TEXTURE_2D,e.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);e.gpuWidth=e.canvas.width;e.gpuHeight=e.canvas.height}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas)
+    else if(l.type==='image'){if(l.img?.complete&&l.img.naturalWidth)c.drawImage(l.img,0,0,w,h);else this.paintMissingMedia(c,l,w,h);if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
+    else if(l.type==='video'){const sample=l._gpuFastVideoSample;if(sample?.draw){try{OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true)}catch(err){this.paintMissingMedia(c,l,w,h)}}else{const source=window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));if(source)try{OMSAMVideoSource.draw(c,l,source,0,0,w,h)}catch(err){this.paintMissingMedia(c,l,w,h)}else this.paintMissingMedia(c,l,w,h)}if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
+    c.restore();window.omsBackgroundRemoval?.apply(l,e,model.time);if(orderedMotionBlur)this.applyOrderedRasterEffects(l,e,model.time);delete l._omsRasterScale;delete l._omsRasterExporting;delete l._omsStrokeScale;e.sourceRotation=0;if(e.omsLocalHandoff267){delete e.omsLocalHandoff267;return;}if(window.omsTextGpu?.filterCanvas(this,l,e))return;gl.bindTexture(gl.TEXTURE_2D,e.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);e.gpuWidth=e.canvas.width;e.gpuHeight=e.canvas.height}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas)
   }
   ensureTexture(l){
     const e=this.textureEntry(l);
     let amSignature='';
     if(l.amImport?.semanticVersion===192){
-      const a=l.amImport,fv=OMSAMComplex.value(a.fillChannel,l),ss=a.stroke?OMSAMComplex.value(a.stroke.size,l)[0]:'',sc=a.stroke?OMSAMComplex.value(a.stroke.color,l).join(','):'',cc=a.cornerChannel?OMSAMComplex.value(a.cornerChannel,l)[0]:'',dm=OMSAMComplex.dimensions(l);
+      const a=l.amImport,fv=OMSAMComplex.value(a.fillChannel,l),stStroke=omsResolveStrokeState(l,model.time),cc=a.cornerChannel?OMSAMComplex.value(a.cornerChannel,l)[0]:'',dm=OMSAMComplex.dimensions(l);
       let stS='';
-      if(l.type==='shape'&&a.stroke&&!a.svgPath)stS=`|${Math.round(Math.abs(model.prop(l,'scaleX',model.time)||1)*100)},${Math.round(Math.abs(model.prop(l,'scaleY',model.time)||1)*100)}`;
-      amSignature=`${fv[0]},${fv[1]},${fv[2]},${fv[3]}|${ss}|${sc}|${cc}|${dm[0]},${dm[1]}${stS}${l.type==='text'?'|f'+(l._omsFontRev||0):''}`;
+      if(stStroke.width>0&&l.type!=='group'){const sc=omsStrokeWorldScale(l,model.time);stS=`|${Math.round(sc[0]*100)},${Math.round(sc[1]*100)}`;}
+      amSignature=`${fv[0]},${fv[1]},${fv[2]},${fv[3]}|${stStroke.enabled?1:0}:${stStroke.width}:${stStroke.colorCss}:${stStroke.cap}:${stStroke.join}:${stStroke.start}:${stStroke.end}:${stStroke.endSize}|${cc}|${dm[0]},${dm[1]}${stS}${l.type==='text'?'|f'+(l._omsFontRev||0):''}`;
     }
     if(e.amSignature!==amSignature){e.signature=null;e.amSignature=amSignature}
     const previewInfo=this.previewVideoDirectTextureInfo(l);
@@ -23267,7 +23364,7 @@ class UIController{
     // Setiap inspector/properti harus keluar dari mode menu "+".
     // Jika addDrawer dibiarkan aktif, CSS .addDrawer .drawerHead akan
     // menyembunyikan header beserta tombol X.
-    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern');
+    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern','borderShadowDrawer');
     document.getElementById('omsInsRootMoreMenu')?.remove();
 
     $('#plusBtn')?.classList.remove('open');
@@ -25226,17 +25323,19 @@ class UIController{
   effectStackHTML(l){
     const rail=this.effectSideRailHTML(l);
     if(this.effectEaseEditorOpen)return `<div class="drawerBody effectWorkspace">${rail}<div class="effectStackPanel">${this.effectEaseEditorHTML(l)}</div></div>`;
-    const stack=omsEnsureEffectStack(l),cards=stack.map(inst=>this.effectInstanceHTML(l,inst)).join('');
+    const isStyleId=id=>id==='layer_borders'||id==='layer_shadow';
+    const stack=omsEnsureEffectStack(l).filter(inst=>!isStyleId(inst.specId)),cards=stack.map(inst=>this.effectInstanceHTML(l,inst)).join('');
     return `<div class="drawerBody effectWorkspace">${rail}<div class="effectStackPanel"><div class="effectStackList" id="effectStackList">${cards||'<div class="effectStackEmpty"><div><span>✦</span><b>Belum ada efek</b><small>Tambahkan efek untuk membangun stack pemrosesan layer ini.</small></div></div>'}</div><button id="addEffectBtn" class="effectAddBtn" type="button"><span>＋</span>Tambah Efek</button><div class="effectStackNote">Urutan kartu efek piksel menentukan pemrosesan piksel. Kontrol Expression mengevaluasi transform setelah keyframe, tanpa pass shader. Particular dan Transform Motion Blur berada pada tahap komposisi akhir. Efek yang belum tersedia tetap disimpan saat diimpor.</div></div></div>`
   }
   effectBrowserHTML(){
-    const categories=['Semua',...new Set(OMS_EFFECT_CATALOG.map(spec=>spec.category))];
+    const browserCatalog=OMS_EFFECT_CATALOG.filter(spec=>spec.id!=='layer_borders'&&spec.id!=='layer_shadow');
+    const categories=['Semua',...new Set(browserCatalog.map(spec=>spec.category))];
     const category=this.effectBrowserCategory&&categories.includes(this.effectBrowserCategory)?this.effectBrowserCategory:'Semua';this.effectBrowserCategory=category;
     const chips=categories.map(name=>`<button type="button" class="effectCategoryChip ${name===category?'active':''}" data-effect-category="${esc(name)}">${esc(OMS_EFFECT_CATEGORY_LABELS[name]||name)}</button>`).join('');
     const card=spec=>{const available=OMSUnifiedEffects.available(model.selectedLayer?.(),spec),glyph=OMS_EFFECT_CATEGORY_GLYPHS[spec.category]||'✦';return `<button type="button" class="effectLibraryCard ${available?'':'unavailable'}" data-effect-library="${esc(spec.id)}" data-effect-name="${esc(spec.name.toLowerCase())}" data-effect-category-name="${esc(spec.category)}"><span class="effectAvailability" title="${available?'Renderer aktif':esc(OMSUnifiedEffects.reason(model.selectedLayer?.(),spec))}">${available?'AKTIF':OMS_EFFECT_RENDERABLE.has(spec.id)?'KHUSUS':'TIDAK TERSEDIA'}</span><span class="effectGlyph">${glyph}</span><b>${esc(spec.name)}</b><small>${esc(spec.category)} · ${(spec.params||[]).length} parameter</small></button>`};
-    const featured=OMS_EFFECT_FEATURED.map(id=>omsEffectSpec(id)).filter(Boolean).map(card).join('');
-    const all=[...OMS_EFFECT_CATALOG].sort((a,b)=>a.name.localeCompare(b.name)).map(card).join('');
-    return `<div class="drawerBody effectBrowser"><div class="effectSearchWrap"><span class="effectSearchIcon">⌕</span><input id="effectSearch" class="effectSearch" type="search" placeholder="Cari efek..." autocomplete="off" spellcheck="false"></div><div class="effectCategoryStrip">${chips}</div><section id="effectPopularSection" class="effectBrowserSection"><div class="effectBrowserHeading"><b>Populer</b></div><div class="effectFeaturedGrid">${featured}</div></section><section class="effectBrowserSection"><div class="effectBrowserHeading"><b id="effectBrowserHeading">Semua Efek</b><small id="effectBrowserCount">${OMS_EFFECT_CATALOG.length}</small></div><div id="effectCatalogGrid" class="effectCatalogGrid">${all}<div id="effectNoResults" class="effectBrowserNoResults hidden">Tidak ada efek yang cocok.</div></div></section></div>`
+    const featured=OMS_EFFECT_FEATURED.filter(id=>id!=='layer_borders'&&id!=='layer_shadow').map(id=>omsEffectSpec(id)).filter(Boolean).map(card).join('');
+    const all=[...browserCatalog].sort((a,b)=>a.name.localeCompare(b.name)).map(card).join('');
+    return `<div class="drawerBody effectBrowser"><div class="effectSearchWrap"><span class="effectSearchIcon">⌕</span><input id="effectSearch" class="effectSearch" type="search" placeholder="Cari efek..." autocomplete="off" spellcheck="false"></div><div class="effectCategoryStrip">${chips}</div><section id="effectPopularSection" class="effectBrowserSection"><div class="effectBrowserHeading"><b>Populer</b></div><div class="effectFeaturedGrid">${featured}</div></section><section class="effectBrowserSection"><div class="effectBrowserHeading"><b id="effectBrowserHeading">Semua Efek</b><small id="effectBrowserCount">${browserCatalog.length}</small></div><div id="effectCatalogGrid" class="effectCatalogGrid">${all}<div id="effectNoResults" class="effectBrowserNoResults hidden">Tidak ada efek yang cocok.</div></div></section></div>`
   }
   openEffectBrowser(l=model.selectedLayer()){
     if(!l)return;this._effectPanelSessionOpen=true;this.effectEaseEditorOpen=false;this.effectCurveReturnToEasing=false;this.drawerMode='effect-browser';this.effectBrowserCategory='Semua';this.drawerShell('Tambah Efek',this.effectBrowserHTML());this.setTimelineInspectorScope?.(true);$('#drawer')?.classList.add('effectsBrowserDrawer');const back=$('#drawerBack');if(back)back.onclick=()=>this.openInspector('effects');this.bindEffectBrowser(l)
@@ -25670,9 +25769,11 @@ class UIController{
           if(!session?.moved){clearReorderVisuals();return}
           const current=stack(),moving=current.find(x=>x.instanceId===inst.instanceId);
           if(!moving){clearReorderVisuals();return}
-          const stationary=current.filter(x=>x.instanceId!==inst.instanceId);
+          const isStyle=x=>x.specId==='layer_borders'||x.specId==='layer_shadow';
+          const borders=current.filter(x=>x.specId==='layer_borders'),shadows=current.filter(x=>x.specId==='layer_shadow');
+          const stationary=current.filter(x=>x.instanceId!==inst.instanceId&&!isStyle(x));
           const insertAt=Math.max(0,Math.min(stationary.length,session.insertAt));
-          l.effectStack=[...stationary.slice(0,insertAt),moving,...stationary.slice(insertAt)];
+          l.effectStack=[...borders,...stationary.slice(0,insertAt),moving,...stationary.slice(insertAt),...shadows];
           clearReorderVisuals();
           invalidate('effect-reorder');renderer.render();
           // Rebuild only after commit; expansion state is preserved within the current Effect UI session.
@@ -28333,6 +28434,7 @@ class UIController{
       skewX:'X Skew',skewY:'Y Skew',opacity:'Opacity',
       orbitAzimuth:'Orbit Azimuth',orbitElevation:'Orbit Elevation',orbitDistance:'Orbit Distance',
       yaw:'Yaw Rotation',pitch:'Pitch Rotation',roll:'Roll Rotation',
+      strokeWidth:'Stroke Width',
       fov:'Field of View',focalLength:'Focal Length',digitalZoom:'Digital Zoom',
       focusDistance:'Focus Distance',orthoSize:'Ortho Size',near:'Near Clip',far:'Far Clip'
     };
@@ -28394,6 +28496,9 @@ class UIController{
       // effect-origin curves return to the Effect stack, transform-origin
       // curves return to XYZ Transform. The EASING chip remains the explicit
       // route back into the corresponding easing editor.
+      if(this.borderShadowReturnToStudio){
+        this.borderShadowReturnToStudio=false;this.openInspector('border-shadow');return
+      }
       if(this.effectCurveReturnToEasing){
         this.effectCurveReturnToEasing=false;this.effectEaseEditorOpen=false;this.drawerMode='effects';this.openInspector('effects');return
       }
@@ -35944,6 +36049,90 @@ const AMBlendMath="\n      float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}\n 
 function omsAMEasing(value){const source=String(value||'linear').trim();return /^(reverse\s|elastic\b|bounce\b|cyclic\b|random\b|step\b|stair)/i.test(source)?{type:'am',source}:XMLBridge.easing(source)}
 // AM gradients interpolate with smoothstep in normalized layer coordinates.
 // Cache/rasterize through the native source path, preserving native masks/FX.
+function omsStrokeWorldScale(l,time=model?.time||0){
+  let sx=1,sy=1,cur=l;const seen=new Set(),layers=model?.layers||[];
+  const readVals=x=>{
+    if(typeof renderer!=='undefined'&&renderer?.layerValues)return renderer.layerValues(x,time);
+    return{sx:model?.prop?.(x,'scaleX',time)??x?.scaleX??1,sy:model?.prop?.(x,'scaleY',time)??x?.scaleY??1};
+  };
+  while(cur&&!seen.has(cur.id)){
+    seen.add(cur.id);const v=readVals(cur);sx*=Math.abs(+v?.sx||1);sy*=Math.abs(+v?.sy||1);
+    const pid=cur.parentId,stopOwner=cur.groupId||cur.amImport?.sceneParentId;
+    if(!pid||(stopOwner&&pid===stopOwner))break;
+    cur=layers.find(x=>x.id===pid);
+  }
+  return[clamp(sx||1,.05,16),clamp(sy||1,.05,16)];
+}
+function omsResolveStrokeState(l,time=model?.time||0){
+  if(!l)return{enabled:false,width:0,rawWidth:0,colorRgba:[1,1,1,1],colorCss:'rgba(255,255,255,1)',cap:'round',join:'bevel',start:'none',end:'none',endSize:1.5};
+  const a=l.amImport?.semanticVersion===192?l.amImport:null,st=a?.stroke||null;
+  const kfWidth=(l.kf?.strokeWidth?.length&&model?.anim)?Math.max(0,+model.prop(l,'strokeWidth',time)||0):null;
+  const enabled=l.strokeEnabled!==undefined?!!l.strokeEnabled:st?st.enabled!==false:((kfWidth??(+l.strokeWidth||0))>0||l.shape==='line');
+  let rawWidth=0;
+  if(kfWidth!==null)rawWidth=kfWidth;
+  else if(st&&!st.userSizeOverride&&st.size?.kfs?.length)rawWidth=Math.max(0,+OMSAMComplex.value(st.size,l,time)[0]||0);
+  else rawWidth=Math.max(0,Number.isFinite(+l.strokeWidth)?+l.strokeWidth:+(st?.size?.value?.[0]??0));
+  let rgba;
+  if(st&&!st.userColorOverride&&st.color?.kfs?.length){rgba=OMSAMComplex.value(st.color,l,time).slice(0,4);}
+  else{
+    const rgb=omsHexToRgb(l.stroke||(a?'#000000':'#ffffff'));
+    const alpha=Number.isFinite(+l.strokeAlpha)?clamp(+l.strokeAlpha,0,1):(st?.color?.value?.[3]??1);
+    rgba=[rgb.r/255,rgb.g/255,rgb.b/255,alpha];
+  }
+  const r255=Math.round(clamp(rgba[0],0,1)*255),g255=Math.round(clamp(rgba[1],0,1)*255),b255=Math.round(clamp(rgba[2],0,1)*255),al=clamp(rgba[3]??1,0,1);
+  return{
+    enabled,width:enabled?rawWidth:0,rawWidth,colorRgba:rgba,
+    colorCss:`rgba(${r255},${g255},${b255},${al})`,
+    cap:l.strokeCap||st?.cap||'round',
+    join:l.strokeJoin||st?.join||'bevel',
+    start:l.strokeStart||st?.start||'none',
+    end:l.strokeEnd||st?.end||'none',
+    endSize:Number.isFinite(+l.strokeEndSize)?+l.strokeEndSize:(Number.isFinite(+st?.endSize)?+st.endSize:1.5)
+  };
+}
+function omsDrawStrokeEnds(c,d,st,matrix=null){
+  const startStyle=st?.start||'none',endStyle=st?.end||'none';
+  if((startStyle==='none'&&endStyle==='none')||!(st?.width>0)||!(st?.endSize>0)||!d)return;
+  const api=window.omsAMNativeEffects;if(!api?.contours)return;
+  let parts;try{parts=api.contours(d);}catch(_){return;}
+  const r=st.width*st.endSize;
+  const drawEnd=(px,py,dx,dy,style)=>{
+    if(!style||style==='none')return;
+    const vx=-dy,vy=dx,at=(along,across)=>[px+dx*along*r+vx*across*r,py+dy*along*r+vy*across*r];
+    c.beginPath();
+    if(style==='arrow'){const a=at(-1,-1),b=at(1,0),e=at(-1,1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);}
+    else if(style==='t-line'){const a=at(0,-1),b=at(0,1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);}
+    else if(style==='square'||style==='square-filled'){const a=at(1,1),b=at(1,-1),e=at(-1,-1),f=at(-1,1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.lineTo(f[0],f[1]);c.closePath();}
+    else if(style==='diamond'||style==='diamond-filled'){const a=at(1,0),b=at(0,-1),e=at(-1,0),f=at(0,1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.lineTo(f[0],f[1]);c.closePath();}
+    else if(style==='arrow-hollow'||style==='arrow-filled'){const a=at(1,0),b=at(-1,-1),e=at(-1,1);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.lineTo(e[0],e[1]);c.closePath();}
+    else if(style==='circle-hollow'||style==='circle-filled'){c.arc(px,py,r,0,Math.PI*2);}
+    else if(style==='teardrop-hollow'||style==='teardrop-filled'){const a=at(2,0),f=Math.atan2(dy,dx);c.moveTo(a[0],a[1]);c.arc(px,py,r,f+Math.PI/3,f+Math.PI*5/3,false);c.closePath();}
+    else return;
+    if(style.endsWith('-filled')){c.save();c.fillStyle=c.strokeStyle;c.fill();c.restore();}
+    else c.stroke();
+  };
+  for(const part of parts){
+    if(/Z\s*$/i.test(part))continue;
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','path');svg.setAttribute('d',part);
+    const len=svg.getTotalLength();if(!(len>0.01))continue;
+    const pt=dist=>{const q=svg.getPointAtLength(clamp(dist,0,len));if(!matrix)return q;return{x:matrix.a*q.x+matrix.c*q.y+matrix.e,y:matrix.b*q.x+matrix.d*q.y+matrix.f};};
+    const p0=pt(0),p0b=pt(Math.min(len,Math.max(.05,len*.002))),d0x=p0b.x-p0.x,d0y=p0b.y-p0.y,n0=Math.hypot(d0x,d0y);
+    const p1=pt(len),p1a=pt(Math.max(0,len-Math.max(.05,len*.002))),d1x=p1.x-p1a.x,d1y=p1.y-p1a.y,n1=Math.hypot(d1x,d1y);
+    if(startStyle!=='none'&&n0>1e-5)drawEnd(p0.x,p0.y,-d0x/n0,-d0y/n0,startStyle);
+    if(endStyle!=='none'&&n1>1e-5)drawEnd(p1.x,p1.y,d1x/n1,d1y/n1,endStyle);
+  }
+}
+function omsHydrateAMChannelToEffectParam(l,inst,paramId,channel,compIndex=0,fallback=0){
+  if(!l||!inst||!channel)return;
+  const v=Number(channel.value?.[compIndex]);inst.values[paramId]=Number.isFinite(v)?v:fallback;
+  if(channel.kfs?.length){
+    l.kf||={};const base=l.amImport?.originalStart??l.start??0,span=Math.max(.001,l.amImport?.originalDuration??l.duration??1);
+    l.kf[omsEffectParamPath(inst.instanceId,paramId)]=channel.kfs.map((k,j)=>{
+      const val=Number(k.v?.[compIndex]);
+      return{id:uid('kf'),t:base+Number(k.t||0)*span,v:Number.isFinite(val)?val:inst.values[paramId],easing:{type:'am',source:String(channel.kfs[j+1]?.e||'linear')}};
+    });
+  }
+}
 function omsAMCanvasGradient(c,g,w,h){
   const sx=g.start[0]*w,sy=g.start[1]*h,dx=g.end[0]-g.start[0],dy=g.end[1]-g.start[1],gx=dx/w,gy=dy/h,m=(dx*dx+dy*dy)/Math.max(1e-12,gx*gx+gy*gy);
   const fill=c.createLinearGradient(sx,sy,sx+gx*m+(dx===0&&dy===0?.00001:0),sy+gy*m);
@@ -36026,11 +36215,52 @@ const OMSAMComplex={
     const fill=child(el,'fillColor');a.fillChannel=this.channel(fill,[1,1,1,1],true);a.initialColor=l.color;
     if(a.fillType==='gradient'&&!a.gradient)a.gradient={type:'linear',start:[0,0],end:[1,1],startColor:'#000000',endColor:'#ffffff',startAlpha:1,endAlpha:1};
     const corner=[...el.children].find(n=>n.tagName==='property'&&attr(n,'name')==='cornerRadius');if(corner){a.cornerChannel=this.channel(corner,[0]);l.radius=this.value(a.cornerChannel,l,l.start)[0]*2;}
-    a.borders=[...el.children].filter(n=>n.tagName==='border'&&attr(n,'enabled')!=='false').map(n=>({size:this.channel(child(n,'size'),[10]),color:this.channel(child(n,'color'),[1,1,1,1],true),direction:attr(n,'direction','outside')}));
-    const stroke=child(el,'path-stroke'),line=stroke;
-    if(line&&attr(line,'enabled')!=='false'){
-      a.stroke={size:this.channel(child(line,'size'),[10]),color:this.channel(child(line,'color'),[0,0,0,1],true),direction:attr(line,'direction','centered'),join:attr(line,'join','round')};
-      l.strokeWidth=this.value(a.stroke.size,l,l.start)[0];l.stroke=XMLBridge.color(attr(child(line,'color'),'value','#ff000000'),'#000000');
+    a.importedBorders=[...el.children].filter(n=>n.tagName==='border').map(n=>{
+      const dir=attr(n,'direction','inside')||'inside',defSize=dir==='centered'?[4]:[6];
+      return{enabled:attr(n,'enabled')!=='false',direction:dir,size:this.channel(child(n,'size'),defSize),color:this.channel(child(n,'color'),[1,1,1,1],true)};
+    });
+    a.borders=[];
+    const shNode=child(el,'shadow');
+    if(shNode){
+      const shDir=attr(shNode,'direction','');
+      if(!shDir||shDir==='outside'){
+        a.importedShadow={enabled:attr(shNode,'enabled')!=='false',direction:'outside',color:this.channel(child(shNode,'color'),[0,0,0,1],true),size:this.channel(child(shNode,'size'),[4]),opacity:this.channel(child(shNode,'opacity'),[1]),offset:this.channel(child(shNode,'offset'),[3,3])};
+      }
+    }
+    const enabledBorders=a.importedBorders.filter(b=>b.enabled).slice(0,8);
+    if(enabledBorders.length&&OMS_EFFECT_BY_ID.has('layer_borders')){
+      l.effectStack||=[];
+      let bi=l.effectStack.find(i=>i.specId==='layer_borders');
+      if(!bi){bi=omsEffectInstance('layer_borders',{},{expanded:false});l.effectStack.unshift(bi);}
+      for(let n=0;n<enabledBorders.length;n++){
+        const b=enabledBorders[n],p='b'+n;bi.values[p+'Enabled']=1;
+        bi.values[p+'Direction']=b.direction==='inside'?-1:b.direction==='centered'?0:1;
+        omsHydrateAMChannelToEffectParam(l,bi,p+'Size',b.size,0,b.direction==='centered'?4:6);
+        for(let cIdx=0;cIdx<4;cIdx++)omsHydrateAMChannelToEffectParam(l,bi,p+'RGBA'[cIdx],b.color,cIdx,1);
+      }
+    }
+    if(a.importedShadow&&a.importedShadow.enabled&&OMS_EFFECT_BY_ID.has('layer_shadow')){
+      l.effectStack||=[];
+      let si=l.effectStack.find(i=>i.specId==='layer_shadow');
+      if(!si){si=omsEffectInstance('layer_shadow',{active:1},{expanded:false});l.effectStack.push(si);}
+      si.values.active=1;
+      omsHydrateAMChannelToEffectParam(l,si,'size',a.importedShadow.size,0,4);
+      omsHydrateAMChannelToEffectParam(l,si,'opacity',a.importedShadow.opacity,0,1);
+      omsHydrateAMChannelToEffectParam(l,si,'offsetX',a.importedShadow.offset,0,3);
+      omsHydrateAMChannelToEffectParam(l,si,'offsetY',a.importedShadow.offset,1,3);
+      for(let cIdx=0;cIdx<4;cIdx++)omsHydrateAMChannelToEffectParam(l,si,'color'+'RGBA'[cIdx],a.importedShadow.color,cIdx,cIdx===3?1:0);
+    }
+    const line=child(el,'path-stroke');
+    if(line){
+      const enabled=attr(line,'enabled')!=='false';
+      const cap=attr(line,'cap','round'),join=attr(line,'join','bevel'),start=attr(line,'start','none'),end=attr(line,'end','none');
+      const endSizeRaw=parseFloat(attr(line,'end-size','1.5'));const endSize=Number.isFinite(endSizeRaw)?endSizeRaw:1.5;
+      a.stroke={enabled,direction:attr(line,'direction','centered'),cap,join,start,end,endSize,size:this.channel(child(line,'size'),[4]),color:this.channel(child(line,'color'),[0,0,0,1],true)};
+      l.strokeEnabled=enabled;
+      l.strokeWidth=this.value(a.stroke.size,l,l.start)[0];
+      l.stroke=XMLBridge.color(attr(child(line,'color'),'value','#ff000000'),'#000000');
+      l.strokeAlpha=a.stroke.color?.value?.[3]??1;
+      l.strokeCap=cap;l.strokeJoin=join;l.strokeStart=start;l.strokeEnd=end;l.strokeEndSize=endSize;
     }
     const path=child(el,'path');
     if(path){
@@ -36076,8 +36306,11 @@ const OMSAMComplex={
     if(['image','video'].includes(l.type)&&!['.rect',''].includes(a.shapeType)){l.mask.enabled=true;l.mask.type=a.shapeType==='.circle'||a.shapeType==='.ellipse'?'ellipse':'rect';}
   },
   sourceAppearance(s,l,input,depth){
-    const a=l.amImport;if(a?.semanticVersion!==192)return input;
-    const colored=l.type==='group'&&a.fillType==='color',borders=a.borders||[];if(!colored&&!borders.length)return input;
+    const a=l.amImport?.semanticVersion===192?l.amImport:null;
+    const colored=!!(a&&l.type==='group'&&a.fillType==='color'),borders=a?.borders||[];
+    const groupStroke=l.type==='group'?omsResolveStrokeState(l,model.time):null;
+    const hasGroupStroke=!!(groupStroke?.enabled&&groupStroke.width>0);
+    if((!a||(!colored&&!borders.length))&&!hasGroupStroke)return input;
     const gl=s.gl,e=s.engine;
     if(!s.appearance){
       const fragment=`precision highp float;varying vec2 v_texCoord;uniform sampler2D image,outerField,innerField;uniform vec2 size;uniform bool recolor;uniform vec4 fill;uniform int count;uniform float radii[4];uniform float directions[4];uniform vec4 colors[4];
@@ -36085,10 +36318,14 @@ const OMSAMComplex={
         void main(){vec4 src=texture2D(image,v_texCoord),outer=vec4(0.),inner=vec4(0.);float od=distanceTo(outerField),id=distanceTo(innerField);for(int k=0;k<4;k++){if(k>=count)break;float oa=directions[k]<.5?max(src.a,1.-smoothstep(radii[k]-.5,radii[k]+.5,od)):0.,ia=directions[k]>-.5?src.a*(1.-smoothstep(radii[k]-.5,radii[k]+.5,id)):0.;vec4 b=vec4(colors[k].rgb*oa*colors[k].a,oa*colors[k].a),ib=vec4(colors[k].rgb*ia*colors[k].a,ia*colors[k].a);outer=b+outer*(1.-b.a);inner=ib+inner*(1.-ib.a);}if(recolor)src=vec4(fill.rgb*src.a*fill.a,src.a*fill.a);src=inner+src*(1.-inner.a);gl_FragColor=src+outer*(1.-src.a);}`;
       const program=s.r.program(e.q(),fragment);s.appearance={program,attribs:e.R(program),loc:{}};for(const key of ['u_transform','image','size','outerField','innerField','recolor','fill','count','radii','directions','colors'])s.appearance.loc[key]=gl.getUniformLocation(program,key+(['radii','directions','colors'].includes(key)?'[0]':''));
     }
-    const p=s.appearance,target=AMEffectGPU.target(s,'appearance:'+depth).a,geometry=this.screenGeometry(s,l,s.r.worldMatrix(l)),scale=Math.max(Math.hypot(geometry[0],geometry[1]),Math.hypot(geometry[2],geometry[3]))*s.h/(s.engine.scene?.height||model.project.height);
-    const lines=borders.map(b=>({radius:this.value(b.size,l)[0]*(b.direction==='centered'?.5:1)*scale,direction:b.direction==='inside'?1:b.direction==='centered'?0:-1,color:this.value(b.color,l)})).filter(b=>b.radius>0).sort((x,y)=>y.radius-x.radius).slice(0,4);
-    const radius=Math.max(0,...lines.map(b=>b.radius)),outer=radius?this.distanceField(s,input,depth,radius,false):e.placeholderTexture,inner=radius&&lines.some(b=>b.direction>-.5)?this.distanceField(s,input,depth,radius,true):e.placeholderTexture;
-    AMEffectGPU.bind(s,target,true);gl.useProgram(p.program);e.F(p.attribs);gl.uniformMatrix3fv(p.loc.u_transform,false,new Float32Array([1,0,0,0,1,0,0,0,1]));for(const [unit,key,texture]of [[0,'image',input],[1,'outerField',outer],[2,'innerField',inner]]){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(p.loc[key],unit)}gl.uniform2f(p.loc.size,s.w,s.h);gl.uniform1i(p.loc.recolor,colored?1:0);gl.uniform4fv(p.loc.fill,this.value(a.fillChannel,l));gl.uniform1i(p.loc.count,lines.length);gl.uniform1fv(p.loc.radii,new Float32Array(Array.from({length:4},(_,i)=>lines[i]?.radius||0)));gl.uniform1fv(p.loc.directions,new Float32Array(Array.from({length:4},(_,i)=>lines[i]?.direction??-1)));gl.uniform4fv(p.loc.colors,new Float32Array(Array.from({length:4},(_,i)=>lines[i]?.color||[0,0,0,0]).flat()));gl.drawArrays(gl.TRIANGLES,0,6);s.passes++;return target.tex;
+    const p=s.appearance,target=AMEffectGPU.target(s,'appearance:'+depth).a,world=s.r.worldMatrix(l),sceneW=s.engine.scene?.width||model.project.width,sceneH=s.engine.scene?.height||model.project.height,q=s.h/sceneH;
+    const geometry=a?this.screenGeometry(s,l,world):[world[0],-world[1],-world[4],world[5],(world[12]+sceneW/2)*q,(sceneH/2-world[13])*q];
+    const scale=Math.max(Math.hypot(geometry[0],geometry[1]),Math.hypot(geometry[2],geometry[3]))*q;
+    const lines=borders.map(b=>({radius:this.value(b.size,l)[0]*(b.direction==='centered'?.5:1)*scale,direction:b.direction==='inside'?1:b.direction==='centered'?0:-1,color:this.value(b.color,l)})).filter(b=>b.radius>0).sort((x,y)=>y.radius-x.radius);
+    if(hasGroupStroke)lines.push({radius:groupStroke.width*.5*scale,direction:0,color:groupStroke.colorRgba});
+    const usedLines=lines.slice(0,4);
+    const radius=Math.max(0,...usedLines.map(b=>b.radius)),outer=radius?this.distanceField(s,input,depth,radius,false):e.placeholderTexture,inner=radius&&usedLines.some(b=>b.direction>-.5)?this.distanceField(s,input,depth,radius,true):e.placeholderTexture;
+    AMEffectGPU.bind(s,target,true);gl.useProgram(p.program);e.F(p.attribs);gl.uniformMatrix3fv(p.loc.u_transform,false,new Float32Array([1,0,0,0,1,0,0,0,1]));for(const [unit,key,texture]of [[0,'image',input],[1,'outerField',outer],[2,'innerField',inner]]){gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);gl.uniform1i(p.loc[key],unit)}gl.uniform2f(p.loc.size,s.w,s.h);gl.uniform1i(p.loc.recolor,colored?1:0);gl.uniform4fv(p.loc.fill,colored?this.value(a.fillChannel,l):[1,1,1,1]);gl.uniform1i(p.loc.count,usedLines.length);gl.uniform1fv(p.loc.radii,new Float32Array(Array.from({length:4},(_,i)=>usedLines[i]?.radius||0)));gl.uniform1fv(p.loc.directions,new Float32Array(Array.from({length:4},(_,i)=>usedLines[i]?.direction??-1)));gl.uniform4fv(p.loc.colors,new Float32Array(Array.from({length:4},(_,i)=>usedLines[i]?.color||[0,0,0,0]).flat()));gl.drawArrays(gl.TRIANGLES,0,6);s.passes++;return target.tex;
   },
   // Jump-flood nearest-alpha coordinates: logarithmic passes, no sparse angular
   // dilation and no CPU readback. RG/BA hold exact 16-bit pixel coordinates.
@@ -36109,19 +36346,28 @@ const OMSAMComplex={
   },
   draw(c,l,w,h){
     const a=l.amImport;if(a?.semanticVersion!==192||!['shape','text','image','video'].includes(l.type))return false;
-    const stroke=a.stroke,sw=stroke?Math.max(0,this.value(stroke.size,l)[0]):0;
+    const stStroke=omsResolveStrokeState(l,model.time),sw=stStroke.width;
     if(l.type==='shape'&&a.fillType==='none'&&!(sw>0))return true;
     if(l.type==='shape'&&!a.svgPath&&!['.rect','.roundrect','.circle','.ellipse','.plus',''].includes(a.shapeType))return false;
     const fill=l.color!==a.initialColor?this.rgba(l.color):this.value(a.fillChannel,l)||this.rgba(l.color);
-    c.save();c.fillStyle=a.gradient?this.gradient(c,a.gradient,w,h):this.css(fill);c.strokeStyle=stroke?this.css(this.value(stroke.color,l)):(l.stroke||'#000');c.lineWidth=sw;c.lineJoin=stroke?.join||'round';window.omsAMNativeEffects?.stroke(c,l);
-    const trace=()=>{if(a.svgPath){if(a.svgContours&&(a.svgContours.length>1||a.svgContours.some(ct=>ct.exclude))){if(a.fillType!=='none'){if(a.svgContours.some(ct=>ct.exclude)){const fillStyle=c.fillStyle;c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.fillStyle='#ffffff';for(const ct of a.svgContours){c.globalCompositeOperation=ct.exclude?'xor':'source-over';c.fill(new Path2D(ct.d),a.fillRule||'nonzero');}c.restore();c.save();c.globalCompositeOperation='source-in';c.fillStyle=fillStyle;c.fillRect(-2,-2,w+4,h+4);c.restore();}else{c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const combined=new Path2D();for(const ct of a.svgContours)combined.addPath(new Path2D(ct.d));c.fill(combined,a.fillRule||'nonzero');c.restore();}}if(sw>0){c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);window.omsAMNativeEffects?.stroke(c,l);for(const ct of a.svgContours)c.stroke(new Path2D(ct.d));c.restore();}return null;}c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const path=window.omsAMNativeEffects?.importedPath(l,a.svgPath)||new Path2D(a.svgPath);window.omsAMNativeEffects?.stroke(c,l);if(a.fillType!=='none')c.fill(path,a.fillRule||'nonzero');if(sw>0)c.stroke(path);c.restore();return null;}
-      c.beginPath();if(a.shapeType==='.circle'||a.shapeType==='.ellipse')c.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2);else if(a.shapeType==='.roundrect')c.roundRect(0,0,w,h,Math.min(w/2,h/2,Math.max(0,this.value(a.cornerChannel,l)?.[0]*2||l.radius)));else if(a.shapeType==='.plus'){const t=.25;c.moveTo(w*t,0);c.lineTo(w*(1-t),0);c.lineTo(w*(1-t),h*t);c.lineTo(w,h*t);c.lineTo(w,h*(1-t));c.lineTo(w*(1-t),h*(1-t));c.lineTo(w*(1-t),h);c.lineTo(w*t,h);c.lineTo(w*t,h*(1-t));c.lineTo(0,h*(1-t));c.lineTo(0,h*t);c.lineTo(w*t,h*t);c.closePath();}else c.rect(0,0,w,h);window.omsAMNativeEffects?.importedPrimitive(c,l,w,h);return true;};
+    const [ssx,ssy]=l._omsStrokeScale||[1,1],scaledStroke=Math.abs(ssx-1)>.002||Math.abs(ssy-1)>.002;
+    c.save();c.fillStyle=a.gradient?this.gradient(c,a.gradient,w,h):this.css(fill);c.strokeStyle=stStroke.colorCss;c.lineWidth=sw;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);
+    const tracePrimitive=(tw,th,sx=1,sy=1)=>{c.beginPath();if(a.shapeType==='.circle'||a.shapeType==='.ellipse')c.ellipse(tw/2,th/2,tw/2,th/2,0,0,Math.PI*2);else if(a.shapeType==='.roundrect'){const cr=Math.min(w/2,h/2,Math.max(0,this.value(a.cornerChannel,l)?.[0]*2||l.radius));c.roundRect(0,0,tw,th,Math.abs(sx-1)>.002||Math.abs(sy-1)>.002?[{x:cr*sx,y:cr*sy}]:cr);}else if(a.shapeType==='.plus'){const t=.25;c.moveTo(tw*t,0);c.lineTo(tw*(1-t),0);c.lineTo(tw*(1-t),th*t);c.lineTo(tw,th*t);c.lineTo(tw,th*(1-t));c.lineTo(tw*(1-t),th*(1-t));c.lineTo(tw*(1-t),th);c.lineTo(tw*t,th);c.lineTo(tw*t,th*(1-t));c.lineTo(0,th*(1-t));c.lineTo(0,th*t);c.lineTo(tw*t,th*t);c.closePath();}else c.rect(0,0,tw,th);window.omsAMNativeEffects?.importedPrimitive(c,l,tw,th);};
+    const strokePrimitive=()=>{
+      if(!(sw>0))return;
+      c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);
+      if(scaledStroke){c.scale(1/ssx,1/ssy);c.lineWidth=sw;tracePrimitive(w*ssx,h*ssy,ssx,ssy);}else{c.lineWidth=sw;tracePrimitive(w,h,1,1);}
+      c.stroke();c.restore();
+    };
+    const trace=()=>{if(a.svgPath){if(a.svgContours&&(a.svgContours.length>1||a.svgContours.some(ct=>ct.exclude))){if(a.fillType!=='none'){if(a.svgContours.some(ct=>ct.exclude)){const fillStyle=c.fillStyle;c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.fillStyle='#ffffff';for(const ct of a.svgContours){c.globalCompositeOperation=ct.exclude?'xor':'source-over';c.fill(new Path2D(ct.d),a.fillRule||'nonzero');}c.restore();c.save();c.globalCompositeOperation='source-in';c.fillStyle=fillStyle;c.fillRect(-2,-2,w+4,h+4);c.restore();}else{c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const combined=new Path2D();for(const ct of a.svgContours)combined.addPath(new Path2D(ct.d));c.fill(combined,a.fillRule||'nonzero');c.restore();}}if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);for(const ct of a.svgContours){const p=new Path2D();p.addPath(new Path2D(ct.d),m);c.stroke(p);}omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;for(const ct of a.svgContours)c.stroke(new Path2D(ct.d));omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const path=window.omsAMNativeEffects?.importedPath(l,a.svgPath)||new Path2D(a.svgPath);if(a.fillType!=='none')c.fill(path,a.fillRule||'nonzero');c.restore();if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);const sp=new Path2D();sp.addPath(path,m);c.stroke(sp);omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;c.stroke(path);omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}
+      tracePrimitive(w,h,1,1);return true;};
     if(l.type==='text'){
       omsRequestTextFont(l);
       const st=omsTextStyleState(l,model.time);
       const lay=this.textLayout(c,l,w,st);
       const align=st.align||l.align||'left';
       c.font=omsTextCanvasFont(st);c.textAlign=align==='justify'?'left':align;c.textBaseline='alphabetic';
+      if(sw>0){const avg=Math.hypot(ssx,ssy)/Math.SQRT2;c.lineWidth=sw/Math.max(.05,avg);}
       const trackingActive=!!window.omsAMNativeEffects?.spacingActive(l);
       if(trackingActive&&'letterSpacing'in c)c.letterSpacing=st.tracking+'px';
       const x=align==='left'||align==='justify'?0:align==='right'?w:w/2,yOff=(h-lay.height)/2;
@@ -36140,12 +36386,15 @@ const OMSAMComplex={
           if(a.fillType!=='none')c.fillText(line.text,x,y);
         }
       }
-    }else if(l.type==='shape'){if(trace()){if(a.fillType!=='none')c.fill();if(sw>0)c.stroke();}}
+    }else if(l.type==='shape'){if(trace()){if(a.fillType!=='none')c.fill();strokePrimitive();}}
     else{
+      c.save();
       if(!['.rect',''].includes(a.shapeType)){trace();c.clip();}
       const sample=l._gpuFastVideoSample,source=l.type==='image'?l.img:(window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null)));
       if(sample?.draw)OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true);
       else if(source){if(l.type==='image'){const iw=source.naturalWidth||source.width,ih=source.naturalHeight||source.height,mode=a.fillMode;if(mode==='stretch')c.drawImage(source,0,0,w,h);else{const ratio=mode==='fit'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih);c.drawImage(source,(w-iw*ratio)/2,(h-ih*ratio)/2,iw*ratio,ih*ratio);}}else OMSAMVideoSource.draw(c,l,source,0,0,w,h);}
+      c.restore();
+      if(sw>0){if(a.svgPath)trace();else strokePrimitive();}
     }
     c.restore();return true;
   }
@@ -36340,7 +36589,8 @@ const AMEffectGPU={
       for(const inst of ufx){
         if(inst.enabled===false)continue;
         const fxId=inst.amEffect?.id;
-        if(!fxId||window.omsAMRepeat?.ids?.has(fxId))return null;
+        if(!fxId){if(!window.omsMediumFeatures?.neutral?.(c,inst,model.time))return null;continue;}
+        if(window.omsAMRepeat?.ids?.has(fxId))return null;
         if(!AMEffectDefinitions[fxId]?.shaders?.length)return null;
       }
       const cfxs=this.effects(c),fxVals=[];
@@ -36527,10 +36777,12 @@ const AMEffectGPU={
       const canCache=!!(fxs&&this.enabled&&fxs.some(fx=>!fx.disabled)&&fxs.every(fx=>fx.disabled||this.isCacheableFx(fx.id)));
       const matte=l.trackMatte?.mode||'none',blend=l.blend==='source-over'?'normal':l.blend;
       const allFxs=this.effects(l),hasEnabledFx=this.enabled&&allFxs.some(fx=>!fx.disabled);
-      const hasPixelFx=l.amImport?.semanticVersion===192&&allFxs.some(fx=>!fx.disabled&&AMEffectDefinitions[fx.id]?.shaders?.length);
+      const hasNativeFx=!!window.omsUnifiedRender?.hasActiveNative?.(l);
+      const hasPixelFx=(l.amImport?.semanticVersion===192&&allFxs.some(fx=>!fx.disabled&&AMEffectDefinitions[fx.id]?.shaders?.length))||hasNativeFx;
       const amFastPath=l.amImport?.semanticVersion===192&&!hasPixelFx;
       const rawAlpha=this.alpha(s,l),effAlpha=(amFastPath&&matte==='none'&&(blend==='screen'||blend==='lighter'))?rawAlpha*rawAlpha:rawAlpha;
-      const needsAppearance=l.amImport?.semanticVersion===192&&((l.type==='group'&&l.amImport.fillType==='color')||!!l.amImport.borders?.length);
+      const groupStrokeOn=l.type==='group'&&(()=>{const st=omsResolveStrokeState(l,model.time);return st.enabled&&st.width>0;})();
+      const needsAppearance=(l.amImport?.semanticVersion===192&&((l.type==='group'&&l.amImport.fillType==='color')||!!l.amImport.borders?.length))||groupStrokeOn;
       const renderPrecomp=()=>{
         const gw=Math.max(2,+l.w||model.project.width),gh=Math.max(2,+l.h||model.project.height);
         const qCur=s.h/(e.scene?.height||model.project.height),maxTex=Math.min(4096,s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048);
@@ -36585,8 +36837,8 @@ const AMEffectGPU={
         }
       }
       if(!source){
-        const um=this.unclippedMirror(l);
-        const directEligible=!window.omsDisableDirectDraw&&!canCache&&!um&&!hasEnabledFx&&!needsAppearance&&!mattePlan?.sources.length&&matte==='none'&&(blend==='normal'||blend==='screen'||blend==='lighter')&&l.type!=='mesh'&&l.type!=='null'&&!(l.type==='text'&&s.r.layerUses3D(l)&&window.omsTextGpu)&&(l.type!=='group'||l.amImport?.semanticVersion===192);
+        const um=hasNativeFx?null:this.unclippedMirror(l);
+        const directEligible=!window.omsDisableDirectDraw&&(!canCache&&!hasNativeFx)&&!um&&!hasEnabledFx&&!needsAppearance&&!mattePlan?.sources.length&&matte==='none'&&(blend==='normal'||blend==='screen'||blend==='lighter')&&l.type!=='mesh'&&l.type!=='null'&&!(l.type==='text'&&s.r.layerUses3D(l)&&window.omsTextGpu)&&(l.type!=='group'||l.amImport?.semanticVersion===192);
         if(directEligible){
           if(effAlpha<=0){s.layers++;return;}
           if(l.type==='group'&&l.amImport?.semanticVersion===192){
@@ -36630,7 +36882,7 @@ const AMEffectGPU={
   renderFrame(r){
     r.amFramePresented=false;
     if((!model.project?.amGPU&&!window.omsAMParts?.needsComposite())||!r.gl||r.fallback)return false;
-    const s=this.state(r);if(!s.ready||this.missingEffects(s,model.layers).length){if(r.exporting||r.fastExportRenderer){const error=Error('Efek AM belum siap untuk ekspor. Coba kembali setelah persiapan selesai.');try{window.omsExportDiagnostics?.captureEffectFailure(r,s,error,'am-composite-not-ready')}catch(_){}throw error;}if(!s.previewReadyRequested){s.previewReadyRequested=true;this.prepare(r,model.layers).then(()=>{s.previewReadyRequested=false;if(model.project?.amGPU||window.omsAMParts?.needsComposite())r.render()}).catch(error=>{s.previewReadyRequested=false;console.error('AM preview preparation failed',error)})}return true}
+    const s=this.state(r);if(!s.ready&&!this.missingEffects(s,model.layers).length)s.ready=true;if(!s.ready||this.missingEffects(s,model.layers).length){if(r.exporting||r.fastExportRenderer){const error=Error('Efek AM belum siap untuk ekspor. Coba kembali setelah persiapan selesai.');try{window.omsExportDiagnostics?.captureEffectFailure(r,s,error,'am-composite-not-ready')}catch(_){}throw error;}if(!s.previewReadyRequested){s.previewReadyRequested=true;this.prepare(r,model.layers).then(()=>{s.previewReadyRequested=false;if(model.project?.amGPU||window.omsAMParts?.needsComposite())r.render()}).catch(error=>{s.previewReadyRequested=false;console.error('AM preview preparation failed',error)})}return true}
     // The playback clock owns cadence. Never skip here: background pre-render,
     // cache capture, scrub and export must receive the exact requested frame.
     const baseQ=r.exporting||r.fastExportRenderer?1:omsPreviewQualityScale();
@@ -43303,6 +43555,7 @@ const OMSNativeEffects=(()=>{
   // A single pair of scratch textures for all multipass effects/layers. Old
   // dimensions are replaced in place, never kept in a size-keyed frame cache.
   function passCount(id){return Array.isArray(bodies[id])?bodies[id].length:1}
+  function isRawStage(id,stage=0){const b=Array.isArray(bodies[id])?bodies[id][stage]:bodies[id];return typeof b==='string'&&b.startsWith('/*OMS_RAW_PASS*/');}
   function register(id,body,extra=''){
     if(supported.has(id))throw Error('Duplicate native effect: '+id);
     bodies[id]=body;extraCommon[id]=extra;supported.add(id);fragmentSupported.add(id);
@@ -43318,6 +43571,9 @@ const OMSNativeEffects=(()=>{
       s.scratchWidth=w;s.scratchHeight=h;
     }return s.scratch;
   }
+  function setPairFilter(gl,pair,filter){
+    for(const t of pair){gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,filter);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,filter);}
+  }
   function applyCanvasMultipass(layer,instance,canvas,time,rasterScale,options){
     const s=ensure(),gl=s.gl,w=canvas.width,h=canvas.height;if(!w||!h)return false;
     const glLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE),maxTex=(typeof glLimit==='number'&&glLimit>0)?glLimit:4096;
@@ -43326,16 +43582,20 @@ const OMSNativeEffects=(()=>{
     const pair=scratchPair(s,w,h),cw=Math.max(1,Number(options.contentWidth)||Number(layer.w)*rasterScale||w),ch=Math.max(1,Number(options.contentHeight)||Number(layer.h)*rasterScale||h),px=Number.isFinite(options.padX)?options.padX:(w-cw)*.5,py=Number.isFinite(options.padY)?options.padY:(h-ch)*.5;
     const vals=uniformValues(layer,instance,time,rasterScale),count=passCount(instance.specId);gl.disable(gl.BLEND);gl.disable(gl.DEPTH_TEST);gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,w,h);
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,canvas);s.uploads++;
+    let hasRaw=false;for(let k=0;k<count;k++)if(isRawStage(instance.specId,k)){hasRaw=true;break;}
+    if(hasRaw)setPairFilter(gl,pair,gl.NEAREST);
     let input=s.texture;
-    for(let stage=0;stage<count;stage++){
-      if(window.omsNativeEffects?.needsStage?.(layer,instance,stage,time,rasterScale,w,h)===false)continue;
-      const p=entry(s,instance.specId,stage),u=p.uniforms,dest=stage===count-1?null:input===pair[0].tex?pair[1]:pair[0];
-      gl.bindFramebuffer(gl.FRAMEBUFFER,dest?.fbo||null);gl.useProgram(p.program);gl.bindBuffer(gl.ARRAY_BUFFER,s.buffer);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,2,gl.FLOAT,false,0,0);
-      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,input);gl.uniform1i(u.uInput,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,s.texture);gl.uniform1i(u.uOriginal,1);
-      gl.uniform2f(u.uSize,w,h);gl.uniform2f(u.uContentSize,cw,ch);gl.uniform2f(u.uPad,px,py);gl.uniform1f(u.uCoordMode,0);gl.uniform1f(u.uPremultiplied,0);gl.uniformMatrix3fv(u.uTextureToLocal,false,identity);gl.uniformMatrix3fv(u.uLocalToTexture,false,identity);
-      for(const [key,value]of Object.entries(vals))if(u[key])gl.uniform1f(u[key],value);
-      gl.drawArrays(gl.TRIANGLES,0,6);s.passes++;if(dest)input=dest.tex;
-    }
+    try{
+      for(let stage=0;stage<count;stage++){
+        if(window.omsNativeEffects?.needsStage?.(layer,instance,stage,time,rasterScale,w,h)===false)continue;
+        const p=entry(s,instance.specId,stage),u=p.uniforms,dest=stage===count-1?null:input===pair[0].tex?pair[1]:pair[0];
+        gl.bindFramebuffer(gl.FRAMEBUFFER,dest?.fbo||null);gl.useProgram(p.program);gl.bindBuffer(gl.ARRAY_BUFFER,s.buffer);gl.enableVertexAttribArray(p.position);gl.vertexAttribPointer(p.position,2,gl.FLOAT,false,0,0);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,input);gl.uniform1i(u.uInput,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,s.texture);gl.uniform1i(u.uOriginal,1);
+        gl.uniform2f(u.uSize,w,h);gl.uniform2f(u.uContentSize,cw,ch);gl.uniform2f(u.uPad,px,py);gl.uniform1f(u.uCoordMode,0);gl.uniform1f(u.uPremultiplied,0);gl.uniformMatrix3fv(u.uTextureToLocal,false,identity);gl.uniformMatrix3fv(u.uLocalToTexture,false,identity);
+        for(const [key,value]of Object.entries(vals))if(u[key])gl.uniform1f(u[key],value);
+        const restoreExtra=omsNativeEffects.bindExtraUniforms?.(gl,p.program,layer,instance,time);try{gl.drawArrays(gl.TRIANGLES,0,6);}finally{restoreExtra?.();}s.passes++;if(dest)input=dest.tex;
+      }
+    }finally{if(hasRaw)setPairFilter(gl,pair,gl.LINEAR);}
     gl.activeTexture(gl.TEXTURE0);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     const ctx=canvas.getContext('2d');ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='copy';ctx.filter='none';ctx.drawImage(s.canvas,0,0,w,h)}finally{ctx.restore()}return true;
   }
@@ -43358,7 +43618,7 @@ const OMSNativeEffects=(()=>{
   function dispose(){if(!state)return;const s=state;state=null;window.omsShatter?.disposeContext(s.gl);try{for(const p of s.programs.values())s.gl.deleteProgram(p.program);s.gl.deleteTexture(s.texture);for(const target of s.scratch||[]){s.gl.deleteTexture(target.tex);s.gl.deleteFramebuffer(target.fbo)}s.gl.deleteBuffer(s.buffer);s.programs.clear();s.canvas.width=s.canvas.height=1;}catch(e){}try{s.gl.getExtension('WEBGL_lose_context')?.loseContext()}catch(e){}}
   function stats(){return state?{programs:state.programs.size,width:state.canvas.width,height:state.canvas.height,scratchTargets:state.scratch?.length||0,scratchWidth:state.scratchWidth||0,scratchHeight:state.scratchHeight||0,estimatedBytes:state.canvas.width*state.canvas.height*8+(state.scratchWidth||0)*(state.scratchHeight||0)*8,passes:state.passes,uploads:state.uploads}:{programs:0,width:0,height:0,estimatedBytes:0,passes:0,uploads:0};}
   try{bus.on('project:will-change',dispose)}catch(e){}
-  return{supported,fragmentSupported,fragmentFor,uniformValues,applyCanvas,dispose,stats,vertex,register,passCount,rasterLimit:()=>{const s=ensure();return s.rasterLimit||(s.rasterLimit=Math.min(s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048,s.gl.getParameter(s.gl.MAX_RENDERBUFFER_SIZE)||2048));}};
+  return{supported,fragmentSupported,fragmentFor,uniformValues,applyCanvas,dispose,stats,vertex,register,passCount,isRawStage,rasterLimit:()=>{const s=ensure();return s.rasterLimit||(s.rasterLimit=Math.min(s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048,s.gl.getParameter(s.gl.MAX_RENDERBUFFER_SIZE)||2048));}};
 })();
 window.omsNativeEffects=OMSNativeEffects;
 
@@ -43550,12 +43810,19 @@ const OMSUnifiedRender=(()=>{
       for(const [old,pair]of e.targets)if(old.startsWith(prefix)&&old!==key){for(const target of [pair.a,pair.b])if(target){gl.deleteTexture(target.tex);gl.deleteFramebuffer(target.fbo)}e.targets.delete(old)}
     }
     const saved=e.K(s.w,s.h,'om:unified:original-screen:'),original=nativeScreenSingle(s,l,inst,input,tag,geometry,q,{copy:true,dest:saved.a});
-    const pair=e.K(s.w,s.h,'om:unified:native-screen:');let texture=original;
-    for(let stage=0;stage<count;stage++){
-      if(helper.needsStage?.(l,inst,stage,model.time,q,s.w,s.h)===false)continue;
-      const dest=texture===pair.a.tex?pair.b:pair.a;
-      texture=nativeScreenSingle(s,l,inst,texture,tag,geometry,q,{stage,dest,original});
-    }return texture;
+    const pair=e.K(s.w,s.h,'om:unified:native-screen:');let texture=original,hasRaw=false;
+    for(let k=0;k<count;k++)if(helper.isRawStage?.(inst.specId,k)){hasRaw=true;break;}
+    if(hasRaw){for(const t of [pair.a,pair.b]){gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);}}
+    try{
+      for(let stage=0;stage<count;stage++){
+        if(helper.needsStage?.(l,inst,stage,model.time,q,s.w,s.h)===false)continue;
+        const dest=texture===pair.a.tex?pair.b:pair.a;
+        texture=nativeScreenSingle(s,l,inst,texture,tag,geometry,q,{stage,dest,original});
+      }
+    }finally{
+      if(hasRaw){for(const t of [pair.a,pair.b]){gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);}}
+    }
+    return texture;
   }
 
   AMEffectGPU.apply=function(s,l,input,comp,depth,skipFx=null){
@@ -43591,7 +43858,11 @@ const OMSUnifiedRender=(()=>{
       return runAM(s,l,instances.map(i=>bridge().effectFor(l,i,model.time)),input,null,'fast-local',geometry,cw,ch,scale);
     }finally{s.w=saved.w;s.h=saved.h;e.workWidth=saved.workWidth;e.workHeight=saved.workHeight;e.scene=saved.scene}
   }
-  return{capability,deferNative,needsRaster,applyTextureAM,prepare:ensurePrepared,dispose,stats,captureGL,restoreGL,invert3,mappings,releaseExportSurfaces:()=>{const s=AMEffectGPU.states.get(renderer);readbacks.clear();if(!s)return;for(const [key,pair]of s.engine.targets)if((key.startsWith('om:unified:local:')||key.startsWith('om:unified:fast-local:'))){for(const t of [pair.a,pair.b])if(t){s.gl.deleteTexture(t.tex);s.gl.deleteFramebuffer(t.fbo);}s.engine.targets.delete(key);}if(s.omsLocalInput)s.gl.deleteTexture(s.omsLocalInput);s.omsLocalInput=null;s.omsLocalInputWidth=s.omsLocalInputHeight=0;}};
+  function hasActiveNative(l){
+    if(!(model.project.amGPU||window.omsAMParts?.needsComposite()))return false;
+    return enabled(l).some(inst=>!isAM(inst)&&!barriers.has(inst.specId)&&!window.omsMediumFeatures?.neutral?.(l,inst,model.time));
+  }
+  return{capability,deferNative,hasActiveNative,needsRaster,applyTextureAM,prepare:ensurePrepared,dispose,stats,captureGL,restoreGL,invert3,mappings,releaseExportSurfaces:()=>{const s=AMEffectGPU.states.get(renderer);readbacks.clear();if(!s)return;for(const [key,pair]of s.engine.targets)if((key.startsWith('om:unified:local:')||key.startsWith('om:unified:fast-local:'))){for(const t of [pair.a,pair.b])if(t){s.gl.deleteTexture(t.tex);s.gl.deleteFramebuffer(t.fbo);}s.engine.targets.delete(key);}if(s.omsLocalInput)s.gl.deleteTexture(s.omsLocalInput);s.omsLocalInput=null;s.omsLocalInputWidth=s.omsLocalInputHeight=0;}};
 })();
 window.omsUnifiedRender=OMSUnifiedRender;
 
@@ -43901,8 +44172,12 @@ const OMSUnifiedEffects=(()=>{
       window.omsAMEffectsGraph?.hydrate(l,inst,omsEffectSpec(inst.specId));
     }
     // These two effects operate on scene composition/sampled transforms, not
-    // source pixels. They keep their existing final-stage semantics explicitly.
-    const ordered=[...l.effectStack.filter(inst=>!isBarrier(inst)),...l.effectStack.filter(isBarrier)];
+    // source pixels. Keep layer_shadow after pixel effects and barriers last.
+    const ordered=[
+      ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId!=='layer_shadow'),
+      ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId==='layer_shadow'),
+      ...l.effectStack.filter(isBarrier)
+    ];
     if(ordered.some((inst,i)=>inst!==l.effectStack[i]))l.effectStack.splice(0,l.effectStack.length,...ordered);
     return l.effectStack;
   }
@@ -45084,7 +45359,7 @@ const OMSAMParts257=(()=>{
  // The ordinary renderer draws group members directly, so a Repeat on the
  // group itself has no draw transaction there. Route such frames through the
  // existing scene compositor without toggling/persisting project.amGPU.
- function needsComposite(){const scope=renderer._omsRenderScope;if(scope&&scope.partsComposite257!==undefined)return scope.partsComposite257;const needed=model.layers.some(l=>l.type==='group'&&!l.hidden&&model.time>=l.start&&model.time<=l.start+l.duration&&OMSUnifiedEffects.ensure(l).some(i=>i.enabled!==false&&OMSAMRepeat254.ids.has(i.amEffect?.id)));if(scope)scope.partsComposite257=needed;return needed;}
+ function needsComposite(){const scope=renderer._omsRenderScope;if(scope&&scope.partsComposite257!==undefined)return scope.partsComposite257;const needed=model.layers.some(l=>l.type==='group'&&!l.hidden&&model.time>=l.start&&model.time<=l.start+l.duration&&(OMSUnifiedEffects.ensure(l).some(i=>i.enabled!==false&&(OMSAMRepeat254.ids.has(i.amEffect?.id)||(!['particular','transform_motion_blur'].includes(i.specId)&&!window.omsMediumFeatures?.neutral?.(l,i,model.time))))||omsResolveStrokeState(l,model.time).width>0));if(scope)scope.partsComposite257=needed;return needed;}
  const cap=OMSAMEffectsGraph252.capability;OMSAMEffectsGraph252.capability=function(id){return ids.has(id)?{available:true}:cap(id);};const layerCap=OMSUnifiedRender.capability;OMSUnifiedRender.capability=function(l,spec){if(ids.has(spec?.amEffectId)&&['camera','audio'].includes(l?.type))return{available:false,reason:'Parts pada kamera/audio belum dihubungkan ke evaluasi native.'};return layerCap(l,spec);};
  for(const spec of OMS_EFFECT_CATALOG)if(ids.has(spec.amEffectId)){spec.name=spec.amEffectId===grow?'Grow Parts':'Shake Parts';spec.renderKind='AM_NATIVE_PARTS';spec.description='Transform anggota nested scene native V5.257; depth, keyframe dan ID sumber dipertahankan. Paritas Android penuh belum diklaim.';}
  return{ids,grow,shake,ancestors,offsets,idSeed,kernel,parameters,plan,inherited,animate,needsComposite,stats:()=>({version:'V5.257',ownEvaluations,inheritedEvaluations,derivedIdUses,issues:Object.fromEntries(issues),nativeAndroidParity:false,pending:'Camera/mesh, native goldens, group-local time and mixed external-script ordering need full verification',customIdPolicy:'Deterministic FNV-derived remainder only when no native signed-long sourceId exists'})};
@@ -56717,15 +56992,26 @@ const OMSEffectsTexturePipeline241 = (() => {
     _toLocal[0]=s.w/cw;_toLocal[1]=0;_toLocal[2]=0;_toLocal[3]=0;_toLocal[4]=s.h/ch;_toLocal[5]=0;_toLocal[6]=-pad/cw;_toLocal[7]=-pad/ch;_toLocal[8]=1;
     _toTexture[0]=cw/s.w;_toTexture[1]=0;_toTexture[2]=0;_toTexture[3]=0;_toTexture[4]=ch/s.h;_toTexture[5]=0;_toTexture[6]=pad/s.w;_toTexture[7]=pad/s.h;_toTexture[8]=1;
     const original = count > 1 && i.specId!=='gaussian_blur' && input!==e.texture && !s.pair.some(t=>t.tex===input) ? input : (count > 1 && i.specId!=='gaussian_blur' && input!==e.texture ? copyTexture(s,input,s.pair[2]) : input);
-    for (let stage = 0; stage < count; stage++) {
-      if(omsNativeEffects.needsStage?.(l,i,stage,model.time,e.rasterScale,s.w,s.h)===false)continue;
-      const p = program(s,i.specId,stage), u = p.uniforms, dest = next(s,input); bind(s,p,input,dest);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,original); gl.uniform1i(u.uOriginal,1);
-      gl.uniform2f(u.uSize,s.w,s.h); gl.uniform2f(u.uContentSize,cw,ch); gl.uniform2f(u.uPad,pad,pad); gl.uniform1f(u.uCoordMode,1); gl.uniform1f(u.uPremultiplied,e.omsPremultiplied251?1:0);
-      gl.uniformMatrix3fv(u.uTextureToLocal,false,_toLocal); gl.uniformMatrix3fv(u.uLocalToTexture,false,_toTexture);
-      for (const [name,value] of Object.entries(omsNativeEffects.uniformValues(l,i,model.time,e.rasterScale))) if (u[name] !== null) gl.uniform1f(u[name],value);
-      const restoreExtra=omsNativeEffects.bindExtraUniforms?.(gl,p.program,l,i,model.time);try{gl.drawArrays(gl.TRIANGLES,0,6);}finally{restoreExtra?.();} passes++; input = dest.tex;
-    } return input;
+    let hasRaw = false;
+    for (let k = 0; k < count; k++) if (omsNativeEffects.isRawStage?.(i.specId, k)) { hasRaw = true; break; }
+    const setFilter = f => { for (const t of [s.pair[0], s.pair[1]]) { gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, f); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, f); } };
+    if (hasRaw) setFilter(gl.NEAREST);
+    omsNativeEffects._inLocal267 = true;
+    try {
+      for (let stage = 0; stage < count; stage++) {
+        if(omsNativeEffects.needsStage?.(l,i,stage,model.time,e.rasterScale,s.w,s.h)===false)continue;
+        const p = program(s,i.specId,stage), u = p.uniforms, dest = next(s,input); bind(s,p,input,dest);
+        gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,original); gl.uniform1i(u.uOriginal,1);
+        gl.uniform2f(u.uSize,s.w,s.h); gl.uniform2f(u.uContentSize,cw,ch); gl.uniform2f(u.uPad,pad,pad); gl.uniform1f(u.uCoordMode,1); gl.uniform1f(u.uPremultiplied,e.omsPremultiplied251?1:0);
+        gl.uniformMatrix3fv(u.uTextureToLocal,false,_toLocal); gl.uniformMatrix3fv(u.uLocalToTexture,false,_toTexture);
+        for (const [name,value] of Object.entries(omsNativeEffects.uniformValues(l,i,model.time,e.rasterScale))) if (u[name] !== null) gl.uniform1f(u[name],value);
+        const restoreExtra=omsNativeEffects.bindExtraUniforms?.(gl,p.program,l,i,model.time);try{gl.drawArrays(gl.TRIANGLES,0,6);}finally{restoreExtra?.();} passes++; input = dest.tex;
+      }
+    } finally {
+      omsNativeEffects._inLocal267 = false;
+      if (hasRaw) setFilter(gl.LINEAR);
+    }
+    return input;
   }
   function localVAO267(r){if(!r.gl||r.fallback||r.gl.isContextLost())return null;const s=state(r.gl);return s.vaoApi?{api:s.vaoApi,vao:s.vao}:null;}
   function handoffLocal267(r,l,entry,input,w,h){
@@ -57551,164 +57837,563 @@ window.omsTilesFast=(()=>{
 // Alight Motion APK; no APK, app artwork, Java or original shader is bundled.
 (() => {
   'use strict';
-  const BORDER='layer_borders',SHADOW='layer_shadow',COUNT=8,LAST=16;
+  const BORDER='layer_borders',SHADOW='layer_shadow',COUNT=8;
   const scalar=(id,label,def,min,max,group,displayScale=1)=>({id,label,default:def,min,max,group,displayScale,type:'SCALAR',step:.01});
   const bool=(id,label,def,group)=>({...scalar(id,label,def,0,1,group),type:'BOOL',step:1});
   const rgba=(prefix,label,group,values)=>values.map((v,n)=>scalar(prefix+'RGBA'[n],label+' '+'RGBA'[n],v,0,1,group,n===3?100:255));
   const params=[];
   for(let n=0;n<COUNT;n++){
     const group='Border '+(n+1),p='b'+n;
-    params.push(bool(p+'Enabled','Aktif',0,group),{...scalar(p+'Direction','Arah',1,-1,1,group),type:'ENUM',step:1,options:[{value:-1,label:'Dalam'},{value:0,label:'Tengah'},{value:1,label:'Luar'}]},scalar(p+'Size','Ukuran (px)',6,0,300,group),...rgba(p,'Warna',group,[1,1,1,1]));
+    params.push(bool(p+'Enabled','Aktif',0,group),{...scalar(p+'Direction','Arah',-1,-1,1,group),type:'ENUM',step:1,options:[{value:-1,label:'Dalam'},{value:0,label:'Tengah'},{value:1,label:'Luar'}]},scalar(p+'Size','Ukuran (px)',6,0,300,group),...rgba(p,'Warna',group,[1,1,1,1]));
   }
   const specs=[{id:BORDER,name:'Layer Borders',category:'Border & Bayangan',renderKind:'SHADER',params},
-    {id:SHADOW,name:'Layer Shadow',category:'Border & Bayangan',renderKind:'SHADER',params:[bool('active','Aktif',1,'Bayangan'),scalar('size','Ukuran / Sigma (px)',4,0,300,'Bayangan'),scalar('opacity','Opacity (%)',.5,0,1,'Bayangan',100),scalar('offsetX','Offset X (px)',3,-2000,2000,'Posisi'),scalar('offsetY','Offset Y (px)',3,-2000,2000,'Posisi'),...rgba('color','Warna','Warna',[0,0,0,1])]}];
+    {id:SHADOW,name:'Layer Shadow',category:'Border & Bayangan',renderKind:'SHADER',params:[bool('active','Aktif',1,'Bayangan'),scalar('size','Ukuran / Sigma (px)',4,0,300,'Bayangan'),scalar('opacity','Opacity (%)',1,0,1,'Bayangan',100),scalar('offsetX','Offset X (px)',3,-2000,2000,'Posisi'),scalar('offsetY','Offset Y (px)',3,-2000,2000,'Posisi'),...rgba('color','Warna','Warna',[0,0,0,1])]}];
   for(const spec of specs){if(OMS_EFFECT_BY_ID.has(spec.id))throw Error('Duplicate layer style');OMS_EFFECT_BY_ID.set(spec.id,spec);OMS_EFFECT_CATALOG=[...OMS_EFFECT_CATALOG,spec];}
   const read=(l,i,p,t=model.time)=>omsEffectRawValue(l,i,p,t),borderSpec=specs[0];
-  const valid=l=>l&&!['audio','camera','null','group'].includes(l.type);
+  const valid=l=>l&&!['audio','camera','null'].includes(l.type);
   const capability=omsUnifiedRender.capability;
   omsUnifiedRender.capability=function(l,s,...args){return [BORDER,SHADOW].includes(s?.id)&&!valid(l)?{available:false,reason:'Border & Bayangan memerlukan layer visual.'}:capability.call(this,l,s,...args);};
-  function radius(l,i,t=model.time){let max=0;for(let n=0;n<COUNT;n++)if(read(l,i,'b'+n+'Enabled',t)>.5&&read(l,i,'b'+n+'A',t)>0)max=Math.max(max,read(l,i,'b'+n+'Size',t));return max;}
+  function radius(l,i,t=model.time){
+    let inside=0,outside=0,centered=0;
+    for(let n=0;n<COUNT;n++){
+      if(read(l,i,'b'+n+'Enabled',t)<=.5||read(l,i,'b'+n+'A',t)<=0)continue;
+      const r=Math.max(0,read(l,i,'b'+n+'Size',t)*.5),d=read(l,i,'b'+n+'Direction',t);
+      if(d<-.5)inside=Math.max(inside,r);
+      else if(d>.5)outside+=r;
+      else centered=Math.max(centered,r);
+    }
+    return Math.max(inside,outside+centered);
+  }
   const neutral=omsMediumFeatures.neutral;
   omsMediumFeatures.neutral=function(l,i,t=model.time){if(i.specId===BORDER)return radius(l,i,t)<=0;if(i.specId===SHADOW)return read(l,i,'active',t)<.5||read(l,i,'opacity',t)*read(l,i,'colorA',t)<=0;return neutral.call(this,l,i,t);};
   const needsStage=omsNativeEffects.needsStage;
   omsNativeEffects.needsStage=function(l,i,stage,t,scale=1,w=1,h=1){
     if(i.specId!==BORDER)return needsStage?.(l,i,stage,t,scale,w,h)!==false;
     if(stage===0||stage>=15)return true;
-    return 2**(14-stage)<=Math.max(2,Math.min(Math.max(w,h),Math.ceil(radius(l,i,t)*scale+2)));
+    const isLocal=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&l.type!=='group';
+    const minSc=isLocal?Math.max(.1,Math.min(...omsStrokeWorldScale(l,t))):1;
+    return 2**(14-stage)<=Math.max(2,Math.min(Math.max(w,h),Math.ceil((radius(l,i,t)/minSc)*scale+2)));
   };
-  // Distance transform uses packed 16-bit UV coordinates in RGBA8 scratch.
-  // Data stages deliberately bypass color clamping/premultiplication.
+  const previousBind=omsNativeEffects.bindExtraUniforms;
+  omsNativeEffects.bindExtraUniforms=function(gl,program,l,i,t){
+    if(i?.specId!==BORDER&&i?.specId!==SHADOW)return previousBind?.(gl,program,l,i,t);
+    const in267=!!omsNativeEffects._inLocal267;
+    const space=(typeof renderer!=='undefined'&&gl===renderer.gl&&!in267)?0:(in267?2:1);
+    const spLoc=gl.getUniformLocation(program,'uStyleSpace');
+    if(spLoc)gl.uniform1f(spLoc,space);
+    const loc=gl.getUniformLocation(program,'uSceneMat');
+    if(loc){
+      if(space===0){gl.uniform4f(loc,1,0,0,1);}
+      else if(typeof renderer!=='undefined'&&renderer.worldMatrix){const w=renderer.worldMatrix(l,t);gl.uniform4f(loc,w[0],-w[1],-w[4],w[5]);}
+      else{gl.uniform4f(loc,1,0,0,1);}
+    }
+    return previousBind?.(gl,program,l,i,t);
+  };
   const raw='/*OMS_RAW_PASS*/';
   const helpers=`
+    uniform vec4 uSceneMat;
+    uniform float uStyleSpace;
     vec4 stylePack(vec2 p){vec2 k=floor(clamp(p,0.,1.)*65533.+1.5);return vec4(floor(k.x/256.),mod(k.x,256.),floor(k.y/256.),mod(k.y,256.))/255.;}
     vec2 styleUnpack(vec4 c){vec4 k=floor(c*255.+.5);return (vec2(k.r*256.+k.g,k.b*256.+k.a)-1.)/65533.;}
     bool styleValid(vec4 c){return dot(c,vec4(1.))>.0001;}
-    vec2 stylePoint(vec2 uv){return uCoordMode>.5?(uTextureToLocal*vec3(uv,1.)).xy*uContentSize/max(.0001,uRasterScale):(vec2(uv.x,1.-uv.y)*uSize-uPad)/max(.0001,uRasterScale);}
+    vec2 stylePoint(vec2 uv){vec2 p=uv*uSize/max(.0001,uRasterScale);if(uStyleSpace>.5){if(uStyleSpace<1.5)p.y=-p.y;p=vec2(uSceneMat.x*p.x+uSceneMat.z*p.y,uSceneMat.y*p.x+uSceneMat.w*p.y);}return p;}
     vec4 styleOriginal(vec2 uv){vec4 c=texture2D(uOriginal,clamp(uv,0.,1.))*inside(uv);if(uPremultiplied>.5)c.rgb=c.a>.00001?c.rgb/c.a:vec3(0.);return c;}
   `;
   const seed=raw+`vec2 pixel=1./uSize,best=vec2(-1.);float center=texture2D(uInput,vUV).a,dist=1.e20;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){if(x==0&&y==0)continue;vec2 delta=vec2(float(x),float(y))*pixel,p=vUV+delta;float a=texture2D(uInput,clamp(p,0.,1.)).a*inside(p);
-      if((center>0.003)!=(a>0.003)){vec2 edge=vUV+delta*.5;float d=length(stylePoint(edge)-stylePoint(vUV));if(d<dist){dist=d;best=edge;}}}
+      if((center>=0.5)!=(a>=0.5)){float denom=a-center;if(abs(denom)<1.e-4)denom=denom<0.?-1.e-4:1.e-4;vec2 edge=vUV+delta*clamp((0.5-center)/denom,0.,1.);float d=length(stylePoint(edge)-stylePoint(vUV));if(d<dist){dist=d;best=edge;}}}
     outColor=best.x<0.?vec4(0.):stylePack(best);`;
   const jump=step=>raw+`vec2 origin=stylePoint(vUV);vec4 winner=vec4(0.);float shortest=1.e20;
     for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 at=vUV+vec2(float(x),float(y))*${step.toFixed(1)}/uSize;if(inside(at)<.5)continue;vec4 encoded=texture2D(uInput,at);if(!styleValid(encoded))continue;vec2 p=styleUnpack(encoded);float d=length(stylePoint(p)-origin);if(d<shortest){shortest=d;winner=encoded;}}
     outColor=winner;`;
-  let compose=`vec4 source=fetchOriginal(q),encoded=texture2D(uInput,vUV),result=source;
+  let compose=`vec4 source=styleOriginal(vUV),encoded=texture2D(uInput,vUV),result=source;
     float distance=styleValid(encoded)?length(stylePoint(styleUnpack(encoded))-stylePoint(vUV)):1.e10;
-    float aa=max(.5/max(.0001,uRasterScale),.01),insideSource=step(.003,source.a);`;
+    float aa=max(.5/max(.0001,uRasterScale),.01),insideSource=step(0.5,source.a),outerOffset=0.;`;
   for(let n=0;n<COUNT;n++){
     const p='p_b'+n;
-    compose+=`if(${p}Enabled>.5&&${p}Size>0.&&${p}A>0.){float mask=1.-smoothstep(max(0.,${p}Size-aa),${p}Size+aa,distance);vec4 c=vec4(${p}R,${p}G,${p}B,${p}A*mask);
-      if(${p}Direction<-.5){c.a*=insideSource*source.a;result=over(c,result);}else if(${p}Direction>.5){c.a*=1.-insideSource;result=over(result,c);}else result=over(c,result);}`;
+    compose+=`if(${p}Enabled>.5&&${p}Size>0.&&${p}A>0.){float r=${p}Size*.5;
+      if(${p}Direction<-.5){float mask=1.-smoothstep(max(0.,r-aa),r+aa,distance);float ba=${p}A*mask*step(.003,source.a)*(result.a>source.a+.01?source.a:1.);result.rgb=mix(result.rgb,vec3(${p}R,${p}G,${p}B),ba);}
+      else if(${p}Direction>.5){float dOut=distance-outerOffset;float mask=1.-smoothstep(max(0.,r-aa),r+aa,dOut);vec4 c=vec4(${p}R,${p}G,${p}B,${p}A*mask);result=over(result,c);outerOffset+=r;}
+      else{float dMid=insideSource>.5?distance:max(0.,distance-outerOffset);float mask=1.-smoothstep(max(0.,r-aa),r+aa,dMid);vec4 c=vec4(${p}R,${p}G,${p}B,${p}A*mask);result=over(c,result);}}`;
   }
   compose+='outColor=result;';
   omsNativeEffects.register(BORDER,[seed,...Array.from({length:14},(_,n)=>jump(2**(13-n))),jump(1),compose],helpers);
-  // Independent separable Gaussian alpha blur. Large radii use bounded sampling,
-  // rather than an unbounded nested kernel. Size zero is a hard offset shadow.
-  const blur=vertical=>`float sigma=max(.0001,p_size*uRasterScale),radius=ceil(sigma*2.146),stride=max(1.,radius/48.);float sum=0.,weight=0.;
+  const blur=vertical=>`float axisScale=uStyleSpace<.5?1.:max(.05,length(${vertical?'uSceneMat.zw':'uSceneMat.xy'}));
+    float sigma=max(.0001,p_size*.5*uRasterScale/axisScale),radius=ceil(sigma*3.),stride=max(1.,radius/48.);float sum=0.,weight=0.;
     for(int n=-48;n<=48;n++){float d=float(n)*stride;if(abs(d)>radius)continue;float k=exp(-.5*d*d/(sigma*sigma));vec2 uv=vUV+${vertical?'vec2(0.,d)':'vec2(d,0.)'}/uSize;sum+=texture2D(uInput,clamp(uv,0.,1.)).a*inside(uv)*k;weight+=k;}
-    float a=p_size<.00001?texture2D(uInput,vUV).a:sum/max(.00001,weight);outColor=vec4(0.,0.,0.,a);`;
-  const shadowFinal=`vec4 original=fetchOriginal(q);vec2 delta=vec2(p_offsetX,p_offsetY)*uRasterScale/max(uContentSize,vec2(1.));float a=fetch(q-delta).a*p_opacity*p_colorA*p_active;outColor=over(original,vec4(p_colorR,p_colorG,p_colorB,a));`;
+    float a=p_size<.0001?texture2D(uInput,vUV).a:sum/max(.00001,weight);outColor=vec4(0.,0.,0.,a);`;
+  const shadowFinal=`vec4 original=styleOriginal(vUV);vec2 localOff=vec2(p_offsetX,p_offsetY);
+    if(uStyleSpace>.5){float det=uSceneMat.x*uSceneMat.w-uSceneMat.y*uSceneMat.z;if(abs(det)>1.e-4)localOff=vec2(uSceneMat.w*p_offsetX-uSceneMat.z*p_offsetY,-uSceneMat.y*p_offsetX+uSceneMat.x*p_offsetY)/det;}
+    float yMul=uStyleSpace>1.5?-1.:1.;vec2 uvShift=vec2(-localOff.x,localOff.y*yMul)*uRasterScale/max(uSize,vec2(1.));vec2 su=vUV+uvShift;float a=texture2D(uInput,clamp(su,0.,1.)).a*inside(su)*p_opacity*p_colorA*p_active;outColor=over(original,vec4(p_colorR,p_colorG,p_colorB,a));`;
   omsNativeEffects.register(SHADOW,[blur(false),blur(true),shadowFinal],helpers);
   const outset=omsRasterEffectOutset;
-  omsRasterEffectOutset=function(l,t=0){const base=outset(l,t);let extra=0;for(const i of l.effectStack||[]){if(i.enabled===false)continue;if(i.specId===BORDER){let reach=0;for(let n=0;n<COUNT;n++)if(read(l,i,'b'+n+'Enabled',t)>.5&&read(l,i,'b'+n+'Direction',t)>=0&&read(l,i,'b'+n+'A',t)>0)reach=Math.max(reach,read(l,i,'b'+n+'Size',t));if(reach>0)extra+=reach+2;}else if(i.specId===SHADOW&&!omsMediumFeatures.neutral(l,i,t))extra+=Math.max(Math.abs(read(l,i,'offsetX',t)),Math.abs(read(l,i,'offsetY',t)))+read(l,i,'size',t)*2.146+2;}return extra>0?Math.min(8192,Math.max(0,Math.ceil(base+extra))):base;};
-  let styleMode=false,tab='border',slot=0;
-  const instances=l=>({border:l.effectStack?.find(i=>i.specId===BORDER),shadow:l.effectStack?.find(i=>i.specId===SHADOW)});
+  omsRasterEffectOutset=function(l,t=0){
+    const base=outset(l,t);let extra=0;
+    for(const i of l.effectStack||[]){
+      if(i.enabled===false)continue;
+      if(i.specId===BORDER){
+        let outSum=0,cenMax=0;
+        for(let n=0;n<COUNT;n++){
+          if(read(l,i,'b'+n+'Enabled',t)<=.5||read(l,i,'b'+n+'A',t)<=0)continue;
+          const r=Math.max(0,read(l,i,'b'+n+'Size',t)*.5),d=read(l,i,'b'+n+'Direction',t);
+          if(d>.5)outSum+=r;else if(d>=-.5)cenMax=Math.max(cenMax,r);
+        }
+        if(outSum+cenMax>0)extra+=outSum+cenMax+2;
+      }else if(i.specId===SHADOW&&!omsMediumFeatures.neutral(l,i,t)){
+        extra+=Math.hypot(read(l,i,'offsetX',t),read(l,i,'offsetY',t))+read(l,i,'size',t)*1.5+2;
+      }
+    }
+    if(extra>0){
+      const isLocal=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&l.type!=='group';
+      const minSc=isLocal?Math.max(.1,Math.min(...omsStrokeWorldScale(l,t))):1;
+      return Math.min(8192,Math.max(0,Math.ceil(base+extra/minSc)));
+    }
+    return base;
+  };
+  let tab='stroke',selectedParam='strokeWidth',collapsedCards=new Set();
+  const instances=l=>({border:l?.effectStack?.find(i=>i.specId===BORDER),shadow:l?.effectStack?.find(i=>i.specId===SHADOW)});
   const ensureTarget=l=>{if(!valid(l)||l.locked||model.selectedLayer()!==l)throw Error('Pilih layer visual yang tidak terkunci.');};
+  function activeBorderSlots(l){
+    const b=instances(l).border;if(!b)return[];
+    const out=[];for(let n=0;n<COUNT;n++)if((+b.values['b'+n+'Enabled']||0)>.5||l.kf?.[omsEffectParamPath(b.instanceId,'b'+n+'Enabled')]?.length)out.push(n);
+    return out;
+  }
+  function defaultTabFor(l){
+    const st=omsResolveStrokeState(l,model.time);
+    if(st.enabled&&st.rawWidth>0)return'stroke';
+    if(activeBorderSlots(l).length)return'border';
+    const sh=instances(l).shadow;
+    if(sh&&read(l,sh,'active')>=.5)return'shadow';
+    return'stroke';
+  }
   function changed(l,structural=false){
     omsSyncLegacyEffects(l);const entry=renderer.textures.get(l.id);if(entry)entry.signature=null;
     timelinePreRender.invalidate('border-shadow');timeline.rebuild();editorInvalidation.requestRender('border-shadow');bus.emit('model:changed');
-    if(structural)ui.openInspector('border-shadow');else{ui.updateEffectLiveValues(l);sync(l);}
+    if(ui.drawerMode==='border-shadow'){if(structural)ui.openInspector('border-shadow',{keepTab:true});else sync(l);}
+  }
+  function ensureBorderInstance(l){
+    let i=instances(l).border;
+    if(!i){
+      i=omsEffectInstance(BORDER);omsEnsureEffectStack(l).push(i);
+      const sh=instances(l).shadow;
+      if(sh){l.effectStack.splice(l.effectStack.indexOf(i),1);l.effectStack.splice(l.effectStack.indexOf(sh),0,i);}
+    }
+    return i;
   }
   function addBorder(l){
     ensureTarget(l);let i=instances(l).border,n=-1;
     if(i){for(let k=0;k<COUNT;k++){const id='b'+k+'Enabled';if(!i.values[id]&&!l.kf?.[omsEffectParamPath(i.instanceId,id)]?.length&&!i.paramExpressions?.[id]?.code){n=k;break;}}}
     else n=0;
     if(n<0)throw Error('Maksimal 8 border per layer.');
-    history.push();if(!i){i=omsEffectInstance(BORDER);omsEnsureEffectStack(l).push(i);const sh=instances(l).shadow;if(sh){l.effectStack.splice(l.effectStack.indexOf(i),1);l.effectStack.splice(l.effectStack.indexOf(sh),0,i);}}
-    i.values['b'+n+'Enabled']=1;i.expanded=true;slot=n;tab='border';changed(l,true);return i;
+    history.push();i=ensureBorderInstance(l);
+    i.values['b'+n+'Enabled']=1;i.values['b'+n+'Direction']=-1;i.values['b'+n+'Size']=6;
+    i.values['b'+n+'R']=1;i.values['b'+n+'G']=1;i.values['b'+n+'B']=1;i.values['b'+n+'A']=1;
+    i.expanded=true;collapsedCards.delete(n);tab='border';selectedParam='border:'+n+':size';changed(l,true);return i;
   }
-  function addShadow(l){ensureTarget(l);let i=instances(l).shadow;if(i)return i;history.push();i=omsEffectInstance(SHADOW);i.expanded=true;omsEnsureEffectStack(l).push(i);tab='shadow';changed(l,true);return i;}
-  function removeBorder(l,n){ensureTarget(l);const i=instances(l).border;if(!i||!Number.isInteger(n)||n<0||n>=COUNT)throw Error('Border tidak tersedia.');history.push();for(const p of borderSpec.params.filter(p=>p.id.startsWith('b'+n))){i.values[p.id]=p.default;delete l.kf?.[omsEffectParamPath(i.instanceId,p.id)];if(i.paramExpressions)delete i.paramExpressions[p.id];}changed(l,true);}
-  function removeShadow(l){ensureTarget(l);const i=instances(l).shadow;if(!i)throw Error('Bayangan tidak tersedia.');history.push();l.effectStack.splice(l.effectStack.indexOf(i),1);for(const p of Object.keys(l.kf||{}))if(p.startsWith('effect.'+i.instanceId+'.'))delete l.kf[p];if(ui.effectActiveInstanceId===i.instanceId){ui.effectActiveInstanceId=null;ui.effectActiveParamId=null;ui.effectEaseEditorOpen=false;}changed(l,true);}
-  function set(l,i,values,{key=false}={}){
+  function addShadow(l){
+    ensureTarget(l);let i=instances(l).shadow;
+    if(i){if(read(l,i,'active')<.5){history.push();i.values.active=1;changed(l,true);}return i;}
+    history.push();i=omsEffectInstance(SHADOW);i.values.active=1;i.values.opacity=1;i.expanded=true;
+    omsEnsureEffectStack(l).push(i);tab='shadow';selectedParam='shadow:size';changed(l,true);return i;
+  }
+  function removeBorder(l,n){
+    ensureTarget(l);const i=instances(l).border;if(!i||!Number.isInteger(n)||n<0||n>=COUNT)throw Error('Border tidak tersedia.');
+    history.push();for(const p of borderSpec.params.filter(p=>p.id.startsWith('b'+n))){i.values[p.id]=p.default;delete l.kf?.[omsEffectParamPath(i.instanceId,p.id)];if(i.paramExpressions)delete i.paramExpressions[p.id];}
+    collapsedCards.delete(n);
+    if(!activeBorderSlots(l).length){const idx=l.effectStack.indexOf(i);if(idx>=0)l.effectStack.splice(idx,1);}
+    const rem=activeBorderSlots(l);selectedParam=rem.length?'border:'+rem[0]+':size':'';
+    changed(l,true);
+  }
+  function removeShadow(l){
+    ensureTarget(l);const i=instances(l).shadow;if(!i)throw Error('Bayangan tidak tersedia.');
+    history.push();l.effectStack.splice(l.effectStack.indexOf(i),1);
+    for(const p of Object.keys(l.kf||{}))if(p.startsWith('effect.'+i.instanceId+'.'))delete l.kf[p];
+    changed(l,true);
+  }
+  function set(l,i,values,{key=false,recordHistory=true}={}){
     ensureTarget(l);if(!l.effectStack.includes(i))throw Error('Efek sudah tidak tersedia.');
-    const spec=omsEffectSpec(i.specId);for(const [id,value]of Object.entries(values)){const p=spec.params.find(p=>p.id===id);if(!p||!Number.isFinite(value)||value<p.min||value>p.max)throw Error('Nilai style tidak valid.');}
-    history.push();for(const [id,value]of Object.entries(values)){const path=omsEffectParamPath(i.instanceId,id),existing=model.anim.nearestKey(l,path,model.time,.015);if(existing)existing.v=value;else if(key)model.anim.setKey(l,path,model.time,value,'ease-in-out',.015);else i.values[id]=value;}
+    const spec=omsEffectSpec(i.specId);
+    for(const [id,value]of Object.entries(values)){const p=spec.params.find(p=>p.id===id);if(!p||!Number.isFinite(value)||value<p.min||value>p.max)throw Error('Nilai style tidak valid.');}
+    if(recordHistory)history.push();
+    for(const [id,value]of Object.entries(values)){
+      const path=omsEffectParamPath(i.instanceId,id),existing=model.anim.nearestKey(l,path,model.time,.015);
+      if(existing)existing.v=value;
+      else if(key||(l.kf?.[path]?.length))model.anim.setKey(l,path,model.time,value,'ease-in-out',.015);
+      else i.values[id]=value;
+    }
     changed(l);
   }
-  let syncAt=-Infinity,syncRoot=null;
-  function sync(l,force=false){
-    if(!styleMode||ui.drawerMode!=='effects')return;const root=document.querySelector('.omsStyle247');if(!root)return;
-    const now=performance.now(),editing=root.contains(document.activeElement)&&/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName);
-    if(!force&&model.playing&&!editing&&syncRoot===root&&now-syncAt<80)return;syncAt=now;syncRoot=root;
-    const {border,shadow}=instances(l);
-    for(const button of root.querySelectorAll('[data-style-tab]'))button.classList.toggle('active',button.dataset.styleTab===tab);
-    for(const card of root.querySelectorAll('.effectCard')){
-      const isBorder=card.dataset.effectSpec===BORDER||card.dataset.effectInstance===border?.instanceId;
-      card.classList.toggle('omsStyleHidden247',isBorder?tab!=='border':tab!=='shadow');
-      if(isBorder)for(const row of card.querySelectorAll('.effectParamRow'))row.classList.toggle('omsStyleHidden247',!row.dataset.effectParamId.startsWith('b'+slot));
-      for(const group of card.querySelectorAll('.effectParamGroup'))group.classList.toggle('omsStyleHidden247',![...group.querySelectorAll('.effectParamRow')].some(row=>!row.classList.contains('omsStyleHidden247')));
+  function setStrokeSize(l,val,{recordHistory=true}={}){
+    val=clamp(+val||0,0,500);
+    if(recordHistory)history.push();
+    if(!l.strokeEnabled){l.strokeEnabled=true;if(l.amImport?.stroke)l.amImport.stroke.enabled=true;}
+    const existing=model.anim.nearestKey(l,'strokeWidth',model.time,.015);
+    if(existing)existing.v=val;
+    else if(l.kf?.strokeWidth?.length)model.anim.setKey(l,'strokeWidth',model.time,val,'ease-in-out',.015);
+    else{
+      l.strokeWidth=val;
+      if(l.amImport?.stroke){l.amImport.stroke.userSizeOverride=true;l.amImport.stroke.size={value:[val],kfs:[]};}
     }
-    const slots=root.querySelector('[data-style-slots]');slots.hidden=tab!=='border';
-    const state=slot+':'+(border?Array.from({length:COUNT},(_,n)=>+(read(l,border,'b'+n+'Enabled')>.5)).join(''):'none');
-    if(slots.dataset.state!==state){slots.dataset.state=state;slots.innerHTML=border?Array.from({length:COUNT},(_,n)=>'<button type="button" data-style-slot="'+n+'" class="'+(slot===n?'active':'')+'">'+(n+1)+(read(l,border,'b'+n+'Enabled')>.5?' ●':' ○')+'</button>').join(''):'';
-      for(const b of slots.querySelectorAll('[data-style-slot]'))b.onclick=()=>{slot=Number(b.dataset.styleSlot);sync(l,true);};}
-    const empty=root.querySelector('[data-style-empty]');empty.hidden=tab==='border'?!!border:!!shadow;
-    empty.textContent=tab==='border'?'Tambahkan border untuk mengatur tepi alpha layer.':'Tambahkan bayangan untuk mengatur warna, ukuran dan offset.';
-    root.querySelector('[data-style-add]').textContent=tab==='border'?'+ Tambah Border':shadow?'Bayangan sudah tersedia':'+ Tambah Bayangan';
-    root.querySelector('[data-style-add]').disabled=l.locked||(tab==='shadow'&&!!shadow);
-    const remove=root.querySelector('[data-style-remove]');remove.hidden=tab==='border'?!border:!shadow;remove.disabled=l.locked;remove.textContent=tab==='border'?'Hapus Border '+(slot+1):'Hapus Bayangan';
-    for(const button of root.querySelectorAll('[data-style-color]')){
-      const inst=button.dataset.styleColor===BORDER?border:shadow;if(!inst)continue;const prefix=inst.specId===BORDER?'b'+slot:'color';
-      button.value='#'+['R','G','B'].map(c=>Math.round(clamp(read(l,inst,prefix+c),0,1)*255).toString(16).padStart(2,'0')).join('');
+    changed(l);
+  }
+  function setStrokeColor(l,hex,alpha,{recordHistory=true}={}){
+    if(recordHistory)history.push();
+    l.stroke=hex;l.strokeAlpha=clamp(+alpha,0,1);
+    if(l.amImport?.stroke){
+      const c=omsHexToRgb(hex);l.amImport.stroke.userColorOverride=true;
+      l.amImport.stroke.color={value:[c.r/255,c.g/255,c.b/255,l.strokeAlpha],kfs:[]};
+    }
+    const entry=renderer.textures.get(l.id);if(entry)entry.signature=null;
+    timelinePreRender.invalidate('border-shadow');editorInvalidation.requestRender('border-shadow');bus.emit('model:changed');
+    sync(l);
+  }
+  const END_OPTS=[['none','Tidak Ada'],['arrow','Panah'],['arrow-hollow','Panah Kosong'],['arrow-filled','Panah Penuh'],['t-line','Garis T'],['square','Kotak'],['square-filled','Kotak Penuh'],['diamond','Berlian'],['diamond-filled','Berlian Penuh'],['circle-hollow','Lingkaran'],['circle-filled','Lingkaran Penuh'],['teardrop-hollow','Tetesan'],['teardrop-filled','Tetesan Penuh']];
+  const SVG_CAP_BUTT='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h16v10H3" opacity=".45"/><path d="M3 10h13" stroke-width="1.4"/><circle cx="16" cy="10" r="2.2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_CAP_ROUND='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h14a5 5 0 0 1 0 10H3" opacity=".45"/><path d="M3 10h13" stroke-width="1.4"/><circle cx="16" cy="10" r="2.2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_CAP_SQUARE='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h19v10H3" opacity=".45"/><path d="M3 10h13" stroke-width="1.4"/><circle cx="16" cy="10" r="2.2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_JOIN_BEVEL='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17V9l5-5h13" opacity=".45"/><path d="M12 17v-5h11" opacity=".45"/><path d="M8.5 17v-6.5H23" stroke-width="1.2"/><circle cx="8.5" cy="10.5" r="2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_JOIN_ROUND='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17v-5a8 8 0 0 1 8-8h10" opacity=".45"/><path d="M12 17v-5h11" opacity=".45"/><path d="M8.5 17v-6.5H23" stroke-width="1.2"/><circle cx="8.5" cy="10.5" r="2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_JOIN_MITER='<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 17V4h18" opacity=".45"/><path d="M12 17v-6h11" opacity=".45"/><path d="M8.5 17V7.5H23" stroke-width="1.2"/><circle cx="8.5" cy="7.5" r="2" fill="#18d69a" stroke="none"/></svg>';
+  const SVG_TRASH='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 4h6M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
+  const SVG_TAB_STROKE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16.5 4.5a7.5 7.5 0 1 0 3 9"/><circle cx="17.5" cy="6.5" r="2.2" fill="currentColor" stroke="none"/><path d="M17.5 6.5a4 4 0 0 1 2 4.5" opacity=".5"/></svg>';
+  const SVG_TAB_BORDER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4.5" y="4.5" width="15" height="15" rx="3"/></svg>';
+  const SVG_TAB_SHADOW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="12.5" height="12.5" rx="2.5"/><path d="M17 8h1.5a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2V17" opacity=".75"/></svg>';
+  const SVG_KF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5 19 12l-7 8.5L5 12Z"/><path d="M9.5 12h5"/><path class="omsBSKfPlus" d="M12 9.5v5"/></svg>';
+  const SVG_EASE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5v15h15"/><path d="M7.5 16.5c4.2 0 4.5-9 9-9"/><circle cx="7.5" cy="16.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"/></svg>';
+  const rulerMetrics=(min,max,def,scale=1,step=.1)=>{
+    const sMin=min*scale,sMax=max*scale,sDef=def*scale,span=Math.max(.001,sMax-sMin);
+    const raw=span/120,pw=Math.pow(10,Math.floor(Math.log10(raw))),fr=raw/pw;
+    const nice=(fr<=1?1:fr<=2?2:fr<=5?5:10)*pw,unitsPerTick=Math.max(step*scale,nice);
+    return{scale,min:sMin,max:sMax,def:sDef,span,unitsPerTick,spacing:12,major:60,padding:360};
+  };
+  const formatNum=(v,decimals=1)=>{const n=Number(v)||0;return decimals===0?String(Math.round(n)):n.toFixed(decimals);};
+  function updateRulerDOM(shell,min,max,def,val,scale=1,step=.1){
+    if(!shell)return;
+    const m=rulerMetrics(min,max,def,scale,step),dv=clamp((Number(val)||0)*m.scale,m.min,m.max);
+    const w=shell.clientWidth||200,tickCount=Math.max(1,m.span/m.unitsPerTick),cw=Math.max(w,m.padding*2+tickCount*m.spacing);
+    shell.style.setProperty('--bs-spacing',m.spacing+'px');shell.style.setProperty('--bs-major',m.major+'px');
+    const c=shell.querySelector('.omsBSRulerContent'),dm=shell.querySelector('.omsBSRulerDefault');
+    if(c){c.style.width=cw+'px';const off=m.padding+((dv-m.min)/m.unitsPerTick)*m.spacing;c.style.transform=`translateX(${(w/2-off).toFixed(2)}px)`;}
+    if(dm){const doff=m.padding+((clamp(m.def,m.min,m.max)-m.min)/m.unitsPerTick)*m.spacing;dm.style.left=(doff-2).toFixed(2)+'px';}
+  }
+  function activeParamSpec(l){
+    if(tab==='stroke')return{kind:'prop',paths:['strokeWidth'],primary:'strokeWidth',read:()=>omsResolveStrokeState(l,model.time).rawWidth};
+    if(tab==='border'){
+      const b=instances(l).border;if(!b)return null;
+      const m=String(selectedParam).match(/^border:(\d+):(size|color)$/);
+      const slots=activeBorderSlots(l);const n=m&&slots.includes(+m[1])?+m[1]:slots[0];
+      if(n===undefined)return null;
+      if(m&&m[2]==='color'){
+        const p='effect.'+b.instanceId+'.b'+n;
+        return{kind:'color',inst:b,prefix:'b'+n,paths:[p+'R',p+'G',p+'B',p+'A'],primary:p+'R',readAll:()=>['R','G','B','A'].map(k=>read(l,b,'b'+n+k))};
+      }
+      const id='b'+n+'Size',path=omsEffectParamPath(b.instanceId,id);
+      return{kind:'effect',inst:b,paramId:id,paths:[path],primary:path,read:()=>read(l,b,id)};
+    }
+    const sh=instances(l).shadow;if(!sh)return null;
+    if(selectedParam==='shadow:color'){
+      const p='effect.'+sh.instanceId+'.color';
+      return{kind:'color',inst:sh,prefix:'color',paths:[p+'R',p+'G',p+'B',p+'A'],primary:p+'R',readAll:()=>['R','G','B','A'].map(k=>read(l,sh,'color'+k))};
+    }
+    const id=selectedParam==='shadow:opacity'?'opacity':selectedParam==='shadow:offsetX'?'offsetX':selectedParam==='shadow:offsetY'?'offsetY':'size';
+    const path=omsEffectParamPath(sh.instanceId,id);
+    return{kind:'effect',inst:sh,paramId:id,paths:[path],primary:path,read:()=>read(l,sh,id)};
+  }
+  function rulerHTML(id,val,min,max,def,scale=1,decimals=1,pct=false,label='',paramKey=''){
+    const disp=formatNum((+val||0)*scale,decimals);
+    return `<div class="omsBSParamRow ${label?'':'noLabel'}" data-bs-param-row="${esc(paramKey)}">
+      ${label?`<button type="button" class="omsBSPillLabel" data-bs-select="${esc(paramKey)}">${esc(label)}<i class="omsBSKfDot"></i></button>`:''}
+      <div class="omsBSRuler" data-bs-ruler="${esc(id)}" data-bs-min="${min}" data-bs-max="${max}" data-bs-def="${def}" data-bs-scale="${scale}" data-bs-decimals="${decimals}" tabindex="0" role="slider" aria-label="${esc(label||id)}">
+        <div class="omsBSRulerViewport"><div class="omsBSRulerContent"><div class="omsBSRulerMinor"></div><div class="omsBSRulerMajor"></div><div class="omsBSRulerDefault"></div></div></div>
+        <div class="omsBSRulerPlayhead"></div>
+      </div>
+      <span class="omsBSNumWrap ${pct?'pct':''}"><input class="omsBSNumBox" type="number" step="${decimals===0?1:.1}" min="${min*scale}" max="${max*scale}" value="${disp}" data-bs-num="${esc(id)}" aria-label="${esc(label||id)}"></span>
+    </div>`;
+  }
+  function studioHTML(l){
+    const st=omsResolveStrokeState(l,model.time),{border,shadow}=instances(l),slots=activeBorderSlots(l);
+    const strokeOn=st.enabled&&st.rawWidth>0,borderOn=slots.length>0,shadowOn=!!(shadow&&read(l,shadow,'active')>=.5);
+    let center='';
+    if(tab==='stroke'){
+      const showEndSize=st.start!=='none'||st.end!=='none';
+      const capBtn=(id,svg,lbl)=>`<button type="button" data-bs-cap="${id}" class="${st.cap===id?'active':''}" title="Cap: ${lbl}" aria-label="Cap ${lbl}">${svg}</button>`;
+      const joinBtn=(id,svg,lbl)=>`<button type="button" data-bs-join="${id}" class="${st.join===id?'active':''}" title="Join: ${lbl}" aria-label="Join ${lbl}">${svg}</button>`;
+      const optHTML=val=>END_OPTS.map(([k,lbl])=>`<option value="${k}" ${val===k?'selected':''}>${esc(lbl)}</option>`).join('');
+      center=`<div class="omsBSHeadRow">
+          <div class="omsBSHeadTitle"><button type="button" class="omsBSSwatchBtn" data-bs-swatch="stroke" aria-label="Warna Stroke"><i data-bs-swatch-fill="stroke" style="background:${esc(st.colorCss)}"></i></button><span>Stroke</span></div>
+          <input type="checkbox" class="omsBSToggle" data-bs-stroke-toggle ${st.enabled?'checked':''} aria-label="Aktifkan Stroke">
+        </div>
+        ${rulerHTML('strokeWidth',st.rawWidth,0,300,4,1,1,false,'','strokeWidth')}
+        <div class="omsBSCapJoinRow">
+          <div class="omsBSSegIcons">${capBtn('butt',SVG_CAP_BUTT,'Datar')}${capBtn('round',SVG_CAP_ROUND,'Bulat')}${capBtn('square',SVG_CAP_SQUARE,'Kotak')}</div>
+          <div class="omsBSSegIcons">${joinBtn('bevel',SVG_JOIN_BEVEL,'Miring')}${joinBtn('round',SVG_JOIN_ROUND,'Bulat')}${joinBtn('miter',SVG_JOIN_MITER,'Lancip')}</div>
+        </div>
+        <div class="omsBSEndsRow">
+          <label class="omsBSSelectPill"><select data-bs-stroke-start aria-label="Ujung Mulai">${optHTML(st.start)}</select></label>
+          <label class="omsBSSelectPill"><select data-bs-stroke-end aria-label="Ujung Akhir">${optHTML(st.end)}</select></label>
+        </div>
+        ${showEndSize?rulerHTML('strokeEndSize',st.endSize,.1,5,1.5,1,2,false,'Ukuran Ujung',''):''}
+        <p class="omsBSMiniNote">Mulai: ${esc(END_OPTS.find(x=>x[0]===st.start)?.[1]||'Tidak Ada')} · Akhir: ${esc(END_OPTS.find(x=>x[0]===st.end)?.[1]||'Tidak Ada')}</p>`;
+    }else if(tab==='border'){
+      const cards=slots.map((n,idx)=>{
+        const dir=Math.round(read(l,border,'b'+n+'Direction')),sz=read(l,border,'b'+n+'Size');
+        const rgbs=['R','G','B','A'].map(k=>read(l,border,'b'+n+k));
+        const rgbTxt=rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(' ');
+        const css=`rgba(${rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')},${clamp(rgbs[3],0,1)})`;
+        const colClass=collapsedCards.has(n)?' collapsed':'';
+        return `<section class="omsBSBorderCard${colClass}" data-bs-border-card="${n}">
+          <div class="omsBSBorderHead">
+            <button type="button" class="omsBSCollapseBtn" data-bs-collapse="${n}"><span>${collapsedCards.has(n)?'▸':'▾'}</span><span>${idx===0?'Border':'Border '+(idx+1)}</span></button>
+            <button type="button" class="omsBSDeleteBtn" data-bs-border-del="${n}" aria-label="Hapus Border">${SVG_TRASH}</button>
+          </div>
+          <div class="omsBSBorderBody">
+            <div class="omsBSDirSeg">
+              <button type="button" data-bs-dir="${n}:-1" class="${dir<0?'active':''}">DI DALAM</button>
+              <button type="button" data-bs-dir="${n}:0" class="${dir===0?'active':''}">TENGAH</button>
+              <button type="button" data-bs-dir="${n}:1" class="${dir>0?'active':''}">DI LUAR</button>
+            </div>
+            <div class="omsBSColorRow" data-bs-param-row="border:${n}:color">
+              <button type="button" class="omsBSPillLabel" data-bs-select="border:${n}:color">Warna<i class="omsBSKfDot"></i></button>
+              <div class="omsBSColorRight"><span class="omsBSRgbText" data-bs-rgb="border:${n}">${rgbTxt}</span><button type="button" class="omsBSSwatchBtn" data-bs-swatch="border:${n}" aria-label="Warna Border"><i data-bs-swatch-fill="border:${n}" style="background:${css}"></i></button></div>
+            </div>
+            ${rulerHTML('borderSize:'+n,sz,0,300,6,1,0,false,'Ukuran','border:'+n+':size')}
+          </div>
+        </section>`;
+      }).join('');
+      center=`${cards}${slots.length<COUNT?`<button type="button" class="omsBSAddBtn" data-bs-add-border><span>＋</span>Tambahkan Border${slots.length?` (${slots.length}/${COUNT})`:''}</button>`:''}`;
+    }else{
+      const active=shadow&&read(l,shadow,'active')>=.5;
+      const sz=shadow?read(l,shadow,'size'):4,op=shadow?read(l,shadow,'opacity'):1,ox=shadow?read(l,shadow,'offsetX'):3,oy=shadow?read(l,shadow,'offsetY'):3;
+      const rgbs=shadow?['R','G','B','A'].map(k=>read(l,shadow,'color'+k)):[0,0,0,1];
+      const rgbTxt=rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(' ');
+      const css=`rgba(${rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')},${clamp(rgbs[3],0,1)})`;
+      center=`<div class="omsBSHeadRow">
+          <div class="omsBSHeadTitle"><span>Bayangan</span></div>
+          <input type="checkbox" class="omsBSToggle" data-bs-shadow-toggle ${active?'checked':''} aria-label="Aktifkan Bayangan">
+        </div>
+        <div class="omsBSColorRow" data-bs-param-row="shadow:color">
+          <button type="button" class="omsBSPillLabel" data-bs-select="shadow:color">Warna<i class="omsBSKfDot"></i></button>
+          <div class="omsBSColorRight"><span class="omsBSRgbText" data-bs-rgb="shadow">${rgbTxt}</span><button type="button" class="omsBSSwatchBtn" data-bs-swatch="shadow" aria-label="Warna Bayangan"><i data-bs-swatch-fill="shadow" style="background:${css}"></i></button></div>
+        </div>
+        ${rulerHTML('shadowSize',sz,0,300,4,1,0,false,'Ukuran','shadow:size')}
+        ${rulerHTML('shadowOpacity',op,0,1,1,100,0,true,'Alpha','shadow:opacity')}
+        <div class="omsBSPosGrid">
+          ${rulerHTML('shadowOffsetX',ox,-2000,2000,3,1,0,false,'Posisi X','shadow:offsetX')}
+          ${rulerHTML('shadowOffsetY',oy,-2000,2000,3,1,0,false,'Posisi Y','shadow:offsetY')}
+        </div>`;
+    }
+    return `<div class="drawerBody omsBSStudio" data-bs-root="1">
+      <aside class="omsBSLeftRail">
+        <button type="button" class="omsBSRailBtn" data-bs-back title="Kembali" aria-label="Kembali">←</button>
+        <button type="button" class="omsBSRailBtn" data-bs-kf title="Keyframe" aria-label="Toggle Keyframe">${SVG_KF}</button>
+        <button type="button" class="omsBSRailBtn" data-bs-ease title="Curve / Easing" aria-label="Curve Editor">${SVG_EASE}</button>
+      </aside>
+      <main class="omsBSCenter">${center}</main>
+      <aside class="omsBSRightRail">
+        <button type="button" class="omsBSTabBtn ${tab==='stroke'?'active':''} ${strokeOn?'enabled':''}" data-bs-tab="stroke" title="Stroke" aria-label="Tab Stroke">${SVG_TAB_STROKE}<i class="omsBSTabDot"></i></button>
+        <button type="button" class="omsBSTabBtn ${tab==='border'?'active':''} ${borderOn?'enabled':''}" data-bs-tab="border" title="Border" aria-label="Tab Border">${SVG_TAB_BORDER}<i class="omsBSTabDot"></i></button>
+        <button type="button" class="omsBSTabBtn ${tab==='shadow'?'active':''} ${shadowOn?'enabled':''}" data-bs-tab="shadow" title="Bayangan" aria-label="Tab Bayangan">${SVG_TAB_SHADOW}<i class="omsBSTabDot"></i></button>
+      </aside>
+    </div>`;
+  }
+  let syncAt=-Infinity;
+  function sync(l,force=false){
+    if(ui.drawerMode!=='border-shadow')return;const root=document.querySelector('[data-bs-root]');if(!root||!l)return;
+    const now=performance.now(),editing=root.contains(document.activeElement)&&/^(INPUT|SELECT)$/.test(document.activeElement?.tagName);
+    if(!force&&model.playing&&!editing&&now-syncAt<70)return;syncAt=now;
+    const st=omsResolveStrokeState(l,model.time),{border,shadow}=instances(l),slots=activeBorderSlots(l);
+    root.querySelector('[data-bs-tab="stroke"]')?.classList.toggle('enabled',st.enabled&&st.rawWidth>0);
+    root.querySelector('[data-bs-tab="border"]')?.classList.toggle('enabled',slots.length>0);
+    root.querySelector('[data-bs-tab="shadow"]')?.classList.toggle('enabled',!!(shadow&&read(l,shadow,'active')>=.5));
+    const readVal=id=>{
+      if(id==='strokeWidth')return omsResolveStrokeState(l,model.time).rawWidth;
+      if(id==='strokeEndSize')return omsResolveStrokeState(l,model.time).endSize;
+      if(id.startsWith('borderSize:'))return border?read(l,border,'b'+id.split(':')[1]+'Size'):6;
+      if(id==='shadowSize')return shadow?read(l,shadow,'size'):4;
+      if(id==='shadowOpacity')return shadow?read(l,shadow,'opacity'):1;
+      if(id==='shadowOffsetX')return shadow?read(l,shadow,'offsetX'):3;
+      if(id==='shadowOffsetY')return shadow?read(l,shadow,'offsetY'):3;
+      return 0;
+    };
+    for(const shell of root.querySelectorAll('[data-bs-ruler]')){
+      const id=shell.dataset.bsRuler,v=readVal(id),min=+shell.dataset.bsMin,max=+shell.dataset.bsMax,def=+shell.dataset.bsDef,sc=+shell.dataset.bsScale||1,dec=+shell.dataset.bsDecimals||0;
+      const step=id==='strokeEndSize'?.05:id==='shadowOpacity'?.01:.1;
+      updateRulerDOM(shell,min,max,def,v,sc,step);
+      const num=root.querySelector(`[data-bs-num="${id}"]`);
+      if(num&&!num._bsEditing&&document.activeElement!==num){const nxt=formatNum(v*sc,dec);if(num.value!==nxt)num.value=nxt;}
+    }
+    if(tab==='stroke'){
+      const sf=root.querySelector('[data-bs-swatch-fill="stroke"]');if(sf)sf.style.background=st.colorCss;
+      const tog=root.querySelector('[data-bs-stroke-toggle]');if(tog&&document.activeElement!==tog)tog.checked=st.enabled;
+    }else if(tab==='border'&&border){
+      for(const n of slots){
+        const rgbs=['R','G','B','A'].map(k=>read(l,border,'b'+n+k)),rgbTxt=rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(' '),css=`rgba(${rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')},${clamp(rgbs[3],0,1)})`;
+        const rl=root.querySelector(`[data-bs-rgb="border:${n}"]`),sf=root.querySelector(`[data-bs-swatch-fill="border:${n}"]`);
+        if(rl)rl.textContent=rgbTxt;if(sf)sf.style.background=css;
+      }
+    }else if(tab==='shadow'){
+      const rgbs=shadow?['R','G','B','A'].map(k=>read(l,shadow,'color'+k)):[0,0,0,1],rgbTxt=rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(' '),css=`rgba(${rgbs.slice(0,3).map(v=>Math.round(clamp(v,0,1)*255)).join(',')},${clamp(rgbs[3],0,1)})`;
+      const rl=root.querySelector('[data-bs-rgb="shadow"]'),sf=root.querySelector('[data-bs-swatch-fill="shadow"]');
+      if(rl)rl.textContent=rgbTxt;if(sf)sf.style.background=css;
+      const tog=root.querySelector('[data-bs-shadow-toggle]');if(tog&&document.activeElement!==tog)tog.checked=!!(shadow&&read(l,shadow,'active')>=.5);
+    }
+    for(const row of root.querySelectorAll('[data-bs-param-row]')){
+      const k=row.dataset.bsParamRow;row.classList.toggle('active',!!k&&k===selectedParam);
+      let hasK=false;
+      if(k==='strokeWidth')hasK=!!l.kf?.strokeWidth?.length;
+      else if(k&&k.startsWith('border:')&&border){const [,n,kind]=k.split(':');hasK=kind==='size'?!!l.kf?.[omsEffectParamPath(border.instanceId,'b'+n+'Size')]?.length:!!l.kf?.[omsEffectParamPath(border.instanceId,'b'+n+'R')]?.length;}
+      else if(k&&k.startsWith('shadow:')&&shadow){const kind=k.split(':')[1];hasK=kind==='color'?!!l.kf?.[omsEffectParamPath(shadow.instanceId,'colorR')]?.length:!!l.kf?.[omsEffectParamPath(shadow.instanceId,kind)]?.length;}
+      row.classList.toggle('has-keys',hasK);
+    }
+    const spec=activeParamSpec(l),kfBtn=root.querySelector('[data-bs-kf]'),easeBtn=root.querySelector('[data-bs-ease]');
+    if(kfBtn){
+      const hasAt=spec?spec.paths.some(p=>model.anim.hasKeyAt(l,p,model.time,.015)):false;
+      const hasAny=spec?spec.paths.some(p=>(l.kf?.[p]?.length||0)>0):false;
+      kfBtn.disabled=!spec||l.locked;kfBtn.classList.toggle('on-kf',hasAt);kfBtn.classList.toggle('has-kf',hasAny&&!hasAt);
+    }
+    if(easeBtn){
+      const keyCount=spec?(l.kf?.[spec.primary]?.length||0):0;
+      easeBtn.disabled=!spec||keyCount<2;easeBtn.classList.toggle('ease-active',keyCount>=2);
     }
   }
-  const stackHTML=ui.effectStackHTML;
-  ui.effectStackHTML=function(l,...args){
-    const html=stackHTML.call(this,l,...args);if(!styleMode)return html;
-    const template=document.createElement('template');template.innerHTML=html;const root=template.content.querySelector('.omsEffects239');if(!root)return html;root.classList.add('omsStyle247');
-    root.querySelector('.omsFxHeader239 > b').textContent='Border & Bayangan';
-    const own=instances(l),allowed=new Set([own.border?.instanceId,own.shadow?.instanceId]);for(const card of root.querySelectorAll('.effectCard'))if(!allowed.has(card.dataset.effectInstance))card.remove();
-    const body=root.querySelector('.omsFxBody239');
-    body.insertAdjacentHTML('afterbegin','<nav class="omsStyleTabs247"><button type="button" data-style-tab="border">Border</button><button type="button" data-style-tab="shadow">Bayangan</button></nav><div class="omsStyleSlots247" data-style-slots></div><div class="omsStyleActions247"><button class="effectAddBtn" type="button" data-style-add>+ Tambah Border</button><button type="button" data-style-remove hidden>Hapus</button></div><p class="miniNote" data-style-empty></p>');
-    body.insertAdjacentHTML('beforeend','<p class="miniNote">Border dihitung dari tepi alpha, bukan kotak layer. Dalam/tengah/luar memakai ukuran jangkauan tepi (px). Hingga 8 border. Efek Border/Drop Shadow lama tidak diganti.</p>'+(l.type==='shape'?'<button class="effectAddBtn" data-style-stroke type="button">Stroke jalur → Warna & Fill</button>':''));
-    for(const card of root.querySelectorAll('.effectCard')){
-      const i=l.effectStack.find(i=>i.instanceId===card.dataset.effectInstance);i.expanded=true;card.classList.add('expanded');
-      const p=card.querySelector('.effectParams');p?.insertAdjacentHTML('afterbegin','<label class="omsStyleColor247">Warna<input type="color" data-style-color="'+i.specId+'" aria-label="Warna '+(i.specId===BORDER?'border':'bayangan')+'"><span>RGB dapat diberi keyframe lewat kontrol di bawah.</span></label>');
+  function bindStudio(l){
+    const root=document.querySelector('[data-bs-root]');if(!root||!l)return;
+    root.querySelector('[data-bs-back]').onclick=()=>ui.openInspectorRoot(l);
+    for(const b of root.querySelectorAll('[data-bs-tab]'))b.onclick=()=>{
+      tab=b.dataset.bsTab;
+      if(tab==='stroke')selectedParam='strokeWidth';
+      else if(tab==='border'){const s=activeBorderSlots(l);selectedParam=s.length?'border:'+s[0]+':size':'';}
+      else selectedParam='shadow:size';
+      ui.openInspector('border-shadow',{keepTab:true});
+    };
+    for(const el of root.querySelectorAll('[data-bs-select]'))el.onclick=()=>{selectedParam=el.dataset.bsSelect;sync(l,true);};
+    const writeRuler=(id,val,pushHist)=>{
+      if(id==='strokeWidth'){selectedParam='strokeWidth';setStrokeSize(l,val,{recordHistory:pushHist});}
+      else if(id==='strokeEndSize'){
+        if(pushHist)history.push();l.strokeEndSize=clamp(+val||1.5,.1,5);if(l.amImport?.stroke)l.amImport.stroke.endSize=l.strokeEndSize;changed(l);
+      }else if(id.startsWith('borderSize:')){
+        const n=+id.split(':')[1],bi=ensureBorderInstance(l);selectedParam='border:'+n+':size';set(l,bi,{['b'+n+'Size']:clamp(+val||0,0,300)},{recordHistory:pushHist});
+      }else if(id.startsWith('shadow')){
+        let si=instances(l).shadow;if(!si){if(pushHist)history.push();si=omsEffectInstance(SHADOW);si.values.active=1;si.values.opacity=1;omsEnsureEffectStack(l).push(si);pushHist=false;}
+        if(read(l,si,'active')<.5)si.values.active=1;
+        const map={shadowSize:'size',shadowOpacity:'opacity',shadowOffsetX:'offsetX',shadowOffsetY:'offsetY'},pid=map[id];
+        selectedParam='shadow:'+pid;set(l,si,{[pid]:val},{recordHistory:pushHist});
+      }
+    };
+    for(const shell of root.querySelectorAll('[data-bs-ruler]')){
+      const id=shell.dataset.bsRuler,min=+shell.dataset.bsMin,max=+shell.dataset.bsMax,def=+shell.dataset.bsDef,sc=+shell.dataset.bsScale||1;
+      const step=id==='strokeEndSize'?.05:id==='shadowOpacity'?.01:.1;
+      let startX=0,startDisp=0,pushed=false,active=false;
+      shell.onpointerdown=e=>{
+        if(l.locked)return;e.preventDefault();active=true;pushed=false;shell.classList.add('active');shell.setPointerCapture?.(e.pointerId);
+        const curNum=root.querySelector(`[data-bs-num="${id}"]`);
+        startX=e.clientX;startDisp=Number(curNum?.value)||0;
+      };
+      shell.onpointermove=e=>{
+        if(!active)return;e.preventDefault();
+        const m=rulerMetrics(min,max,def,sc,step),disp=clamp(startDisp-((e.clientX-startX)/m.spacing)*m.unitsPerTick,m.min,m.max);
+        writeRuler(id,disp/sc,!pushed);pushed=true;
+      };
+      const end=()=>{if(!active)return;active=false;pushed=false;shell.classList.remove('active');sync(l,true);};
+      shell.onpointerup=end;shell.onpointercancel=end;shell.onlostpointercapture=end;
+      const num=root.querySelector(`[data-bs-num="${id}"]`);
+      if(num){
+        let numPushed=false;
+        num.onfocus=()=>{numPushed=false;num._bsEditing=true;};
+        num.oninput=()=>{const v=Number(num.value);if(Number.isFinite(v)){writeRuler(id,clamp(v/sc,min,max),!numPushed);numPushed=true;}};
+        num.onchange=()=>{const v=Number(num.value);if(Number.isFinite(v)){writeRuler(id,clamp(v/sc,min,max),!numPushed);numPushed=true;}num._bsEditing=false;sync(l,true);};
+        num.onblur=()=>{numPushed=false;num._bsEditing=false;sync(l,true);};
+      }
     }
-    return template.innerHTML;
-  };
+    root.querySelector('[data-bs-stroke-toggle]')?.addEventListener('change',e=>{
+      if(l.locked)return;history.push();
+      const on=!!e.target.checked;l.strokeEnabled=on;if(l.amImport?.stroke)l.amImport.stroke.enabled=on;
+      if(on&&!(+omsResolveStrokeState(l,model.time).rawWidth>0)){l.strokeWidth=4;if(l.amImport?.stroke)l.amImport.stroke.size={value:[4],kfs:[]};}
+      changed(l,true);
+    });
+    for(const b of root.querySelectorAll('[data-bs-cap]'))b.onclick=()=>{if(l.locked)return;history.push();l.strokeCap=b.dataset.bsCap;if(l.amImport?.stroke)l.amImport.stroke.cap=l.strokeCap;changed(l,true);};
+    for(const b of root.querySelectorAll('[data-bs-join]'))b.onclick=()=>{if(l.locked)return;history.push();l.strokeJoin=b.dataset.bsJoin;if(l.amImport?.stroke)l.amImport.stroke.join=l.strokeJoin;changed(l,true);};
+    root.querySelector('[data-bs-stroke-start]')?.addEventListener('change',e=>{if(l.locked)return;history.push();l.strokeStart=e.target.value;if(l.amImport?.stroke)l.amImport.stroke.start=l.strokeStart;changed(l,true);});
+    root.querySelector('[data-bs-stroke-end]')?.addEventListener('change',e=>{if(l.locked)return;history.push();l.strokeEnd=e.target.value;if(l.amImport?.stroke)l.amImport.stroke.end=l.strokeEnd;changed(l,true);});
+    root.querySelector('[data-bs-add-border]')?.addEventListener('click',()=>{try{addBorder(l);}catch(e){toast(e.message);}});
+    for(const b of root.querySelectorAll('[data-bs-border-del]'))b.onclick=()=>{try{removeBorder(l,+b.dataset.bsBorderDel);}catch(e){toast(e.message);}};
+    for(const b of root.querySelectorAll('[data-bs-collapse]'))b.onclick=()=>{const n=+b.dataset.bsCollapse;if(collapsedCards.has(n))collapsedCards.delete(n);else collapsedCards.add(n);b.closest('.omsBSBorderCard')?.classList.toggle('collapsed',collapsedCards.has(n));b.querySelector('span').textContent=collapsedCards.has(n)?'▸':'▾';};
+    for(const b of root.querySelectorAll('[data-bs-dir]'))b.onclick=()=>{if(l.locked)return;const [n,dir]=b.dataset.bsDir.split(':').map(Number),bi=instances(l).border;if(bi)set(l,bi,{['b'+n+'Direction']:dir});for(const sb of b.parentElement.querySelectorAll('button'))sb.classList.toggle('active',sb===b);};
+    root.querySelector('[data-bs-shadow-toggle]')?.addEventListener('change',e=>{
+      if(l.locked)return;const on=!!e.target.checked;
+      if(on){if(!instances(l).shadow)addShadow(l);else set(l,instances(l).shadow,{active:1});}
+      else if(instances(l).shadow)set(l,instances(l).shadow,{active:0});
+      sync(l,true);
+    });
+    for(const swBtn of root.querySelectorAll('[data-bs-swatch]'))swBtn.onclick=()=>{
+      if(l.locked)return;const target=swBtn.dataset.bsSwatch;
+      if(target==='stroke'){
+        const st=omsResolveStrokeState(l,model.time);let livePushed=false;
+        omsOpenColorStudio({title:'Warna Stroke',rgba:st.colorRgba,
+          onChange:p=>{setStrokeColor(l,p.hex,p.a,{recordHistory:!livePushed});livePushed=true;},
+          onDone:()=>ui.openInspector('border-shadow',{keepTab:true}),
+          onCancel:orig=>{setStrokeColor(l,orig.color,orig.alpha,{recordHistory:false});ui.openInspector('border-shadow',{keepTab:true});}});
+      }else if(target.startsWith('border:')){
+        const n=+target.split(':')[1],bi=instances(l).border;if(!bi)return;selectedParam='border:'+n+':color';
+        const cur=['R','G','B','A'].map(k=>read(l,bi,'b'+n+k));let livePushed=false;
+        omsOpenColorStudio({title:'Warna Border',rgba:cur,
+          onChange:p=>{const vals=Object.fromEntries(['R','G','B','A'].map((k,i)=>['b'+n+k,p.rgba[i]]));set(l,bi,vals,{recordHistory:!livePushed});livePushed=true;},
+          onDone:()=>ui.openInspector('border-shadow',{keepTab:true}),
+          onCancel:orig=>{const vals=Object.fromEntries(['R','G','B','A'].map((k,i)=>['b'+n+k,[orig.rgb.r/255,orig.rgb.g/255,orig.rgb.b/255,orig.alpha][i]]));set(l,bi,vals,{recordHistory:false});ui.openInspector('border-shadow',{keepTab:true});}});
+      }else if(target==='shadow'){
+        let si=instances(l).shadow;if(!si){si=addShadow(l);si=instances(l).shadow;}selectedParam='shadow:color';
+        const cur=['R','G','B','A'].map(k=>read(l,si,'color'+k));let livePushed=false;
+        omsOpenColorStudio({title:'Warna Bayangan',rgba:cur,
+          onChange:p=>{const vals=Object.fromEntries(['R','G','B','A'].map((k,i)=>['color'+k,p.rgba[i]]));set(l,si,vals,{recordHistory:!livePushed});livePushed=true;},
+          onDone:()=>ui.openInspector('border-shadow',{keepTab:true}),
+          onCancel:orig=>{const vals=Object.fromEntries(['R','G','B','A'].map((k,i)=>['color'+k,[orig.rgb.r/255,orig.rgb.g/255,orig.rgb.b/255,orig.alpha][i]]));set(l,si,vals,{recordHistory:false});ui.openInspector('border-shadow',{keepTab:true});}});
+      }
+    };
+    root.querySelector('[data-bs-kf]').onclick=()=>{
+      const spec=activeParamSpec(l);if(!spec||l.locked)return;
+      history.push();
+      if(spec.kind==='color'){
+        const has=model.anim.hasKeyAt(l,spec.primary,model.time,.015),vals=spec.readAll();
+        spec.paths.forEach((p,idx)=>{if(has)model.anim.toggleKey(l,p,model.time,vals[idx]);else model.anim.setKey(l,p,model.time,vals[idx],'ease-in-out',.015);});
+      }else{
+        model.anim.toggleKey(l,spec.primary,model.time,spec.read());
+      }
+      changed(l);sync(l,true);
+    };
+    root.querySelector('[data-bs-ease]').onclick=()=>{
+      const spec=activeParamSpec(l);if(!spec||(l.kf?.[spec.primary]?.length||0)<2)return toast('Tambahkan minimal 2 keyframe terlebih dahulu');
+      ui.borderShadowReturnToStudio=true;ui.openGraphEditor(spec.primary);
+    };
+    sync(l,true);requestAnimationFrame(()=>sync(l,true));
+  }
   const open=ui.openInspector;
-  ui.openInspector=function(type,...args){
+  ui.openInspector=function(type,opts={}){
     if(type==='border-shadow'){
       const l=model.selectedLayer();if(!valid(l))return toast('Pilih layer visual untuk Border & Bayangan.');
-      styleMode=true;this._effectPanelSessionOpen=true;this.effectEaseEditorOpen=false;for(const i of Object.values(instances(l)))if(i)i.expanded=true;
-      const result=open.call(this,'effects',...args);sync(l);return result;
+      if(!opts?.keepTab){tab=defaultTabFor(l);selectedParam=tab==='stroke'?'strokeWidth':tab==='border'?(activeBorderSlots(l).length?'border:'+activeBorderSlots(l)[0]+':size':''):'shadow:size';}
+      this.closeEffectContextMenu?.();this.closeEffectDetail?.();this.drawerMode='border-shadow';this.borderShadowReturnToStudio=false;
+      timeline.refreshKeyframeInteractionState?.();
+      this.drawerShell('Border & Bayangan',studioHTML(l));
+      $('#drawer')?.classList.add('borderShadowDrawer');
+      this.setTimelineInspectorScope?.(true);
+      if(usesStackedTimelineKeys())timeline.refreshKeyframeLaneMode();
+      timeline.updateKeyframePlayheadState();
+      bindStudio(l);
+      return;
     }
-    if(type!=='effects'&&type!=='effect-browser')styleMode=false;
-    return open.call(this,type,...args);
+    return open.call(this,type,opts);
   };
   const rootHTML=ui.openInspectorRoot;
-  ui.openInspectorRoot=function(...args){styleMode=false;const result=rootHTML.apply(this,args),l=model.selectedLayer(),grid=document.querySelector('.inspectorGrid');
+  ui.openInspectorRoot=function(...args){const result=rootHTML.apply(this,args),l=model.selectedLayer(),grid=document.querySelector('.inspectorGrid');
     if(valid(l)&&grid){const b=document.createElement('button');b.className='insBtn';b.dataset.ins='border-shadow';b.innerHTML='<span>▣</span>Border & Bayangan';grid.querySelector('[data-ins="effects"]')?.before(b);if(!b.parentNode)grid.append(b);b.onclick=()=>this.openInspector('border-shadow');}return result;
   };
-  const bind=ui.bindEffectStack;
-  ui.bindEffectStack=function(l,...args){const result=bind.call(this,l,...args),root=document.querySelector('.omsStyle247');if(!root)return result;
-    for(const b of root.querySelectorAll('[data-style-tab]'))b.onclick=()=>{tab=b.dataset.styleTab;sync(l,true);};
-    root.querySelector('[data-style-add]').onclick=()=>{try{tab==='border'?addBorder(l):addShadow(l);}catch(e){toast(e.message);}};
-    root.querySelector('[data-style-remove]').onclick=()=>{try{tab==='border'?removeBorder(l,slot):removeShadow(l);}catch(e){toast(e.message);}};
-    root.querySelector('[data-style-stroke]')?.addEventListener('click',()=>this.openInspector('color'));
-    for(const color of root.querySelectorAll('[data-style-color]'))color.onchange=()=>{try{const i=instances(l)[color.dataset.styleColor===BORDER?'border':'shadow'],prefix=i.specId===BORDER?'b'+slot:'color',values=Object.fromEntries(['R','G','B'].map((c,n)=>[prefix+c,parseInt(color.value.slice(1+n*2,3+n*2),16)/255]));set(l,i,values,{key:true});}catch(e){toast(e.message);}};
-    sync(l);return result;
-  };
   const live=ui.updateEffectLiveValues;
-  ui.updateEffectLiveValues=function(l,...args){const result=live.call(this,l,...args);if(l)sync(l);return result;};
-  const close=ui.closeDrawer;ui.closeDrawer=function(...args){styleMode=false;return close.apply(this,args);};
-  for(const event of ['project:will-change','model:reset'])bus.on(event,()=>{styleMode=false;tab='border';slot=0;});
+  ui.updateEffectLiveValues=function(l,...args){const result=live.call(this,l,...args);if(l&&ui.drawerMode==='border-shadow')sync(l);return result;};
+  bus.on('model:changed',()=>{if(ui.drawerMode==='border-shadow'){const l=model.selectedLayer?.();if(l)sync(l);}});
+  for(const event of ['project:will-change','model:reset'])bus.on(event,()=>{tab='stroke';selectedParam='strokeWidth';collapsedCards.clear();});
   window.omsBorderShadow={ids:{border:BORDER,shadow:SHADOW},addBorder,addShadow,removeBorder,removeShadow,set,instances,open:()=>ui.openInspector('border-shadow'),
     hasPreviewBorder:l=>(l.effectStack||[]).some(i=>i.specId===BORDER&&i.enabled!==false&&radius(l,i)>0),
-    stats:()=>({version:'V5.247',implementation:'independent-browser-GPU',reference:'Alight Motion 5.0.273.1028425 inspector contract (REA)',maxBorders:COUNT,borderDistance:'GPU jump flooding, packed RGBA8',shadow:'separable Gaussian alpha',dedicatedWebGLContexts:0,usesSharedPreviewResolve:true,cpuPixelReadbacks:0,frameHistory:0,pixelParityVerified:false})};
+    stats:()=>({version:'V5.250',implementation:'independent-browser-GPU',reference:'Alight Motion Border/Stroke/Shadow studio',maxBorders:COUNT,borderDistance:'GPU jump flooding, packed RGBA8, 0.5-alpha subpixel',shadow:'separable Gaussian alpha, sigma=size*0.5',dedicatedWebGLContexts:0,usesSharedPreviewResolve:true,cpuPixelReadbacks:0,frameHistory:0})};
 })();
 
 // Independent browser implementation informed by REA's AM group contract.
@@ -60681,7 +61366,7 @@ window.omsTimelineMarkers=OMSTimelineMarkers20261030;
       });
     }
 
-    const fxCount = (l.effectStack || []).length;
+    const fxCount = (l.effectStack || []).filter(i => i.specId !== 'layer_borders' && i.specId !== 'layer_shadow').length;
     const is3D = !!model.layer3DEnabled(l);
     const relinkMissing = !!origByIns.get('relink')?.classList.contains('relinkMissing');
 
