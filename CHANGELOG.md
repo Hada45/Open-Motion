@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-07 — Desktop Realtime Preview Performance & Shared GPU Texture Pool
+
+- **Shared GPU Image Texture Pool & WebGL2 Mipmaps:** Upload plain rectangular image layers directly to WebGL (skipping Canvas2D allocation/draw) and share one GPU texture per `assetId` with WebGL2 `LINEAR_MIPMAP_LINEAR` mipmaps. Eliminates duplicate decodes/VRAM across copied image layers (`1.31 GiB → 326.7 MiB`, `0` texture evictions, `0` media unloads on a 691-layer / 257-image-layer project).
+- **Off-Main-Thread Async Image Decode & Budgeted Pre-Upload:** Decode upcoming image blobs off-thread via `createImageBitmap(..., { premultiplyAlpha: 'none' })` during the 3.0s desktop lookahead and pre-upload up to 2 ready assets (`1.5 ms` budget) per rendered frame, removing synchronous main-thread PNG decode stalls.
+- **Sync WebGL Pipeline Flush Removal:** Verify `checkFramebufferStatus` once per GL context for standard RGBA8 effect targets and cache `MAX_TEXTURE_SIZE` in `renderPrecomp` and `OMSAMEffectsGraph.target`, removing `33–56 ms` scene-cut GPU pipeline stalls.
+- **O(1) Layer/Ancestor Lookups & Hot-Path Caching:** Eliminate O(N) `model.layers.find()` scans in `OMSGroups.own`/`ancestors`, `worldMatrix`/`worldOpacity`, and `media.tick`/`sync`; fix `worldMatrix` caching for parent chains and nested AM groups (`_omsAMSceneFrame`); skip redundant `previousTime`/velocity sampling in `AMEffectGPU.transform` when no enabled effect uses velocity/motion blur; add O(1) `OMSAMParts257.inherited` fast-path and per-frame `OMSUnifiedEffects.effects` caching.
+- Refresh the PWA shell cache (`open-motion-pwa-20261207-desktop-preview-perf`).
+
+## 2026-12-07 — Border & Shadow Engine Parity, 3-Column Studio UI & AM Import Updates
+
+- **Border, Stroke & Shadow Engine + 3-Column Studio UI:** Align Stroke, Border (`Inside` / `Center` / `Outside`, multi-border stacking, world-scale width compensation), and Drop Shadow (screen-space rotated offset, alpha, Gaussian blur) rendering with Alight Motion; redesign the Border & Bayangan drawer into a 3-column Studio layout (left keyframe/easing rail, center controls with Transform/Effect-matched rulers, right Stroke/Border/Shadow mode rail).
+- **AM Import & Compositor Parity:** Preserve AM `StaticLayout` text alignment and scaling, canonical camera base transforms, stretched embed-scene retiming, multi-contour SVG hole paths, and 2-hit GPU precomp caching.
+
 ## 2026-12-06 — AM Link MKV Import and Video Bitrate
 
 - Recognize MKV video files in AM Link ZIP packages so the importer can attach embedded media to its layers.

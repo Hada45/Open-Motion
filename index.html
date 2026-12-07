@@ -14955,7 +14955,7 @@ const Mat4={
 
 class WebGLRenderer{
   constructor(projectModel,canvas){
-    this.model=projectModel;this.canvas=canvas;this.fallback=null;this.domInteraction=null;this.interactionCache=null;this.exporting=false;this._nativeExportTarget=null;this.fastExportRenderer=false;this.fastExportDirectUploads=0;this.fastExportFallbackUploads=0;this.fastExportNativeSampleUploads=0;this.fastExportCanvasUploads=0;this.previewNativeVideoUploads=0;this.previewNativeTextureReuses=0;this.previewNativeAdaptiveSkips=0;this.previewNativeUploadMsTotal=0;this.previewNativeUploadMsMax=0;this._fastExportPruned=false;this.textures=new Map();this.trackMatteTargets=new Map();this.frameTrackMattes=[];this.imageWatch=new WeakSet();this.overlay=$('#interactionAbove');this.interactionLayer=$('#interactionLayer');
+    this.model=projectModel;this.canvas=canvas;this.fallback=null;this.domInteraction=null;this.interactionCache=null;this.exporting=false;this._nativeExportTarget=null;this.fastExportRenderer=false;this.fastExportDirectUploads=0;this.fastExportFallbackUploads=0;this.fastExportNativeSampleUploads=0;this.fastExportCanvasUploads=0;this.previewNativeVideoUploads=0;this.previewNativeTextureReuses=0;this.previewNativeAdaptiveSkips=0;this.previewNativeUploadMsTotal=0;this.previewNativeUploadMsMax=0;this._fastExportPruned=false;this.textures=new Map();this.sharedImageTextures=new Map();this.trackMatteTargets=new Map();this.frameTrackMattes=[];this.imageWatch=new WeakSet();this.overlay=$('#interactionAbove');this.interactionLayer=$('#interactionLayer');
     bus.on('layer:disposed',id=>this.disposeTexture(id));
     bus.on('layer:texture-release',id=>this.disposeTexture(id));
     bus.on('model:reset',()=>this.disposeAllTextures());
@@ -14969,14 +14969,24 @@ class WebGLRenderer{
   disposeTexture(id){
     const entry=this.textures.get(id);
     if(entry){
-      try{if(this.gl&&entry.texture)this.gl.deleteTexture(entry.texture)}catch(e){}
+      const ownTex=entry._ownTexture!==undefined?entry._ownTexture:entry.texture;
+      try{if(this.gl&&ownTex)this.gl.deleteTexture(ownTex)}catch(e){}
       if(entry.canvas){entry.canvas.width=0;entry.canvas.height=0}
       this.textures.delete(id);window.omsTextGpu?.releaseLayer(id)
     }
     this.disposeTrackMatteTarget(id)
   }
+  disposeSharedImageTexture(key){
+    const shared=this.sharedImageTextures?.get(key);
+    if(!shared)return;
+    try{if(this.gl&&shared.texture)this.gl.deleteTexture(shared.texture)}catch(e){}
+    this.sharedImageTextures.delete(key);
+    for(const entry of this.textures.values()){
+      if(entry._sharedAssetKey===key){entry._sharedAssetKey=null;entry.texture=entry._ownTexture;entry.gpuWidth=0;entry.gpuHeight=0;entry.signature=null;entry._directImg=null;}
+    }
+  }
   disposeTrackMatteTarget(id){const entry=this.trackMatteTargets.get(id);if(!entry)return;try{if(this.gl&&entry.texture)this.gl.deleteTexture(entry.texture);if(this.gl&&entry.fbo)this.gl.deleteFramebuffer(entry.fbo)}catch(e){}this.trackMatteTargets.delete(id)}
-  disposeAllTextures(){for(const id of [...this.textures.keys()])this.disposeTexture(id);for(const id of [...this.trackMatteTargets.keys()])this.disposeTrackMatteTarget(id);window.omsTextGpu?.dispose(this.gl)}
+  disposeAllTextures(){for(const id of [...this.textures.keys()])this.disposeTexture(id);for(const key of [...(this.sharedImageTextures?.keys()||[])])this.disposeSharedImageTexture(key);for(const id of [...this.trackMatteTargets.keys()])this.disposeTrackMatteTarget(id);window.omsTextGpu?.dispose(this.gl)}
   pruneTextures(){
     const live=new Set((model.layers||[]).map(layer=>layer.id));
     for(const id of [...this.textures.keys()])if(!live.has(id))this.disposeTexture(id);
@@ -15716,9 +15726,9 @@ class WebGLRenderer{
   worldMatrix(l,t=model.time,seen=new Set(),use3d=this.layerUses3D(l)){
     if(!l||seen.has(l.id))return Mat4.identity();seen.add(l.id);const local=this.localMatrix(l,t,use3d);
     if(this._omsAMSceneFrame&&l.parentId===this._omsAMSceneFrame.group.id)return local;
-    const parent=model.layers.find(x=>x.id===l.parentId);return parent?Mat4.multiply(this.worldMatrix(parent,t,seen,use3d),local):local
+    const lookupMap=this._omsRenderScope?.byId||model._omsLookupScope?.byId;const parent=lookupMap?lookupMap.get(l.parentId):model.layers.find(x=>x.id===l.parentId);return parent?Mat4.multiply(this.worldMatrix(parent,t,seen,use3d),local):local
   }
-  worldOpacity(l,t=model.time,seen=new Set()){if(!l||seen.has(l.id))return 1;seen.add(l.id);let o=l.amImport&&l.hidden?0:clamp(model.prop(l,'opacity',t),0,1);const p=model.layers.find(x=>x.id===l.parentId);return p?o*this.worldOpacity(p,t,seen):o}
+  worldOpacity(l,t=model.time,seen=new Set()){if(!l||seen.has(l.id))return 1;seen.add(l.id);let o=l.amImport&&l.hidden?0:clamp(model.prop(l,'opacity',t),0,1);const lookupMap=this._omsRenderScope?.byId||model._omsLookupScope?.byId;const p=lookupMap?lookupMap.get(l.parentId):model.layers.find(x=>x.id===l.parentId);return p?o*this.worldOpacity(p,t,seen):o}
   cameraWorld(cam){
     const t=model.time,c=this.resolveCamera(cam||model.editorCamera,t),layer=c?.id&&c.id!=='default'?model.layers.find(l=>l.id===c.id):null;
     let m=Mat4.translation(+c.x||0,+c.y||0,+c.z||0);
@@ -15819,7 +15829,7 @@ class WebGLRenderer{
   sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])}
   textureSignature(l){return this.sourceTextureSignature(l)+'|fx:'+omsEffectRenderSignature(l,model.time)}
   textureEntry(l){
-    const gl=this.gl;let e=this.textures.get(l.id);if(!e){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');const texture=gl.createTexture();e={canvas,ctx,texture,signature:null,gpuWidth:0,gpuHeight:0,contentGpuWidth:0,contentGpuHeight:0,renderWidth:Math.max(1,+l.w||1),renderHeight:Math.max(1,+l.h||1),rasterScale:1,rasterOutset:0,rasterPadPx:0,sourceRotation:0};this.textures.set(l.id,e);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return e
+    const gl=this.gl;let e=this.textures.get(l.id);if(!e){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=0;canvas.height=0;const texture=gl.createTexture();e={canvas,ctx,texture,_ownTexture:texture,_sharedAssetKey:null,_hadMipmap:false,signature:null,gpuWidth:0,gpuHeight:0,contentGpuWidth:0,contentGpuHeight:0,renderWidth:Math.max(1,+l.w||1),renderHeight:Math.max(1,+l.h||1),rasterScale:1,rasterOutset:0,rasterPadPx:0,sourceRotation:0};this.textures.set(l.id,e);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return e
   }
   previewVideoDirectTextureInfo(l){
     if(this.exporting||this.fastExportRenderer||l?.type!=='video')return null;
@@ -15863,6 +15873,78 @@ class WebGLRenderer{
       e.sourceRotation=0;e.renderWidth=Math.max(1,+l.w||1);e.renderHeight=Math.max(1,+l.h||1);e.rasterScale=1;e.rasterOutset=0;e.rasterPadPx=0;
       window.omsPreviewDiagnostics?.uploaded(l,info,false);
       return false
+    }
+  }
+  previewImageDirectTextureInfo(l){
+    if(this.exporting||this.fastExportRenderer||l?.type!=='image')return null;
+    const img=l.img;
+    if(!img||!img.complete||!img.naturalWidth||!img.naturalHeight)return null;
+    if(l.mask?.enabled)return null;
+    if(window.omsBackgroundRemoval?.has?.(l))return null;
+    if(omsEffectHasRasterActive(l))return null;
+    if(window.omsTextGpu?.previewBorder?.(l))return null;
+    if((l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')))return null;
+    const stStroke=omsResolveStrokeState(l,model.time);
+    if(stStroke.enabled&&stStroke.width>0)return null;
+    const iw=img.naturalWidth,ih=img.naturalHeight;
+    const limit=this._maxTexSize||(this._maxTexSize=Math.min(2048,this.gl.getParameter(this.gl.MAX_TEXTURE_SIZE)||2048));
+    if(iw>limit||ih>limit)return null;
+    const isAM192=l.amImport?.semanticVersion===192;
+    const dims=isAM192?OMSAMComplex.dimensions(l):[Math.max(2,+l.w||2),Math.max(2,+l.h||2)];
+    const w=Math.max(2,dims[0]),h=Math.max(2,dims[1]);
+    if(isAM192){
+      const a=l.amImport;
+      if(a.svgPath||!['.rect',''].includes(a.shapeType||''))return null;
+      if(a.fillMode!=='stretch'&&Math.abs((iw/ih)-(w/h))>.005)return null;
+    }
+    return{source:img,iw,ih,w,h};
+  }
+  uploadPreviewImageTexture(l,e,info=null){
+    const gl=this.gl;info=info||this.previewImageDirectTextureInfo(l);if(!info)return false;
+    const assetKey=l.assetId||l.sourceRef||'';
+    const isWebGL2=typeof WebGL2RenderingContext!=='undefined'&&gl instanceof WebGL2RenderingContext;
+    let bitmap=null;
+    try{
+      if(assetKey){
+        let shared=this.sharedImageTextures.get(assetKey);
+        if(!shared||shared.iw!==info.iw||shared.ih!==info.ih){
+          bitmap=window.omsPreviewResources?.takeDecodedBitmap?.(assetKey)||null;
+          const tex=shared?.texture||gl.createTexture();
+          gl.bindTexture(gl.TEXTURE_2D,tex);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+          gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap||info.source);
+          if(isWebGL2){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);}
+          else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+          shared={texture:tex,iw:info.iw,ih:info.ih,bytes:Math.round(info.iw*info.ih*4*(isWebGL2?1.334:1)),usedAt:performance.now(),frame:0};
+          this.sharedImageTextures.set(assetKey,shared);
+        }else{
+          shared.usedAt=performance.now();
+        }
+        e.texture=shared.texture;e._sharedAssetKey=assetKey;
+      }else{
+        e.texture=e._ownTexture;e._sharedAssetKey=null;
+        gl.bindTexture(gl.TEXTURE_2D,e.texture);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+        if(e.gpuWidth!==info.iw||e.gpuHeight!==info.ih){
+          gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,info.source);
+        }else{
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,info.source);
+        }
+        if(isWebGL2){gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);e._hadMipmap=true;}
+        else gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      }
+      if(e.canvas&&(e.canvas.width||e.canvas.height)){e.canvas.width=0;e.canvas.height=0;}
+      e.gpuWidth=info.iw;e.gpuHeight=info.ih;e.sourceRotation=0;e.renderWidth=info.w;e.renderHeight=info.h;e.rasterScale=1;e.rasterOutset=0;e.rasterPadPx=0;e.contentGpuWidth=info.iw;e.contentGpuHeight=info.ih;
+      return true;
+    }catch(err){
+      return false;
+    }finally{
+      if(bitmap)try{bitmap.close()}catch(_){}
     }
   }
   gpuFastVideoEligible(l){
@@ -16153,7 +16235,7 @@ class WebGLRenderer{
     else if(l.type==='text'){omsDrawTextLayer(c,l,{x:0,y:0,w,h,time:model.time})}
     else if(l.type==='image'){if(l.img?.complete&&l.img.naturalWidth)c.drawImage(l.img,0,0,w,h);else this.paintMissingMedia(c,l,w,h);if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
     else if(l.type==='video'){const sample=l._gpuFastVideoSample;if(sample?.draw){try{OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true)}catch(err){this.paintMissingMedia(c,l,w,h)}}else{const source=window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));if(source)try{OMSAMVideoSource.draw(c,l,source,0,0,w,h)}catch(err){this.paintMissingMedia(c,l,w,h)}else this.paintMissingMedia(c,l,w,h)}if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
-    c.restore();window.omsBackgroundRemoval?.apply(l,e,model.time);if(orderedMotionBlur)this.applyOrderedRasterEffects(l,e,model.time);delete l._omsRasterScale;delete l._omsRasterExporting;delete l._omsStrokeScale;e.sourceRotation=0;if(e.omsLocalHandoff267){delete e.omsLocalHandoff267;return;}if(window.omsTextGpu?.filterCanvas(this,l,e))return;gl.bindTexture(gl.TEXTURE_2D,e.texture);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);e.gpuWidth=e.canvas.width;e.gpuHeight=e.canvas.height}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas)
+    c.restore();window.omsBackgroundRemoval?.apply(l,e,model.time);if(orderedMotionBlur)this.applyOrderedRasterEffects(l,e,model.time);delete l._omsRasterScale;delete l._omsRasterExporting;delete l._omsStrokeScale;e.sourceRotation=0;if(e.omsLocalHandoff267){delete e.omsLocalHandoff267;return;}if(window.omsTextGpu?.filterCanvas(this,l,e))return;if(e._sharedAssetKey){e._sharedAssetKey=null;e.texture=e._ownTexture;e.gpuWidth=0;e.gpuHeight=0;}gl.bindTexture(gl.TEXTURE_2D,e.texture);if(e._hadMipmap){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);e._hadMipmap=false;}gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);e.gpuWidth=e.canvas.width;e.gpuHeight=e.canvas.height}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas)
   }
   ensureTexture(l){
     const e=this.textureEntry(l);
@@ -16183,6 +16265,24 @@ class WebGLRenderer{
       }else if(previewInfo.nativeDirect)this.previewNativeTextureReuses++;
       return e.texture
     }
+    const previewImgInfo=this.previewImageDirectTextureInfo(l);
+    if(previewImgInfo){
+      const assetKey=l.assetId||l.sourceRef||'';
+      const signature=`preview-img:${assetKey}:${previewImgInfo.iw}x${previewImgInfo.ih}:${previewImgInfo.w}x${previewImgInfo.h}`;
+      const sharedOk=!assetKey||(e._sharedAssetKey===assetKey&&this.sharedImageTextures.get(assetKey)?.texture===e.texture);
+      if(sharedOk&&signature===e.signature&&e._directImg===previewImgInfo.source){
+        if(assetKey)this.sharedImageTextures.get(assetKey).usedAt=performance.now();
+      }else if(this.uploadPreviewImageTexture(l,e,previewImgInfo)){
+        e.signature=signature;e._directImg=previewImgInfo.source;
+      }else{
+        e._directImg=null;
+        if(e._sharedAssetKey){e._sharedAssetKey=null;e.texture=e._ownTexture;e.gpuWidth=0;e.gpuHeight=0;}
+        const legacy=this.textureSignature(l);if(legacy!==e.signature){this.paintTexture(l,e);e.signature=legacy}
+      }
+      return e.texture
+    }
+    if(e._sharedAssetKey){e._sharedAssetKey=null;e.texture=e._ownTexture;e.gpuWidth=0;e.gpuHeight=0;e.signature=null;}
+    if(e._directImg)e._directImg=null;
     if(this.gpuFastVideoEligible(l)){
       const sample=l._gpuFastVideoSample;
       const source=sample||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));
@@ -36478,16 +36578,34 @@ const AMEffectGPU={
     }
   },
   transform(s,l,t,base){
-    if(!this.enabled||!s.ready)return base;if(!this.effects(l,t).length)return window.omsAMParts?.inherited(l,t,base)||base;
+    if(!this.enabled||!s.ready)return base;
+    const fxs=this.effects(l,t);
+    if(!fxs.length)return window.omsAMParts?.inherited(l,t,base)||base;
     if(l.type==='camera'&&l.amImport?.semanticVersion===192&&s.r?.amCameraBase)base=s.r.amCameraBase(l,t);
     const measuring=!!s.omsMotionMeasuring;
     const hit=s.frame.get(l);if(!measuring&&hit&&hit.t===t)return{...base,...hit.values};
-    const e=s.engine,fxs=this.effects(l,t),start=l.amImport?.originalStart??l.start,span=l.amImport?.originalDuration??l.duration,ratio=(t-start)/Math.max(.001,span),local=t-start;
+    const e=s.engine,start=l.amImport?.originalStart??l.start,span=l.amImport?.originalDuration??l.duration,ratio=(t-start)/Math.max(.001,span),local=t-start;
+    const hasRepeat=!!(l._omsRepeatEnv254||l._omsRepeatActive||fxs.some(fx=>!fx.disabled&&window.omsAMRepeat?.ids?.has(fx.id)));
+    let hasAnim=hasRepeat,needsVel=false;
+    for(const fx of fxs){
+      if(fx.disabled)continue;
+      if(!needsVel&&this.effectUsesVelocity(fx.id))needsVel=true;
+      if(!hasAnim){
+        if(window.omsAMParts?.ids?.has(fx.id)||window.omsAMLegacyPath275?.ids?.has(fx.id)||window.omsAMPathParent?.ids?.has(fx.id)){hasAnim=true;}
+        else{const p=e.programs.get(fx.id);if(p?.animator&&p.definition?.category!=='text'&&fx.id!=='com.alightcreative.effects.facemotion')hasAnim=true;}
+      }
+    }
+    if(!hasAnim&&!needsVel){
+      const b=window.omsAMParts?.inherited(l,t,base)||base;
+      const values={x:b.x,y:b.y,z:b.z,sx:b.sx,sy:b.sy,rz:b.rz,opacity:b.opacity};
+      if(!measuring)s.frame.set(l,{t,values,vel:{x:0,y:0,scale:0,angle:0},motionLocalVelocity:undefined,ratio,local});
+      return{...base,...values};
+    }
     const sample=(time,b,motion=false,velocity={x:0,y:0,scale:0,angle:0})=>{
       b=window.omsAMParts?.inherited(l,time,b)||b;
       const el=AMReference.helpers.element('');Object.assign(el.transform.location,{x:b.x,y:b.y,z:b.z});Object.assign(el.transform.scale,{x:b.sx,y:b.sy});el.transform.angle=b.rz;el.alpha=b.opacity;window.omsAMRepeatShapes255?.begin(l,el,time);
       const env={time:(time-start)/Math.max(.001,span),duration:span,frame:window.omsAMTime?.currentFrame(l,Math.round((time-start)*model.project.fps))??Math.round((time-start)*model.project.fps),fps:model.project.fps,absTime:time-start,inTime:l.sourceIn||0,velocity:{x:velocity.x/model.project.width,y:velocity.y/model.project.height},scaleVelocity:velocity.scale,angularVelocity:velocity.angle};
-      for(const fx of this.effects(l,time)){window.omsAMRepeat?.applyBoundary(l,fx,el);if(window.omsAMParts?.animate(l,fx,el,time,motion)||window.omsAMLegacyPath275?.animate(l,fx,el,time,motion)||window.omsAMPathParent?.animate(l,fx,el,time,motion))continue;const p=e.programs.get(fx.id);if(fx.disabled||!p?.animator||p.definition?.category==='text'||fx.id==='com.alightcreative.effects.facemotion')continue;const isMotion=/\.motionblur[234]$/.test(fx.id);if(isMotion!==motion)continue;
+      for(const fx of (time===t?fxs:this.effects(l,time))){window.omsAMRepeat?.applyBoundary(l,fx,el);if(window.omsAMParts?.animate(l,fx,el,time,motion)||window.omsAMLegacyPath275?.animate(l,fx,el,time,motion)||window.omsAMPathParent?.animate(l,fx,el,time,motion))continue;const p=e.programs.get(fx.id);if(fx.disabled||!p?.animator||p.definition?.category==='text'||fx.id==='com.alightcreative.effects.facemotion')continue;const isMotion=/\.motionblur[234]$/.test(fx.id);if(isMotion!==motion)continue;
         const basis=fx._omsTimeBasis||{start,span},fxEnv={...env,time:(time-basis.start)/Math.max(.001,basis.span),duration:basis.span,absTime:time-basis.start,frame:window.omsAMTime?.currentFrame(l,Math.round(time*model.project.fps))??Math.round(time*model.project.fps)};
         window.omsAMEnvironment281?.apply(fxEnv,basis,l.sourceIn||0,((window.omsAMTime?.previous(l,time)??time-1/model.project.fps)-basis.start)/basis.span);
         const params=e.nt(p,fx,fxEnv.time,time-basis.start);el.shaderGroups=null;
@@ -36501,6 +36619,11 @@ const AMEffectGPU={
     // Measurement evaluates non-motion animators without changing shader groups
     // or the frame cache; this bounds parent recursion and preserves render order.
     if(measuring)return{...base,...values};
+    if(!needsVel){
+      const vel={x:0,y:0,scale:0,angle:0};
+      s.frame.set(l,{t,values,vel,motionLocalVelocity:undefined,ratio,local});
+      return{...base,...values};
+    }
     const previousTime=window.omsAMTime?.previous(l,t)??t-1/model.project.fps;const prevBase=(l.type==='camera'&&l.amImport?.semanticVersion===192&&s.r?.amCameraBase)?s.r.amCameraBase(l,previousTime):s.baseValues(l,previousTime);const previous=sample(previousTime,prevBase);
     let vel={x:out.transform.location.x-previous.transform.location.x,y:out.transform.location.y-previous.transform.location.y,scale:out.transform.scale.x-previous.transform.scale.x,angle:out.transform.angle-previous.transform.angle};
     const motion=fxs.some(fx=>!fx.disabled&&/\.motionblur[234]$/.test(fx.id))&&window.omsMotionBlur?.amVelocity(s,l,t,vel);
@@ -36511,6 +36634,17 @@ const AMEffectGPU={
   target(s,name){const pair=s.engine.K(s.w,s.h,'om:'+name+':');if(!name.startsWith('effects:')&&pair.b){s.gl.deleteTexture(pair.b.tex);s.gl.deleteFramebuffer(pair.b.fbo);pair.b=null}return pair},
   bind(s,target,clear=false){const gl=s.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,target?.fbo||null);gl.viewport(0,0,s.w,s.h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.BLEND);gl.colorMask(true,true,true,true);if(clear){gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)}},
   _ident3:new Float32Array([1,0,0,0,1,0,0,0,1]),
+  _velFx:new Map(),
+  effectUsesVelocity(id){
+    let ok=this._velFx.get(id);
+    if(ok!==undefined)return ok;
+    if(/\.motionblur[234]$/.test(id)||id==='com.alightcreative.effects.facemotion'){this._velFx.set(id,true);return true}
+    const def=AMEffectDefinitions[id];
+    if(!def){this._velFx.set(id,false);return false}
+    ok=!!(def.shaders?.some(sh=>/\b(?:acVelocity|acAngularVelocity|acScaleVelocity)\b/.test(sh.code||''))||def.scripts?.some(sc=>/\b(?:velocity|scaleVelocity|angularVelocity)\b/.test(sc.code||'')));
+    this._velFx.set(id,ok);
+    return ok;
+  },
   _cacheableFx:new Map(),
   isCacheableFx(id){
     let ok=this._cacheableFx.get(id);
@@ -36785,7 +36919,7 @@ const AMEffectGPU={
       const needsAppearance=(l.amImport?.semanticVersion===192&&((l.type==='group'&&l.amImport.fillType==='color')||!!l.amImport.borders?.length))||groupStrokeOn;
       const renderPrecomp=()=>{
         const gw=Math.max(2,+l.w||model.project.width),gh=Math.max(2,+l.h||model.project.height);
-        const qCur=s.h/(e.scene?.height||model.project.height),maxTex=Math.min(4096,s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048);
+        const qCur=s.h/(e.scene?.height||model.project.height),maxTex=s._maxTex4096||(s._maxTex4096=Math.min(4096,s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048));
         const gScale=Math.min(qCur,maxTex/Math.max(gw,gh,1));
         const pw=Math.max(2,Math.round(gw*gScale)),ph=Math.max(2,Math.round(gh*gScale));
         const saved={w:s.w,h:s.h,ww:e.workWidth,wh:e.workHeight,scene:e.scene,frame:s.r._omsAMSceneFrame};
@@ -43383,13 +43517,26 @@ window.omsProjectRuntimeCleanup=OMSProjectRuntimeCleanup;
   }
   function cachedMatrix(l,t,seen,use3d){
     const f=this._omsRenderScope;
-    if(!f||f.cyclic||this._omsAMSceneFrame)return world.call(this,l,t,seen,use3d);
+    if(!f||f.cyclic)return world.call(this,l,t,seen,use3d);
     if(!l||seen.has(l.id))return Mat4.identity();
-    const shared273=window.omsRepeatParent273?.enabled()&&f._omsStableParentIds273?.has(l.id),store=shared273?f._omsStableParentWorld273:f.world;
+    const sf=this._omsAMSceneFrame;
+    let store;
+    if(sf){
+      const gid=sf.group.id;
+      store=f.sceneWorld.get(gid);
+      if(!store){store=new Map();f.sceneWorld.set(gid,store);}
+    }else{
+      const shared273=window.omsRepeatParent273?.enabled()&&f._omsStableParentIds273?.has(l.id);
+      store=shared273?f._omsStableParentWorld273:f.world;
+    }
     let at=store.get(t);if(!at){at=[new Map(),new Map()];store.set(t,at)}
-    const cache=at[use3d?1:0];if(cache.has(l)){if(shared273)omsRepeatParent273.hit();return cache.get(l);}
-    seen.add(l.id);const local=this.localMatrix(l,t,use3d),parent=f.byId.get(l.parentId);
-    const result=parent?Mat4.multiply(this.worldMatrix(parent,t,seen,use3d),local):local;
+    const cache=at[use3d?1:0];
+    if(cache.has(l)){if(!sf&&window.omsRepeatParent273?.enabled()&&f._omsStableParentIds273?.has(l.id))omsRepeatParent273.hit();return cache.get(l);}
+    seen.add(l.id);
+    const local=this.localMatrix(l,t,use3d);
+    if(sf&&l.parentId===sf.group.id){cache.set(l,local);return local;}
+    const parent=f.byId.get(l.parentId);
+    const result=parent?Mat4.multiply((window.omsGroupWorkspace?.preview?.()?this.worldMatrix(parent,t,seen,use3d):cachedMatrix.call(this,parent,t,seen,use3d)),local):local;
     cache.set(l,result);return result;
   }
   WebGLRenderer.prototype.worldMatrix=function(l,t=model.time,seen=new Set(),use3d=this.layerUses3D(l)){return seen.size&&!(window.omsRepeatParent273?.enabled()&&this._omsRenderScope?._omsStableParentIds273?.has(l?.id))?world.call(this,l,t,seen,use3d):cachedMatrix.call(this,l,t,seen,use3d)};
@@ -43407,7 +43554,7 @@ window.omsProjectRuntimeCleanup=OMSProjectRuntimeCleanup;
   const render=renderer.render;
   renderer.render=function(...args){
     const previous=this._omsRenderScope,previousModel=model._omsRenderScope,byId=new Map((model.layers||[]).map(l=>[l.id,l]));
-    const frame={byId,cyclic:cyclic(byId),scene:new Map(),world:new Map(),opacity:new Map()};
+    const frame={byId,cyclic:cyclic(byId),scene:new Map(),world:new Map(),sceneWorld:new Map(),opacity:new Map(),ancestors:new Map()};
     // The AM transform cache also needs invalidation before camera matrices,
     // not only later in renderFrame, when edits retain the same timestamp.
     AMEffectGPU.states.get(this)?.frame?.clear?.();
@@ -43873,9 +44020,42 @@ window.omsUnifiedRender=OMSUnifiedRender;
 // preview resolution/FPS, effect order and export fidelity remain unchanged.
 const OMSPreviewResources=(()=>{
   const MiB=1048576,small=!!((+navigator.deviceMemory>0&&+navigator.deviceMemory<=4)||/Android|iPhone|iPad/i.test(navigator.userAgent||''));
-  const limits={nativeBytes:(small?48:96)*MiB,amBytes:(small?32:64)*MiB,rasterBytes:16*MiB,mediaElements:small?6:12,maxVideos:small?3:6,lookahead:1.5,graceMs:1800,idleMs:30000};
-  let frame=0,renderDepth=0,maintenanceAt=-Infinity,exportPreparation=null;
-  const used=new WeakMap(),mediaUse=new WeakMap(),engines=new WeakSet();
+  const limits={nativeBytes:(small?48:384)*MiB,amBytes:(small?32:128)*MiB,rasterBytes:16*MiB,mediaElements:small?6:320,maxVideos:small?3:8,lookahead:small?1.5:3.0,graceMs:small?1800:6000,idleMs:30000};
+  let frame=0,renderDepth=0,maintenanceAt=-Infinity,exportPreparation=null,activeDecodes=0;
+  const used=new WeakMap(),mediaUse=new WeakMap(),engines=new WeakSet(),decodedAssets=new Map();
+  function clearDecodedAssets(){
+    for(const d of decodedAssets.values()){try{d.bitmap?.close?.()}catch(_){}}
+    decodedAssets.clear();activeDecodes=0;
+  }
+  bus.on('project:will-change',clearDecodedAssets);
+  bus.on('model:reset',clearDecodedAssets);
+  function scheduleAsyncDecode(assetId){
+    if(!assetId||decodedAssets.has(assetId)||activeDecodes>=4||typeof createImageBitmap!=='function')return;
+    if(renderer?.sharedImageTextures?.has(assetId))return;
+    const blob=mediaAssets.blobs?.get?.(assetId);
+    if(!(blob instanceof Blob))return;
+    const entry={status:'pending',bitmap:null};
+    decodedAssets.set(assetId,entry);
+    activeDecodes++;
+    const project=model.project;
+    createImageBitmap(blob,{premultiplyAlpha:'none'}).then(bmp=>{
+      activeDecodes=Math.max(0,activeDecodes-1);
+      if(model.project!==project||decodedAssets.get(assetId)!==entry){try{bmp.close()}catch(_){}return;}
+      if(renderer?.sharedImageTextures?.has(assetId)){try{bmp.close()}catch(_){}decodedAssets.delete(assetId);return;}
+      entry.status='ready';entry.bitmap=bmp;
+    }).catch(()=>{
+      activeDecodes=Math.max(0,activeDecodes-1);
+      if(decodedAssets.get(assetId)===entry)entry.status='failed';
+    });
+  }
+  function takeDecodedBitmap(assetId){
+    const entry=assetId&&decodedAssets.get(assetId);
+    if(!entry||entry.status!=='ready'||!entry.bitmap)return null;
+    const bmp=entry.bitmap;
+    entry.bitmap=null;entry.status='used';
+    decodedAssets.delete(assetId);
+    return bmp;
+  }
   const stats={textureEvictions:0,amTargetEvictions:0,amLayerCacheEvictions:0,rasterEvictions:0,mediaUnloads:0,videoPauses:0,nativeBytesEstimate:0,amBytesEstimate:0,rasterBytesEstimate:0,hydratedMedia:0,hydratedVideos:0};
   const bytes=c=>Math.max(0,+c?.width||0)*Math.max(0,+c?.height||0)*4;
   const stamp=o=>{if(o&&typeof o==='object')used.set(o,{at:performance.now(),frame})};
@@ -43922,12 +44102,20 @@ const OMSPreviewResources=(()=>{
     }
     return true;
   }
-  function warmAt(t=model.time){
+  function warmAt(t=model.time,allowPreUpload=false){
+    const canPreUpload=allowPreUpload&&!small&&!exporting()&&!window.omsPreviewPreRenderDepth&&renderer?.gl&&!renderer.fallback;
+    let preUploaded=0,preStart=0;
     for(const l of model.layers||[]){
       if(window.omsPreviewPreRenderDepth&&l.type==='audio')continue;
       if(!mediaAssets.isMedia(l)||!shouldWarm(l,t))continue;
       // shouldWarm uses the supplied render/seek time, not a stale playhead.
       warmLayer(l,true);
+      if(!small&&l.type==='image'&&l.assetId&&!renderer.sharedImageTextures?.has(l.assetId))scheduleAsyncDecode(l.assetId);
+      if(canPreUpload&&preUploaded<2&&l.type==='image'&&l.assetId&&!renderer.sharedImageTextures?.has(l.assetId)&&decodedAssets.get(l.assetId)?.status==='ready'&&l.img?.complete&&l.img.naturalWidth>0&&!l.amImport?.animatedSize){
+        if(!preStart)preStart=performance.now();
+        if(preUploaded>0&&performance.now()-preStart>=1.5)continue;
+        if(renderer.previewImageDirectTextureInfo(l)){renderer.ensureTexture(l);preUploaded++;}
+      }
     }
   }
   function installEngine(s){
@@ -43938,7 +44126,7 @@ const OMSPreviewResources=(()=>{
   }
   function inactive(l,t=model.time){return !l||l.hidden||t<(+l.start||0)-limits.lookahead||t>(+l.start||0)+Math.max(0,+l.duration||0)+.15}
   function oldEnough(entry,over,now){const s=stampOf(entry);return s.frame!==frame&&now-s.at>(over?limits.graceMs:limits.idleMs)}
-  function nativeSize(entry){return bytes(entry?.canvas)+Math.max(0,+entry?.gpuWidth||0)*Math.max(0,+entry?.gpuHeight||0)*4}
+  function nativeSize(entry){return bytes(entry?.canvas)+(entry?._sharedAssetKey?0:Math.max(0,+entry?.gpuWidth||0)*Math.max(0,+entry?.gpuHeight||0)*4)}
   function unbind(gl){
     if(!gl)return;
     try{gl.bindFramebuffer(gl.FRAMEBUFFER,null);const n=Math.min(64,Math.max(1,+gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)||1));for(let i=0;i<n;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null)}gl.activeTexture(gl.TEXTURE0)}catch(e){}
@@ -43949,6 +44137,7 @@ const OMSPreviewResources=(()=>{
     const layers=model.layers||[],byId=new Map(layers.map(l=>[l.id,l]));let released=false;
     let nativeTotal=0;
     for(const e of renderer.textures?.values?.()||[])nativeTotal+=nativeSize(e);
+    for(const s of renderer.sharedImageTextures?.values?.()||[])nativeTotal+=(+s.bytes||0);
     for(const e of renderer.trackMatteTargets?.values?.()||[])nativeTotal+=(+e.width||0)*(+e.height||0)*4;
     const nativeCandidates=[...(renderer.textures||[])].sort((a,b)=>stampOf(a[1]).at-stampOf(b[1]).at);
     for(const [id,e]of nativeCandidates){
@@ -43956,6 +44145,15 @@ const OMSPreviewResources=(()=>{
       if(!oldEnough(e,nativeTotal>limits.nativeBytes,now))continue;
       const matte=renderer.trackMatteTargets?.get(id),cost=nativeSize(e)+(matte?(+matte.width||0)*(+matte.height||0)*4:0);
       renderer.disposeTexture(id);nativeTotal-=cost;stats.textureEvictions++;released=true;
+    }
+    if(renderer.sharedImageTextures?.size){
+      const activeShared=new Set();
+      for(const l of layers){if(l.type==='image'&&(!inactive(l)||l.id===model.selected||l._offlineDecodeLock)){if(l.assetId)activeShared.add(l.assetId);if(l.sourceRef)activeShared.add(l.sourceRef);}}
+      for(const [key,shared]of [...renderer.sharedImageTextures].sort((a,b)=>(a[1].usedAt||0)-(b[1].usedAt||0))){
+        if(activeShared.has(key))continue;
+        if((now-(shared.usedAt||0))<=(nativeTotal>limits.nativeBytes?limits.graceMs:limits.idleMs))continue;
+        renderer.disposeSharedImageTexture(key);nativeTotal-=(+shared.bytes||0);stats.textureEvictions++;released=true;
+      }
     }
     for(const [id,e]of [...(renderer.trackMatteTargets||[])]){
       if(!inactive(byId.get(id))||id===model.selected||!oldEnough(e,nativeTotal>limits.nativeBytes,now))continue;
@@ -44037,9 +44235,16 @@ const OMSPreviewResources=(()=>{
   const state=window.omsAMGPU.state;window.omsAMGPU.state=function(...args){return installEngine(state.apply(this,args))};
   const render=renderer.render;renderer.render=function(...args){
     const outer=renderDepth++===0;
-    try{if(outer){frame++;warmAt(model.time)}return render.apply(this,args)}finally{renderDepth--;if(outer)maintain()}
+    try{if(outer){frame++;warmAt(model.time,true)}return render.apply(this,args)}finally{renderDepth--;if(outer)maintain()}
   };
-  for(const name of ['sync','tick']){const original=media[name];media[name]=function(t,...args){warmAt(t);return original.call(this,t,...args)}}
+  for(const name of ['sync','tick']){
+    const original=media[name];
+    media[name]=function(t,...args){
+      const prev=model._omsLookupScope;
+      if(!model._omsRenderScope&&!prev)model._omsLookupScope={byId:new Map((model.layers||[]).map(l=>[l.id,l])),ancestors:new Map()};
+      try{warmAt(t,false);return original.call(this,t,...args)}finally{model._omsLookupScope=prev}
+    };
+  }
   for(const name of ['png','videoHardwarePipeline','videoExperimental','videoOffline','videoRealtimeFallback']){
     const original=exporter[name];if(typeof original!=='function')continue;
     exporter[name]=async function(...args){if(!this.running)await prepareExport();return original.apply(this,args)};
@@ -44053,7 +44258,7 @@ const OMSPreviewResources=(()=>{
   // media or allocates GPU resources. A required/current frame may exceed the
   // soft budget; quality and required dependencies are never silently reduced.
   setInterval(()=>{if(!renderDepth)maintain()},5000);
-  return{limits,stats,hasSourceBytes,shouldWarm,warmLayer,warmAt,maintain,prepareExport,installEngine};
+  return{limits,stats,hasSourceBytes,shouldWarm,warmLayer,warmAt,maintain,prepareExport,installEngine,takeDecodedBitmap};
 })();
 window.omsPreviewResources=OMSPreviewResources;
 
@@ -44138,6 +44343,7 @@ const OMSUnifiedEffects=(()=>{
   function ensureUncached274(l){
     if(!l)return[];
     if(!Array.isArray(l.effectStack))l.effectStack=omsLegacyEffectsToStack(l);
+    if(l.amEffectsUnifiedVersion===201&&l.effectStack.length===0)return l.effectStack;
     if(l.amEffectsUnifiedVersion!==201){
       const raw=l.amImport?.effects||[];
       if(raw.length){
@@ -44173,12 +44379,20 @@ const OMSUnifiedEffects=(()=>{
     }
     // These two effects operate on scene composition/sampled transforms, not
     // source pixels. Keep layer_shadow after pixel effects and barriers last.
-    const ordered=[
-      ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId!=='layer_shadow'),
-      ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId==='layer_shadow'),
-      ...l.effectStack.filter(isBarrier)
-    ];
-    if(ordered.some((inst,i)=>inst!==l.effectStack[i]))l.effectStack.splice(0,l.effectStack.length,...ordered);
+    let phase=0,outOfOrder=false;
+    for(let i=0;i<l.effectStack.length;i++){
+      const inst=l.effectStack[i],p=isBarrier(inst)?2:inst.specId==='layer_shadow'?1:0;
+      if(p<phase){outOfOrder=true;break;}
+      phase=p;
+    }
+    if(outOfOrder){
+      const ordered=[
+        ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId!=='layer_shadow'),
+        ...l.effectStack.filter(inst=>!isBarrier(inst)&&inst.specId==='layer_shadow'),
+        ...l.effectStack.filter(isBarrier)
+      ];
+      l.effectStack.splice(0,l.effectStack.length,...ordered);
+    }
     return l.effectStack;
   }
   function scalar(l,inst,p,time){
@@ -44228,7 +44442,14 @@ const OMSUnifiedEffects=(()=>{
     window.omsAMRenderParams274?.rememberEffect(l,inst,time,fx,ids,timeIndependent274);
     return fx;
   }
-  function effects(l,time=model.time){return ensure(l).filter(isAM).map(inst=>effectFor(l,inst,time))}
+  function effects(l,time=model.time){
+    const c=window.omsAMRenderParams274,hit=c?.effectsList?.(l,time);
+    if(hit)return hit;
+    const stack=ensure(l),out=[];
+    for(let i=0;i<stack.length;i++){const inst=stack[i];if(isAM(inst))out.push(effectFor(l,inst,time));}
+    c?.rememberEffectsList?.(l,time,stack,out);
+    return out;
+  }
   function accumulatedRPM(l,inst,paramId,time=model.time){
     const basis=timeBasis(l,inst),start=basis.start,span=basis.span,seconds=time-start,p=omsEffectSpec(inst.specId)?.params?.find(p=>p.amParamId===paramId);
     if(!p)return 0;const keys=l.kf?.[omsEffectParamPath(inst.instanceId,p.id)]||[];
@@ -44337,7 +44558,7 @@ window.omsAMRenderParams274=(()=>{
  function during(r,paint){
   if(window.__OMS_DISABLE_PARAM_CACHE274||!model.project)return paint();
   const previous=frame,blocked=(model.layers||[]).some(expressions);
-  frame=blocked?null:{r,stacks:new WeakMap(),channels:new WeakMap(),effects:new WeakMap()};
+  frame=blocked?null:{r,stacks:new WeakMap(),channels:new WeakMap(),effects:new WeakMap(),effectsList:new WeakMap()};
   counters.renders++;if(blocked)counters.expressionFallbacks++;counters.activeScopes++;
   try{return paint();}finally{frame=previous;counters.activeScopes--;}
  }
@@ -44380,8 +44601,18 @@ window.omsAMRenderParams274=(()=>{
   if(!frame||!l||!inst||!fx||!Number.isFinite(t)||expressions(l))return;
   frame.effects.set(inst,{...owner(l,inst),time:t,timeIndependent:!!timeIndependent,fx,params:fx.params,basis:{...fx._omsTimeBasis},channels:fx.params.filter(p=>ids.has(p.id)).map(p=>({param:p,value:p.channel.value,kfs:p.channel.kfs}))});
  }
- function invalidate(){if(frame){frame.stacks=new WeakMap();frame.channels=new WeakMap();frame.effects=new WeakMap();}}
- return{during,stack,rememberStack,channel,rememberChannel,effect,rememberEffect,invalidate,expressions,stats:()=>({...counters,enabled:!window.__OMS_DISABLE_PARAM_CACHE274,renderLocalOnly:true,sampledTransformsCached:false})};
+ function effectsList(l,t){
+  if(!frame||!l||!Number.isFinite(t)||!Array.isArray(l.effectStack))return null;
+  const e=frame.effectsList.get(l);
+  if(e&&e.time===t&&same(e,l)&&e.length===l.effectStack.length)return e.list;
+  return null;
+ }
+ function rememberEffectsList(l,t,stack,list){
+  if(!frame||!l||!Number.isFinite(t)||!Array.isArray(stack)||expressions(l))return;
+  frame.effectsList.set(l,{...owner(l),time:t,length:stack.length,list});
+ }
+ function invalidate(){if(frame){frame.stacks=new WeakMap();frame.channels=new WeakMap();frame.effects=new WeakMap();frame.effectsList=new WeakMap();}}
+ return{during,stack,rememberStack,channel,rememberChannel,effect,rememberEffect,effectsList,rememberEffectsList,invalidate,expressions,stats:()=>({...counters,enabled:!window.__OMS_DISABLE_PARAM_CACHE274,renderLocalOnly:true,sampledTransformsCached:false})};
 })();
 // END_OMS_AM_RENDER_PARAMS_V274
 
@@ -44538,7 +44769,7 @@ const OMSAMEffectsGraph252=(()=>{
     switch(p.omsTypes252.get(name)){case gl.FLOAT:gl.uniform1f(loc,+scalar(v)||0);break;case gl.INT:case gl.BOOL:case gl.SAMPLER_2D:gl.uniform1i(loc,Math.round(+scalar(v)||0));break;case gl.FLOAT_VEC2:gl.uniform2fv(loc,[v?.[0]||0,v?.[1]||0]);break;case gl.FLOAT_VEC3:gl.uniform3fv(loc,[v?.[0]||0,v?.[1]||0,v?.[2]||0]);break;case gl.FLOAT_VEC4:gl.uniform4fv(loc,[v?.[0]||0,v?.[1]||0,v?.[2]||0,v?.[3]??1]);break;case gl.FLOAT_MAT3:gl.uniformMatrix3fv(loc,false,v);break;case gl.FLOAT_MAT4:gl.uniformMatrix4fv(loc,false,v?.length===16?v:identity);break;}
   }
   function target(q,w,h,locked,clear=true){
-    const gl=q.s.gl,glLimit=gl.getParameter(gl.MAX_TEXTURE_SIZE),maxTex=(typeof glLimit==='number'&&glLimit>0)?glLimit:4096;
+    const gl=q.s.gl,maxTex=q._maxTex||(q._maxTex=(()=>{const l=gl.getParameter(gl.MAX_TEXTURE_SIZE);return(typeof l==='number'&&l>0)?l:4096;})());
     w=Math.max(1,Math.floor(w));h=Math.max(1,Math.floor(h));
     if(Math.max(w,h)>maxTex){const s=maxTex/Math.max(w,h);w=Math.max(1,Math.floor(w*s));h=Math.max(1,Math.floor(h*s));}
     let t=q.targets.find(t=>!t.busy&&!locked.has(t.tex)&&t.w===w&&t.h===h);
@@ -44549,12 +44780,14 @@ const OMSAMEffectsGraph252=(()=>{
       for(const [k,v]of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
       gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);
-      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
-        trim(q,null,null);gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
-        gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);
+      if(!q._fboVerified||w>4096||h>4096){
         if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
-          console.warn('[omsAMEffectsGraph] Incomplete effect buffer at ' + w + 'x' + h);
-        }
+          trim(q,null,null);gl.bindTexture(gl.TEXTURE_2D,t.tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER,t.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t.tex,0);
+          if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+            console.warn('[omsAMEffectsGraph] Incomplete effect buffer at ' + w + 'x' + h);
+          }else q._fboVerified=true;
+        }else q._fboVerified=true;
       }
       q.targets.push(t);
     }
@@ -44762,7 +44995,7 @@ const OMSAMNativeEffects253=(()=>{
   if(capability)OMSUnifiedRender.capability=function(l,spec){const id=spec?.amEffectId;if(ids.has(id)){const allowed=id.endsWith('textspacing')?l?.type==='text':id.endsWith('stroketaper')?!!l?.amImport?.nativeDrawing253:id.includes('drawing.')?l?.type==='shape':id.endsWith('timequant')?l?.type!=='audio':!['camera','audio','group','null'].includes(l?.type);if(!allowed)return{available:false,reason:id.endsWith('textspacing')?'Efek ini memerlukan layer teks.':id.endsWith('stroketaper')?'Taper memerlukan stroke freehand dengan data titik.':id.includes('drawing.')?'Efek ini memerlukan jalur shape atau freehand.':'Efek ini memerlukan layer animasi yang sesuai.'};}return capability(l,spec);};
   // Installed before UnifiedRender; its capability invokes the graph hook.
   const graphCapability=OMSAMEffectsGraph252.capability;OMSAMEffectsGraph252.capability=function(id){if(ids.has(id))return{available:true};return graphCapability(id);};
-  const signature=renderer.textureSignature.bind(renderer);renderer.textureSignature=function(l){return signature(l)+'|native253:'+JSON.stringify(OMSUnifiedEffects.ensure(l).filter(i=>i.enabled!==false&&ids.has(i.amEffect?.id)).map(i=>[i.instanceId,...omsEffectSpec(i.specId).params.map(p=>omsEffectRawValue(l,i,p.id,model.time))]));};
+  const signature=renderer.textureSignature.bind(renderer);renderer.textureSignature=function(l){const stack=OMSUnifiedEffects.ensure(l);let found=null;for(let k=0;k<stack.length;k++){const i=stack[k];if(i.enabled!==false&&ids.has(i.amEffect?.id)){(found||(found=[])).push([i.instanceId,...omsEffectSpec(i.specId).params.map(p=>omsEffectRawValue(l,i,p.id,model.time))]);}}return signature(l)+(found?'|native253:'+JSON.stringify(found):'|native253:[]');};
   const titles={'com.alightcreative.effects.textspacing':'Text Spacing','com.alightcreative.effects.drawing.progress':'Drawing Progress','com.alightcreative.effects.drawing.strokecolor':'Stroke Color','com.alightcreative.effects.drawing.stroketaper':'Stroke Taper','com.alightcreative.effect.movealongpath':'Move Along Path (Legacy)','com.alightcreative.effect.movealongpath2':'Move Along Path 2 (Legacy)','com.alightcreative.effects.timequant':'Time Quantize'};
   for(const spec of OMS_EFFECT_CATALOG)if(ids.has(spec.amEffectId)){spec.name=titles[spec.amEffectId];spec.renderKind=spec.amEffectId.includes('movealongpath')?'AM_NATIVE_TRANSFORM':spec.amEffectId.endsWith('timequant')?'AM_NATIVE_TIME':'AM_NATIVE_SOURCE';spec.description='Jalur native eksperimen V5.253; cakupan shape/teks, waktu dan transform lokal. Paritas Android penuh belum diklaim.';}
   return{ids,first,read:value,has,textStyle,spacingActive:l=>!!first(l,'textspacing'),stroke,importedPath,importedPrimitive,contours,measured,trim,transformD,pointOn,outline,stats:()=>({version:'V5.253',sourceStageIds:ids.size,measures,pathHits,trims,cachedPaths:paths.size,pathStatus:Object.fromEntries(pathStatus),freehandImplemented:!!window.omsAMFreehand,nativeAndroidParity:false})};
@@ -45203,7 +45436,7 @@ const OMSAMRepeat254=(()=>{
  function applyBoundary(l,fx,el){const state=active.get(l?.id);if(state?.boundary&&state.boundary===fx._omsInstance?.instanceId)applyOps(l,state,el);}
  function applyTail(l,el){const state=active.get(l?.id);if(state&&!state.boundary)applyOps(l,state,el);}
  function during(l,state,paint,s){const previous=active.get(l.id),saved=model.time,copy={...l};Object.defineProperties(copy,{_omsRepeatEnv254:{value:state},_omsRepeatOriginal254:{value:l._omsRepeatOriginal254||l}});if(state.fill){copy.color=copy.amImport?.semanticVersion===192?copy.amImport.initialColor:'rgba('+state.fill.slice(0,3).map(n=>Math.round(clamp(n)*255)).join(',')+','+clamp(state.fill[3]??1)+')';}
-  const r=s?.r||renderer,frame=s?.frame||AMEffectGPU.states.get(r)?.frame,hit=frame?.get(l),scope=r._omsRenderScope,modelScope=model._omsRenderScope,copyScope=scope?{...scope,scene:new Map(),world:new Map(),opacity:new Map()}:null;
+  const r=s?.r||renderer,frame=s?.frame||AMEffectGPU.states.get(r)?.frame,hit=frame?.get(l),scope=r._omsRenderScope,modelScope=model._omsRenderScope,copyScope=scope?{...scope,scene:new Map(),world:new Map(),sceneWorld:new Map(),opacity:new Map()}:null;
   // A group copy moves the same child objects at the same time. Reusing the
   // outer per-frame world cache would keep those children at the first copy.
   if(copyScope){window.omsRepeatParent273?.sharedScope(l,scope,copyScope);r._omsRenderScope=copyScope;model._omsRenderScope=copyScope;}active.set(l.id,state);model.time=state.time;frame?.delete(l);try{draws++;return paint(copy);}finally{frame?.delete(copy);frame?.delete(l);if(hit)frame?.set(l,hit);r._omsRenderScope=scope;model._omsRenderScope=modelScope;model.time=saved;if(previous)active.set(l.id,previous);else active.delete(l.id);}
@@ -45338,7 +45571,17 @@ window.omsAMSceneXML=OMSAMSceneXML256;
 const OMSAMParts257=(()=>{
  'use strict';
  const api=OMSAMNativeEffects253,F=Math.fround,grow='com.alightcreative.effect.growparts',shake='com.alightcreative.effect.shakeparts',ids=new Set([grow,shake]),issues=new Map();let ownEvaluations=0,inheritedEvaluations=0,derivedIdUses=0;
- const owner=l=>l?.groupId||l?.amImport?.sceneParentId||null,byId=id=>renderer._omsRenderScope?.byId.get(id)||model.layers.find(l=>l.id===id),effects=l=>OMSUnifiedEffects.ensure(l).filter(i=>i.enabled!==false&&ids.has(i.amEffect?.id)),read=(l,i,k,t,d)=>api.read(l,i,k,t,d),basis=l=>({start:l.amImport?.originalStart??l.start??0,span:l.amImport?.originalDuration??l.duration??1});
+ const owner=l=>l?.groupId||l?.amImport?.sceneParentId||null,byId=id=>(renderer._omsRenderScope?.byId||model._omsLookupScope?.byId)?.get(id)||model.layers.find(l=>l.id===id),effects=l=>OMSUnifiedEffects.ensure(l).filter(i=>i.enabled!==false&&ids.has(i.amEffect?.id)),read=(l,i,k,t,d)=>api.read(l,i,k,t,d),basis=l=>({start:l.amImport?.originalStart??l.start??0,span:l.amImport?.originalDuration??l.duration??1});
+ function hasAnyParts(){
+  const scope=renderer._omsRenderScope;
+  if(scope&&scope.hasParts257!==undefined)return scope.hasParts257;
+  let found=false;
+  for(const l of model.layers||[]){
+   if((l.effectStack||[]).some(i=>i&&i.enabled!==false&&ids.has(i.amEffect?.id))||(l.amEffectsUnifiedVersion!==201&&(l.amImport?.effects||[]).some(raw=>raw.includes('growparts')||raw.includes('shakeparts')))){found=true;break;}
+  }
+  if(scope)scope.hasParts257=found;
+  return found;
+ }
  function ancestors(l){const out=[],seen=new Set([l.id]);let p=byId(owner(l));while(p){if(seen.has(p.id))throw Error('Siklus nested-scene Parts.');seen.add(p.id);out.push(p);p=byId(owner(p));}return out.reverse();}
  function offsets(l){if(l.parentId&&l.parentId!==owner(l))return[model.project.width/2,model.project.height/2];const a=l.amImport;return a?[((model.project.width-(a.sceneWidth??model.project.width))/2),((model.project.height-(a.sceneHeight??model.project.height))/2)]:[0,0];}
  function idSeed(l){const raw=l.amImport?.sourceId;if(typeof raw==='string'&&/^[+-]?\d+$/.test(raw)){try{return{remainder:Number(BigInt.asIntN(64,BigInt(raw))%10000n),native:true};}catch{}}
@@ -45354,7 +45597,7 @@ const OMSAMParts257=(()=>{
    for(const i of list){const op=kernel(l,chain.length-j,parameters(root,i,time),location(l,sample,ops));if(![op.dx,op.dy,op.scale].every(Number.isFinite))throw Error('Parts menghasilkan transform nonfinite.');ops.push({...op,rootId:root.id,instanceId:i.instanceId,depth:chain.length-j,rootFraction:fraction,sampleTime:sample});}}
   return ops;
  }
- function inherited(l,t,base){if(!l)return base;try{const ops=plan(l,t);if(!ops.length){issues.delete(l.id+':inherited');return base;}const p={...base};for(const op of ops){p.x=F(p.x+op.dx);p.y=F(p.y+op.dy);p.sx=F(p.sx*op.scale);p.sy=F(p.sy*op.scale);}inheritedEvaluations++;issues.delete(l.id+':inherited');return p;}catch(error){issues.set(l.id+':inherited',String(error.message));return base;}}
+ function inherited(l,t,base){if(!l||!hasAnyParts())return base;try{const ops=plan(l,t);if(!ops.length){issues.delete(l.id+':inherited');return base;}const p={...base};for(const op of ops){p.x=F(p.x+op.dx);p.y=F(p.y+op.dy);p.sx=F(p.sx*op.scale);p.sy=F(p.sy*op.scale);}inheritedEvaluations++;issues.delete(l.id+':inherited');return p;}catch(error){issues.set(l.id+':inherited',String(error.message));return base;}}
  function animate(l,fx,el,t,motion){if(!ids.has(fx.id))return false;if(fx.disabled||motion)return true;const key=l.id+':'+(fx._omsInstance?.instanceId||fx.id);try{const i=fx._omsInstance||effects(l).find(i=>i.amEffect.id===fx.id),shift=offsets(l),op=kernel(l,0,parameters(l,i,t),{x:F(el.transform.location.x-shift[0]),y:F(el.transform.location.y-shift[1])});if(![op.dx,op.dy,op.scale].every(Number.isFinite))throw Error('Parts menghasilkan transform nonfinite.');el.transform.location.x=F(el.transform.location.x+op.dx);el.transform.location.y=F(el.transform.location.y+op.dy);el.transform.scale.x=F(el.transform.scale.x*op.scale);el.transform.scale.y=F(el.transform.scale.y*op.scale);ownEvaluations++;issues.delete(key);}catch(error){issues.set(key,String(error.message));}return true;}
  // The ordinary renderer draws group members directly, so a Repeat on the
  // group itself has no draw transaction there. Route such frames through the
@@ -58403,12 +58646,22 @@ const OMSGroups=(()=>{
   if(!l)return null;
   const id=Object.hasOwn(l,'groupId')?l.groupId:l.amImport&&Object.hasOwn(l.amImport,'sceneParentId')?l.amImport.sceneParentId:l.parentId;
   if(!id||id===l.id)return null;
-  const parent=map?map.get(id):model._omsRenderScope?.byId?.get(id)||model.layers.find(x=>x.id===id);
+  const byId=map||model._omsRenderScope?.byId||model._omsLookupScope?.byId;
+  const parent=byId?byId.get(id):model.layers.find(x=>x.id===id);
   return parent?.type==='group'?id:null;
  };
  const children=g=>model.layers.filter(l=>own(l)===g.id);
  function subtree(g){const result=[],seen=new Set();function visit(l){if(seen.has(l.id))return;seen.add(l.id);result.push(l);for(const c of children(l))visit(c)}visit(g);return result;}
- function ancestors(l){const out=[],seen=new Set([l.id]);let p=own(l);while(p&&!seen.has(p)){seen.add(p);const g=model.layers.find(x=>x.id===p);if(!g)break;out.unshift(g);p=own(g)}return out;}
+ function ancestors(l,map=null){
+  if(!l)return[];
+  const scope=!map?(model._omsRenderScope||model._omsLookupScope):null;
+  if(scope?.ancestors?.has(l))return scope.ancestors.get(l);
+  const byId=map||scope?.byId;
+  const out=[],seen=new Set([l.id]);let p=own(l,byId);
+  while(p&&!seen.has(p)){seen.add(p);const g=byId?byId.get(p):model.layers.find(x=>x.id===p);if(!g)break;out.unshift(g);p=own(g,byId)}
+  if(scope?.ancestors)scope.ancestors.set(l,out);
+  return out;
+ }
  function setOwner(l,id){l.groupId=id||null;if(l.amImport)l.amImport.sceneParentId=id||null;}
  function finish(selected=null){
   ui.clearLayerMultiSelection();ui.layerMultiSelectMode=false;ui.syncLayerMultiSelectModeUI();model.selected=selected;
