@@ -1,7 +1,7 @@
 /* Open Motion Effect Browser & Direct Color Picker Update (2026-12-05) PWA service worker.
    Network-first navigation keeps GitHub deployments fresh while retaining an
    offline shell. User-imported Blob/File media is never cached here. */
-const CACHE_NAME = 'open-motion-pwa-20261207-about-credits';
+const CACHE_NAME = 'open-motion-pwa-20261211-english';
 const SHELL = [
   './',
   './manifest.webmanifest',
