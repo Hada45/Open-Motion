@@ -41,7 +41,7 @@
 
 
 
-<html lang="id">
+<html lang="en">
 <head>
 
 
@@ -8162,14 +8162,14 @@ body #desktopCanvasSplitToolbarBtn,
     const fill=document.getElementById('omsSplashFill'),percent=document.getElementById('omsSplashPercent'),status=document.getElementById('omsSplashStatus'),error=document.getElementById('omsSplashError');
     let value=0,failed=false,done=false;
     const set=(v,msg)=>{value=Math.max(value,Math.min(100,v));fill.style.width=value+'%';percent.textContent=Math.floor(value)+'%';if(msg)status.textContent=msg;};
-    const fail=(msg)=>{if(done)return;failed=true;status.textContent='Open Motion gagal dimuat';error.hidden=false;error.textContent=msg||'Terjadi kesalahan saat memulai aplikasi. Coba perbarui Chrome / Android System WebView.';};
-    window.__omsStartup={progress:set,fail,ready:()=>{if(failed||done)return;done=true;set(100,'Open Motion siap');setTimeout(()=>{splash.classList.add('splashFadeOut');setTimeout(()=>splash.remove(),470);},280);}};
-    set(5,'Menyiapkan antarmuka...');
-    window.addEventListener('error',e=>{if(!done)fail('JavaScript: '+(e.message||'kesalahan tidak diketahui'));});
-    window.addEventListener('unhandledrejection',e=>{if(!done)fail('Inisialisasi: '+String(e.reason?.message||e.reason||'Promise rejected'));});
-    document.addEventListener('DOMContentLoaded',()=>{if(!failed)set(20,'Memuat komponen aplikasi...');},{once:true});
-    window.addEventListener('load',()=>{if(!failed)set(35,'Memeriksa kesiapan engine...');},{once:true});
-    setTimeout(()=>{if(!done&&!failed)fail('Waktu inisialisasi melebihi 30 detik. Periksa kompatibilitas browser dan koneksi.');},30000);
+    const fail=(msg)=>{if(done)return;failed=true;status.textContent='Open Motion failed to load';error.hidden=false;error.textContent=msg||'An error occurred while starting the app. Try updating Chrome / Android System WebView.';};
+    window.__omsStartup={progress:set,fail,ready:()=>{if(failed||done)return;done=true;set(100,'Open Motion is ready');setTimeout(()=>{splash.classList.add('splashFadeOut');setTimeout(()=>splash.remove(),470);},280);}};
+    set(5,'Preparing interface...');
+    window.addEventListener('error',e=>{if(!done)fail('JavaScript: '+(e.message||'unknown error'));});
+    window.addEventListener('unhandledrejection',e=>{if(!done)fail('Initialization: '+String(e.reason?.message||e.reason||'Promise rejected'));});
+    document.addEventListener('DOMContentLoaded',()=>{if(!failed)set(20,'Loading app components...');},{once:true});
+    window.addEventListener('load',()=>{if(!failed)set(35,'Checking engine readiness...');},{once:true});
+    setTimeout(()=>{if(!done&&!failed)fail('Initialization exceeded 30 seconds. Check browser compatibility and network connection.');},30000);
   })();
   </script>
 
@@ -8183,18 +8183,14 @@ body #desktopCanvasSplitToolbarBtn,
         <div class="homeWordmark"><b>Open Motion</b></div>
       </div>
       <div class="homeTopActions">
-        <button id="homeLanguageBtn" class="rightBtn languageBtn" type="button" title="Bahasa" aria-label="Bahasa">
-          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.5 12h17M12 3c2.2 2.5 3.3 5.5 3.3 9S14.2 18.5 12 21M12 3C9.8 5.5 8.7 8.5 8.7 12S9.8 18.5 12 21"/></svg>
-          <span id="homeLanguageCode" class="langCode">ID</span>
+        <button id="homeInstallBtn" class="rightBtn homeInstallBtn" type="button" title="Install Open Motion" aria-label="Install Open Motion" data-i18n-title="ui.installApp" data-i18n-aria-label="ui.installApp">
+          <span data-i18n="ui.install">INSTALL</span>
         </button>
-        <button id="homeInstallBtn" class="rightBtn homeInstallBtn" type="button" title="Instal Open Motion" aria-label="Instal Open Motion" data-i18n-title="ui.installApp" data-i18n-aria-label="ui.installApp">
-          <span data-i18n="ui.install">INSTAL</span>
-        </button>
-        <button id="homeImportMain" class="rightBtn" type="button" title="Buka paket Open Motion atau XML" data-i18n-title="ui.homeFileHint">
+        <button id="homeImportMain" class="rightBtn" type="button" title="Open an Open Motion package or XML" data-i18n-title="ui.homeFileHint">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6h14v-6"/></svg>
-          <span id="homeImportLabel">IMPOR</span>
+          <span id="homeImportLabel">IMPORT</span>
         </button>
-        <button id="homeAMLink" class="rightBtn" type="button" title="Impor tautan atau kode QR" aria-haspopup="dialog" data-i18n-title="ui.linkQr">
+        <button id="homeAMLink" class="rightBtn" type="button" title="Import a link or QR code" aria-haspopup="dialog" data-i18n-title="ui.linkQr">
           <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M10 13a5 5 0 0 0 7.07 0l2-2a5 5 0 0 0-7.07-7.07l-1 1"/><path d="M14 11a5 5 0 0 0-7.07 0l-2 2a5 5 0 0 0 7.07 7.07l1-1"/></svg>
           <span>LINK / QR</span>
         </button>
@@ -8210,13 +8206,13 @@ body #desktopCanvasSplitToolbarBtn,
           </svg>
         </div>
         <div class="mPwaNotifText">
-          <div id="mPwaNotifTitle" class="mPwaNotifTitle" data-i18n="ui.installApp">Pasang Open Motion</div>
-          <div id="mPwaNotifDesc" class="mPwaNotifDesc" data-i18n="ui.installDesc">Aplikasi lebih cepat &amp; layar penuh</div>
+          <div id="mPwaNotifTitle" class="mPwaNotifTitle" data-i18n="ui.installApp">Install Open Motion</div>
+          <div id="mPwaNotifDesc" class="mPwaNotifDesc" data-i18n="ui.installDesc">Faster app experience &amp; full screen</div>
         </div>
       </div>
       <div class="mPwaNotifActions">
-        <button id="mPwaNotifInstallBtn" type="button" class="mPwaNotifInstallBtn" data-i18n="ui.install">Instal</button>
-        <button id="mPwaNotifCloseBtn" type="button" class="mPwaNotifCloseBtn" aria-label="Tutup" title="Tutup" data-i18n-aria-label="ui.close" data-i18n-title="ui.close">×</button>
+        <button id="mPwaNotifInstallBtn" type="button" class="mPwaNotifInstallBtn" data-i18n="ui.install">Install</button>
+        <button id="mPwaNotifCloseBtn" type="button" class="mPwaNotifCloseBtn" aria-label="Close" title="Close" data-i18n-aria-label="ui.close" data-i18n-title="ui.close">×</button>
       </div>
     </div>
 
@@ -8283,7 +8279,7 @@ body #desktopCanvasSplitToolbarBtn,
           <div class="mTutThumb">◇</div>
           <div class="mTutInfo">
             <h3 data-i18n="ui.intro3d">Ruang Komposisi 3D & Kamera</h3>
-            <p>Mengaktifkan TRUE 3D, memindahkan layer di sumbu Z, dan navigasi kamera orbit.</p>
+            <p>Enable TRUE 3D, move layers along the Z axis, and navigate with orbit camera controls.</p>
             <span class="mTutTag">3D COMPOSITING</span>
           </div>
         </div>
@@ -8320,13 +8316,13 @@ body #desktopCanvasSplitToolbarBtn,
       <div id="omsTabProyek" class="omsMobileTabView">
         <section class="projectsWrap" aria-labelledby="workspaceTitle">
         <div class="sectionRow">
-          <div><span id="workspaceKicker" class="sectionKicker">WORKSPACE LOKAL</span><h1 id="workspaceTitle"><span id="workspaceTitleText">Proyek Anda</span> <span id="projectCountBadge" class="projectCountBadge">0</span></h1></div>
+          <div><span id="workspaceKicker" class="sectionKicker">LOCAL WORKSPACE</span><h1 id="workspaceTitle"><span id="workspaceTitleText">Your Projects</span> <span id="projectCountBadge" class="projectCountBadge">0</span></h1></div>
           <div class="sectionRowActions">
-            <label id="projectSortLabel" class="projectSort" title="Urutkan proyek">
+            <label id="projectSortLabel" class="projectSort" title="Sort projects">
               <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7" aria-hidden="true"><path d="M7 6h12M7 12h9M7 18h6M4 5v14"/></svg>
-              <select id="projectSort" aria-label="Urutkan proyek"><option id="sortNewest" value="newest">Terbaru</option><option id="sortOldest" value="oldest">Terlama</option><option id="sortName" value="name">Nama</option></select>
+              <select id="projectSort" aria-label="Sort projects"><option id="sortNewest" value="newest">Newest</option><option id="sortOldest" value="oldest">Oldest</option><option id="sortName" value="name">Name</option></select>
             </label>
-            <button id="newProjectFab" class="fabHome" type="button"><span aria-hidden="true">＋</span><b id="newProjectFabLabel">PROYEK BARU</b></button>
+            <button id="newProjectFab" class="fabHome" type="button"><span aria-hidden="true">＋</span><b id="newProjectFabLabel">NEW PROJECT</b></button>
           </div>
         </div>
         <div id="projectList" class="projectGrid"></div>
@@ -8391,23 +8387,23 @@ body #desktopCanvasSplitToolbarBtn,
     </main>
 
     
-    <nav class="mobileBottomNav" id="mobileBottomNav" role="navigation" aria-label="Navigasi Bawah" data-i18n-aria-label="ui.mobileNavigation">
-      <button type="button" class="mNavTab active" data-tab="beranda" aria-label="Beranda" data-i18n-aria-label="ui.homeNav">
+    <nav class="mobileBottomNav" id="mobileBottomNav" role="navigation" aria-label="Bottom Navigation" data-i18n-aria-label="ui.mobileNavigation">
+      <button type="button" class="mNavTab active" data-tab="beranda" aria-label="Home" data-i18n-aria-label="ui.homeNav">
         <svg viewBox="0 0 24 24" fill="none"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 20v-9.5Z"/><path d="M9 21v-7h6v7"/></svg>
-        <span data-i18n="ui.homeNav">Beranda</span>
+        <span data-i18n="ui.homeNav">Home</span>
       </button>
       <button type="button" class="mNavTab" data-tab="tutorial" aria-label="Tutorial" data-i18n-aria-label="ui.tutorialNav">
         <svg viewBox="0 0 24 24" fill="none"><path d="M12 4.5v15M4.5 12h15"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
         <span data-i18n="ui.tutorialNav">Tutorial</span>
       </button>
       <div class="mNavFabSlot">
-        <button type="button" class="mNavCenterFab" id="mNavCenterFab" aria-label="Buat Proyek Baru" title="Buat Proyek Baru" data-i18n-aria-label="ui.newProjectTitle" data-i18n-title="ui.newProjectTitle">
+        <button type="button" class="mNavCenterFab" id="mNavCenterFab" aria-label="Create New Project" title="Create New Project" data-i18n-aria-label="ui.newProjectTitle" data-i18n-title="ui.newProjectTitle">
           <span>＋</span>
         </button>
       </div>
-      <button type="button" class="mNavTab" data-tab="proyek" aria-label="Proyek" data-i18n-aria-label="ui.projectsNav">
+      <button type="button" class="mNavTab" data-tab="proyek" aria-label="Projects" data-i18n-aria-label="ui.projectsNav">
         <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 9 6 3-6 3V9Z"/></svg>
-        <span data-i18n="ui.projectsNav">Proyek</span>
+        <span data-i18n="ui.projectsNav">Projects</span>
       </button>
       <button type="button" class="mNavTab" data-tab="template" aria-label="Template" data-i18n-aria-label="ui.templatesNav">
         <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
@@ -8415,16 +8411,16 @@ body #desktopCanvasSplitToolbarBtn,
       </button>
     </nav>
 
-    <div id="projectSelectionBar" class="projectSelectionBar" role="toolbar" aria-label="Aksi proyek terpilih" data-i18n-aria-label="ui.projectSelection">
-      <div id="projectSelectionCount" class="projectSelectionCount">1 dipilih</div>
-      <button id="projectActionExport" class="projectSelectionAction" type="button" aria-label="Ekspor proyek" data-i18n-aria-label="ui.projectExportAction">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v7h14v-7"/></svg><span data-i18n="ui.export">Ekspor</span>
+    <div id="projectSelectionBar" class="projectSelectionBar" role="toolbar" aria-label="Selected project actions" data-i18n-aria-label="ui.projectSelection">
+      <div id="projectSelectionCount" class="projectSelectionCount">1 selected</div>
+      <button id="projectActionExport" class="projectSelectionAction" type="button" aria-label="Export project" data-i18n-aria-label="ui.projectExportAction">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5"/><path d="M5 12v7h14v-7"/></svg><span data-i18n="ui.export">Export</span>
       </button>
-      <button id="projectActionDuplicate" class="projectSelectionAction" type="button" aria-label="Gandakan proyek" data-i18n-aria-label="ui.duplicateProject">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="10" height="10" rx="1.5"/><rect x="4" y="4" width="10" height="10" rx="1.5"/></svg><span>Gandakan</span>
+      <button id="projectActionDuplicate" class="projectSelectionAction" type="button" aria-label="Duplicate project" data-i18n-aria-label="ui.duplicateProject">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="10" height="10" rx="1.5"/><rect x="4" y="4" width="10" height="10" rx="1.5"/></svg><span>Duplicate</span>
       </button>
-      <button id="projectActionDelete" class="projectSelectionAction delete" type="button" aria-label="Hapus proyek" data-i18n-aria-label="ui.deleteProject">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 10v7M14 10v7"/></svg><span>Hapus</span>
+      <button id="projectActionDelete" class="projectSelectionAction delete" type="button" aria-label="Delete project" data-i18n-aria-label="ui.deleteProject">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 10v7M14 10v7"/></svg><span>Delete</span>
       </button>
     </div>
 
@@ -8541,17 +8537,17 @@ body #desktopCanvasSplitToolbarBtn,
 
   <section id="editor" class="editor hidden">
     <header class="editorTop">
-      <button id="backHome" class="topIcon amBackHomeBtn" type="button" aria-label="Kembali ke Beranda" title="Kembali" data-i18n-title="ui.goBack">
+      <button id="backHome" class="topIcon amBackHomeBtn" type="button" aria-label="Back to Home" title="Back" data-i18n-title="ui.goBack">
         <svg class="amExitProjectSvg" viewBox="0 0 21 21" width="20" height="20" fill="currentColor" aria-hidden="true">
           <path fill-rule="evenodd" d="M6.1451,5.3558C6.3891,5.5999 6.3891,5.9956 6.1451,6.2397L1.8848,10.5L6.1451,14.7603C6.3891,15.0044 6.3891,15.4001 6.1451,15.6442C5.901,15.8883 5.5053,15.8883 5.2612,15.6442L0.5589,10.942C0.3148,10.6979 0.3148,10.3022 0.5589,10.0581L5.2612,5.3558C5.5053,5.1117 5.901,5.1117 6.1451,5.3558Z" />
           <path fill-rule="evenodd" d="M10.8262,1C10.8262,1.3452 11.106,1.625 11.4512,1.625L18.1012,1.625C18.8053,1.625 19.3762,2.1958 19.3762,2.9L19.3762,18.1C19.3762,18.8042 18.8053,19.375 18.1012,19.375H11.4512C11.106,19.375 10.8262,19.6548 10.8262,20C10.8262,20.3452 11.106,20.625 11.4512,20.625H18.1012C19.4957,20.625 20.6262,19.4945 20.6262,18.1L20.6262,2.9C20.6262,1.5055 19.4957,0.375 18.1012,0.375L11.4512,0.375C11.106,0.375 10.8262,0.6548 10.8262,1Z" />
           <path fill-rule="evenodd" d="M1.3262,10.5C1.3262,10.1548 1.606,9.875 1.9512,9.875H14.3012C14.6463,9.875 14.9262,10.1548 14.9262,10.5C14.9262,10.8452 14.6463,11.125 14.3012,11.125H1.9512C1.606,11.125 1.3262,10.8452 1.3262,10.5Z" />
         </svg>
       </button>
-      <div id="editorTitle" class="editorTitle">Tanpa judul<small>1080 × 1920 • 30 fps</small></div>
+      <div id="editorTitle" class="editorTitle">Untitled<small>1080 × 1920 • 30 fps</small></div>
       <div class="topActions">
-        <button id="saveProject" class="topIcon" title="Simpan" style="display:none!important;">⤓</button>
-        <button id="settingsBtn" class="topIcon amTopActionBtn" type="button" aria-label="Pengaturan Proyek" title="Pengaturan" data-i18n-aria-label="ui.projectSettings" data-i18n-title="ui.projectSettings">
+        <button id="saveProject" class="topIcon" title="Save" style="display:none!important;">⤓</button>
+        <button id="settingsBtn" class="topIcon amTopActionBtn" type="button" aria-label="Project Settings" title="Settings" data-i18n-aria-label="ui.projectSettings" data-i18n-title="ui.projectSettings">
           <svg class="amTopIconSvg" viewBox="0 0 83 83" width="22" height="22" fill="currentColor" aria-hidden="true">
             <path fill-rule="evenodd" d="M28.7473,65.4802C29.7775,65.4802 30.8077,65.7385 31.838,65.9958C34.1578,66.7687 35.961,68.8302 36.9912,71.148L38.5371,75.271C39.31,77.5888 41.3716,77.5888 42.1445,77.5888C43.432,77.5888 44.9779,76.8169 45.4935,75.0137L46.7811,70.6334C47.5551,68.3146 49.3582,66.2531 51.677,65.2229C53.9959,64.1916 56.572,64.1916 58.8908,65.2229L63.0138,67.026C65.0743,68.0563 66.6212,66.5104 67.1358,66.2531C67.9087,65.2229 68.6817,63.677 67.6514,61.8738L65.5889,57.7508C64.5586,55.432 64.3013,52.8559 65.3316,50.537C66.1045,48.2182 68.166,46.4151 70.4848,45.3838L75.3808,43.5806C77.184,42.8077 77.6986,41.5191 77.6986,40.2316C77.6986,39.7159 77.4413,37.6544 75.3808,37.1398L70.4848,35.5929C68.166,34.82 66.1045,33.0168 65.0743,30.698C64.044,28.3792 64.044,25.803 65.0743,23.4842L66.8785,19.3612C67.6514,17.558 66.8785,16.0122 66.1045,15.2392C65.5889,14.7246 64.044,13.436 61.9825,14.7246L57.8605,16.7861C55.5417,17.8164 52.9646,18.0737 50.6468,17.0434C48.328,16.2695 46.5238,14.209 45.4935,11.8902L43.9477,8.0255C42.9174,5.964 40.8559,5.7067 40.3403,5.7067C39.0517,5.7067 37.5069,6.4796 36.9912,8.2828L35.7037,12.6631C34.9308,14.9819 33.1265,17.0434 30.8077,18.0737C28.4889,18.8466 25.9118,18.8466 23.594,18.0737L19.471,16.0122C17.1532,15.2392 15.6073,16.5278 15.35,17.0434C14.3177,17.8164 13.8031,19.3612 14.576,21.1654L16.6376,25.2874C17.6678,27.6062 17.9251,30.1834 16.8949,32.5011C15.8646,34.82 14.0604,36.6242 11.7416,37.6544L7.8769,39.2003C6.0737,39.7159 5.3008,41.5191 5.3008,42.8077C5.3008,43.3233 5.5581,45.3838 7.8769,46.1567L12.2572,47.4453C14.576,48.2182 16.6376,50.0214 17.6678,52.3402C18.698,54.659 18.698,57.2351 17.6678,59.554L15.6073,63.677C14.8344,65.4802 15.6073,67.026 16.3803,67.799C16.8949,68.3146 18.4407,69.6021 20.5012,68.3146L24.6242,66.2531C25.9118,65.7385 27.2003,65.4802 28.7473,65.4802ZM41.8872,83.0004C38.2788,83.0004 34.9308,80.6806 33.6411,77.3315L32.0953,73.2095C31.838,72.1793 31.065,71.4063 30.0348,71.148C29.0046,70.8907 27.9743,70.8907 26.943,71.4063L23.3367,72.9522C20.2439,74.4971 16.6376,74.4971 14.0604,72.4366C10.4541,69.8605 9.4238,65.4802 10.9697,61.6155L12.7729,57.4935C13.2875,56.4632 13.2875,55.432 12.7729,54.4017C12.2572,53.3715 11.4843,52.8559 10.4541,52.3402L6.5894,51.0516C3.4976,50.0214 0.9205,47.4453 0.1475,44.0952C-0.6254,39.7159 1.6934,35.8512 5.5581,34.3054L9.6811,32.7595C10.7114,32.5011 11.4843,31.7282 11.7416,30.698C11.9999,29.6677 11.9999,28.6365 11.4843,27.6062L10.1968,23.9999C8.6509,21.1654 8.6509,17.558 10.7114,14.7246C13.2875,11.1172 17.6678,9.8287 21.5335,11.6329L25.6545,13.436C26.6847,13.9517 27.717,13.9517 28.7473,13.436C29.7775,12.9204 30.5504,12.1475 30.8077,11.1172L32.0953,6.7369C33.3838,3.1306 36.4756,0.8117 40.3403,0.5534C44.205,0.5534 47.5551,2.6149 48.8426,6.2223L50.3885,10.3443C50.6468,11.3745 51.4187,12.1475 52.45,12.4058C53.4813,12.6631 54.5115,12.6631 55.5417,12.1475L59.1481,10.8599C62.2409,9.3141 65.8472,9.3141 68.4244,11.3745C72.0307,13.9517 73.062,18.331 71.5151,22.1957L69.7119,26.0603C69.1973,27.0916 69.1973,28.1219 69.7119,29.1521C70.2275,30.1834 71.0005,30.698 72.0307,31.2136L76.6683,32.7595C79.7601,33.7897 82.3362,36.3669 82.8518,39.4586C83.6248,43.5806 81.306,47.4453 77.4413,48.9912L72.288,50.7943C71.2578,51.0516 70.4848,51.8246 70.2275,52.8559C69.9692,53.8861 69.9692,54.9163 70.4848,55.9476L72.288,59.555C73.8349,62.6467 73.8349,66.2531 71.7724,68.8302C69.1973,72.4366 64.817,73.7252 60.9523,71.922L56.8303,70.3751C55.799,69.8605 54.7688,69.8605 53.7386,70.3751C52.7073,70.8907 51.9343,71.6637 51.677,72.6939L50.3885,77.0742C49.1009,80.4233 46.0081,83.0004 41.8872,83.0004C42.1445,83.0004 41.8872,83.0004 41.8872,83.0004Z" />
             <path fill-rule="evenodd" d="M41.5,32.167C35.817,32.167 31.166,36.817 31.166,42.5C31.166,48.183 35.817,52.834 41.5,52.834C47.183,52.834 51.834,48.183 51.834,42.5C51.834,36.817 47.183,32.167 41.5,32.167M41.5,58C32.975,58 26,51.025 26,42.5C26,33.975 32.975,27 41.5,27C50.025,27 57,33.975 57,42.5C57,51.025 50.025,58 41.5,58" />
@@ -41009,20 +41005,7 @@ function closeExportSheet(){
 
 /* V3.41 — persistent homepage language system */
 const HOME_LANGUAGES=[
-  {id:'id',code:'ID',name:'Bahasa Indonesia',region:'Indonesia',flag:'🇮🇩',locale:'id-ID'},
-  {id:'en',code:'EN',name:'English',region:'Singapore / International',flag:'🇸🇬',locale:'en-SG'},
-  {id:'zh',code:'中文',name:'简体中文',region:'中国 / 新加坡',flag:'🇨🇳',locale:'zh-CN'},
-  {id:'ja',code:'日本',name:'日本語',region:'日本',flag:'🇯🇵',locale:'ja-JP'},
-  {id:'ms',code:'MS',name:'Bahasa Melayu',region:'Malaysia / Brunei / Singapura',flag:'🇲🇾',locale:'ms-MY'},
-  {id:'th',code:'ไทย',name:'ภาษาไทย',region:'ประเทศไทย',flag:'🇹🇭',locale:'th-TH'},
-  {id:'vi',code:'VI',name:'Tiếng Việt',region:'Việt Nam',flag:'🇻🇳',locale:'vi-VN'},
-  {id:'fil',code:'FIL',name:'Filipino',region:'Pilipinas',flag:'🇵🇭',locale:'fil-PH'},
-  {id:'my',code:'မြန်',name:'မြန်မာဘာသာ',region:'မြန်မာ',flag:'🇲🇲',locale:'my-MM'},
-  {id:'km',code:'ខ្មែរ',name:'ភាសាខ្មែរ',region:'កម្ពុជា',flag:'🇰🇭',locale:'km-KH'},
-  {id:'lo',code:'ລາວ',name:'ພາສາລາວ',region:'ລາວ',flag:'🇱🇦',locale:'lo-LA'},
-  {id:'tet',code:'TET',name:'Tetum',region:'Timor-Leste',flag:'🇹🇱',locale:'pt-TL'},
-  {id:'pt',code:'PT',name:'Português',region:'Timor-Leste',flag:'🇹🇱',locale:'pt-TL'},
-  {id:'ta',code:'தமிழ்',name:'தமிழ்',region:'சிங்கப்பூர்',flag:'🇸🇬',locale:'ta-SG'}
+  {id:'en',code:'EN',name:'English',region:'International',flag:'🇬🇧',locale:'en-US'}
 ];
 const HOME_I18N={
  id:{import:'IMPOR',workspace:'WORKSPACE LOKAL',projects:'Proyek Anda',sort:'Urutkan proyek',newest:'Terbaru',oldest:'Terlama',name:'Nama',newProject:'PROYEK BARU',language:'Bahasa',languageDesc:'Pilih bahasa antarmuka Open Motion.',languageFoot:'Pilihan tersimpan di perangkat ini dan dapat diubah kapan saja dari beranda.',noProjects:'Belum ada proyek',noProjectsDesc:'Tekan tombol Proyek Baru untuk mulai membuat komposisi.',unsaved:'Belum disimpan',today:'Hari ini',openProject:'Buka proyek {name}',untitled:'Tanpa nama'},
@@ -41074,7 +41057,7 @@ const omsI18n=(()=>{
     if(separator<0)return undefined;
     const domain=packs.get(key.slice(0,separator));
     const name=key.slice(separator+1);
-    return domain?.[language]?.[name]??domain?.en?.[name]??domain?.id?.[name];
+    return domain?.[language]?.[name]??domain?.en?.[name];
   }
 
   function text(key,values,fallback=key){
@@ -41091,7 +41074,7 @@ const omsI18n=(()=>{
   }
 
   function setLanguage(id){
-    if(!byId.has(id))return false;
+    if(id!=='en')return false;
     try{localStorage.setItem(storageKey,id);}catch{}
     if(id===language)return true;
     language=id;
