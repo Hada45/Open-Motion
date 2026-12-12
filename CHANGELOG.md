@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-13 — Language Menu
+
+- Use a globe icon for the language picker and keep all 14 available languages. The button has a localized accessible label.
+- Retain the GitHub Pages deployment workflow from PR #40 and refresh the PWA shell cache.
+
 ## 2026-12-07 — Interface Localization
 
 - Update core labels across the 14 supported languages, including mobile navigation, link and QR import, project settings, export, and credits.
