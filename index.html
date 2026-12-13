@@ -374,6 +374,7 @@ input[type=range]{accent-color:var(--accent)}
 .canvasWrap{overflow:hidden}
 .gpuInteractionLayer,
 .gpuInteractionAbove,
+.playbackSelectionOutline,
 .timelinePreRenderSurface{
   position:absolute;
   inset:0;
@@ -396,6 +397,9 @@ input[type=range]{accent-color:var(--accent)}
   contain:strict;
 }
 .gpuInteractionAbove{z-index:5}
+.playbackSelectionOutline{z-index:5;visibility:hidden}
+#editor:has(#playBtn.playing) :is(.gpuInteractionLayer,.gpuInteractionAbove){visibility:hidden}
+#editor:has(#playBtn.playing) .playbackSelectionOutline:not([hidden]){display:block;visibility:visible}
 .canvasWrap.compositing #stage{z-index:1}
 .canvasWrap.editorCameraActive #stage{cursor:grab}
 .canvasWrap.editorCameraActive.editorCameraNavigating #stage{cursor:grabbing}
@@ -7018,83 +7022,6 @@ html.omsIOSStandalone #editor.editor:not(.hidden) {
 }
 
 
-/* =========================================================
-   Viewmode Menu styled authentically like Layer Actions (Aksi Layer)
-   ========================================================= */
-.amViewmodeMenu {
-  position: fixed !important;
-  width: min(320px, calc(100vw - 20px)) !important;
-  max-height: min(520px, calc(100vh - 20px)) !important;
-  overflow-y: auto !important;
-  background: linear-gradient(180deg, #252a3e 0%, #202536 100%) !important;
-  border: 1px solid #3b435c !important;
-  border-radius: 16px !important;
-  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04) !important;
-  padding: 8px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 3px !important;
-  z-index: 250 !important;
-  overscroll-behavior: contain !important;
-}
-.amViewmodeMenu.hidden {
-  display: none !important;
-}
-.amViewmodeMenuHead {
-  min-height: 44px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  padding: 2px 4px 8px 8px !important;
-  border-bottom: 1px solid #343b51 !important;
-  margin-bottom: 4px !important;
-}
-.amViewmodeMenuHead b {
-  display: block !important;
-  font-size: 13.5px !important;
-  font-weight: 800 !important;
-  color: #f1f4fb !important;
-}
-.amViewmodeMenuHead small {
-  display: block !important;
-  margin-top: 2px !important;
-  color: #8f9ab1 !important;
-  font-size: 11px !important;
-}
-.amViewmodeMenuClose {
-  flex: 0 0 32px !important;
-  width: 32px !important;
-  height: 32px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  color: #aab3c6 !important;
-  font-size: 20px !important;
-  line-height: 1 !important;
-  cursor: pointer !important;
-  display: grid !important;
-  place-items: center !important;
-}
-.amViewmodeMenuClose:hover {
-  background: #31384d !important;
-  color: #ffffff !important;
-}
-.amMenuRow {
-  min-height: 50px !important;
-  padding: 7px 10px !important;
-  border-radius: 10px !important;
-}
-.amMenuRowTitle {
-  font-size: 13.5px !important;
-  font-weight: 750 !important;
-}
-.amMenuRowDesc {
-  font-size: 11px !important;
-  margin-top: 1px !important;
-  color: #8f9ab1 !important;
-}
-
 </style>
 
 <style id="am-permanent-hide-old-split-handles">
@@ -7831,12 +7758,12 @@ body #desktopCanvasSplitToolbarBtn,
 }
 </style>
 <style id="oms-layer-action-popup-compact">
-#layerActionsShade {
+.layerActionsShade {
   background:rgba(4,7,13,.14);
   backdrop-filter:none;
   -webkit-backdrop-filter:none;
 }
-#layerActionsPopup {
+.layerActionsPopup {
   width:min(236px,calc(100vw - 16px));
   padding:4px;
   border:1px solid #374259;
@@ -7844,34 +7771,34 @@ body #desktopCanvasSplitToolbarBtn,
   background:#1d2635;
   box-shadow:0 8px 24px rgba(0,0,0,.45);
 }
-#layerActionsPopup .layerActionsHead {
+.layerActionsPopup .layerActionsHead {
   min-height:30px;
   padding:0 0 0 8px;
 }
-#layerActionsPopup .layerActionsHead b {font-size:11px}
-#layerActionsPopup .layerActionsHead button {
+.layerActionsPopup .layerActionsHead b {font-size:11px}
+.layerActionsPopup .layerActionsHead button {
   flex-basis:30px;
   width:30px;
   height:30px;
   font-size:18px;
 }
-#layerActionsPopup .layerActionsList {padding:2px 0}
-#layerActionsPopup .layerActionRow {
+.layerActionsPopup .layerActionsList {padding:2px 0}
+.layerActionsPopup .layerActionRow {
   min-height:38px;
   grid-template-columns:26px minmax(0,1fr);
   gap:6px;
   padding:0 7px;
   border-radius:5px;
 }
-#layerActionsPopup .layerActionRow:hover:not(:disabled) {background:#30384d}
+.layerActionsPopup .layerActionRow:hover:not(:disabled) {background:#30384d}
 #layerActionsPopup .layerActionMenuIcon {
   width:35px;
   height:35px;
   transform:scale(.7);
   transform-origin:left center;
 }
-#layerActionsPopup .layerActionCopy b {font-size:12px}
-#layerActionsPopup .layerActionCopy small {
+.layerActionsPopup .layerActionCopy b {font-size:12px}
+.layerActionsPopup .layerActionCopy small {
   position:absolute;
   width:1px;
   height:1px;
@@ -8554,6 +8481,7 @@ body #desktopCanvasSplitToolbarBtn,
             <canvas id="timelinePreRenderSurface" class="timelinePreRenderSurface" aria-hidden="true"></canvas>
             <canvas id="interactionLayer" class="gpuInteractionLayer"></canvas>
             <canvas id="interactionAbove" class="gpuInteractionAbove"></canvas>
+            <canvas id="playbackSelectionOutline" class="playbackSelectionOutline" aria-hidden="true" hidden></canvas>
           </div>
           <div class="axisBadge" id="modeBadge"><b>2D</b> COMPOSITE</div>
         </div>
@@ -8593,7 +8521,7 @@ body #desktopCanvasSplitToolbarBtn,
             <button id="audioToggle">♫</button>
             <button id="layerActionsBtn" class="layerActionsBtn" type="button" title="Aksi Layer" aria-label="Aksi Layer" aria-haspopup="dialog" aria-expanded="false" data-i18n-title="ui.layerActions" data-i18n-aria-label="ui.layerActions"><span class="layerActionsToolbarIcon" aria-hidden="true"></span></button>
             <button id="snapToggle" class="active" type="button" hidden aria-hidden="true" tabindex="-1">⌗</button>
-            <button id="viewmodeBtn" class="transportNavSvgBtn amViewmodeBtn" type="button" aria-label="Opsi Tampilan &amp; Aksi" title="Opsi Tampilan &amp; Aksi" aria-expanded="false" aria-haspopup="true" data-i18n-aria-label="ui.viewOptions" data-i18n-title="ui.viewOptions">
+            <button id="viewmodeBtn" class="transportNavSvgBtn amViewmodeBtn" type="button" aria-label="Opsi Tampilan &amp; Aksi" title="Opsi Tampilan &amp; Aksi" aria-expanded="false" aria-haspopup="menu" aria-controls="viewmodeMenu" data-i18n-aria-label="ui.viewOptions" data-i18n-title="ui.viewOptions">
               <svg class="transportNavSvg amViewmodeSvg" viewBox="0 0 20 37" aria-hidden="true">
                 <path class="amViewmodeCorners" fill="currentColor" fill-rule="evenodd" d="M4.9375,9H1V12.9375H2.3125V10.3125H4.9375V9ZM15.4375,9H19.375V12.9375H18.0625V10.3125H15.4375V9ZM1,27.375H4.9375V26.0625H2.3125V23.4375H1V27.375ZM15.4375,27.375H19.375V23.4375H18.0625V26.0625H15.4375V27.375ZM4.9375,23.4375H15.4375C15.7855,23.4371 16.1191,23.2987 16.3651,23.0526C16.6112,22.8066 16.7496,22.473 16.75,22.125V14.25C16.7496,13.902 16.6112,13.5684 16.3651,13.3224C16.1191,13.0763 15.7855,12.9379 15.4375,12.9375H4.9375C4.5895,12.9379 4.2559,13.0763 4.0099,13.3224C3.7638,13.5684 3.6254,13.902 3.625,14.25V22.125C3.6254,22.473 3.7638,22.8066 4.0099,23.0526C4.2559,23.2987 4.5895,23.4371 4.9375,23.4375ZM4.9375,22.125V14.25H15.4375V22.125H4.9375Z" />
                 <path class="amViewmodeArrow" fill="currentColor" fill-rule="evenodd" d="M10.7315,1.3008L12.6651,3.9724C12.7557,4.0976 12.7175,4.2658 12.5798,4.3482C12.5311,4.3773 12.4741,4.3928 12.4158,4.3928L8.5485,4.3928C8.3836,4.3928 8.25,4.2713 8.25,4.1215C8.25,4.0685 8.2671,4.0167 8.2991,3.9724L10.2328,1.3008C10.3234,1.1756 10.5085,1.1409 10.6462,1.2232C10.6801,1.2435 10.7091,1.2699 10.7315,1.3008Z" />
@@ -8601,31 +8529,28 @@ body #desktopCanvasSplitToolbarBtn,
             </button>
           </div>
         </div>
-        <div id="viewmodeMenuBackdrop" class="amViewmodeBackdrop hidden" aria-hidden="true"></div>
-        <div id="viewmodeMenu" class="amViewmodeMenu hidden" role="menu" aria-label="Menu Opsi Tampilan &amp; Aksi" data-i18n-aria-label="ui.viewOptions">
-        <div class="amViewmodeMenuHead">
-          <div>
-            <b data-i18n="ui.viewOptions">Opsi Tampilan &amp; Aksi</b>
-            <small data-i18n="ui.viewOptionsDesc">Pengaturan kamera, preview &amp; render</small>
+        <div id="viewmodeMenuBackdrop" class="layerActionsShade hidden" aria-hidden="true"></div>
+        <div id="viewmodeMenu" class="layerActionsPopup hidden" role="menu" aria-label="Opsi Tampilan &amp; Aksi" data-i18n-aria-label="ui.viewOptions">
+          <div class="layerActionsHead">
+            <div><b data-i18n="ui.viewOptions">Opsi Tampilan &amp; Aksi</b></div>
+            <button id="viewmodeMenuClose" type="button" aria-label="Tutup" data-i18n-aria-label="ui.close">×</button>
           </div>
-          <button id="viewmodeMenuClose" class="amViewmodeMenuClose" type="button" aria-label="Tutup" data-i18n-aria-label="ui.close">×</button>
-        </div>
-          
-          <button id="preRenderRecordBtn" class="amMenuRow preRenderRecordBtn" type="button" role="menuitem" aria-label="Rekam Pre-render" title="Rekam Pre-render" aria-pressed="false">
+          <div class="layerActionsList">
+          <button id="preRenderRecordBtn" class="layerActionRow amMenuRow preRenderRecordBtn" type="button" role="menuitem" aria-describedby="preRenderRecordMenuDesc" aria-label="Rekam Pre-render" title="Rekam Pre-render" aria-pressed="false">
             <span class="amMenuRowIcon">
               <svg class="amMenuSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="9" stroke-width="1.6" />
                 <circle class="amRecordInnerDot" cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" />
               </svg>
             </span>
-            <span class="amMenuRowText">
-              <span class="amMenuRowTitle">Rekam Pre-render</span>
-              <span class="amMenuRowDesc">Render cache cepat untuk playback lancar</span>
+            <span class="layerActionCopy">
+              <b>Rekam Pre-render</b>
+              <small id="preRenderRecordMenuDesc">Render cache cepat untuk playback lancar</small>
             </span>
           </button>
 
           
-          <button id="cameraView" class="amMenuRow" type="button" role="menuitem" aria-label="Lihat melalui kamera" title="Lihat melalui kamera">
+          <button id="cameraView" class="layerActionRow amMenuRow" type="button" role="menuitem" aria-describedby="cameraViewMenuDesc" aria-label="Lihat melalui kamera" title="Lihat melalui kamera">
             <span class="amMenuRowIcon">
               <svg class="amMenuSvg amCamOffSvg" viewBox="0 0 27 23" aria-hidden="true">
                 <path fill="currentColor" fill-rule="evenodd" d="M19.7112,19.969C20.3503,19.8325 20.8333,19.2616 20.8333,18.5833V14.8321C20.8333,14.3867 21.3719,14.1636 21.6869,14.4786L25.1343,17.926C25.6383,18.43 26.5,18.073 26.5,17.3603V5.6397C26.5,4.927 25.6383,4.57 25.1343,5.074L21.6869,8.5215C21.3719,8.8364 20.8333,8.6133 20.8333,8.1679V4.4167C20.8333,3.6375 20.1958,3 19.4167,3H6.5602L19.7112,19.969ZM2.7648,3H2.4167C1.6375,3 1,3.6375 1,4.4167V18.5833C1,19.3625 1.6375,20 2.4167,20H15.9398L2.7648,3Z"/>
@@ -8635,14 +8560,14 @@ body #desktopCanvasSplitToolbarBtn,
                 <path fill="currentColor" d="M21.6869,8.5215C21.3719,8.8364 20.8333,8.6133 20.8333,8.1679V4.4167C20.8333,3.6375 20.1958,3 19.4167,3H2.4167C1.6375,3 1,3.6375 1,4.4167V18.5833C1,19.3625 1.6375,20 2.4167,20H19.4167C20.1958,20 20.8333,19.3625 20.8333,18.5833V14.8321C20.8333,14.3867 21.3719,14.1636 21.6869,14.4786L25.1343,17.926C25.6383,18.43 26.5,18.073 26.5,17.3603V5.6397C26.5,4.927 25.6383,4.57 25.1343,5.074L21.6869,8.5215Z"/>
               </svg>
             </span>
-            <span class="amMenuRowText">
-              <span class="amMenuRowTitle">Lihat Melalui Kamera</span>
-              <span class="amMenuRowDesc">Alihkan antara Kamera &amp; Editor Orbit</span>
+            <span class="layerActionCopy">
+              <b>Lihat Melalui Kamera</b>
+              <small id="cameraViewMenuDesc">Alihkan antara Kamera &amp; Editor Orbit</small>
             </span>
           </button>
 
           
-          <button id="toggle3d" class="amMenuRow" type="button" role="menuitem" aria-label="Ruang 3D" title="Ruang 3D">
+          <button id="toggle3d" class="layerActionRow amMenuRow" type="button" role="menuitem" aria-describedby="toggle3dMenuDesc" aria-label="Ruang 3D" title="Ruang 3D">
             <span class="amMenuRowIcon">
               <svg class="amMenuSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 2.5L20.5 7.4V16.6L12 21.5L3.5 16.6V7.4L12 2.5Z"/>
@@ -8651,14 +8576,14 @@ body #desktopCanvasSplitToolbarBtn,
                 <path d="M12 12V21.5"/>
               </svg>
             </span>
-            <span class="amMenuRowText">
-              <span class="amMenuRowTitle">Ruang 3D</span>
-              <span class="amMenuRowDesc" data-i18n="ui.enableDepth">Aktifkan koordinat 3D &amp; kedalaman Z</span>
+            <span class="layerActionCopy">
+              <b>Ruang 3D</b>
+              <small id="toggle3dMenuDesc" data-i18n="ui.enableDepth">Aktifkan koordinat 3D &amp; kedalaman Z</small>
             </span>
           </button>
 
           
-          <button id="fitBtn" class="amMenuRow" type="button" role="menuitem" aria-label="Sesuaikan Area Komposisi" title="Sesuaikan Area Komposisi" data-i18n-aria-label="ui.compositionFit" data-i18n-title="ui.compositionFit">
+          <button id="fitBtn" class="layerActionRow amMenuRow" type="button" role="menuitem" aria-describedby="fitMenuDesc" aria-label="Sesuaikan Area Komposisi" title="Sesuaikan Area Komposisi" data-i18n-aria-label="ui.compositionFit" data-i18n-title="ui.compositionFit">
             <span class="amMenuRowIcon">
               <svg class="amMenuSvg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M4 8V5a1 1 0 0 1 1-1h3"/>
@@ -8668,11 +8593,12 @@ body #desktopCanvasSplitToolbarBtn,
                 <rect x="7" y="7" width="10" height="10" rx="1.5" stroke-dasharray="2.5 1.5" stroke-width="1.3"/>
               </svg>
             </span>
-            <span class="amMenuRowText">
-              <span class="amMenuRowTitle" data-i18n="ui.compositionFit">Sesuaikan Ruang Komposisi</span>
-              <span class="amMenuRowDesc" data-i18n="ui.compositionFitDesc">Paskan kanvas ke area preview</span>
+            <span class="layerActionCopy">
+              <b data-i18n="ui.compositionFit">Sesuaikan Ruang Komposisi</b>
+              <small id="fitMenuDesc" data-i18n="ui.compositionFitDesc">Paskan kanvas ke area preview</small>
             </span>
           </button>
+          </div>
         </div>
         <div id="timelineScroll" class="timelineScroll">
           <div id="timelineInner" class="timelineInner"><div id="ruler" class="ruler"></div><div id="tracks"></div></div>
@@ -14393,6 +14319,27 @@ function tracePrimitiveShapePath(ctx,layer,w=null,h=null,offsetX=0,offsetY=0,tim
   const r=Math.max(0,Math.min(st.radius,w/2,h/2));if(ctx.roundRect)ctx.roundRect(offsetX,offsetY,w,h,r);else ctx.rect(offsetX,offsetY,w,h);return st
 }
 
+function omsDrawLayerSelectionOutline(ctx,points,unitsPerPixel,handles=false){
+  if(points.length<3)return;
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineJoin='round';
+  ctx.lineWidth=2*unitsPerPixel;
+  ctx.strokeStyle='#38efac';
+  ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y);
+  for(const point of points.slice(1))ctx.lineTo(point.x,point.y);
+  ctx.closePath();
+  ctx.stroke();
+  if(handles){
+    ctx.fillStyle=ctx.strokeStyle;
+    for(const {x,y} of points){
+      ctx.beginPath();ctx.arc(x,y,3*unitsPerPixel,0,Math.PI*2);ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
 class Renderer{
   constructor(model,canvas){
     this.model=model;
@@ -14518,16 +14465,16 @@ class Renderer{
     }
   }
 
-  renderTrackMatteLayer(canvas,layer){
+  renderTrackMatteLayer(canvas,layer,collectOutline=false){
     const previous=this.ctx,context=canvas.getContext('2d'),blend=layer.blend,selected=this.suppressSelection;
     context.setTransform(1,0,0,1,0,0);context.globalAlpha=1;context.globalCompositeOperation='source-over';context.filter='none';context.clearRect(0,0,canvas.width,canvas.height);
-    this.ctx=context;this.suppressSelection=true;layer.blend='source-over';
+    this.ctx=context;this.suppressSelection=selected||!collectOutline;layer.blend='source-over';
     try{this.drawLayer(layer)}finally{layer.blend=blend;this.suppressSelection=selected;this.ctx=previous}
   }
 
   drawLayerWithTrackMatte(layer,matte){
     this.ensureTrackMatteCanvases();
-    this.renderTrackMatteLayer(this.trackMatteLayerCanvas,layer);
+    this.renderTrackMatteLayer(this.trackMatteLayerCanvas,layer,true);
     this.renderTrackMatteLayer(this.trackMatteMaskCanvas,matte.source);
     const layerContext=this.trackMatteLayerCanvas.getContext('2d');
     layerContext.save();layerContext.globalAlpha=1;layerContext.filter='none';layerContext.globalCompositeOperation=matte.mode==='exclude'?'destination-out':'destination-in';layerContext.drawImage(this.trackMatteMaskCanvas,0,0);layerContext.restore();
@@ -14783,6 +14730,7 @@ class Renderer{
       }
     }
 
+    this.layerSelectionOutlines=!this.exporting&&!model.playing&&!window.omsPreviewPreRenderDepth&&ui?.hasAnyLayerSelection()?[]:null;
     if(this.interactionValid()){
       this.renderInteraction();
       if(__diagRenderStart)omsDiagnostics.sample('render','RENDER_FRAME',{ms:+(performance.now()-__diagRenderStart).toFixed(2),path:'interaction-cache',layers:this.activeLayers().length,exporting:!!this.exporting},350);
@@ -14812,7 +14760,7 @@ class Renderer{
     if(__diagRenderStart)omsDiagnostics.sample('render','RENDER_FRAME',{ms:+(performance.now()-__diagRenderStart).toFixed(2),path:this.fallback?'canvas':'webgl-or-main',layers:layers.length,exporting:!!this.exporting,width:this.canvas.width,height:this.canvas.height},350);
   }
   applyEffects(l){const dof=this.depthOfFieldBlur(l);this.ctx.filter=omsEffectCssFilter(l,model.time,dof);this.ctx.globalCompositeOperation=normalizeBlendMode(l.blend)}
-  drawLayer(l){if(!omsLayerIncludedInExport(l)||['audio','camera'].includes(l.type))return;if(l.type==='mesh'){this.drawMesh(l);return}if(l.type==='group')return;if(l.type==='null'){this.drawNull(l);return}
+  layerCanvasPose(l){
     const p=model.effective(l),use3d=this.layerUses3D(l);let sx=p.x,sy=p.y,depthScale=1,rot=p.rotation+p.rotZ;
     if(use3d){const q=this.project(p.x,p.y,p.z);if(!q)return;sx=q.x;sy=q.y;depthScale=q.scale}
     else{
@@ -14820,7 +14768,11 @@ class Renderer{
       if(Math.abs(zCrop-1)>.0001){const W=model.project.width,H=model.project.height;sx=W/2+(sx-W/2)*zCrop;sy=H/2+(sy-H/2)*zCrop;depthScale=zCrop}
     }
     const scx=(p.scaleX||1)*depthScale*Math.max(.05,Math.cos(rad(use3d?(p.rotY||0):0))),scy=(p.scaleY||1)*depthScale*Math.max(.05,Math.cos(rad(use3d?(p.rotX||0):0)));
-    const c=this.ctx;c.save();c.globalAlpha=clamp(p.opacity,0,1);this.applyEffects(l);c.translate(sx,sy);let shearX=Math.tan(rad(p.skewX||0)),shearY=Math.tan(rad(p.skewY||0));if(use3d){shearX+=Math.tan(rad(p.rotY||0))*.25;shearY+=Math.tan(rad(p.rotX||0))*.18}c.transform(1,shearY,shearX,1,0,0);c.rotate(rad(rot));c.scale(scx,scy);
+    let shearX=Math.tan(rad(p.skewX||0)),shearY=Math.tan(rad(p.skewY||0));
+    if(use3d){shearX+=Math.tan(rad(p.rotY||0))*.25;shearY+=Math.tan(rad(p.rotX||0))*.18}
+    return {sx,sy,scx,scy,rot,shearX,shearY,opacity:p.opacity};
+  }
+  layerDrawSize(l){
     // Exact-ratio media can be a half project-pixel narrower/taller solely because
     // the project preset must use integer raster dimensions (e.g. 608×1080 for
     // logical 9:16). For layers whose stored geometry is still the original
@@ -14833,6 +14785,21 @@ class Renderer{
       const sw=+l.video?.videoWidth||+l._previewWorkerBitmap?.width||+l.frameCanvas?.width||0,sh=+l.video?.videoHeight||+l._previewWorkerBitmap?.height||+l.frameCanvas?.height||0;
       if(sw&&sh){const fit=mediaProjectFitRect(model.project,sw,sh);if(fit.snapped&&Math.abs((+l.w||0)-fit.containW)<=1.25&&Math.abs((+l.h||0)-fit.containH)<=1.25){drawW=fit.w;drawH=fit.h}}
     }
+    return {drawW,drawH};
+  }
+  layerPolygon(l){
+    if(['audio','camera','group','null','mesh'].includes(l.type))return [];
+    const pose=this.layerCanvasPose(l);if(!pose)return [];
+    const {sx,sy,scx,scy,rot,shearX,shearY}=pose,{drawW,drawH}=this.layerDrawSize(l);
+    const matrix=new DOMMatrix().translateSelf(sx,sy).multiplySelf({a:1,b:shearY,c:shearX,d:1}).rotateSelf(rot).scaleSelf(scx,scy);
+    return [[-drawW/2,-drawH/2],[drawW/2,-drawH/2],[drawW/2,drawH/2],[-drawW/2,drawH/2]].map(([x,y])=>matrix.transformPoint({x,y}));
+  }
+  drawLayer(l){if(!omsLayerIncludedInExport(l)||['audio','camera'].includes(l.type))return;if(l.type==='mesh'){this.drawMesh(l);return}if(l.type==='group')return;if(l.type==='null'){this.drawNull(l);return}
+    const pose=this.layerCanvasPose(l);if(!pose)return;
+    const {sx,sy,scx,scy,rot,shearX,shearY,opacity}=pose,c=this.ctx;
+    c.save();c.globalAlpha=clamp(opacity,0,1);this.applyEffects(l);
+    c.translate(sx,sy);c.transform(1,shearY,shearX,1,0,0);c.rotate(rad(rot));c.scale(scx,scy);
+    const {drawW,drawH}=this.layerDrawSize(l);
     if(l.mask?.enabled){c.beginPath();if(l.mask.type==='ellipse')c.ellipse(0,0,drawW/2,drawH/2,0,0,Math.PI*2);else this.roundRect(-drawW/2,-drawH/2,drawW,drawH,l.radius||0);c.clip()}
     if(l.type==='shape')this.drawShape(l);else if(l.type==='text')this.drawText(l);else if(l.type==='image'&&l.img?.complete)c.drawImage(l.img,-drawW/2,-drawH/2,drawW,drawH);else if(l.type==='video'){
       try{
@@ -14853,8 +14820,17 @@ class Renderer{
         }
       }catch(e){}
     }
+    const outline=!this.suppressSelection&&!l.locked&&ui?.layerIsSelected(l.id)&&
+      (this.layerSelectionOutlines||(!this.exporting&&!model.playing&&c.canvas===this.interactionLayer));
+    const transform=outline?c.getTransform():null;
     c.restore();
-    if(!this.suppressSelection&&l.id===model.selected)this.selectionBox(l,{x:sx,y:sy,scaleX:scx,scaleY:scy,rotation:rot,w:drawW,h:drawH});
+    if(transform){
+      const points=[[-drawW/2,-drawH/2],[drawW/2,-drawH/2],[drawW/2,drawH/2],[-drawW/2,drawH/2]]
+        .map(([x,y])=>transform.transformPoint({x,y}));
+      const handles=l.id===model.selected;
+      if(this.layerSelectionOutlines)this.layerSelectionOutlines.push({points,handles});
+      else omsDrawLayerSelectionOutline(c,points,this.canvas.width/(this.canvas.clientWidth||this.canvas.width),handles);
+    }
   }
   roundRect(x,y,w,h,r){const c=this.ctx;r=Math.max(0,Math.min(r||0,w/2,h/2));c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
   drawShape(l){const c=this.ctx,st=omsShapeState(l),w=st.w,h=st.h;c.fillStyle=l.color;c.strokeStyle=l.stroke||l.color||'#ffffff';c.lineWidth=st.strokeWidth||0;
@@ -14863,30 +14839,6 @@ class Renderer{
     if(l.shape!=='line')c.fill();if(st.strokeWidth>0||l.shape==='line'){c.lineWidth=st.strokeWidth||8;c.lineCap=st.lineCap;c.stroke()}
   }
   drawText(l){omsDrawTextLayer(this.ctx,l,{x:-(+l.w||1)/2,y:-(+l.h||1)/2,w:+l.w||1,h:+l.h||1,time:model.time})}
-  selectionBox(l,t){
-    if(l.locked)return;
-    const c=this.ctx,w=Math.max(0,+t.w||+l.w||0),h=Math.max(0,+t.h||+l.h||0);
-    c.save();c.translate(t.x,t.y);c.rotate(rad(t.rotation));c.scale(t.scaleX,t.scaleY);c.strokeStyle='#ffffff';c.lineWidth=Math.max(1.5,2/Math.max(.05,Math.abs(t.scaleX)));c.setLineDash([8,6]);
-    // If an axis-aligned selected layer exactly reaches a composition boundary,
-    // omit only that outer selection stroke. The corner handles remain, while a
-    // white editor outline can no longer be confused with exposed canvas pixels.
-    const normRot=((+t.rotation||0)%360+360)%360,axisAligned=Math.min(normRot,360-normRot)<.001;
-    const visualW=Math.abs(w*(+t.scaleX||1)),visualH=Math.abs(h*(+t.scaleY||1));
-    const left=(+t.x||0)-visualW/2,right=(+t.x||0)+visualW/2,top=(+t.y||0)-visualH/2,bottom=(+t.y||0)+visualH/2;
-    const W=+model.project?.width||0,H=+model.project?.height||0,eps=.75;
-    const hideL=axisAligned&&Math.abs(left)<=eps,hideR=axisAligned&&Math.abs(right-W)<=eps,hideT=axisAligned&&Math.abs(top)<=eps,hideB=axisAligned&&Math.abs(bottom-H)<=eps;
-    c.beginPath();
-    if(!hideT){c.moveTo(-w/2,-h/2);c.lineTo(w/2,-h/2)}
-    if(!hideR){c.moveTo(w/2,-h/2);c.lineTo(w/2,h/2)}
-    if(!hideB){c.moveTo(w/2,h/2);c.lineTo(-w/2,h/2)}
-    if(!hideL){c.moveTo(-w/2,h/2);c.lineTo(-w/2,-h/2)}
-    c.stroke();c.setLineDash([]);c.fillStyle='#00d7a7';
-    [[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]].forEach(([x,y],i)=>{
-      const onBoundary=(i===0&&(hideL||hideT))||(i===1&&(hideR||hideT))||(i===2&&(hideR||hideB))||(i===3&&(hideL||hideB));
-      if(onBoundary)return;
-      c.beginPath();c.arc(x,y,6/Math.max(.05,Math.abs(t.scaleX)),0,Math.PI*2);c.fill()
-    });c.restore()
-  }
   drawNull(l){const p=model.effective(l);let q={x:p.x,y:p.y,scale:1};if(this.layerUses3D(l)){q=this.project(p.x,p.y,p.z);if(!q)return}else{const zCrop=this.digitalCanvasZoom();if(Math.abs(zCrop-1)>.0001){const W=model.project.width,H=model.project.height;q={x:W/2+(p.x-W/2)*zCrop,y:H/2+(p.y-H/2)*zCrop,scale:zCrop}}}const c=this.ctx;c.save();c.translate(q.x,q.y);c.scale(q.scale||1,q.scale||1);c.strokeStyle=l.id===model.selected?'#00d7a7':'#ffd65c';c.lineWidth=3;c.beginPath();c.moveTo(-28,0);c.lineTo(28,0);c.moveTo(0,-28);c.lineTo(0,28);c.stroke();c.strokeRect(-18,-18,36,36);c.restore()}
   rotatePoint(v,rx,ry,rz){let{x,y,z}=v;let a=rad(rx),c=Math.cos(a),s=Math.sin(a);[y,z]=[y*c-z*s,y*s+z*c];a=rad(ry);c=Math.cos(a);s=Math.sin(a);[x,z]=[x*c+z*s,-x*s+z*c];a=rad(rz);c=Math.cos(a);s=Math.sin(a);[x,y]=[x*c-y*s,x*s+y*c];return{x,y,z}}
   drawMesh(l){
@@ -14897,6 +14849,19 @@ class Renderer{
   }
   shade(hex,f){const m=String(hex).match(/[0-9a-f]{2}/gi);if(!m)return hex;return '#'+m.map(x=>Math.round(clamp(parseInt(x,16)*f,0,255)).toString(16).padStart(2,'0')).join('')}
   drawEditorOverlays(){
+    const layerOutlines=this.layerSelectionOutlines;
+    this.layerSelectionOutlines=null;
+    const overlay=this.interactionAbove;
+    if(overlay&&(layerOutlines?.length||this.layerSelectionOverlayVisible)){
+      const c=overlay.getContext('2d');
+      c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,overlay.width,overlay.height);
+      this.layerSelectionOverlayVisible=!!layerOutlines?.length;
+      overlay.style.display=this.layerSelectionOverlayVisible?'block':'none';
+      if(this.layerSelectionOverlayVisible){
+        const unitsPerPixel=overlay.width/(overlay.clientWidth||overlay.width);
+        for(const {points,handles} of layerOutlines)omsDrawLayerSelectionOutline(c,points,unitsPerPixel,handles);
+      }
+    }
     if(this.exporting||!model.scene3DActive()||!ui?.shouldShowCameraModeNotice?.())return;const c=this.ctx,W=model.project.width,H=model.project.height,editor=!model.cameraView,boxH=editor?78:72;c.save();c.font=`${Math.max(12,H*.012)}px system-ui`;c.fillStyle='rgba(20,24,38,.78)';c.fillRect(12,12,360,boxH);c.fillStyle='#8fa0bc';c.fillText(ui.cameraModeOverlayTitle(),24,34);const cam=this.camera();c.fillStyle='#55e0ba';c.fillText(`FOV ${Math.round(cam.fov||55)}°  ${cameraLensModeValue(cam)==='digital'?'DIGITAL ':' '}ZOOM ${cameraZoomValue(cam).toFixed(2)}×  Z ${Math.round(cam.z||0)}`,24,55);c.fillStyle='#aab4c8';c.fillText(editor?'1 JARI ORBIT • 2 JARI PAN/ZOOM':'CUBIT PREVIEW • KELUAR KE FREE PERSPECTIVE',24,76);c.restore()
   }
   hitTestCamera(x,y){if(model.cameraView||!model.scene3DActive())return null;const W=model.project.width,H=model.project.height;for(const l of model.layers.filter(q=>q.type==='camera'&&!q.hidden&&model.time>=q.start&&model.time<=q.start+q.duration)){const cam=this.resolveCamera(model.cameraState(l)),p=this.project(W/2+(+cam.x||0),H/2-(+cam.y||0),+cam.z||0);if(p&&Math.hypot(x-p.x,y-p.y)<=Math.max(20,Math.min(W,H)*.028))return l}return null}
@@ -16367,48 +16332,15 @@ class WebGLRenderer{
     const c=this.overlay.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,this.overlay.width,this.overlay.height);
     this._overlayDirty=true;
     for(const l of this.activeLayers().filter(x=>x.type==='null')){const use3d=this.layerUses3D(l),m=this.worldMatrix(l,model.time,new Set(),use3d),o=this.screenLocal(m,0,0,0,use3d?this.vp:this.vp2d);if(!o)continue;c.save();c.strokeStyle=l.id===model.selected?'#73e2bd':'#ffd56b';c.lineWidth=2;c.beginPath();c.moveTo(o.x-18,o.y);c.lineTo(o.x+18,o.y);c.moveTo(o.x,o.y-18);c.lineTo(o.x,o.y+18);c.stroke();c.strokeRect(o.x-10,o.y-10,20,20);c.restore()}
-    const l=model.selectedLayer();
-    if(l&&!l.locked&&!['audio','camera'].includes(l.type)){
-      const poly=this.layerPolygon(l);
-      if(poly.length>=3){
-        c.save();
-        c.strokeStyle='#f8fbff';
-        c.lineWidth=Math.max(1.5,this.canvas.width*.0015);
-        c.setLineDash([8,6]);
-
-        // V4.19 — do not draw selection-box edges that are coincident with
-        // the composition border. The WebGL renderer uses interactionAbove
-        // for selection UI, so these editor strokes can otherwise look like
-        // exposed white canvas even when the media itself fills the frame.
-        const W=this.canvas.width,H=this.canvas.height,eps=Math.max(1.25,c.lineWidth*.8);
-        const near=(v,target)=>Math.abs(v-target)<=eps;
-        const boundarySegment=(a,b)=>(
-          (near(a.x,0)&&near(b.x,0)) ||
-          (near(a.x,W)&&near(b.x,W)) ||
-          (near(a.y,0)&&near(b.y,0)) ||
-          (near(a.y,H)&&near(b.y,H))
-        );
-
-        c.beginPath();
-        for(let i=0;i<poly.length;i++){
-          const a=poly[i],b=poly[(i+1)%poly.length];
-          if(boundarySegment(a,b))continue;
-          c.moveTo(a.x,a.y);
-          c.lineTo(b.x,b.y);
-        }
-        c.stroke();
-        c.setLineDash([]);
-
-        c.fillStyle='#73e2bd';
-        const handleR=Math.max(4,this.canvas.width*.0035);
-        poly.forEach(p=>{
-          const onBoundary=near(p.x,0)||near(p.x,W)||near(p.y,0)||near(p.y,H);
-          if(onBoundary)return;
-          c.beginPath();c.arc(p.x,p.y,handleR,0,Math.PI*2);c.fill()
-        });
-        c.restore()
+    const selectedIds=!this.exporting&&!window.omsPreviewPreRenderDepth&&ui?.selectedLayerIds();
+    if(selectedIds?.size){
+      const unitsPerPixel=this.overlay.width/(this.overlay.clientWidth||this.overlay.width);
+      for(const layer of model.layers){
+        if(!selectedIds.has(layer.id)||layer.locked||layer.type==='audio'||layer.type==='camera'||!model.layerActiveAt(layer,model.time))continue;
+        const primary=layer.id===model.selected;
+        omsDrawLayerSelectionOutline(c,this.layerPolygon(layer),unitsPerPixel,primary);
+        if(primary&&this.layerUses3D(layer))this.axisOverlay(c,layer);
       }
-      if(this.layerUses3D(l))this.axisOverlay(c,l)
     }
     if(model.scene3DActive()&&!this.exporting&&ui?.shouldShowCameraModeNotice?.()){const cam=this.camera(),W=this.canvas.width,H=this.canvas.height,editor=!model.cameraView,boxH=82;c.save();const fs=Math.max(10,H*.011);c.font=`700 ${fs}px system-ui`;c.fillStyle='rgba(8,11,17,.78)';c.strokeStyle='rgba(115,226,189,.35)';c.lineWidth=1;c.beginPath();if(c.roundRect)c.roundRect(12,12,Math.min(440,W-24),boxH,9);else c.rect(12,12,Math.min(440,W-24),boxH);c.fill();c.stroke();c.fillStyle='#91a0b8';c.fillText(ui.cameraModeOverlayTitle(),25,35);c.fillStyle='#73e2bd';c.fillText(`${String(cam.projection||'perspective').toUpperCase()}  •  FOV ${Math.round(cam.fov||55)}°  •  ${cameraLensModeValue(cam)==='digital'?'DIGITAL ':''}ZOOM ${cameraZoomValue(cam).toFixed(2)}×  •  Z ${Math.round(cam.z||0)}`,25,57);c.fillStyle='#aab5c9';c.font=`600 ${Math.max(8,fs*.78)}px system-ui`;c.fillText(editor?'1 JARI ORBIT • 2 JARI PAN/ZOOM • ⌾ KEMBALI':'CUBIT PREVIEW • KELUAR KE FREE PERSPECTIVE',25,78);c.restore()}
   }
@@ -23197,7 +23129,10 @@ class UIController{
   }
 
   positionLayerActions(){
-    const popup=$('#layerActionsPopup'),button=$('#layerActionsBtn');
+    this.positionToolbarPopup($('#layerActionsPopup'),$('#layerActionsBtn'));
+  }
+
+  positionToolbarPopup(popup,button){
     if(!popup||!button)return;
     const anchor=button.getBoundingClientRect();
     const margin=8,gap=5;
@@ -30518,6 +30453,40 @@ const viewportNav=new ViewportNavigator(model,renderer,ui,renderer.canvas);
 
 class PlaybackClock{
   constructor(){this.last=0;this.raf=0;this.playbackTime=0;this.lastRenderedFrame=-1;this.lastMeterUpdate=0;this.completeTargetFrame=-1;this.completeRequestedFrame=-1;this.completeRequestedAt=0;this.completeLastAdvanceAt=0;this.completeAudioActive=false;this.completeDecodePromise=null;this.completeDecodeFrame=-1;this.completeDecodeSerial=0;this.semiTargetFrame=-1;this.semiRequestedFrame=-1;this.semiRequestedAt=0;this.semiLastAdvanceAt=0;this.semiAudioActive=false;this.normalSequentialPromise=null;this.normalSequentialQueuedFrame=-1;this.normalSequentialSession=0;this.followSequentialPromise=null;this.followCursorAbs=-1;this.followLiveAbs=-1;this.followLiveLap=0;this.followLastLiveFrame=-1;this.followTotalFrames=0;this.followDecoderCycle=-1;this.followPauseChaseActive=false;this.followPauseTargetAbs=-1;this.pacingJankEvents=0;this.pacingMaxDtMs=0;this.pacingSkippedFrames=0}
+  refreshPlaybackSelection(){
+    const overlay=this.selectionOverlay??=$('#playbackSelectionOutline');
+    if(!overlay)return;
+    if(!model.playing||!model.project||!ui.hasAnyLayerSelection()){
+      overlay.hidden=true;
+      this.selectionFrameKey='';
+      return;
+    }
+    const drawing=renderer.fallback||renderer;
+    const {width,height,clientWidth}=drawing.canvas;
+    const cached=window.omsTimelinePreRender?.surface;
+    const shownFrame=cached?.style.display==='block'?Number(cached.dataset.frame):NaN;
+    const time=Number.isFinite(shownFrame)?shownFrame/timeline.projectFPS():model.time;
+    const selectedIds=ui.selectedLayerIds();
+    const key=[model.project.id,time,width,height,clientWidth,model.cameraView,...selectedIds].join('|');
+    if(key===this.selectionFrameKey)return;
+    this.selectionFrameKey=key;
+    if(overlay.width!==width)overlay.width=width;
+    if(overlay.height!==height)overlay.height=height;
+    overlay.hidden=false;
+    const ctx=overlay.getContext('2d');
+    ctx.clearRect(0,0,width,height);
+    const unitsPerPixel=width/(clientWidth||width);
+    // A cached composition may hold an earlier frame while the next one decodes.
+    const liveTime=model.time;
+    model.time=time;
+    try{
+      drawing.updateMatrices?.();
+      for(const layer of model.layers){
+        if(!selectedIds.has(layer.id)||layer.locked||layer.type==='audio'||layer.type==='camera'||!model.layerActiveAt(layer,time))continue;
+        omsDrawLayerSelectionOutline(ctx,drawing.layerPolygon(layer),unitsPerPixel);
+      }
+    }finally{model.time=liveTime}
+  }
   toggle(){
     if(!model.playing&&model.project){
       const fps=Math.max(1,timeline.projectFPS());
@@ -30560,6 +30529,7 @@ class PlaybackClock{
     window.omsTimelinePreRender?.beginPlayback(model.time);
     model.playing=true;
     window.omsSetPlayButtonVisual?.(true);
+    this.refreshPlaybackSelection();
     this.last=performance.now();
     this.lastMeterUpdate=0;
     this.pacingJankEvents=0;this.pacingMaxDtMs=0;this.pacingSkippedFrames=0;
@@ -31108,6 +31078,7 @@ class PlaybackClock{
     autosave.markDirty();
     pre?.endPlayback?.();
     window.omsSetPlayButtonVisual?.(false);
+    this.refreshPlaybackSelection();
     cancelAnimationFrame(this.raf);
     this.completeTargetFrame=-1;
     this.completeRequestedFrame=-1;
@@ -31157,8 +31128,10 @@ class PlaybackClock{
   }
   loop(now){
     if(!model.playing)return;
-    if(this.loopComplete(now))return;
-    if(this.loopSemi(now))return;
+    if(this.loopComplete(now)||this.loopSemi(now)){
+      this.refreshPlaybackSelection();
+      return;
+    }
 
     const dt=Math.max(0,(now-this.last)/1000);
     this.last=now;
@@ -31220,6 +31193,7 @@ class PlaybackClock{
       }
     }
 
+    this.refreshPlaybackSelection();
     this.raf=requestAnimationFrame(t=>this.loop(t))
   }
 }
@@ -67346,8 +67320,8 @@ html.omsMobileLandscapeDesktop .transportBalanced .transportLeft{
 }
 /* Desktop/mobile-landscape already reserves the far-left split handle. Record
    sits immediately after it and remains the leftmost playback control. */
-html.omsMobileLandscapeDesktop #preRenderRecordBtn{left:35px!important}
-@media(min-width:900px){#preRenderRecordBtn{left:35px!important}}
+html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!important}
+@media(min-width:900px){#preRenderRecordBtn:not(.amMenuRow){left:35px!important}}
 /* Portrait side-rail has no horizontal "far left". The geometry controller
    moves the same button into the start of the rail instead of duplicating it. */
 .portraitRightRail #preRenderRecordBtn{
@@ -69270,159 +69244,18 @@ THE SOFTWARE.
   transform: scaleY(-1);
 }
 
-/* 5. Alight Motion Viewmode Action Menu (Popup) */
-.amViewmodeBackdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 180;
-  background: rgba(4, 7, 13, 0.35);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  transition: opacity 0.2s ease;
+/* Display options share the compact toolbar popup layout. */
+#viewmodeMenu{z-index:221}
+#viewmodeMenu .amMenuRowIcon{
+  width:24px;height:24px;display:grid;place-items:center;
+  border:1px solid #59647b;border-radius:5px;color:#b5c4d8
 }
-.amViewmodeBackdrop.hidden {
-  display: none !important;
-}
-
-.amViewmodeMenu {
-  position: absolute;
-  right: 10px;
-  bottom: 50px;
-  width: 250px;
-  max-width: calc(100vw - 20px);
-  background: #1e2232;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.3);
-  padding: 6px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 200;
-  animation: amMenuPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-@keyframes amMenuPop {
-  0% { opacity: 0; transform: scale(0.94) translateY(8px); }
-  100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-.amViewmodeMenu.hidden {
-  display: none !important;
-}
-
-.amMenuRow {
-  position: relative !important;
-  left: auto !important;
-  top: auto !important;
-  transform: none !important;
-  display: flex !important;
-  align-items: center;
-  gap: 12px;
-  width: 100% !important;
-  height: auto !important;
-  min-height: 44px !important;
-  padding: 8px 10px !important;
-  border: 0 !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  color: #c9d2e3 !important;
-  cursor: pointer;
-  text-align: left;
-  transition: background 0.12s ease, color 0.12s ease;
-  touch-action: manipulation;
-  margin: 0 !important;
-}
-.amMenuRow:hover,
-.amMenuRow:focus-visible {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
-  outline: none;
-}
-.amMenuRow:active {
-  background: rgba(255, 255, 255, 0.14) !important;
-}
-.amMenuRow.active {
-  background: rgba(0, 255, 168, 0.12) !important;
-  color: #00ffa8 !important;
-}
-
-.amMenuRowIcon {
-  width: 28px;
-  height: 28px;
-  min-width: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  color: inherit;
-}
-.amMenuRow.active .amMenuRowIcon {
-  background: rgba(0, 255, 168, 0.18);
-  color: #00ffa8;
-}
-
-.amMenuRowIcon .amMenuSvg {
-  width: 18px;
-  height: 18px;
-  display: block;
-}
-.amMenuRowIcon .amCamOnSvg {
-  display: none;
-}
-.amMenuRow.active .amMenuRowIcon .amCamOffSvg {
-  display: none;
-}
-.amMenuRow.active .amMenuRowIcon .amCamOnSvg {
-  display: block;
-  fill: #00ffa8;
-}
-
-/* Pre-render Record dot styling inside menu */
-.amMenuRow .preRenderRecordDot {
-  width: 10px;
-  height: 10px;
-  border: 1.8px solid currentColor;
-  border-radius: 50%;
-  background: transparent;
-  display: block;
-  transition: background 0.15s ease, box-shadow 0.15s ease;
-}
-.amMenuRow.active .preRenderRecordDot {
-  background: #ff4d67;
-  border-color: #ff4d67;
-  box-shadow: 0 0 8px rgba(255, 77, 103, 0.6);
-}
-.amMenuRow.active.preRenderRecordBtn {
-  background: rgba(255, 77, 103, 0.12) !important;
-  color: #ff4d67 !important;
-}
-.amMenuRow.active.preRenderRecordBtn .amMenuRowIcon {
-  background: rgba(255, 77, 103, 0.2);
-}
-
-.amMenuRowText {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-.amMenuRowTitle {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: inherit;
-}
-.amMenuRowDesc {
-  font-size: 10.5px;
-  color: #8c96ab;
-  line-height: 1.2;
-}
-.amMenuRow.active .amMenuRowDesc {
-  color: rgba(0, 255, 168, 0.75);
-}
-.amMenuRow.active.preRenderRecordBtn .amMenuRowDesc {
-  color: rgba(255, 77, 103, 0.8);
-}
+#viewmodeMenu .amMenuSvg{width:15px;height:15px;display:block}
+#viewmodeMenu .amCamOnSvg,#viewmodeMenu .active .amCamOffSvg{display:none}
+#viewmodeMenu .active .amCamOnSvg{display:block}
+#viewmodeMenu .amMenuRow.active{background:#30384d}
+#viewmodeMenu .active .amMenuRowIcon{color:#5be0b8;border-color:#5be0b8}
+#viewmodeMenu #preRenderRecordBtn.active .amMenuRowIcon{color:#ff6980;border-color:#ff6980}
 
 /* Compact Mobile Split Handle in .previewTools */
 @media (max-width: 899px) {
@@ -69455,49 +69288,6 @@ THE SOFTWARE.
     border: 0 !important;
     padding: 0 !important;
   }
-}
-
-/* Pre-render Record styling inside Viewmode Action Menu (matching Sesuaikan Ruang Komposisi) */
-#viewmodeMenu #preRenderRecordBtn,
-.amViewmodeMenu #preRenderRecordBtn {
-  position: relative !important;
-  left: auto !important;
-  top: auto !important;
-  transform: none !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  height: auto !important;
-  min-height: 44px !important;
-  padding: 8px 10px !important;
-  margin: 0 !important;
-  display: flex !important;
-  align-items: center !important;
-  border-radius: 8px !important;
-  background: transparent !important;
-  color: #c9d2e3 !important;
-  border: 0 !important;
-  text-align: left !important;
-  gap: 12px !important;
-  z-index: 1 !important;
-}
-#viewmodeMenu #preRenderRecordBtn:hover,
-#viewmodeMenu #preRenderRecordBtn:focus-visible {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #ffffff !important;
-}
-#viewmodeMenu #preRenderRecordBtn.active,
-.amMenuRow.active.preRenderRecordBtn {
-  background: rgba(255, 77, 103, 0.12) !important;
-  color: #ff4d67 !important;
-}
-#viewmodeMenu #preRenderRecordBtn.active .amMenuRowIcon,
-.amMenuRow.active.preRenderRecordBtn .amMenuRowIcon {
-  background: rgba(255, 77, 103, 0.22) !important;
-  color: #ff4d67 !important;
-}
-#viewmodeMenu #preRenderRecordBtn.active .amRecordInnerDot {
-  fill: #ff4d67 !important;
-  filter: drop-shadow(0 0 4px rgba(255, 77, 103, 0.7));
 }
 
 /* Authentic Alight Motion Top Bar Action Buttons */
@@ -69594,33 +69384,17 @@ THE SOFTWARE.
       btn.classList.add('active');
       btn.setAttribute('aria-expanded', 'true');
 
-      // Smart positioning: calculate whether to open downward or upward
-      const br = btn.getBoundingClientRect();
-      const menuH = menu.offsetHeight || 260;
-      const spaceBelow = window.innerHeight - br.bottom;
-
-      menu.style.position = 'fixed';
-      // Align right edge near button
-      const rightPos = Math.max(10, Math.min(window.innerWidth - 60, window.innerWidth - br.right));
-      menu.style.right = `${rightPos}px`;
-      menu.style.left = 'auto';
-
-      if (spaceBelow >= menuH + 16 || spaceBelow > br.top) {
-        // Open downwards (desktop mode / top toolbar)
-        menu.style.top = `${Math.min(window.innerHeight - menuH - 12, br.bottom + 8)}px`;
-        menu.style.bottom = 'auto';
-      } else {
-        // Open upwards (mobile bottom transport)
-        menu.style.bottom = `${Math.max(10, window.innerHeight - br.top + 8)}px`;
-        menu.style.top = 'auto';
-      }
+      window.ui.positionToolbarPopup(menu,btn);
+      closeBtn?.focus({preventScroll:true});
     }
 
     function closeMenu(){
+      const restoreFocus=menu.contains(document.activeElement);
       menu.classList.add('hidden');
       backdrop?.classList.add('hidden');
       btn.classList.remove('active');
       btn.setAttribute('aria-expanded', 'false');
+      if(restoreFocus)btn.focus({preventScroll:true});
     }
 
     function toggleMenu(e){
@@ -69633,6 +69407,9 @@ THE SOFTWARE.
     }
 
     btn.onclick = toggleMenu;
+    window.addEventListener('resize',()=>{
+      if(!menu.classList.contains('hidden'))window.ui.positionToolbarPopup(menu,btn);
+    },{passive:true});
     closeBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
       closeMenu();
@@ -70173,11 +69950,12 @@ html #editor .timelineArea>#timeRead.timeRead{
 #editor .timelineArea>#playhead.playhead::before{display:none!important}
 #editor .timelineArea>#timeRead.omsAtMarker{outline:1px solid var(--marker-color);color:var(--marker-color)!important}
 #editor #ruler .omsRulerMarker:before{height:42px}
-@media(max-width:899px){
-  #editor #rulerLabels{display:none}
-}
+#editor #rulerLabels{display:none}
 @media(min-width:900px){
-  #editor #ruler .rTick{top:1px;padding:0 0 0 5px;color:#c3c7cf;font:500 11px/12px ui-monospace,Consolas,monospace}
+  html:not(.omsMobileLandscapeDesktop) #editor .editorMain:not(.portraitSideControls) .timelineArea>#liveAudioMeter{
+    top:calc(var(--oms-ruler-top,38px) - 3px)!important;
+    z-index:19!important
+  }
 }
 </style>
 <script>

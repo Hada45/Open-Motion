@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-13 — Timeline and Layer Selection
+
+- Align the desktop time ruler with the mobile layout and raise the audio meter above the ruler.
+- Match Display Options and Actions to the compact Layer Actions menu.
+- Outline each selected layer in green during editing and playback, including when playing cached frames.
+
 ## 2026-12-13 — Language Menu
 
 - Use a globe icon for the language picker and keep all 14 available languages. The button has a localized accessible label.
