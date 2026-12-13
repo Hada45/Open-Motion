@@ -9956,9 +9956,46 @@ const EASING_PRESETS={
   'ease-out':{type:'cubic-bezier',x1:0,y1:0,x2:.58,y2:1},
   'ease-in-out':{type:'cubic-bezier',x1:.42,y1:0,x2:.58,y2:1},
   overshoot:{type:'cubic-bezier',x1:.18,y1:.86,x2:.28,y2:1.32},
+  anticipate:{type:'cubic-bezier',x1:.68,y1:-.55,x2:.85,y2:.25},
+  'back-in-out':{type:'cubic-bezier',x1:.68,y1:-.45,x2:.32,y2:1.45},
   spring:{type:'spring',stiffness:130,damping:13,mass:1},
-  hold:{type:'hold'}
+  hold:{type:'hold'},
+  'snap-out':{type:'cubic-bezier',x1:.12,y1:1,x2:.22,y2:1},
+  'snap-in':{type:'cubic-bezier',x1:.78,y1:0,x2:.88,y2:0},
+  'sharp-io':{type:'cubic-bezier',x1:.85,y1:0,x2:.15,y2:1}
 };
+const EASING_FAMILIES=[
+  {id:'curves',label:'Kurva',icon:'ease-in-out',presets:['linear','ease-in','ease-out','ease-in-out']},
+  {id:'dynamic',label:'Dinamis',icon:'overshoot',presets:['overshoot','anticipate','back-in-out','spring']},
+  {id:'steps',label:'Hold & Snap',icon:'hold',presets:['hold','snap-out','snap-in','sharp-io']}
+];
+const EASING_LABELS={
+  linear:'Linear',
+  'ease-in':'Ease In',
+  'ease-out':'Ease Out',
+  'ease-in-out':'Ease In Out',
+  overshoot:'Overshoot',
+  anticipate:'Anticipate',
+  'back-in-out':'Back In-Out',
+  spring:'Spring',
+  hold:'Hold',
+  'snap-out':'Snap Out',
+  'snap-in':'Snap In',
+  'sharp-io':'Sharp In-Out',
+  custom:'Custom Cubic Bezier'
+};
+function omsEasingFamilyOf(spec){
+  if(!spec)return 0;
+  const matched=Object.entries(EASING_PRESETS).find(([,p])=>JSON.stringify(p)===JSON.stringify(spec))?.[0];
+  if(matched){
+    const idx=EASING_FAMILIES.findIndex(f=>f.presets.includes(matched));
+    if(idx>=0)return idx;
+  }
+  if(spec.type==='spring')return 1;
+  if(spec.type==='hold')return 2;
+  if(spec.type==='cubic-bezier'&&(spec.y1<0||spec.y1>1||spec.y2<0||spec.y2>1))return 1;
+  return 0;
+}
 
 /* =========================================================
    V5.124 — ORDERED EFFECT INSTANCE MODEL
@@ -22395,7 +22432,7 @@ class LayerActionClipboardService{
 }
 
 class UIController{
-  constructor(){this.drawerMode=null;this.newRatio='9:16';this.graphProp='x';this.graphView='value';this.graphSelectedKeyId=null;this.curveReturnToEasing=false;this._curveGraphHit=null;this.mediaQuickMode=null;this.vectorPenState=null;this.transformMode='position';this._transformEasePinContext='';this._transformEasePinnedSegments=[];this.transformPadTarget='position';this.transformPositionAxes=['x','y'];this.transformInlineRotationAxes=['x','y'];this.transformRotationAxis='z';this.cameraOpticsProp='zoom';this.transformScaleLock=true;this._transformGesture=null;this._numericEditor=null;this._cameraViewSignature='';this._cameraNoticeUntil=0;this._cameraNoticeTimer=0;this._editorNavigationAuthorized=false;this._bootHomepageLock=true;this.transformCameraPolicy=new TransformCameraPolicy();this.keyframeOriginRouter=new KeyframeOriginRouter(this);this._keyframeOriginResolvers=this.keyframeOriginRouter.resolvers;this.layerActionClipboard=new LayerActionClipboardService(model);this.layerMultiSelectedIds=new Set();this.layerMultiSelectMode=false;this.layerMultiFocusId=null;this._effectPanelSessionOpen=false;this.effectEaseEditorOpen=false;this.effectCurveReturnToEasing=false;this.effectActiveInstanceId=null;this.effectActiveParamId=null;this.effectClipboard=null;this.timelineInspectorScope=false;this._timelineInspectorLayerId=null}
+  constructor(){this.drawerMode=null;this.newRatio='9:16';this.graphProp='x';this.graphView='value';this.graphSelectedKeyId=null;this.curveReturnToEasing=false;this._curveGraphHit=null;this.mediaQuickMode=null;this.vectorPenState=null;this.transformMode='position';this._transformEasePinContext='';this._transformEasePinnedSegments=[];this._easeFamilyOverride=null;this._easeNumericOpen=false;this._easeSpringOpen=false;this.transformPadTarget='position';this.transformPositionAxes=['x','y'];this.transformInlineRotationAxes=['x','y'];this.transformRotationAxis='z';this.cameraOpticsProp='zoom';this.transformScaleLock=true;this._transformGesture=null;this._numericEditor=null;this._cameraViewSignature='';this._cameraNoticeUntil=0;this._cameraNoticeTimer=0;this._editorNavigationAuthorized=false;this._bootHomepageLock=true;this.transformCameraPolicy=new TransformCameraPolicy();this.keyframeOriginRouter=new KeyframeOriginRouter(this);this._keyframeOriginResolvers=this.keyframeOriginRouter.resolvers;this.layerActionClipboard=new LayerActionClipboardService(model);this.layerMultiSelectedIds=new Set();this.layerMultiSelectMode=false;this.layerMultiFocusId=null;this._effectPanelSessionOpen=false;this.effectEaseEditorOpen=false;this.effectCurveReturnToEasing=false;this.effectActiveInstanceId=null;this.effectActiveParamId=null;this.effectClipboard=null;this.timelineInspectorScope=false;this._timelineInspectorLayerId=null}
 
   /* =========================================================
      V4.27 — KEYFRAME ORIGIN ROUTING CONTRACT
@@ -23382,6 +23419,7 @@ class UIController{
     // menyembunyikan header beserta tombol X.
     d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern','borderShadowDrawer');
     document.getElementById('omsInsRootMoreMenu')?.remove();
+    document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade,.omsTransformMoreMenu').forEach(el=>el.remove());
 
     $('#plusBtn')?.classList.remove('open');
 
@@ -23581,6 +23619,7 @@ class UIController{
   }
   closeDrawer({preserveLayerMultiSelection=false, immediate=false}={}){
     const d=$('#drawer');
+    document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade,.omsTransformMoreMenu').forEach(el=>el.remove());
     if(!d || d.classList.contains('hidden')) return;
 
     const closingMulti=this.drawerMode==='multi';
@@ -24988,20 +25027,83 @@ class UIController{
     const ctx=this.ensureEffectEaseContext(l,{preferSegment:true})||this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path),has=!!seg,name=has?this.effectEaseName(l):'linear',canPaste=!!(this.effectClipboard&&this.effectClipboard.format==='open-motion-effect');
     return `<aside class="effectSideRail"><button id="effectEaseSide" type="button" class="effectSideBtn ${this.effectEaseEditorOpen||has?'active':''}" ${ctx?'':'disabled'} title="${ctx?esc(ctx.spec.name+' • '+ctx.param.label):'Pilih parameter efek terlebih dahulu'}"><span class="effectRailLabel">EASE</span><span id="effectEaseRailValue" class="effectRailValue">${has?esc(this.transformEaseShort(name)):'---'}</span><span id="effectEaseRailSub" class="effectRailSub">${ctx?esc(has?name:ctx.param.label):'PILIH'}</span></button><button id="effectPasteSide" type="button" class="effectSideBtn effectPasteSide" ${canPaste?'':'disabled'} title="Tempel efek yang terakhir disalin"><span class="effectPasteGlyph">⋯</span><span class="effectRailLabel">TEMPEL</span></button><span></span></aside>`
   }
+  effectEaseSegmentList(l,path){
+    const arr=(l?.kf?.[path]||[]).slice().sort((a,b)=>a.t-b.t);
+    const segments=[];
+    for(let i=0;i<arr.length-1;i++){
+      if(arr[i+1].t-arr[i].t>1e-5){
+        segments.push({fromT:arr[i].t,toT:arr[i+1].t,midT:(arr[i].t+arr[i+1].t)/2,index:i});
+      }
+    }
+    const cur=this.effectEaseSegmentAt(l,path);
+    const currentIndex=cur?segments.findIndex(s=>Math.abs(s.fromT-cur.from.t)<1e-4&&Math.abs(s.toT-cur.to.t)<1e-4):-1;
+    return {segments,currentIndex};
+  }
+  stepEffectEaseSegment(l,dir){
+    const ctx=this.effectActiveContext(l);if(!ctx)return false;
+    const {segments,currentIndex}=this.effectEaseSegmentList(l,ctx.path);
+    if(!segments.length)return false;
+    const targetIdx=currentIndex<0?(dir>0?0:segments.length-1):currentIndex+dir;
+    if(targetIdx<0||targetIdx>=segments.length)return false;
+    const target=segments[targetIdx];
+    const t=clamp(target.midT,0,Math.max(0,model.project?.duration||target.toT));
+    if(typeof setTime==='function')setTime(t);
+    else{model.time=t;media?.sync?.(t,false);this.updatePlayhead?.();renderer?.render?.();timeline?.updateKeyframePlayheadState?.()}
+    if(this.effectEaseEditorOpen)this.openInspector('effects');
+    return true;
+  }
+  applyEffectEasingToAllSegments(l,spec){
+    const ctx=this.effectActiveContext(l);
+    if(!ctx)return false;
+    const arr=(l?.kf?.[ctx.path]||[]).slice().sort((a,b)=>a.t-b.t);
+    if(arr.length<2)return false;
+    history.push();
+    for(let i=0;i<arr.length-1;i++)arr[i].easing=this.effectClone(spec);
+    timeline.rebuild();
+    this.drawEffectEaseEditor(l);
+    this.updateEffectEaseRail(l);
+    renderer.render();
+    toast(`Easing diterapkan ke ${arr.length-1} segmen efek`);
+    return true;
+  }
   effectEasePresetRailHTML(l){
-    const current=this.effectEaseName(l),presets=[['linear','LIN'],['ease-in','IN'],['ease-out','OUT'],['ease-in-out','IO'],['overshoot','OVR'],['spring','SPR'],['hold','HLD']];
-    return `<div class="easePresetRail">${presets.map(([name,label])=>`<button class="easePresetBtn ${current===name?'active':''}" data-effect-ease-preset="${name}" title="${name}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${this.transformEasePresetPath(EASING_PRESETS[name])}"></path></svg><small>${label}</small></button>`).join('')}</div>`
+    const spec=this.effectEaseSpec(l);
+    return this.easeFamiliesColumnHTML(this.resolveEaseFamilyIndex(spec),l.locked||!this.effectActiveContext(l)||!this.effectEaseSegmentAt(l,this.effectActiveContext(l).path));
   }
   effectEaseEditorHTML(l){
     const ctx=this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path);
-    if(!ctx)return `<div class="effectEaseMain"><div class="effectEaseEditorWrap"><div class="easeEditor"><div class="easeEditorHead"><b>Easing Efek</b><small>Pilih parameter</small></div><div class="easeNoKey"><div><b>Pilih Parameter</b>Buka sebuah efek lalu sentuh slider, nilai, toggle, atau diamond yang ingin diberi easing.</div></div><div class="easeEditorFoot"><button id="effectEaseBack">← Kembali</button><span></span><span></span></div></div></div>${this.effectEasePresetRailHTML(l)}</div>`;
-    if(!seg)return `<div class="effectEaseMain"><div class="effectEaseEditorWrap"><div class="easeEditor"><div class="easeEditorHead"><b>Easing Efek</b><small>${esc(ctx.spec.name)} • ${esc(ctx.param.label)}</small></div><div class="effectEaseContext">Arahkan playhead di antara dua keyframe parameter ini.</div><div class="easeNoKey"><div><b>Pilih Segmen</b>Easing hanya berlaku pada interval yang dibatasi dua keyframe.</div></div><div class="easeEditorFoot"><button id="effectEaseBack">← Kembali</button><span></span><span></span></div></div></div>${this.effectEasePresetRailHTML(l)}</div>`;
-    const spec=this.effectEaseSpec(l),type=spec?.type||'linear',bez=this.normalizeBezierSpec(spec),label=this.easingPresetName(spec)==='custom'?'Custom Cubic Bezier':this.effectEaseName(l);
-    let center='';
-    if(type==='spring')center=`<div class="easeEditor" data-ease-structure="spring"><div class="easeEditorHead"><b>Spring Easing</b><small>${esc(ctx.spec.name)} • ${esc(ctx.param.label)}</small></div><div class="easeGraphWrap"><svg id="effectEaseGraph" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="easeAxis" x1="7" y1="93" x2="93" y2="93"></line><line class="easeAxis" x1="7" y1="93" x2="7" y2="7"></line><line id="effectEasePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line><path id="effectEaseCurve" class="easeCurve" d=""></path></svg></div><div class="easeSpringPanel"><label class="easeSpringRow"><span>Stiffness</span><input id="effectEaseStiffness" type="range" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"><input id="effectEaseStiffnessN" type="number" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"></label><label class="easeSpringRow"><span>Damping</span><input id="effectEaseDamping" type="range" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"><input id="effectEaseDampingN" type="number" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"></label><label class="easeSpringRow"><span>Mass</span><input id="effectEaseMass" type="range" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"><input id="effectEaseMassN" type="number" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"></label></div><div class="easeEditorFoot"><button id="effectEaseBack">← Kembali</button><button id="effectEaseBezier">Bezier</button><button id="effectEaseReset">Linear</button></div></div>`;
-    else if(type==='hold')center=`<div class="easeEditor" data-ease-structure="hold"><div class="easeEditorHead"><b>Hold Easing</b><small>${esc(ctx.spec.name)} • ${esc(ctx.param.label)}</small></div><div class="easeGraphWrap"><svg id="effectEaseGraph" viewBox="0 0 100 100" preserveAspectRatio="none"><line class="easeAxis" x1="7" y1="93" x2="93" y2="93"></line><line class="easeAxis" x1="7" y1="93" x2="7" y2="7"></line><line id="effectEasePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line><path id="effectEaseCurve" class="easeCurve" d="M7 93 L88 93 L93 7"></path></svg></div><div class="easeHoldPanel"><div><b>HOLD</b><br>Nilai ditahan hingga keyframe berikutnya.</div></div><div class="easeEditorFoot"><button id="effectEaseBack">← Kembali</button><button id="effectEaseBezier">Bezier</button><button id="effectEaseReset">Linear</button></div></div>`;
-    else center=`<div class="easeEditor" data-ease-structure="bezier"><div class="easeEditorHead"><b>Cubic Bezier Easing</b><small>${esc(ctx.spec.name)} • ${esc(ctx.param.label)}</small></div><div class="easeGraphWrap"><svg class="easeWideGraph" id="effectEaseGraph" viewBox="0 0 100 100"><rect class="easeBezierBounds" x="7" y="7" width="86" height="86"></rect><line class="easeCross" x1="50" y1="7" x2="50" y2="93"></line><line class="easeCross" x1="7" y1="50" x2="93" y2="50"></line><line id="effectEasePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line><line id="effectEaseGuide1" class="easeGuide" x1="7" y1="93" x2="7" y2="93"></line><line id="effectEaseGuide2" class="easeGuide" x1="93" y1="7" x2="93" y2="7"></line><path id="effectEaseCurve" class="easeCurve" d=""></path><circle class="easeAnchor" cx="7" cy="93" r="1.7"></circle><circle class="easeAnchor" cx="93" cy="7" r="1.7"></circle><circle id="effectEaseHandle1" class="easeHandle" cx="7" cy="93" r="4.6"></circle><circle id="effectEaseHandle2" class="easeHandle" cx="93" cy="7" r="4.6"></circle></svg></div><div class="easeParamGrid"><label class="easeParam"><span>X1</span><input id="effectEaseX1" type="number" min="0" max="1" step=".01" value="${bez.x1.toFixed(2)}"></label><label class="easeParam"><span>Y1</span><input id="effectEaseY1" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y1.toFixed(2)}"></label><label class="easeParam"><span>X2</span><input id="effectEaseX2" type="number" min="0" max="1" step=".01" value="${bez.x2.toFixed(2)}"></label><label class="easeParam"><span>Y2</span><input id="effectEaseY2" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y2.toFixed(2)}"></label></div><div class="easeEditorFoot"><button id="effectEaseBack">← Kembali</button><button id="effectEaseReverse">↔ Balik</button><button id="effectEaseReset">Linear</button></div></div>`;
-    return `<div class="effectEaseMain"><div class="effectEaseEditorWrap">${center}</div>${this.effectEasePresetRailHTML(l)}</div>`
+    if(!ctx){
+      return this.buildModernEasingPanelHTML({
+        mode:'effect',
+        layer:l,
+        hasSeg:false,
+        emptyTitle:'Pilih Parameter Efek',
+        emptyHint:'Kembali lalu sentuh parameter efek yang memiliki keyframe.',
+        canJump:false
+      });
+    }
+    if(!seg){
+      const {segments}=this.effectEaseSegmentList(l,ctx.path);
+      return this.buildModernEasingPanelHTML({
+        mode:'effect',
+        layer:l,
+        hasSeg:false,
+        subtitle:`${ctx.spec.name} • ${ctx.param.label}`,
+        emptyTitle:'Pilih Segmen',
+        emptyHint:'Arahkan playhead di antara dua keyframe parameter ini.',
+        canJump:segments.length>0
+      });
+    }
+    const spec=this.effectEaseSpec(l);
+    const segInfo=this.effectEaseSegmentList(l,ctx.path);
+    return this.buildModernEasingPanelHTML({
+      mode:'effect',
+      layer:l,
+      hasSeg:true,
+      spec,
+      segInfo,
+      subtitle:`${ctx.spec.name} • ${ctx.param.label}`
+    });
   }
   applyEffectEasingSpec(l,spec,{rebuild=true}={}){
     const ctx=this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path);
@@ -25014,23 +25116,90 @@ class UIController{
     if(!this.effectEaseEditorOpen)return;
     const ctx=this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path),svg=$('#effectEaseGraph'),curve=$('#effectEaseCurve');
     if(!ctx||!seg||!svg||!curve)return;
-    const progress=this.effectEaseProgress(l),line=$('#effectEasePlayhead');if(line){if(progress==null)line.style.opacity='0';else{const x=7+progress*this.easeGraphHorizontalSpan(svg);line.setAttribute('x1',x.toFixed(3));line.setAttribute('x2',x.toFixed(3));line.style.opacity=''}}
+    const progress=this.effectEaseProgress(l),line=$('#effectEasePlayhead');
     const spec=this.effectEaseSpec(l);
-    if(spec.type==='spring'){
-      let d='';for(let i=0;i<=80;i++){const t=i/80,v=AnimationEngine.ease(spec,t),x=7+t*86,y=93-clamp(v,-.35,1.35)*86;d+=(i?' L':'M')+x.toFixed(2)+' '+y.toFixed(2)}curve.setAttribute('d',d);return
+    if(spec.type==='spring'||spec.type==='hold'){
+      this.drawEaseSpecialGraph(svg,spec,'effectEase',progress);
+    }else{
+      const b=this.normalizeBezierSpec(spec);
+      this.drawEaseBezier(svg,b,'effectEase');
+      if(line){
+        if(progress==null)line.style.opacity='0';
+        else{const x=7+progress*this.easeGraphHorizontalSpan(svg);line.setAttribute('x1',x.toFixed(3));line.setAttribute('x2',x.toFixed(3));line.style.opacity=''}
+      }
+      const vals={effectEaseX1:b.x1,effectEaseY1:b.y1,effectEaseX2:b.x2,effectEaseY2:b.y2};
+      for(const [id,v] of Object.entries(vals)){const el=$('#'+id);if(el&&document.activeElement!==el)el.value=Number(v).toFixed(2)}
     }
-    if(spec.type==='hold'){curve.setAttribute('d','M7 93 L88 93 L93 7');return}
-    const b=this.normalizeBezierSpec(spec);
-    this.drawEaseBezier(svg,b,'effectEase');
-    const vals={effectEaseX1:b.x1,effectEaseY1:b.y1,effectEaseX2:b.x2,effectEaseY2:b.y2};for(const [id,v] of Object.entries(vals)){const el=$('#'+id);if(el&&document.activeElement!==el)el.value=Number(v).toFixed(2)}
+    this.syncModernEaseSelectionUI('effect',spec);
   }
   bindEffectEaseEditor(l){
-    const back=$('#effectEaseBack');if(back)back.onclick=()=>{this.effectEaseEditorOpen=false;this.openInspector('effects')};
-    const ctx=this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path);if(!ctx||!seg)return;
-    $$('[data-effect-ease-preset]').forEach(btn=>btn.onclick=()=>{history.push();this.applyEffectEasingSpec(l,this.effectClone(EASING_PRESETS[btn.dataset.effectEasePreset]||EASING_PRESETS.linear));this.openInspector('effects')});
-    const bezier=$('#effectEaseBezier');if(bezier)bezier.onclick=()=>{history.push();this.applyEffectEasingSpec(l,{type:'cubic-bezier',x1:.42,y1:0,x2:.58,y2:1});this.openInspector('effects')};
-    const reset=$('#effectEaseReset');if(reset)reset.onclick=()=>{history.push();this.applyEffectEasingSpec(l,this.effectClone(EASING_PRESETS.linear));this.openInspector('effects')};
-    const reverse=$('#effectEaseReverse');if(reverse)reverse.onclick=()=>{const b=this.normalizeBezierSpec(this.effectEaseSpec(l));history.push();this.applyEffectEasingSpec(l,{type:'cubic-bezier',x1:1-b.x2,y1:1-b.y2,x2:1-b.x1,y2:1-b.y1});this.openInspector('effects')};
+    const back=$('#effectEaseBack');
+    if(back)back.onclick=()=>{
+      document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade').forEach(el=>el.remove());
+      this.effectEaseEditorOpen=false;
+      this._easeFamilyOverride=null;
+      this.openInspector('effects');
+    };
+    const ctx=this.effectActiveContext(l),seg=ctx&&this.effectEaseSegmentAt(l,ctx.path);
+    $('#effectEaseJumpSeg')?.addEventListener('click',()=>this.stepEffectEaseSegment(l,1));
+    if(!ctx||!seg)return;
+    $$('[data-effect-ease-preset]').forEach(btn=>btn.onclick=()=>{
+      history.push();
+      const name=btn.dataset.effectEasePreset;
+      const spec=this.effectClone(EASING_PRESETS[name]||EASING_PRESETS.linear);
+      this._easeFamilyOverride=null;
+      if(spec.type!=='spring')this._easeSpringOpen=false;
+      this.applyEffectEasingSpec(l,spec);
+      this.openInspector('effects');
+    });
+    $$('[data-ease-family]').forEach(tab=>tab.onclick=()=>{
+      const famIdx=Number(tab.dataset.easeFamily)||0;
+      const fam=EASING_FAMILIES[famIdx];if(!fam)return;
+      this._easeFamilyOverride=famIdx;
+      const curName=this.effectEaseName(l);
+      if(!fam.presets.includes(curName)){
+        history.push();
+        const firstSpec=this.effectClone(EASING_PRESETS[fam.presets[0]]||EASING_PRESETS.linear);
+        this.applyEffectEasingSpec(l,firstSpec);
+      }
+      this.openInspector('effects');
+    });
+    $$('[data-ease-step]').forEach(btn=>btn.onclick=()=>this.stepEffectEaseSegment(l,Number(btn.dataset.easeStep)||0));
+    const toggleParams=$('[data-ease-toggle-params]');
+    if(toggleParams)toggleParams.onclick=()=>{
+      const type=this.effectEaseSpec(l)?.type||'linear';
+      if(type==='spring')this._easeSpringOpen=!this._easeSpringOpen;
+      else this._easeNumericOpen=!this._easeNumericOpen;
+      this.openInspector('effects');
+    };
+    const reverse=$('#effectEaseReverse');
+    if(reverse)reverse.onclick=()=>{
+      const b=this.normalizeBezierSpec(this.effectEaseSpec(l));
+      history.push();
+      this.applyEffectEasingSpec(l,{type:'cubic-bezier',x1:clamp(1-b.x2,0,1),y1:1-b.y2,x2:clamp(1-b.x1,0,1),y2:1-b.y1});
+      this.openInspector('effects');
+    };
+    const more=$('#effectEaseMoreBtn');
+    if(more)more.onclick=ev=>{
+      ev.stopPropagation();
+      const segInfo=this.effectEaseSegmentList(l,ctx.path);
+      window.omsEasingLibrary?.openOverflowMenu('effect',l,more,{
+        hasSeg:true,
+        segmentCount:segInfo.segments.length,
+        spec:this.effectEaseSpec(l),
+        numericOpen:!!this._easeNumericOpen,
+        springOpen:!!this._easeSpringOpen,
+        onToggleNumeric:()=>{this._easeNumericOpen=!this._easeNumericOpen;this.openInspector('effects')},
+        onToggleSpring:()=>{this._easeSpringOpen=!this._easeSpringOpen;this.openInspector('effects')},
+        onApplyAll:()=>{this.applyEffectEasingToAllSegments(l,this.effectEaseSpec(l))},
+        onOpenCurve:()=>{
+          if(seg.from?.id)this.graphSelectedKeyId=seg.from.id;
+          this.effectEaseEditorOpen=false;this.curveReturnToEasing=false;
+          this.openGraphEditor(ctx.path,{fromEffectEasing:true});
+        },
+        onResetLinear:()=>{history.push();this.applyEffectEasingSpec(l,this.effectClone(EASING_PRESETS.linear));this.openInspector('effects')}
+      });
+    };
     const bindSpring=(rangeId,numId,key,min,max)=>{const r=$('#'+rangeId),n=$('#'+numId);if(!r||!n)return;let pushed=false;const checkpoint=()=>{if(!pushed){history.push();pushed=true}};const apply=raw=>{const cur=this.effectEaseSpec(l),next={type:'spring',stiffness:Number(cur.stiffness??130),damping:Number(cur.damping??13),mass:Number(cur.mass??1)};next[key]=clamp(Number(raw)||0,min,max);r.value=next[key];n.value=next[key];this.applyEffectEasingSpec(l,next,{rebuild:false})};r.onpointerdown=checkpoint;r.oninput=e=>{checkpoint();apply(e.target.value)};r.onchange=()=>{pushed=false;timeline.rebuild()};n.onfocus=checkpoint;n.oninput=e=>{checkpoint();apply(e.target.value)};n.onchange=()=>{pushed=false;timeline.rebuild()}};
     bindSpring('effectEaseStiffness','effectEaseStiffnessN','stiffness',20,400);bindSpring('effectEaseDamping','effectEaseDampingN','damping',1,60);bindSpring('effectEaseMass','effectEaseMassN','mass',.1,5);
     const ids=['effectEaseX1','effectEaseY1','effectEaseX2','effectEaseY2'],readBezier=()=>({type:'cubic-bezier',x1:clamp(Number($('#effectEaseX1')?.value)||0,0,1),y1:clamp(Number($('#effectEaseY1')?.value)||0,-1.5,2.5),x2:clamp(Number($('#effectEaseX2')?.value)||0,0,1),y2:clamp(Number($('#effectEaseY2')?.value)||0,-1.5,2.5)});
@@ -26443,7 +26612,7 @@ class UIController{
     return props.length>0&&props.every(prop=>model.anim.hasKeyAt(l,prop,model.time));
   }
   transformEaseShort(name){
-    const map={'linear':'LIN','ease-in':'IN','ease-out':'OUT','ease-in-out':'IN↔OUT','overshoot':'OVR','spring':'SPR','hold':'HOLD','custom':'CST'};
+    const map={'linear':'LIN','ease-in':'IN','ease-out':'OUT','ease-in-out':'IN↔OUT','overshoot':'OVR','anticipate':'ANT','back-in-out':'BACK','spring':'SPR','hold':'HOLD','snap-out':'SNAP↑','snap-in':'SNAP↓','sharp-io':'SHARP','custom':'CST'};
     return map[name]||String(name||'LIN').toUpperCase();
   }
   easingPresetName(spec){
@@ -26452,6 +26621,15 @@ class UIController{
       if(JSON.stringify(spec)===JSON.stringify(preset)) return name;
     }
     return 'custom';
+  }
+  easingDisplayLabel(spec){
+    const name=this.easingPresetName(spec);
+    return EASING_LABELS[name]||name||'Custom Cubic Bezier';
+  }
+  resolveEaseFamilyIndex(spec){
+    const auto=typeof omsEasingFamilyOf==='function'?omsEasingFamilyOf(spec):0;
+    if(this._easeFamilyOverride!=null&&EASING_FAMILIES[this._easeFamilyOverride])return this._easeFamilyOverride;
+    return auto;
   }
   transformModeEasingName(l){
     const seg=this.transformModeSegmentsAt(l)[0];
@@ -26562,7 +26740,7 @@ class UIController{
     this.updateTransformEaseUI(l);
     if(this.transformEaseEditorOpen){
       const segs=this.transformModeSegmentsAt(l);
-      const editor=$('.easeEditor');
+      const editor=$('.omsEaseModern, .easeEditor');
       const currentStructure=editor?.dataset?.easeStructure||'';
       if(segs.length){
         const spec=this.transformModeEasingSpec(l);
@@ -26575,7 +26753,6 @@ class UIController{
           return;
         }
         this.drawTransformEaseEditor(l);
-        this.updateTransformEasePresetRail(l);
       }else{
         // V5.85 — the playhead is not between two keyframes. Replace any stale
         // Bezier/Spring/Hold graph with the neutral “Pilih Segmen” UI immediately,
@@ -26680,13 +26857,15 @@ class UIController{
     return structuredClone(EASING_PRESETS.linear);
   }
   easeBezierRange(b){
-    const min=Math.min(0,b.y1,b.y2),max=Math.max(1,b.y1,b.y2);
+    const rawMin=Math.min(0,b.y1,b.y2),rawMax=Math.max(1,b.y1,b.y2);
+    const pad=Math.max(.12,(rawMax-rawMin)*.08);
+    const min=rawMin-pad,max=rawMax+pad;
     return {min,max,span:max-min};
   }
   easeGraphHorizontalSpan(svg){
     const width=svg.clientWidth,height=svg.clientHeight;
     if(!svg.classList.contains('easeWideGraph')||!width||!height)return 86;
-    return 100*width/height-14;
+    return Math.max(40,100*width/height-14);
   }
   drawEaseBezier(svg,b,prefix){
     const horizontalSpan=this.easeGraphHorizontalSpan(svg);
@@ -26695,13 +26874,20 @@ class UIController{
     const {min,span}=this.easeBezierRange(b);
     const y=v=>93-(v-min)*86/span;
     const x1=7+b.x1*horizontalSpan,x2=7+b.x2*horizontalSpan,y1=y(b.y1),y2=y(b.y2),start=y(0),end=y(1);
+    const isOvershoot=b.y1<-1e-4||b.y1>1+1e-4||b.y2<-1e-4||b.y2>1+1e-4;
     const attrs=(el,values)=>{
+      if(!el)return;
       for(const [name,value] of Object.entries(values))el.setAttribute(name,value);
     };
     const bounds=svg.querySelector('.easeBezierBounds');
+    const dash0=svg.querySelector('.easeDash0');
+    const dash1=svg.querySelector('.easeDash1');
     const [crossX,crossY]=svg.querySelectorAll('.easeCross');
     const [anchor1,anchor2]=svg.querySelectorAll('.easeAnchor');
-    attrs(bounds,{y:end,width:horizontalSpan,height:start-end});
+    bounds?.classList.toggle('isOvershoot',isOvershoot);
+    attrs(bounds,{y:end,width:horizontalSpan,height:Math.max(1,start-end)});
+    attrs(dash0,{x1:7,x2:right,y1:start,y2:start});
+    attrs(dash1,{x1:7,x2:right,y1:end,y2:end});
     attrs(crossX,{x1:middle,x2:middle,y1:end,y2:start});
     attrs(crossY,{x2:right,y1:y(.5),y2:y(.5)});
     attrs(svg.querySelector('#'+prefix+'Playhead'),{y1:end,y2:start});
@@ -26712,6 +26898,49 @@ class UIController{
     attrs(svg.querySelector('#'+prefix+'Handle1'),{cx:x1,cy:y1});
     attrs(svg.querySelector('#'+prefix+'Handle2'),{cx:x2,cy:y2});
     attrs(svg.querySelector('#'+prefix+'Curve'),{d:`M7 ${start} C${x1} ${y1} ${x2} ${y2} ${right} ${end}`});
+    const badge=document.getElementById(prefix+'Badge');
+    if(badge){
+      badge.textContent=`${b.x1.toFixed(2)}, ${b.y1.toFixed(2)}, ${b.x2.toFixed(2)}, ${b.y2.toFixed(2)}`;
+      badge.classList.toggle('isOvershoot',isOvershoot);
+    }
+    svg.closest('.easeGraphWrap')?.classList.toggle('isOvershoot',isOvershoot);
+  }
+  drawEaseSpecialGraph(svg,spec,prefix,progress){
+    const horizontalSpan=this.easeGraphHorizontalSpan(svg);
+    const right=7+horizontalSpan;
+    svg.setAttribute('viewBox','0 0 '+(horizontalSpan+14)+' 100');
+    const isSpring=spec?.type==='spring';
+    const lo=isSpring?-.35:-.12,hi=isSpring?1.35:1.12,span=hi-lo;
+    const y=v=>93-(v-lo)*86/span;
+    const start=y(0),end=y(1);
+    const attrs=(el,vals)=>{if(el)for(const [k,v] of Object.entries(vals))el.setAttribute(k,v)};
+    attrs(svg.querySelector('.easeBezierBounds'),{y:end,width:horizontalSpan,height:Math.max(1,start-end)});
+    attrs(svg.querySelector('.easeDash0'),{x1:7,x2:right,y1:start,y2:start});
+    attrs(svg.querySelector('.easeDash1'),{x1:7,x2:right,y1:end,y2:end});
+    const ph=svg.querySelector('#'+prefix+'Playhead');
+    if(ph){
+      if(progress==null)ph.style.opacity='0';
+      else{const px=7+progress*horizontalSpan;attrs(ph,{x1:px.toFixed(3),x2:px.toFixed(3),y1:end,y2:start});ph.style.opacity=''}
+    }
+    const curve=svg.querySelector('#'+prefix+'Curve');
+    if(curve){
+      if(isSpring){
+        let d='';
+        for(let i=0;i<=80;i++){
+          const t=i/80,v=clamp(AnimationEngine.ease(spec,t),lo,hi);
+          d+=(i?' L':'M')+(7+t*horizontalSpan).toFixed(2)+' '+y(v).toFixed(2);
+        }
+        curve.setAttribute('d',d);
+      }else{
+        const midX=(7+(horizontalSpan*.94)).toFixed(2);
+        curve.setAttribute('d',`M7 ${start.toFixed(2)} L${midX} ${start.toFixed(2)} L${midX} ${end.toFixed(2)} L${right.toFixed(2)} ${end.toFixed(2)}`);
+      }
+    }
+    const badge=document.getElementById(prefix+'Badge');
+    if(badge){
+      badge.textContent=isSpring?`K:${Math.round(spec.stiffness??130)} D:${Number(spec.damping??13).toFixed(1)}`:'STEP HOLD';
+      badge.classList.toggle('isOvershoot',false);
+    }
   }
   bindEaseBezierDrag(svg,prefix,read,apply,commit,redraw){
     const handles=[1,2].map(i=>svg?.querySelector('#'+prefix+'Handle'+i));
@@ -26721,19 +26950,31 @@ class UIController{
     this.easeGraphResizeObserver.observe(svg);
     let drag=null;
     const point=(e,inverse)=>new DOMPoint(e.clientX,e.clientY).matrixTransform(inverse);
+    const startHandleDrag=(e,index)=>{
+      if(drag||e.button!==0)return;
+      const matrix=svg.getScreenCTM();
+      if(!matrix)return;
+      e.preventDefault();
+      e.stopPropagation();
+      try{svg.setPointerCapture(e.pointerId)}catch(_){}
+      const inverse=matrix.inverse(),spec=read();
+      drag={id:e.pointerId,position:point(e,inverse),inverse,spec,
+        span:this.easeBezierRange(spec).span,horizontalSpan:Math.max(40,svg.viewBox.baseVal.width-14),x:'x'+(index+1),y:'y'+(index+1),changed:false};
+    };
     handles.forEach((handle,index)=>{
-      handle.onpointerdown=e=>{
-        if(drag||e.button!==0)return;
-        const matrix=svg.getScreenCTM();
-        if(!matrix)return;
-        e.preventDefault();
-        e.stopPropagation();
-        handle.setPointerCapture(e.pointerId);
-        const inverse=matrix.inverse(),spec=read();
-        drag={id:e.pointerId,position:point(e,inverse),inverse,spec,
-          span:this.easeBezierRange(spec).span,horizontalSpan:svg.viewBox.baseVal.width-14,x:'x'+(index+1),y:'y'+(index+1),changed:false};
-      };
+      handle.onpointerdown=e=>startHandleDrag(e,index);
     });
+    svg.onpointerdown=e=>{
+      if(drag||e.button!==0)return;
+      let best=-1,bestDist=22;
+      handles.forEach((h,idx)=>{
+        const r=h.getBoundingClientRect();
+        const cx=r.left+r.width/2,cy=r.top+r.height/2;
+        const d=Math.hypot(e.clientX-cx,e.clientY-cy);
+        if(d<bestDist){bestDist=d;best=idx}
+      });
+      if(best>=0)startHandleDrag(e,best);
+    };
     svg.onpointermove=e=>{
       if(drag?.id!==e.pointerId)return;
       const {position,inverse,spec,span,horizontalSpan,x,y}=drag;
@@ -26750,6 +26991,7 @@ class UIController{
       if(drag?.id!==e.pointerId)return;
       const {changed}=drag;
       drag=null;
+      try{if(svg.hasPointerCapture?.(e.pointerId))svg.releasePointerCapture(e.pointerId)}catch(_){}
       if(changed)commit();
     };
     svg.onpointerup=finish;
@@ -26790,30 +27032,206 @@ class UIController{
     this.applyTransformEasingSpec(l,preset);
   }
   transformEasePresetPath(spec){
-    if(!spec)return 'M2 30 L30 2';
-    if(spec.type==='linear')return 'M2 30 L30 2';
-    if(spec.type==='hold')return 'M2 30 L26 30 L30 2';
+    if(!spec)return 'M4 28 L28 4';
+    if(spec.type==='linear')return 'M4 28 L28 4';
+    if(spec.type==='hold')return 'M4 26 L26 26 L26 6 L28 6';
     if(spec.type==='cubic-bezier'){
-      const x1=2+28*clamp(spec.x1,0,1);
-      const y1=30-28*clamp(spec.y1,-.25,1.25);
-      const x2=2+28*clamp(spec.x2,0,1);
-      const y2=30-28*clamp(spec.y2,-.25,1.25);
-      return `M2 30 C${x1.toFixed(1)} ${y1.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)} 30 2`;
+      const minY=Math.min(0,spec.y1,spec.y2),maxY=Math.max(1,spec.y1,spec.y2);
+      const hasOver=minY<0||maxY>1;
+      const top=hasOver?7:4,bot=hasOver?25:28,spanY=bot-top;
+      const mapY=v=>hasOver?(bot-((v-minY)/Math.max(.001,maxY-minY))*spanY):(bot-v*spanY);
+      const x1=4+24*clamp(spec.x1,0,1);
+      const y1=mapY(spec.y1);
+      const x2=4+24*clamp(spec.x2,0,1);
+      const y2=mapY(spec.y2);
+      return `M4 ${mapY(0).toFixed(1)} C${x1.toFixed(1)} ${y1.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)} 28 ${mapY(1).toFixed(1)}`;
     }
     if(spec.type==='spring'){
       const pts=[];
       for(let i=0;i<=18;i++){
         const t=i/18;
-        const v=clamp(AnimationEngine.ease(spec,t),-.2,1.2);
-        pts.push(`${(2+t*28).toFixed(1)} ${(30-v*28).toFixed(1)}`);
+        const v=clamp(AnimationEngine.ease(spec,t),-.2,1.25);
+        pts.push(`${(4+t*24).toFixed(1)} ${(26-((v+.2)/1.45)*20).toFixed(1)}`);
       }
       return 'M'+pts.join(' L');
     }
-    return 'M2 30 L30 2';
+    return 'M4 28 L28 4';
+  }
+  transformEaseSegmentList(l){
+    const props=this.transformModeProps(l);
+    const times=[...new Set(props.flatMap(p=>(l?.kf?.[p]||[]).map(k=>+k.t||0)))].sort((a,b)=>a-b);
+    const segments=[];
+    for(let i=0;i<times.length-1;i++){
+      if(times[i+1]-times[i]>1e-5){
+        segments.push({fromT:times[i],toT:times[i+1],midT:(times[i]+times[i+1])/2,index:i});
+      }
+    }
+    const cur=this.transformModeSegmentsAt(l)[0];
+    const currentIndex=cur?segments.findIndex(s=>Math.abs(s.fromT-cur.from.t)<.02&&Math.abs(s.toT-cur.to.t)<.02):-1;
+    return {segments,currentIndex};
+  }
+  stepTransformEaseSegment(l,dir){
+    const {segments,currentIndex}=this.transformEaseSegmentList(l);
+    if(!segments.length)return false;
+    const targetIdx=currentIndex<0?(dir>0?0:segments.length-1):currentIndex+dir;
+    if(targetIdx<0||targetIdx>=segments.length)return false;
+    const target=segments[targetIdx];
+    const t=clamp(target.midT,0,Math.max(0,model.project?.duration||target.toT));
+    if(typeof setTime==='function')setTime(t);
+    else{model.time=t;media?.sync?.(t,false);this.updatePlayhead?.();renderer?.render?.();timeline?.updateKeyframePlayheadState?.()}
+    if(this.transformEaseEditorOpen)this.openInspector('move');
+    return true;
+  }
+  applyTransformEasingToAllSegments(l,spec){
+    const props=this.transformModeProps(l);
+    let count=0;
+    history.push();
+    for(const prop of props){
+      const arr=(l?.kf?.[prop]||[]).slice().sort((a,b)=>a.t-b.t);
+      for(let i=0;i<arr.length-1;i++){
+        arr[i].easing=structuredClone(spec);
+        count++;
+      }
+    }
+    timeline.rebuild();
+    this.updateTransformKeyUI(l);
+    if(this.transformEaseEditorOpen)this.drawTransformEaseEditor(l);
+    renderer.render();
+    toast(count?`Easing diterapkan ke ${count} segmen`:'Tidak ada segmen untuk diterapkan');
+    return count>0;
+  }
+  easePresetsColumnHTML(familyIdx,curName,presetAttr,disabled=false){
+    const fam=EASING_FAMILIES[familyIdx]||EASING_FAMILIES[0];
+    return `<div class="omsEasePresetsCol">${fam.presets.map(name=>{
+      const spec=EASING_PRESETS[name];
+      const path=this.transformEasePresetPath(spec);
+      const title=EASING_LABELS[name]||name;
+      return `<button type="button" class="omsEaseTile ${!disabled&&curName===name?'active':''}" ${presetAttr}="${name}" ${disabled?'disabled':''} title="${esc(title)}" aria-label="${esc(title)}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg></button>`;
+    }).join('')}</div>`;
+  }
+  easeFamiliesColumnHTML(familyIdx,disabled=false){
+    return `<div class="omsEaseFamiliesCol">${EASING_FAMILIES.map((fam,idx)=>{
+      const spec=EASING_PRESETS[fam.icon];
+      const path=this.transformEasePresetPath(spec);
+      const active=idx===familyIdx;
+      return `<button type="button" class="omsEaseFamilyTab ${active?'active':''}" data-ease-family="${idx}" ${disabled?'disabled':''} title="${esc(fam.label)}" aria-label="${esc(fam.label)}" aria-pressed="${active}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg></button>`;
+    }).join('')}</div>`;
+  }
+  syncModernEaseSelectionUI(mode,spec){
+    const curName=this.easingPresetName(spec);
+    const famIdx=this.resolveEaseFamilyIndex(spec);
+    const attr=mode==='effect'?'data-effect-ease-preset':'data-transform-ease-preset';
+    $$('['+attr+']').forEach(btn=>btn.classList.toggle('active',btn.dataset[mode==='effect'?'effectEasePreset':'transformEasePreset']===curName));
+    $$('[data-ease-family]').forEach(tab=>tab.classList.toggle('active',Number(tab.dataset.easeFamily)===famIdx));
+    const nameEl=$(mode==='effect'?'#effectEaseName':'#easeEditorName');
+    if(nameEl)nameEl.textContent=this.easingDisplayLabel(spec);
+  }
+  buildModernEasingPanelHTML({mode,layer,hasSeg,spec,segInfo,subtitle='',emptyTitle='Pilih Segmen',emptyHint='Arahkan playhead di antara dua keyframe.',canJump=false}){
+    const isEffect=mode==='effect';
+    const prefix=isEffect?'effectEase':'ease';
+    const svgId=isEffect?'effectEaseGraph':'transformEaseGraph';
+    const backId=isEffect?'effectEaseBack':'easeEditorBack';
+    const revId=isEffect?'effectEaseReverse':'easeReverseCurve';
+    const moreId=isEffect?'effectEaseMoreBtn':'easeMoreBtn';
+    const nameId=isEffect?'effectEaseName':'easeEditorName';
+    const presetAttr=isEffect?'data-effect-ease-preset':'data-transform-ease-preset';
+    const type=hasSeg?(spec?.type||'linear'):'none';
+    const structure=!hasSeg?'none':type==='spring'?'spring':type==='hold'?'hold':'bezier';
+    const curName=hasSeg?this.easingPresetName(spec):'linear';
+    const famIdx=hasSeg?this.resolveEaseFamilyIndex(spec):0;
+    const canReverse=hasSeg&&(type==='cubic-bezier'||type==='linear');
+    const numericOpen=!!this._easeNumericOpen&&structure==='bezier';
+    const springOpen=!!this._easeSpringOpen&&structure==='spring';
+    const segs=segInfo?.segments||[];
+    const segIdx=segInfo?.currentIndex??-1;
+    const hasPrev=segs.length>0&&(segIdx<0||segIdx>0);
+    const hasNext=segs.length>0&&(segIdx<0||segIdx<segs.length-1);
+
+    const backSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const tuneSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2.2" fill="#141720"/><circle cx="15" cy="16" r="2.2" fill="#141720"/></svg>';
+    const revSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 9.5h15l-3.2-3.2M19.5 14.5h-15l3.2 3.2"/></svg>';
+    const dotsSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="18" cy="12" r="1.7" fill="currentColor" stroke="none"/></svg>';
+    const prevSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+    const nextSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+    const slot2=structure==='spring'
+      ?`<button type="button" class="omsEaseRailBtn ${springOpen?'active':''}" data-ease-toggle-params title="Parameter Spring" aria-label="Parameter Spring" aria-pressed="${springOpen}">${tuneSvg}</button>`
+      :`<span class="omsEaseRailSpacer" aria-hidden="true"></span>`;
+
+    const leftRail=`<div class="omsEaseLeftRail">
+      <button id="${backId}" type="button" class="omsEaseRailBtn" title="Kembali" aria-label="Kembali">${backSvg}</button>
+      ${slot2}
+      <button id="${revId}" type="button" class="omsEaseRailBtn" ${canReverse?'':'disabled'} title="Balik Kurva" aria-label="Balik Kurva">${revSvg}</button>
+      <button id="${moreId}" type="button" class="omsEaseRailBtn" title="Opsi Easing Lainnya" aria-label="Opsi Easing Lainnya" aria-haspopup="menu">${dotsSvg}</button>
+    </div>`;
+
+    let graphContent='';
+    if(!hasSeg){
+      graphContent=`<div class="omsEaseEmpty"><b>${esc(emptyTitle)}</b><span>${esc(emptyHint)}</span>${canJump?`<button id="${prefix}JumpSeg" class="omsEaseJumpBtn" type="button">Ke Segmen Aktif ›</button>`:''}</div>`;
+    }else if(structure==='bezier'){
+      graphContent=`<svg class="easeWideGraph" id="${svgId}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+        <rect class="easeBezierBounds" x="7" y="7" width="86" height="86"></rect>
+        <line class="easeDash1" x1="7" y1="7" x2="93" y2="7"></line>
+        <line class="easeDash0" x1="7" y1="93" x2="93" y2="93"></line>
+        <line class="easeCross" x1="50" y1="7" x2="50" y2="93"></line>
+        <line class="easeCross" x1="7" y1="50" x2="93" y2="50"></line>
+        <line id="${prefix}Playhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line>
+        <line id="${prefix}Guide1" class="easeGuide" x1="7" y1="93" x2="7" y2="93"></line>
+        <line id="${prefix}Guide2" class="easeGuide" x1="93" y1="7" x2="93" y2="7"></line>
+        <path id="${prefix}Curve" class="easeCurve" d=""></path>
+        <circle class="easeAnchor" cx="7" cy="93" r="1.9"></circle>
+        <circle class="easeAnchor" cx="93" cy="7" r="1.9"></circle>
+        <circle id="${prefix}Handle1" class="easeHandle" cx="7" cy="93" r="4.8"></circle>
+        <circle id="${prefix}Handle2" class="easeHandle" cx="93" cy="7" r="4.8"></circle>
+      </svg>`;
+    }else{
+      graphContent=`<svg class="easeWideGraph" id="${svgId}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+        <rect class="easeBezierBounds" x="7" y="7" width="86" height="86"></rect>
+        <line class="easeDash1" x1="7" y1="7" x2="93" y2="7"></line>
+        <line class="easeDash0" x1="7" y1="93" x2="93" y2="93"></line>
+        <line id="${prefix}Playhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line>
+        <path id="${prefix}Curve" class="easeCurve" d=""></path>
+      </svg>`;
+    }
+
+    let paramStrip='';
+    if(numericOpen){
+      const bez=this.normalizeBezierSpec(spec);
+      const xp=isEffect?'effectEaseX':'easeX',yp=isEffect?'effectEaseY':'easeY';
+      paramStrip=`<div class="omsEaseParamStrip">
+        <label class="easeParam"><span>X1</span><input id="${xp}1" type="number" min="0" max="1" step=".01" value="${bez.x1.toFixed(2)}"></label>
+        <label class="easeParam"><span>Y1</span><input id="${yp}1" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y1.toFixed(2)}"></label>
+        <label class="easeParam"><span>X2</span><input id="${xp}2" type="number" min="0" max="1" step=".01" value="${bez.x2.toFixed(2)}"></label>
+        <label class="easeParam"><span>Y2</span><input id="${yp}2" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y2.toFixed(2)}"></label>
+      </div>`;
+    }else if(springOpen){
+      const spId=isEffect?'effectEase':'easeSpring';
+      paramStrip=`<div class="omsEaseSpringStrip">
+        <label class="easeSpringRow"><span>Stiffness</span><input id="${spId}Stiffness" type="range" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"><input id="${spId}StiffnessN" type="number" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"></label>
+        <label class="easeSpringRow"><span>Damping</span><input id="${spId}Damping" type="range" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"><input id="${spId}DampingN" type="number" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"></label>
+        <label class="easeSpringRow"><span>Mass</span><input id="${spId}Mass" type="range" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"><input id="${spId}MassN" type="number" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"></label>
+      </div>`;
+    }
+
+    const subtitleChip=subtitle?`<span class="omsEaseCtxChip">${esc(subtitle)}</span>`:'';
+    const badgeChip=hasSeg?`<span id="${prefix}Badge" class="omsEaseCoordBadge"></span>`:'';
+    const navLabel=hasSeg?this.easingDisplayLabel(spec):'Tidak Ada Segmen';
+    const navBar=`<div class="omsEaseNavBar">
+      <button type="button" class="omsEaseStepBtn" data-ease-step="-1" ${hasPrev?'':'disabled'} title="Segmen sebelumnya" aria-label="Segmen sebelumnya">${prevSvg}</button>
+      <span id="${nameId}" class="omsEaseCurName">${esc(navLabel)}</span>
+      <button type="button" class="omsEaseStepBtn" data-ease-step="1" ${hasNext?'':'disabled'} title="Segmen berikutnya" aria-label="Segmen berikutnya">${nextSvg}</button>
+    </div>`;
+
+    const centerCol=`<div class="omsEaseCenterCol">
+      <div class="easeGraphWrap omsEaseGraphBox">${graphContent}${subtitleChip}${badgeChip}</div>
+      ${paramStrip}
+      ${navBar}
+    </div>`;
+
+    return `<div class="omsEaseModern easeEditor" data-ease-mode="${mode}" data-ease-structure="${structure}">${leftRail}${centerCol}${this.easePresetsColumnHTML(famIdx,curName,presetAttr,!hasSeg||layer?.locked)}${this.easeFamiliesColumnHTML(famIdx,!hasSeg||layer?.locked)}</div>`;
   }
   updateTransformEasePresetRail(l){
-    const current=this.transformModeEasingName(l);
-    $$('[data-transform-ease-preset]').forEach(btn=>btn.classList.toggle('active',btn.dataset.transformEasePreset===current));
+    this.syncModernEaseSelectionUI('transform',this.transformModeEasingSpec(l));
   }
   transformEasePlayheadProgress(l){
     const seg=this.transformModeSegmentsAt(l)[0];
@@ -26829,84 +27247,33 @@ class UIController{
     const x=7+progress*this.easeGraphHorizontalSpan(line.ownerSVGElement);
     line.setAttribute('x1',x.toFixed(3));
     line.setAttribute('x2',x.toFixed(3));
-    line.setAttribute('y1','7');
-    line.setAttribute('y2','93');
     line.style.opacity='';
   }
   transformEasePresetRailHTML(l){
-    const current=this.transformModeEasingName(l);
-    const presets=[
-      ['linear','LIN'],
-      ['ease-in','IN'],
-      ['ease-out','OUT'],
-      ['ease-in-out','IO'],
-      ['overshoot','OVR'],
-      ['spring','SPR'],
-      ['hold','HLD']
-    ];
-    return `<div class="easePresetRail">${presets.map(([name,label])=>{
-      const spec=EASING_PRESETS[name];
-      const path=this.transformEasePresetPath(spec);
-      return `<button class="easePresetBtn ${current===name?'active':''}" data-transform-ease-preset="${name}" title="${name}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg><small>${label}</small></button>`;
-    }).join('')}</div>`;
+    const spec=this.transformModeEasingSpec(l);
+    return this.easeFamiliesColumnHTML(this.resolveEaseFamilyIndex(spec),!this.transformModeHasEaseSegment(l)||l?.locked);
   }
   transformEaseEditorHTML(l){
-    if(!this.transformModeHasEaseSegment(l)){
-      return `<div class="easeEditor" data-ease-structure="none"><div class="easeEditorHead"><b>Easing</b><small>Tidak ada segmen aktif</small></div><div class="easeNoKey"><div><b>Pilih Segmen</b>Arahkan playhead di antara dua keyframe. Easing akan tetap terbuka dan mengikuti segmen saat playhead menemukannya.</div></div><div class="easeEditorFoot"><button id="easeEditorBack">← Kembali</button><span></span></div></div>`;
+    const hasSeg=this.transformModeHasEaseSegment(l);
+    const segInfo=this.transformEaseSegmentList(l);
+    if(!hasSeg){
+      return this.buildModernEasingPanelHTML({
+        mode:'transform',
+        layer:l,
+        hasSeg:false,
+        segInfo,
+        emptyTitle:'Pilih Segmen',
+        emptyHint:'Arahkan playhead di antara dua keyframe.',
+        canJump:segInfo.segments.length>0
+      });
     }
-
-    const spec=this.transformModeEasingSpec(l);
-    const type=spec?.type||'linear';
-    const bez=this.normalizeBezierSpec(spec);
-    const label=this.easingPresetName(spec)==='custom'?'Custom Cubic Bezier':this.transformModeEasingName(l);
-
-    if(type==='spring'){
-      return `<div class="easeEditor" data-ease-structure="spring">
-        <div class="easeEditorHead"><b>Spring Easing</b><small>${esc(label)}</small></div>
-        <div class="easeGraphWrap"><svg id="transformEaseGraph" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><line class="easeAxis" x1="7" y1="93" x2="93" y2="93"></line><line class="easeAxis" x1="7" y1="93" x2="7" y2="7"></line><line id="easePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line><path id="easeCurve" class="easeCurve" d=""></path></svg></div>
-        <div class="easeSpringPanel">
-          <label class="easeSpringRow"><span>Stiffness</span><input id="easeSpringStiffness" type="range" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"><input id="easeSpringStiffnessN" type="number" min="20" max="400" step="1" value="${Number(spec.stiffness??130)}"></label>
-          <label class="easeSpringRow"><span>Damping</span><input id="easeSpringDamping" type="range" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"><input id="easeSpringDampingN" type="number" min="1" max="60" step=".5" value="${Number(spec.damping??13)}"></label>
-          <label class="easeSpringRow"><span>Mass</span><input id="easeSpringMass" type="range" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"><input id="easeSpringMassN" type="number" min=".1" max="5" step=".1" value="${Number(spec.mass??1)}"></label>
-        </div>
-        <div class="easeEditorFoot"><button id="easeEditorBack">← Kembali</button><button id="easeMakeBezier">Bezier</button><button id="easeResetPreset">Reset</button></div>
-      </div>`;
-    }
-
-    if(type==='hold'){
-      return `<div class="easeEditor" data-ease-structure="hold">
-        <div class="easeEditorHead"><b>Hold Easing</b><small>Step / no interpolation</small></div>
-        <div class="easeGraphWrap"><svg id="transformEaseGraph" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet"><line class="easeAxis" x1="7" y1="93" x2="93" y2="93"></line><line class="easeAxis" x1="7" y1="93" x2="7" y2="7"></line><line id="easePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line><path id="easeCurve" class="easeCurve" d="M7 93 L88 93 L93 7"></path></svg></div>
-        <div class="easeHoldPanel"><div><b>HOLD</b><br>Nilai ditahan sampai keyframe berikutnya lalu berpindah tanpa interpolasi.</div></div>
-        <div class="easeEditorFoot"><button id="easeEditorBack">← Kembali</button><button id="easeMakeBezier">Bezier</button><button id="easeResetPreset">Linear</button></div>
-      </div>`;
-    }
-
-    return `<div class="easeEditor" data-ease-structure="bezier">
-      <div class="easeEditorHead"><b>Cubic Bezier Easing</b><small id="easeEditorName">${esc(label)}</small></div>
-      <div class="easeGraphWrap">
-        <svg class="easeWideGraph" id="transformEaseGraph" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
-          <rect class="easeBezierBounds" x="7" y="7" width="86" height="86"></rect>
-          <line class="easeCross" x1="50" y1="7" x2="50" y2="93"></line>
-          <line class="easeCross" x1="7" y1="50" x2="93" y2="50"></line>
-          <line id="easePlayhead" class="easePlayhead" x1="7" y1="7" x2="7" y2="93"></line>
-          <line id="easeGuide1" class="easeGuide" x1="7" y1="93" x2="7" y2="93"></line>
-          <line id="easeGuide2" class="easeGuide" x1="93" y1="7" x2="93" y2="7"></line>
-          <path id="easeCurve" class="easeCurve" d=""></path>
-          <circle class="easeAnchor" cx="7" cy="93" r="1.7"></circle>
-          <circle class="easeAnchor" cx="93" cy="7" r="1.7"></circle>
-          <circle id="easeHandle1" class="easeHandle" cx="7" cy="93" r="4.6"></circle>
-          <circle id="easeHandle2" class="easeHandle" cx="93" cy="7" r="4.6"></circle>
-        </svg>
-      </div>
-      <div class="easeParamGrid">
-        <label class="easeParam"><span>X1</span><input id="easeX1" type="number" min="0" max="1" step=".01" value="${bez.x1.toFixed(2)}"></label>
-        <label class="easeParam"><span>Y1</span><input id="easeY1" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y1.toFixed(2)}"></label>
-        <label class="easeParam"><span>X2</span><input id="easeX2" type="number" min="0" max="1" step=".01" value="${bez.x2.toFixed(2)}"></label>
-        <label class="easeParam"><span>Y2</span><input id="easeY2" type="number" min="-1.5" max="2.5" step=".01" value="${bez.y2.toFixed(2)}"></label>
-      </div>
-      <div class="easeEditorFoot"><button id="easeEditorBack">← Kembali</button><button id="easeReverseCurve">↔ Balik</button><button id="easeResetPreset">Linear</button></div>
-    </div>`;
+    return this.buildModernEasingPanelHTML({
+      mode:'transform',
+      layer:l,
+      hasSeg:true,
+      spec:this.transformModeEasingSpec(l),
+      segInfo
+    });
   }
   drawTransformEaseEditor(l){
     const svg=$('#transformEaseGraph');
@@ -26914,54 +27281,63 @@ class UIController{
     if(!svg||!curve)return;
 
     const spec=this.transformModeEasingSpec(l);
-    this.updateTransformEasePlayhead(l);
-    if(spec.type==='spring'){
-      let d='';
-      for(let i=0;i<=80;i++){
-        const t=i/80;
-        const v=AnimationEngine.ease(spec,t);
-        const x=7+t*86;
-        const y=93-clamp(v,-.35,1.35)*86;
-        d+=(i?' L':'M')+x.toFixed(2)+' '+y.toFixed(2);
+    const progress=this.transformEasePlayheadProgress(l);
+    if(spec.type==='spring'||spec.type==='hold'){
+      this.drawEaseSpecialGraph(svg,spec,'ease',progress);
+    }else{
+      const b=this.normalizeBezierSpec(spec);
+      this.drawEaseBezier(svg,b,'ease');
+      this.updateTransformEasePlayhead(l);
+      const vals={easeX1:b.x1,easeY1:b.y1,easeX2:b.x2,easeY2:b.y2};
+      for(const [id,val] of Object.entries(vals)){
+        const el=$('#'+id);
+        if(el&&document.activeElement!==el)el.value=Number(val).toFixed(2);
       }
-      curve.setAttribute('d',d);
-      this.updateTransformEasePresetRail(l);
-      return;
     }
-    if(spec.type==='hold'){
-      curve.setAttribute('d','M7 93 L88 93 L93 7');
-      this.updateTransformEasePresetRail(l);
-      return;
-    }
-
-    const b=this.normalizeBezierSpec(spec);
-    this.drawEaseBezier(svg,b,'ease');
-
-    const vals={easeX1:b.x1,easeY1:b.y1,easeX2:b.x2,easeY2:b.y2};
-    for(const [id,val] of Object.entries(vals)){
-      const el=$('#'+id);
-      if(el&&document.activeElement!==el)el.value=Number(val).toFixed(2);
-    }
-    const name=$('#easeEditorName');
-    if(name)name.textContent=this.easingPresetName(spec)==='custom'?'Custom Cubic Bezier':this.easingPresetName(spec);
-    this.updateTransformEasePresetRail(l);
+    this.syncModernEaseSelectionUI('transform',spec);
   }
   bindTransformEasingEditor(l){
     if(!this.transformEaseEditorOpen)return;
 
     const back=$('#easeEditorBack');
     if(back)back.onclick=()=>{
-      // V5.83 — Back from the classic/Cubic Bezier easing editor is structural
-      // navigation. Return to the XYZ Position/Rotation transform page.
+      document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade').forEach(el=>el.remove());
       this.transformEaseEditorOpen=false;
       this._transformEasePinContext='';this._transformEasePinnedSegments=[];
+      this._easeFamilyOverride=null;
       this.curveReturnToEasing=false;
-      this.transformMode='position';
       this.drawerMode='move';
       this.openInspector('move');
     };
 
-    if(!this.transformModeHasEaseSegment(l)){
+    $('#easeJumpSeg')?.addEventListener('click',()=>this.stepTransformEaseSegment(l,1));
+
+    const more=$('#easeMoreBtn');
+    const hasSeg=this.transformModeHasEaseSegment(l);
+    if(more)more.onclick=ev=>{
+      ev.stopPropagation();
+      const segInfo=this.transformEaseSegmentList(l);
+      const seg=this.transformModeSegmentsAt(l)[0];
+      window.omsEasingLibrary?.openOverflowMenu('transform',l,more,{
+        hasSeg,
+        segmentCount:segInfo.segments.length,
+        spec:this.transformModeEasingSpec(l),
+        numericOpen:!!this._easeNumericOpen,
+        springOpen:!!this._easeSpringOpen,
+        onToggleNumeric:()=>{this._easeNumericOpen=!this._easeNumericOpen;this.openInspector('move')},
+        onToggleSpring:()=>{this._easeSpringOpen=!this._easeSpringOpen;this.openInspector('move')},
+        onApplyAll:()=>{this.applyTransformEasingToAllSegments(l,this.transformModeEasingSpec(l))},
+        onOpenCurve:()=>{
+          const prop=seg?.prop||this.transformModeProps(l)[0]||this.graphProp;
+          if(seg?.from?.id)this.graphSelectedKeyId=seg.from.id;
+          this.transformEaseEditorOpen=false;this.effectCurveReturnToEasing=false;
+          this.openGraphEditor(prop,{fromEasing:true});
+        },
+        onResetLinear:()=>{history.push();this.setTransformModeEasing(l,'linear');this.openInspector('move')}
+      });
+    };
+
+    if(!hasSeg){
       return;
     }
 
@@ -26969,22 +27345,36 @@ class UIController{
       btn.onclick=()=>{
         history.push();
         const name=btn.dataset.transformEasePreset;
+        this._easeFamilyOverride=null;
+        if((EASING_PRESETS[name]?.type||'linear')!=='spring')this._easeSpringOpen=false;
         this.setTransformModeEasing(l,name);
         this.openInspector('move');
       };
     });
 
-    const makeBezier=$('#easeMakeBezier');
-    if(makeBezier)makeBezier.onclick=()=>{
-      history.push();
-      this.applyTransformEasingSpec(l,{type:'cubic-bezier',x1:.42,y1:0,x2:.58,y2:1});
-      this.openInspector('move');
-    };
+    $$('[data-ease-family]').forEach(tab=>{
+      tab.onclick=()=>{
+        const famIdx=Number(tab.dataset.easeFamily)||0;
+        const fam=EASING_FAMILIES[famIdx];if(!fam)return;
+        this._easeFamilyOverride=famIdx;
+        const curName=this.transformModeEasingName(l);
+        if(!fam.presets.includes(curName)){
+          history.push();
+          this.setTransformModeEasing(l,fam.presets[0]);
+        }
+        this.openInspector('move');
+      };
+    });
 
-    const reset=$('#easeResetPreset');
-    if(reset)reset.onclick=()=>{
-      history.push();
-      this.setTransformModeEasing(l,'linear');
+    $$('[data-ease-step]').forEach(btn=>{
+      btn.onclick=()=>this.stepTransformEaseSegment(l,Number(btn.dataset.easeStep)||0);
+    });
+
+    const toggleParams=$('[data-ease-toggle-params]');
+    if(toggleParams)toggleParams.onclick=()=>{
+      const type=this.transformModeEasingSpec(l)?.type||'linear';
+      if(type==='spring')this._easeSpringOpen=!this._easeSpringOpen;
+      else this._easeNumericOpen=!this._easeNumericOpen;
       this.openInspector('move');
     };
 
@@ -27155,7 +27545,7 @@ class UIController{
       </button>
     </div>`;
     if(this.transformEaseEditorOpen){
-      return `<div class="drawerBody"><div class="transformStudio easeEditing">${actions}<div class="transformMain">${this.transformEaseEditorHTML(l)}</div>${this.transformEasePresetRailHTML(l)}</div></div>`;
+      return `<div class="drawerBody omsEaseDrawerBody">${this.transformEaseEditorHTML(l)}</div>`;
     }
     const resetLabel=m==='position'?(this.cameraOrbitActive(l)?'Reset Orbit + Rotasi':'Reset Posisi + Rotasi'):(m==='rotation'&&l.type==='camera'?'Reset Camera Optics':'Reset');
     const secondModeTitle=l.type==='camera'?'Camera Optics':'Rotasi';
@@ -27406,7 +27796,7 @@ class UIController{
 
       const opening=!this.transformEaseEditorOpen;
       this.transformEaseEditorOpen=opening;
-      if(opening){this._transformEasePinContext='';this._transformEasePinnedSegments=[];this.transformModeSegmentsAt(l)}
+      if(opening){this._easeFamilyOverride=null;this._transformEasePinContext='';this._transformEasePinnedSegments=[];this.transformModeSegmentsAt(l)}
       this.openInspector('move');
     });
 
@@ -64939,91 +65329,220 @@ document.addEventListener('oms:languagechange', () => {
       toast('Preset kurva dihapus');
       return rows;
     },
-    mount(mode, layer) {
-      const editor = document.querySelector('#drawer .easeEditor[data-ease-structure]');
-      if (!editor || editor.dataset.easeStructure === 'none') return;
-      const foot = editor.querySelector('.easeEditorFoot');
-      if (!foot) return;
-      editor.querySelector('.omsEaseLibBar')?.remove();
+    _readSpec(mode, layer) {
+      return mode === 'transform' ? ui.transformModeEasingSpec(layer) : ui.effectEaseSpec(layer);
+    },
+    _applySpec(mode, layer, spec) {
+      const clean = sanitizeEaseSpec(spec);
+      history.push();
+      ui._easeFamilyOverride = null;
+      if (mode === 'transform') {
+        ui.applyTransformEasingSpec(layer, clean);
+        ui.openInspector('move');
+      } else {
+        ui.applyEffectEasingSpec(layer, clean);
+        ui.openInspector('effects');
+      }
+    },
+    closeOverlays() {
+      document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade').forEach(el => el.remove());
+    },
+    openOverflowMenu(mode, layer, anchorBtn, opts = {}) {
+      const existing = document.querySelector('.omsEaseMoreMenu');
+      const sameAnchor = existing && existing._anchor === anchorBtn;
+      document.querySelectorAll('.omsEaseMoreMenu,.omsTransformMoreMenu').forEach(el => el.remove());
+      if (sameAnchor) return;
 
-      const readSpec = () => mode === 'transform' ? ui.transformModeEasingSpec(layer) : ui.effectEaseSpec(layer);
-      const applySpec = (spec) => {
-        const clean = sanitizeEaseSpec(spec);
-        history.push();
-        if (mode === 'transform') {
-          ui.applyTransformEasingSpec(layer, clean);
-          ui.openInspector('move');
-        } else {
-          ui.applyEffectEasingSpec(layer, clean);
-          ui.openInspector('effects');
-        }
+      const hasSeg = !!opts.hasSeg;
+      const spec = opts.spec || this._readSpec(mode, layer);
+      const isSpring = spec?.type === 'spring';
+      const isBezier = spec?.type === 'cubic-bezier' || spec?.type === 'linear';
+      const hasClip = !!this.clipboard;
+      const savedCount = loadCustomPresets().length;
+      const segCount = Number(opts.segmentCount) || 0;
+
+      const menu = document.createElement('div');
+      menu.className = 'omsEaseMoreMenu';
+      menu._anchor = anchorBtn;
+      menu.setAttribute('role', 'menu');
+      menu.innerHTML = `
+        <button type="button" data-ease-act="copy" ${hasSeg ? '' : 'disabled'}><span>Salin Kurva</span><b>⧉</b></button>
+        <button type="button" data-ease-act="paste" ${hasClip && hasSeg ? '' : 'disabled'}><span>Tempel Kurva</span><b>📋</b></button>
+        <button type="button" data-ease-act="all" ${hasSeg && segCount >= 1 ? '' : 'disabled'}><span>Terapkan ke Semua</span><b>${segCount || 0}</b></button>
+        <div class="omsEaseMenuSep" role="separator"></div>
+        <button type="button" data-ease-act="save" ${hasSeg ? '' : 'disabled'}><span>Simpan Preset Kurva</span><b>＋</b></button>
+        <button type="button" data-ease-act="presets"><span>Preset Kurva Saya</span><b class="${savedCount ? 'isAccent' : ''}">${savedCount}</b></button>
+        <div class="omsEaseMenuSep" role="separator"></div>
+        ${isBezier ? `<button type="button" data-ease-act="numeric"><span>Edit Angka (X1–Y2)</span><b class="${opts.numericOpen ? 'isAccent' : ''}">${opts.numericOpen ? 'ON' : 'OFF'}</b></button>` : ''}
+        ${isSpring ? `<button type="button" data-ease-act="spring"><span>Parameter Spring</span><b class="${opts.springOpen ? 'isAccent' : ''}">${opts.springOpen ? 'ON' : 'OFF'}</b></button>` : ''}
+        <button type="button" data-ease-act="curve"><span>Curve Editor</span><b>↗</b></button>
+        <button type="button" data-ease-act="linear" ${hasSeg ? '' : 'disabled'}><span>Reset ke Linear</span><b>↺</b></button>
+      `;
+      document.body.appendChild(menu);
+
+      const rect = anchorBtn.getBoundingClientRect();
+      const mw = menu.offsetWidth || 216, mh = menu.offsetHeight || 240;
+      const left = Math.min(window.innerWidth - mw - 8, Math.max(8, rect.right + 6));
+      const top = Math.max(8, Math.min(window.innerHeight - mh - 8, rect.bottom - mh));
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+
+      const closeMenu = () => {
+        menu.remove();
+        window.removeEventListener('pointerdown', outside, true);
+        window.removeEventListener('keydown', onKey, true);
       };
+      const outside = ev => {
+        if (!menu.contains(ev.target) && ev.target !== anchorBtn && !anchorBtn.contains(ev.target)) closeMenu();
+      };
+      const onKey = ev => { if (ev.key === 'Escape') closeMenu(); };
+      setTimeout(() => {
+        window.addEventListener('pointerdown', outside, true);
+        window.addEventListener('keydown', onKey, true);
+      }, 0);
 
-      const bar = document.createElement('div');
-      bar.className = 'omsEaseLibBar';
-      const renderBar = () => {
-        const presets = loadCustomPresets();
-        const hasClip = !!this.clipboard;
-        bar.innerHTML = `
-          <div class="omsEaseLibRow">
-            <button type="button" class="omsEaseLibBtn" data-ease-copy>Salin Kurva</button>
-            <button type="button" class="omsEaseLibBtn" data-ease-paste ${hasClip ? '' : 'disabled'}>Tempel Kurva</button>
-            <button type="button" class="omsEaseLibBtn primary" data-ease-save-toggle>+ Simpan Preset</button>
+      menu.querySelector('[data-ease-act="copy"]')?.addEventListener('click', () => {
+        closeMenu();
+        this.copy(this._readSpec(mode, layer));
+      });
+      menu.querySelector('[data-ease-act="paste"]')?.addEventListener('click', () => {
+        closeMenu();
+        if (!this.clipboard) return toast('Belum ada kurva yang disalin');
+        this._applySpec(mode, layer, this.clipboard);
+        toast('Kurva easing ditempel');
+      });
+      menu.querySelector('[data-ease-act="all"]')?.addEventListener('click', () => {
+        closeMenu();
+        opts.onApplyAll?.();
+      });
+      menu.querySelector('[data-ease-act="save"]')?.addEventListener('click', () => {
+        closeMenu();
+        this.openSaveDialog(mode, layer);
+      });
+      menu.querySelector('[data-ease-act="presets"]')?.addEventListener('click', () => {
+        closeMenu();
+        this.openSavedPresetsDialog(mode, layer);
+      });
+      menu.querySelector('[data-ease-act="numeric"]')?.addEventListener('click', () => {
+        closeMenu();
+        opts.onToggleNumeric?.();
+      });
+      menu.querySelector('[data-ease-act="spring"]')?.addEventListener('click', () => {
+        closeMenu();
+        opts.onToggleSpring?.();
+      });
+      menu.querySelector('[data-ease-act="curve"]')?.addEventListener('click', () => {
+        closeMenu();
+        opts.onOpenCurve?.();
+      });
+      menu.querySelector('[data-ease-act="linear"]')?.addEventListener('click', () => {
+        closeMenu();
+        opts.onResetLinear?.();
+      });
+    },
+    openSaveDialog(mode, layer) {
+      this.closeOverlays();
+      const spec = this._readSpec(mode, layer);
+      const path = typeof ui.transformEasePresetPath === 'function' ? ui.transformEasePresetPath(spec) : 'M4 28 L28 4';
+      const suggested = spec?.type === 'spring'
+        ? `Spring ${Math.round(spec.stiffness || 130)}`
+        : `Kurva ${loadCustomPresets().length + 1}`;
+      const shade = document.createElement('div');
+      shade.className = 'omsEaseModalShade';
+      shade.setAttribute('role', 'presentation');
+      shade.innerHTML = `
+        <section class="omsEaseModal" role="dialog" aria-modal="true" aria-labelledby="omsEaseSaveTitle">
+          <div class="omsEaseModalHead">
+            <svg class="omsEaseModalThumb" viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg>
+            <b id="omsEaseSaveTitle">Simpan Preset Kurva</b>
+            <button type="button" class="omsEaseModalClose" aria-label="Tutup">×</button>
           </div>
-          <div class="omsEaseSaveForm" data-ease-save-form hidden>
-            <input type="text" class="omsEaseSaveInput" data-ease-save-name maxlength="32" placeholder="Nama preset kurva…">
-            <button type="button" class="omsEaseLibBtn primary" data-ease-save-ok>Simpan</button>
-            <button type="button" class="omsEaseLibBtn" data-ease-save-cancel>Batal</button>
+          <div class="omsEaseModalBody">
+            <input type="text" class="omsEaseModalInput" maxlength="32" value="${esc(suggested)}" placeholder="Nama preset kurva…">
           </div>
-          <div class="omsEaseCustomStrip">${presets.map(p => {
-            const path = typeof ui.transformEasePresetPath === 'function' ? ui.transformEasePresetPath(p.spec) : 'M4 28 L28 4';
-            return `<span class="omsEaseCustomChip" data-ease-chip="${esc(p.id)}"><button type="button" class="apply" data-ease-apply="${esc(p.id)}" title="${esc(p.name)}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg><span>${esc(p.name)}</span></button><button type="button" class="del" data-ease-del="${esc(p.id)}" aria-label="Hapus ${esc(p.name)}">×</button></span>`;
-          }).join('')}</div>`;
+          <div class="omsEaseModalFoot">
+            <button type="button" class="omsEaseModalBtn" data-modal-cancel>Batal</button>
+            <button type="button" class="omsEaseModalBtn primary" data-modal-ok>Simpan</button>
+          </div>
+        </section>`;
+      document.body.appendChild(shade);
+      const input = shade.querySelector('.omsEaseModalInput');
+      const close = () => { shade.remove(); window.removeEventListener('keydown', onKey, true); };
+      const onKey = ev => { if (ev.key === 'Escape') close(); };
+      window.addEventListener('keydown', onKey, true);
+      shade.onclick = ev => { if (ev.target === shade) close(); };
+      shade.querySelector('.omsEaseModalClose').onclick = close;
+      shade.querySelector('[data-modal-cancel]').onclick = close;
+      const commit = () => {
+        this.savePreset(input.value, spec);
+        close();
+      };
+      shade.querySelector('[data-modal-ok]').onclick = commit;
+      input.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commit(); } };
+      setTimeout(() => { input.focus(); input.select(); }, 0);
+    },
+    openSavedPresetsDialog(mode, layer) {
+      this.closeOverlays();
+      const shade = document.createElement('div');
+      shade.className = 'omsEaseModalShade';
+      shade.setAttribute('role', 'presentation');
+      const close = () => { shade.remove(); window.removeEventListener('keydown', onKey, true); };
+      const onKey = ev => { if (ev.key === 'Escape') close(); };
+      window.addEventListener('keydown', onKey, true);
+      shade.onclick = ev => { if (ev.target === shade) close(); };
 
-        bar.querySelector('[data-ease-copy]').onclick = () => {
-          this.copy(readSpec());
-          renderBar();
-        };
-        bar.querySelector('[data-ease-paste]').onclick = () => {
-          if (!this.clipboard) return toast('Belum ada kurva yang disalin');
-          applySpec(this.clipboard);
-          toast('Kurva easing ditempel');
-        };
-        const form = bar.querySelector('[data-ease-save-form]');
-        const input = bar.querySelector('[data-ease-save-name]');
-        bar.querySelector('[data-ease-save-toggle]').onclick = () => {
-          form.hidden = !form.hidden;
-          if (!form.hidden) {
-            const cur = readSpec();
-            input.value = cur?.type === 'spring' ? `Spring ${Math.round(cur.stiffness || 130)}` : `Kurva ${loadCustomPresets().length + 1}`;
-            input.focus();
-            input.select();
-          }
-        };
-        bar.querySelector('[data-ease-save-cancel]').onclick = () => { form.hidden = true; };
-        const commitSave = () => {
-          this.savePreset(input.value, readSpec());
-          form.hidden = true;
-          renderBar();
-        };
-        bar.querySelector('[data-ease-save-ok]').onclick = commitSave;
-        input.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); commitSave(); } else if (ev.key === 'Escape') { form.hidden = true; } };
-        bar.querySelectorAll('[data-ease-apply]').forEach(btn => {
+      const render = () => {
+        const rows = loadCustomPresets();
+        const canApply = mode === 'transform'
+          ? ui.transformModeHasEaseSegment?.(layer)
+          : !!(ui.effectActiveContext?.(layer) && ui.effectEaseSegmentAt?.(layer, ui.effectActiveContext(layer).path));
+        shade.innerHTML = `
+          <section class="omsEaseModal omsEasePresetModal" role="dialog" aria-modal="true" aria-labelledby="omsEaseListTitle">
+            <div class="omsEaseModalHead">
+              <b id="omsEaseListTitle">Preset Kurva Saya</b>
+              <button type="button" class="omsEaseModalClose" aria-label="Tutup">×</button>
+            </div>
+            <div class="omsEaseModalList">
+              ${rows.length ? rows.map(p => {
+                const path = typeof ui.transformEasePresetPath === 'function' ? ui.transformEasePresetPath(p.spec) : 'M4 28 L28 4';
+                return `<div class="omsEaseSavedRow" data-ease-row="${esc(p.id)}">
+                  <button type="button" class="apply" data-ease-apply="${esc(p.id)}" ${canApply ? '' : 'disabled'}>
+                    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="${path}"></path></svg>
+                    <span>${esc(p.name)}</span>
+                  </button>
+                  <button type="button" class="del" data-ease-del="${esc(p.id)}" aria-label="Hapus ${esc(p.name)}">×</button>
+                </div>`;
+              }).join('') : '<div class="omsEaseSavedEmpty">Belum ada preset kurva tersimpan.<br>Atur kurva lalu pilih <b>Simpan Preset Kurva</b>.</div>'}
+            </div>
+            <div class="omsEaseModalFoot">
+              <button type="button" class="omsEaseModalBtn primary" data-modal-close>Tutup</button>
+            </div>
+          </section>`;
+        shade.querySelector('.omsEaseModalClose').onclick = close;
+        shade.querySelector('[data-modal-close]').onclick = close;
+        shade.querySelectorAll('[data-ease-apply]').forEach(btn => {
           btn.onclick = () => {
             const found = loadCustomPresets().find(p => p.id === btn.dataset.easeApply);
-            if (found) { applySpec(found.spec); toast(`Kurva "${found.name}" diterapkan`); }
+            if (!found) return;
+            this._applySpec(mode, layer, found.spec);
+            toast(`Kurva "${found.name}" diterapkan`);
+            close();
           };
         });
-        bar.querySelectorAll('[data-ease-del]').forEach(btn => {
+        shade.querySelectorAll('[data-ease-del]').forEach(btn => {
           btn.onclick = ev => {
             ev.stopPropagation();
             this.deletePreset(btn.dataset.easeDel);
-            renderBar();
+            render();
           };
         });
       };
-      renderBar();
-      foot.parentNode.insertBefore(bar, foot);
+      render();
+      document.body.appendChild(shade);
+    },
+    mount() {
+      // Actions & saved presets now live cleanly inside the ••• overflow menu.
+      document.querySelector('#drawer .omsEaseLibBar')?.remove();
     }
   };
   window.omsEasingLibrary = OMSEasingLibrary;
@@ -71892,5 +72411,704 @@ html.omsPanelOpen #drawer.omsInspectorRootModern > .omsPanelResize {
 }
 .omsInsMoreItem.danger .ico {
   color:#ff8ea3;
+}
+</style>
+
+<style id="oms-easing-redesign-20261213">
+/* Modern 4-Column Easing Panel Redesign (Transform & Effect Easing, 0px Drawer Parity) */
+#drawer.transformDrawer.transformEaseDrawer > .drawerHead,
+#drawer.effectsDrawer.effectEaseDrawer > .drawerHead {
+  display:none!important;
+}
+#drawer.transformDrawer.transformEaseDrawer > .drawerBody,
+#drawer.effectsDrawer.effectEaseDrawer > .drawerBody {
+  padding:0!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+#drawer.transformDrawer.transformEaseDrawer,
+#drawer.effectsDrawer.effectEaseDrawer {
+  max-height:none!important;
+}
+#drawer.effectEaseDrawer > .omsEffects239 {
+  display:flex!important;
+  flex:1 1 0!important;
+  height:100%!important;
+  min-height:0!important;
+  grid-template-columns:none!important;
+}
+#drawer.effectEaseDrawer > .omsEffects239 > .effectSideRail,
+#drawer.effectEaseDrawer > .omsEffects239 .omsFxHeader239 {
+  display:none!important;
+}
+#drawer.effectEaseDrawer > .omsEffects239 > .effectStackPanel,
+#drawer.effectEaseDrawer > .omsEffects239 .omsFxBody239 {
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  padding:0!important;
+  overflow:hidden!important;
+  display:flex!important;
+  flex-direction:column!important;
+}
+
+.omsEaseModern {
+  flex:1 1 0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr) 54px 50px!important;
+  background:#171a23!important;
+  overflow:hidden!important;
+  gap:0!important;
+}
+@media(max-width:420px){
+  .omsEaseModern {
+    grid-template-columns:44px minmax(0,1fr) 50px 46px!important;
+  }
+}
+
+/* Column 1: Left 4-cell action rail */
+.omsEaseLeftRail {
+  background:#141720;
+  border-right:1px solid rgba(255,255,255,.05);
+  display:grid;
+  grid-template-rows:repeat(4,minmax(0,1fr));
+  padding:4px;
+  gap:4px;
+  min-height:0;
+}
+.omsEaseRailBtn {
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:#d3dbe9;
+  display:grid;
+  place-items:center;
+  padding:0;
+  cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+.omsEaseRailBtn:hover:not(:disabled) {
+  background:rgba(255,255,255,.06);
+}
+.omsEaseRailBtn.active {
+  background:#1c2529;
+  color:#00d7a7;
+  box-shadow:inset 0 0 0 1px rgba(0,215,167,.24);
+}
+.omsEaseRailBtn:disabled {
+  opacity:.28;
+  cursor:default;
+}
+.omsEaseRailBtn svg {
+  width:21px;
+  height:21px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+.omsEaseRailSpacer {
+  display:block;
+}
+
+/* Column 2: Full-height Bezier Graph + slim nav bar */
+.omsEaseCenterCol {
+  min-width:0;
+  min-height:0;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  background:#222634;
+  overflow:hidden;
+}
+.omsEaseModern .omsEaseGraphBox {
+  position:relative;
+  flex:1 1 0!important;
+  width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  min-height:0!important;
+  aspect-ratio:auto!important;
+  align-self:stretch!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:
+    linear-gradient(rgba(128,142,178,.09) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(128,142,178,.09) 1px,transparent 1px),
+    linear-gradient(rgba(128,142,178,.15) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(128,142,178,.15) 1px,transparent 1px),
+    #222634!important;
+  background-size:14px 14px,14px 14px,56px 56px,56px 56px!important;
+}
+.omsEaseModern .omsEaseGraphBox svg#transformEaseGraph,
+.omsEaseModern .omsEaseGraphBox svg#effectEaseGraph {
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  display:block!important;
+  touch-action:none!important;
+  overflow:visible!important;
+}
+.omsEaseModern .easeBezierBounds {
+  fill:none;
+  stroke:rgba(170,185,211,.22);
+  stroke-width:1px;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.omsEaseModern .easeBezierBounds.isOvershoot {
+  stroke:rgba(0,215,167,.38);
+}
+.omsEaseModern .easeDash0,
+.omsEaseModern .easeDash1 {
+  stroke:rgba(218,226,242,.42);
+  stroke-width:1.4px;
+  stroke-dasharray:4 3;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.omsEaseModern .easeCross {
+  stroke:rgba(128,142,176,.28);
+  stroke-width:1px;
+  stroke-dasharray:2.5 2.5;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.omsEaseModern .easePlayhead {
+  stroke:rgba(247,249,255,.92);
+  stroke-width:1.5px;
+  stroke-dasharray:4 2.5;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.omsEaseModern .easeGuide {
+  stroke:rgba(235,241,252,.85);
+  stroke-width:2.1px;
+  stroke-linecap:round;
+  vector-effect:non-scaling-stroke;
+  pointer-events:none;
+}
+.omsEaseModern .easeCurve {
+  fill:none;
+  stroke:#00d7a7;
+  stroke-width:2.8px;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+  filter:drop-shadow(0 0 6px rgba(0,215,167,.35));
+}
+.omsEaseModern .easeAnchor {
+  fill:#00d7a7;
+}
+.omsEaseModern .easeHandle {
+  fill:#f8fafc;
+  stroke:#121723;
+  stroke-width:1px;
+  cursor:grab;
+  touch-action:none;
+}
+.omsEaseModern .easeHandle:active {
+  cursor:grabbing;
+  fill:#79f4d7;
+}
+.omsEaseCtxChip {
+  position:absolute;
+  top:14px;
+  left:8px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(16,20,30,.72);
+  border:1px solid rgba(255,255,255,.08);
+  color:#cbd5e1;
+  font-size:9px;
+  font-weight:650;
+  max-width:48%;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  pointer-events:none;
+}
+.omsEaseCoordBadge {
+  position:absolute;
+  top:14px;
+  right:8px;
+  padding:2px 7px;
+  border-radius:999px;
+  background:rgba(16,20,30,.66);
+  border:1px solid rgba(255,255,255,.07);
+  color:#9aa8c4;
+  font-size:9px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  pointer-events:none;
+  transition:color .14s ease,border-color .14s ease,background .14s ease;
+}
+.omsEaseCoordBadge.isOvershoot {
+  color:#79f4d7;
+  border-color:rgba(0,215,167,.42);
+  background:rgba(0,215,167,.14);
+}
+.omsEaseEmpty {
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:14px;
+  gap:5px;
+  color:#98a5be;
+}
+.omsEaseEmpty b {
+  color:#eef3ff;
+  font-size:12px;
+}
+.omsEaseEmpty span {
+  font-size:10.5px;
+  line-height:1.35;
+  max-width:220px;
+}
+.omsEaseJumpBtn {
+  margin-top:4px;
+  height:28px;
+  padding:0 12px;
+  border-radius:999px;
+  border:1px solid rgba(0,215,167,.5);
+  background:rgba(0,215,167,.14);
+  color:#81f7dc;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* Optional collapsible numeric / spring strip */
+.omsEaseParamStrip {
+  flex:0 0 auto;
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:3px;
+  padding:4px 6px;
+  background:#1a1e2b;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.omsEaseParamStrip .easeParam {
+  padding:2px 4px;
+  background:#141824;
+  border-color:#2e374e;
+}
+.omsEaseParamStrip .easeParam span {
+  font-size:7.5px;
+  font-weight:700;
+}
+.omsEaseParamStrip .easeParam input {
+  height:18px;
+  font-size:10px;
+}
+.omsEaseSpringStrip {
+  flex:0 0 auto;
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:4px 8px;
+  background:#1a1e2b;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.omsEaseSpringStrip .easeSpringRow {
+  grid-template-columns:56px 1fr 44px;
+  font-size:9.5px;
+}
+.omsEaseSpringStrip .easeSpringRow input[type="number"] {
+  height:20px;
+  font-size:10px;
+}
+
+/* Bottom prev/name/next segment bar */
+.omsEaseNavBar {
+  flex:0 0 32px;
+  height:32px;
+  display:grid;
+  grid-template-columns:36px minmax(0,1fr) 36px;
+  align-items:center;
+  padding:0 4px;
+  background:#1c202d;
+  border-top:1px solid rgba(255,255,255,.05);
+}
+.omsEaseStepBtn {
+  width:28px;
+  height:24px;
+  margin:auto;
+  border:0;
+  border-radius:6px;
+  background:#282e40;
+  color:#d9e2f3;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+}
+.omsEaseStepBtn:hover:not(:disabled) {
+  background:#343c52;
+}
+.omsEaseStepBtn:disabled {
+  opacity:.24;
+  cursor:default;
+}
+.omsEaseStepBtn svg {
+  width:15px;
+  height:15px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.omsEaseCurName {
+  text-align:center;
+  font-size:10.5px;
+  font-weight:650;
+  color:#b6c2d9;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  padding:0 4px;
+}
+
+/* Column 3: 4 Preset Tiles */
+.omsEasePresetsCol {
+  background:#141720;
+  border-left:1px solid rgba(255,255,255,.05);
+  display:grid;
+  grid-template-rows:repeat(4,minmax(0,1fr));
+  padding:4px;
+  gap:4px;
+  min-height:0;
+}
+.omsEaseTile {
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#cfd7e6;
+  padding:4px;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+.omsEaseTile:hover:not(:disabled):not(.active) {
+  background:rgba(255,255,255,.06);
+}
+.omsEaseTile.active {
+  background:#242b3d;
+  color:#00d7a7;
+  box-shadow:inset 0 0 0 1px rgba(0,215,167,.28);
+}
+.omsEaseTile:disabled {
+  opacity:.28;
+  cursor:default;
+}
+.omsEaseTile svg {
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.1;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  overflow:visible;
+}
+
+/* Column 4: 3 Family Tabs with inward pointer indicator */
+.omsEaseFamiliesCol {
+  background:#10131b;
+  border-left:1px solid rgba(255,255,255,.04);
+  display:grid;
+  grid-template-rows:repeat(3,minmax(0,1fr));
+  padding:4px 4px 4px 0;
+  gap:4px;
+  min-height:0;
+}
+.omsEaseFamilyTab {
+  position:relative;
+  width:100%;
+  height:100%;
+  min-height:0;
+  border:0;
+  border-radius:0 8px 8px 0;
+  background:transparent;
+  color:#98a5be;
+  padding:4px;
+  display:grid;
+  place-items:center;
+  cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+.omsEaseFamilyTab:hover:not(:disabled):not(.active) {
+  background:rgba(255,255,255,.05);
+  color:#dce5f5;
+}
+.omsEaseFamilyTab.active {
+  background:#1b2030;
+  color:#00d7a7;
+}
+.omsEaseFamilyTab.active::before {
+  content:"";
+  position:absolute;
+  left:0;
+  top:50%;
+  transform:translateY(-50%);
+  width:0;
+  height:0;
+  border-top:8px solid transparent;
+  border-bottom:8px solid transparent;
+  border-left:9px solid #141720;
+  pointer-events:none;
+}
+.omsEaseFamilyTab:disabled {
+  opacity:.28;
+  cursor:default;
+}
+.omsEaseFamilyTab svg {
+  width:23px;
+  height:23px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:2.1;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  overflow:visible;
+}
+
+/* Overflow Menu (•••) */
+.omsEaseMoreMenu {
+  position:fixed;
+  z-index:96000;
+  min-width:214px;
+  padding:5px;
+  border-radius:10px;
+  border:1px solid #354059;
+  background:#1a2030;
+  box-shadow:0 12px 30px rgba(0,0,0,.6);
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+}
+.omsEaseMoreMenu button {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  height:33px;
+  padding:0 10px;
+  border:0;
+  border-radius:7px;
+  background:transparent;
+  color:#e2e8f5;
+  font-size:12px;
+  font-weight:550;
+  cursor:pointer;
+  text-align:left;
+}
+.omsEaseMoreMenu button:hover:not(:disabled) {
+  background:rgba(255,255,255,.07);
+}
+.omsEaseMoreMenu button:disabled {
+  opacity:.35;
+  cursor:default;
+}
+.omsEaseMoreMenu button b {
+  font-size:10.5px;
+  font-weight:750;
+  color:#94a3b8;
+}
+.omsEaseMoreMenu button b.isAccent {
+  color:#00d7a7;
+}
+.omsEaseMenuSep {
+  height:1px;
+  margin:2px 6px;
+  background:rgba(255,255,255,.07);
+}
+
+/* Save Preset & Saved Presets Modals */
+.omsEaseModalShade {
+  position:fixed;
+  inset:0;
+  z-index:97000;
+  background:rgba(7,10,16,.66);
+  backdrop-filter:blur(4px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:16px;
+}
+.omsEaseModal {
+  width:min(340px,100%);
+  background:#1a2030;
+  border:1px solid #354059;
+  border-radius:12px;
+  box-shadow:0 18px 42px rgba(0,0,0,.65);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+}
+.omsEaseModalHead {
+  display:flex;
+  align-items:center;
+  gap:9px;
+  padding:12px 14px;
+  border-bottom:1px solid rgba(255,255,255,.07);
+  color:#eef3ff;
+  font-size:13.5px;
+}
+.omsEaseModalHead b {
+  flex:1;
+}
+.omsEaseModalThumb {
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:#00d7a7;
+  stroke-width:2.2;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+}
+.omsEaseModalClose {
+  width:26px;
+  height:26px;
+  border:0;
+  border-radius:6px;
+  background:#262e44;
+  color:#cbd5e1;
+  font-size:16px;
+  line-height:1;
+  cursor:pointer;
+}
+.omsEaseModalBody {
+  padding:14px;
+}
+.omsEaseModalInput {
+  width:100%;
+  box-sizing:border-box;
+  height:36px;
+  padding:0 11px;
+  border-radius:8px;
+  border:1px solid #3a4a6a;
+  background:#0f1624;
+  color:#f1f5f9;
+  font-size:13px;
+}
+.omsEaseModalInput:focus {
+  outline:0;
+  border-color:#00d7a7;
+}
+.omsEaseModalList {
+  padding:10px 12px;
+  max-height:260px;
+  overflow-y:auto;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.omsEaseSavedRow {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 6px;
+  border-radius:8px;
+  border:1px solid #2b354d;
+  background:#141a29;
+}
+.omsEaseSavedRow button.apply {
+  flex:1;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  border:0;
+  background:transparent;
+  color:#e2e8f5;
+  font-size:12.5px;
+  font-weight:600;
+  padding:4px;
+  cursor:pointer;
+  text-align:left;
+}
+.omsEaseSavedRow button.apply:disabled {
+  opacity:.4;
+  cursor:default;
+}
+.omsEaseSavedRow button.apply svg {
+  width:24px;
+  height:24px;
+  fill:none;
+  stroke:#00d7a7;
+  stroke-width:2.1;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  flex:0 0 auto;
+}
+.omsEaseSavedRow button.apply span {
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.omsEaseSavedRow button.del {
+  width:26px;
+  height:26px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#94a3b8;
+  font-size:16px;
+  cursor:pointer;
+}
+.omsEaseSavedRow button.del:hover {
+  background:rgba(255,95,122,.2);
+  color:#ff8ea2;
+}
+.omsEaseSavedEmpty {
+  padding:18px 8px;
+  text-align:center;
+  color:#94a3b8;
+  font-size:12px;
+  line-height:1.5;
+}
+.omsEaseModalFoot {
+  display:flex;
+  justify-content:flex-end;
+  gap:8px;
+  padding:10px 14px 12px;
+  border-top:1px solid rgba(255,255,255,.06);
+}
+.omsEaseModalBtn {
+  height:32px;
+  padding:0 14px;
+  border-radius:8px;
+  border:1px solid #35415c;
+  background:#232b40;
+  color:#dce5f5;
+  font-size:12px;
+  font-weight:650;
+  cursor:pointer;
+}
+.omsEaseModalBtn.primary {
+  border-color:rgba(0,215,167,.55);
+  background:rgba(0,215,167,.18);
+  color:#81f7dc;
 }
 </style>
