@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-13 — Easing Panel & Docked Curve Editor Redesign
+
+- Redesign Transform and Effect Easing into a full-bleed 4-column panel (left action rail, full-height Bézier/Spring/Hold canvas with `‹`/`›` segment stepping, 4-tile preset column, and 3-family selector rail covering Curves, Dynamic, and Hold & Snap) matching Inspector Root and Transform drawer height (`0 px` jump).
+- Preserve automatic overshoot graph scaling when dragging handles past `[0, 1]` with a live coordinate/overshoot badge, and move Copy Curve, Paste Curve, Apply to All Segments, Save Curve Preset, Saved Curve Presets, optional numeric/Spring parameter strips, Curve Editor hand-off, and Reset to Linear into the `•••` overflow menu.
+- Redesign the Curve Editor into a compact docked layout matching Transform/Easing height (`0 px` jump) with a scrollable property pill bar showing per-property keyframe counts, `VALUE | SPEED` toggle, HiDPI full-bleed graph canvas with edge-to-edge hold tails and crisp tangent handles, and a bottom bar with live readout popover trigger, `+ Keyframe` / `− Keyframe`, and direct `Easing` shortcut.
+- Refresh the PWA shell cache (`open-motion-pwa-20261213-curve-ui`).
+
 ## 2026-12-13 — Timeline and Layer Selection
 
 - Align the desktop time ruler with the mobile layout and raise the audio meter above the ruler.
