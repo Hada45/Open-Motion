@@ -23410,7 +23410,9 @@ class UIController{
   }
   drawerShell(title,html,options={}){
     this.easeGraphResizeObserver?.disconnect();
+    this._curveGraphResizeObserver?.disconnect();
     const d=$('#drawer');
+    this._curveGraphResizeObserver?.disconnect();
     if(this._drawerClosingTimer){clearTimeout(this._drawerClosingTimer);this._drawerClosingTimer=null}
     if(this._curveGraphPlaybackRAF){cancelAnimationFrame(this._curveGraphPlaybackRAF);this._curveGraphPlaybackRAF=0}
 
@@ -23619,6 +23621,7 @@ class UIController{
   }
   closeDrawer({preserveLayerMultiSelection=false, immediate=false}={}){
     const d=$('#drawer');
+    this._curveGraphResizeObserver?.disconnect();
     document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade,.omsTransformMoreMenu').forEach(el=>el.remove());
     if(!d || d.classList.contains('hidden')) return;
 
@@ -23674,6 +23677,7 @@ class UIController{
     const validTabs=['shapes','media','audio','objects','templates'];
     this.addTool=validTabs.includes(tool)?tool:(validTabs.includes(this.addTool)?this.addTool:'shapes');
     const d=$('#drawer');
+    this._curveGraphResizeObserver?.disconnect();
     if(this._drawerClosingTimer){
       clearTimeout(this._drawerClosingTimer);
       this._drawerClosingTimer=null;
@@ -26946,6 +26950,7 @@ class UIController{
     const handles=[1,2].map(i=>svg?.querySelector('#'+prefix+'Handle'+i));
     if(!handles.every(Boolean))return;
     this.easeGraphResizeObserver?.disconnect();
+    this._curveGraphResizeObserver?.disconnect();
     this.easeGraphResizeObserver=new ResizeObserver(()=>{if(svg.isConnected)redraw()});
     this.easeGraphResizeObserver.observe(svg);
     let drag=null;
@@ -28850,6 +28855,50 @@ class UIController{
       .replace(/[_-]+/g,' ')
       .replace(/\b\w/g,m=>m.toUpperCase());
   }
+  curveGraphPropShortLabel(prop){
+    if(String(prop||'').startsWith('effect.')){
+      const parts=String(prop).split('.'),layer=model.selectedLayer(),inst=omsEnsureEffectStack(layer).find(item=>item.instanceId===parts[1]),spec=omsEffectSpec(inst?.specId),param=spec?.params?.find(item=>item.id===parts.slice(2).join('.'));
+      if(param?.label)return param.label;
+    }
+    const shorts={
+      x:'X',y:'Y',z:'Z',
+      rotX:'ROT X',rotY:'ROT Y',rotZ:'ROT Z',rotation:'ROT Z',
+      yaw:'YAW',pitch:'PITCH',roll:'ROLL',
+      scaleX:'SCALE X',scaleY:'SCALE Y',scaleZ:'SCALE Z',
+      skewX:'SKEW X',skewY:'SKEW Y',opacity:'OPACITY',
+      orbitAzimuth:'AZ',orbitElevation:'EL',orbitDistance:'DIST',
+      fov:'FOV',focalLength:'FOCAL',digitalZoom:'ZOOM',focusDistance:'FOCUS',orthoSize:'ORTHO',
+      strokeWidth:'STROKE'
+    };
+    return shorts[prop]||this.curveGraphPropLabel(prop).toUpperCase();
+  }
+  curveGraphPillProps(l,preferredProp){
+    const keyed=Object.keys(l?.kf||{}).filter(prop=>this.curveGraphKeys(l,prop).length>0);
+    const is3D=!!(renderer?.layerUses3D?.(l)||model?.mode3d);
+    const core=l?.type==='camera'
+      ?['x','y','z','yaw','pitch','roll']
+      :is3D
+        ?['x','y','z','rotX','rotY','rotation']
+        :['x','y','rotation','scaleX','scaleY','opacity'];
+    const ordered=[];
+    if(preferredProp&&!core.includes(preferredProp))ordered.push(preferredProp);
+    for(const p of core)ordered.push(p);
+    for(const p of keyed)ordered.push(p);
+    return [...new Set(ordered.filter(Boolean))];
+  }
+  curveGraphValueText(l,prop){
+    const t=+model.time||0;
+    const v=Number(model.prop(l,prop,t))||0;
+    return Math.abs(v)>=1000?v.toFixed(0):v.toFixed(1);
+  }
+  curveGraphStatusText(l=model.selectedLayer?.()){
+    if(!l||!this.graphProp)return '';
+    const arr=this.curveGraphKeys(l,this.graphProp),key=this.curveGraphSelected(arr);
+    const idx=key?arr.findIndex(k=>k.id===key.id):-1;
+    const shortLbl=this.curveGraphPropShortLabel(this.graphProp);
+    const valTxt=this.curveGraphValueText(l,this.graphProp);
+    return arr.length?`${shortLbl} • ${valTxt} • KEY ${idx>=0?idx+1:1}/${arr.length}`:`${shortLbl} • ${valTxt}`;
+  }
   updateCurveGraphSelectionUI(){
     const l=model.selectedLayer();if(!l)return;
     const arr=this.curveGraphKeys(l,this.graphProp),key=this.curveGraphSelected(arr);
@@ -28860,17 +28909,23 @@ class UIController{
     if(make)make.disabled=!this.curveGraphOutgoing(arr,key);
     const idx=key?arr.findIndex(k=>k.id===key.id):-1,pos=$('#curveKeyPosition'),prev=$('#curvePrevKey'),next=$('#curveNextKey');
     if(pos)pos.textContent=arr.length?`KEYFRAME ${idx>=0?idx+1:0}/${arr.length}`:'KEYFRAME 0/0';
-    const chip=$('#curveKeyChip');if(chip){chip.disabled=!key;chip.textContent=key?`KEY ${idx+1}/${arr.length} · ${this.curveGraphEaseLabel(key)}`:'Pilih keyframe'}
+    const chip=$('#curveKeyChip');
+    if(chip){
+      chip.disabled=!key;
+      chip.textContent=this.curveGraphStatusText(l)||'Pilih keyframe';
+      chip.title=key?`KEY ${idx+1}/${arr.length} · ${this.curveGraphEaseLabel(key)} (Ketuk untuk edit detail)`:'Tambahkan keyframe untuk mengedit kurva';
+    }
     if(prev)prev.disabled=idx<=0;if(next)next.disabled=idx<0||idx>=arr.length-1;
     $$('.curveKeyRow').forEach(row=>row.classList.toggle('selected',row.dataset.curveKey===key?.id));
     $$('[data-curve-ease]').forEach(btn=>btn.classList.toggle('active',!!key&&this.easingPresetName(key.easing||EASING_PRESETS.linear)===btn.dataset.curveEase));
+    this.updateCurveGraphKeyToggle();
   }
   openGraphEditor(initialProp,{fromEasing=false,fromEffectEasing=false,preserveReturn=false}={}){
     const l=model.selectedLayer();if(!l)return;
     this.drawerMode='keys';timeline.refreshKeyframeInteractionState?.();
     if(!preserveReturn){this.curveReturnToEasing=!!fromEasing;this.effectCurveReturnToEasing=!!fromEffectEasing}
     const preferredProp=initialProp||(preserveReturn?this.graphProp:null);
-    const props=this.curveGraphProps(l,preferredProp);
+    const props=this.curveGraphPillProps(l,preferredProp);
     this.graphProp=preferredProp&&props.includes(preferredProp)?preferredProp:(this.graphProp&&props.includes(this.graphProp)?this.graphProp:props[0]);
     if(this.graphView!=='speed')this.graphView='value';
     const arr=this.curveGraphKeys(l,this.graphProp);
@@ -28882,26 +28937,39 @@ class UIController{
         <div class="curveEaseBox"><span style="display:block;color:#7f899d;font-size:9px;font-weight:750;margin-bottom:4px">EASING KELUAR</span><div class="curveEaseReadout"><b id="curveEaseName">${selected?esc(this.curveGraphEaseLabel(selected)):'Pilih keyframe'}</b><button id="curveMakeBezier" type="button" ${this.curveGraphOutgoing(arr,selected)?'':'disabled'}>BEZIER</button></div></div>
       </div>`;
     const presetBlock=`<div class="curvePresetGrid">${presetNames.map(([id,label])=>`<button type="button" data-curve-ease="${id}" class="${selected&&this.easingPresetName(selected.easing||EASING_PRESETS.linear)===id?'active':''}">${label}</button>`).join('')}</div>`;
-    const navigatorBlock=`<div class="curveKeyNavigator"><button id="curvePrevKey" type="button" ${selectedIndex<=0?'disabled':''} aria-label="Keyframe sebelumnya">‹</button><b id="curveKeyPosition">${arr.length?`KEYFRAME ${selectedIndex>=0?selectedIndex+1:0}/${arr.length}`:'KEYFRAME 0/0'}</b><button id="curveNextKey" type="button" ${selectedIndex<0||selectedIndex>=arr.length-1?'disabled':''} aria-label="Keyframe berikutnya">›</button></div>`;
     const controls=`<div id="curveKeyPopover" class="curveKeyPopover hidden"><div class="curveKeyPopoverHead"><button id="curvePrevKey" type="button" ${selectedIndex<=0?'disabled':''} aria-label="Keyframe sebelumnya">‹</button><b id="curveKeyPosition">${arr.length?`KEYFRAME ${selectedIndex>=0?selectedIndex+1:0}/${arr.length}`:'KEYFRAME 0/0'}</b><button id="curveNextKey" type="button" ${selectedIndex<0||selectedIndex>=arr.length-1?'disabled':''} aria-label="Keyframe berikutnya">›</button><button id="curveKeyPopoverClose" type="button" aria-label="Tutup kontrol keyframe">×</button></div>${selectionBlock}${presetBlock}</div>`;
     const keyedNow=model.anim.hasKeyAt(l,this.graphProp,this.curveGraphEditTime(l),.015);
+    const pillsHTML=props.map(p=>{
+      const cnt=this.curveGraphKeys(l,p).length,active=p===this.graphProp,short=this.curveGraphPropShortLabel(p);
+      return `<button type="button" class="omsCurvePropPill ${active?'active':''} ${cnt?'hasKeys':''}" data-curve-prop="${esc(p)}" role="tab" aria-selected="${active}" title="${esc(this.curveGraphPropLabel(p))}">${esc(short)}${cnt?` (${cnt})`:''}</button>`;
+    }).join('');
+    const backSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const diamondSvg='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 18.5 12 12 20.5 5.5 12Z M9.7 12h4.6"/><path class="omsKeyframePlus" d="M12 9.7v4.6"/></svg>';
     const html=`<div class="drawerBody curveGraphBody">
-      <div class="curveGraphTop">
-        <select id="graphProp" class="curveGraphProp" aria-label="Properti Curve Editor">${props.map(p=>`<option value="${esc(p)}" ${p===this.graphProp?'selected':''}>${esc(this.curveGraphPropLabel(p))}</option>`).join('')}</select>
-        <button id="curveKeyChip" class="curveKeyChip" type="button" ${selected?'':'disabled'}>${selected?`KEY ${selectedIndex+1}/${arr.length} · ${esc(this.curveGraphEaseLabel(selected))}`:'Pilih keyframe'}</button>
-        <div class="curveGraphTabs" role="tablist"><button type="button" data-curve-view="value" class="${this.graphView==='value'?'active':''}">VALUE</button><button type="button" data-curve-view="speed" class="${this.graphView==='speed'?'active':''}">SPEED</button></div>
-        <button id="addGraphKey" class="curveAddKey ${keyedNow?'transformKeyOn':''}" type="button" aria-pressed="${keyedNow?'true':'false'}" title="${keyedNow?'Hapus keyframe pada waktu ini':'Tambah keyframe pada playhead'}">${keyedNow?'◇−':'◇+'}</button>
+      <div class="omsCurveTopBar">
+        <button id="curveBackBtn" type="button" class="omsCurveIconBtn" title="Kembali" aria-label="Kembali">${backSvg}</button>
+        <div class="omsCurvePropPills" role="tablist" aria-label="Properti Curve Editor">${pillsHTML}</div>
+        <select id="graphProp" hidden aria-hidden="true">${props.map(p=>`<option value="${esc(p)}" ${p===this.graphProp?'selected':''}>${esc(this.curveGraphPropLabel(p))}</option>`).join('')}</select>
+        <div class="curveGraphTabs omsCurveViewTabs" role="tablist"><button type="button" data-curve-view="value" class="${this.graphView==='value'?'active':''}">VALUE</button><button type="button" data-curve-view="speed" class="${this.graphView==='speed'?'active':''}">SPEED</button></div>
+        <button id="addGraphKey" class="omsCurveKeyIconBtn ${keyedNow?'transformKeyOn':''}" type="button" aria-pressed="${keyedNow?'true':'false'}" title="${keyedNow?'Hapus keyframe pada waktu ini':'Tambah keyframe pada playhead'}" aria-label="${keyedNow?'Hapus keyframe':'Tambah keyframe'}">${diamondSvg}</button>
       </div>
-      <div class="curveGraphStage"><canvas id="graphCanvas" class="graphCanvas curveGraphCanvas" width="900" height="420"></canvas><div id="curveGraphPlayhead" class="curveGraphPlayhead" aria-hidden="true"></div><div class="curveGraphHint">${this.graphView==='value'?'Drag ◆: waktu + nilai • drag handle: easing':'Speed Graph • drag ◆ horizontal untuk timing'}</div>${controls}</div>
+      <div class="curveGraphStage omsCurveStage">
+        <canvas id="graphCanvas" class="graphCanvas curveGraphCanvas" width="900" height="420"></canvas>
+        <div id="curveGraphPlayhead" class="curveGraphPlayhead" aria-hidden="true"></div>
+        ${controls}
+      </div>
+      <div class="omsCurveFoot">
+        <button id="curveKeyChip" class="omsCurveStatusBtn" type="button" ${selected?'':'disabled'}>${esc(this.curveGraphStatusText(l))}</button>
+        <div class="omsCurveFootActions">
+          <button id="curveFootKeyBtn" class="omsCurveFootBtn isKey ${keyedNow?'isActive':''}" type="button">${keyedNow?'− Keyframe':'+ Keyframe'}</button>
+          <button id="curveFootEaseBtn" class="omsCurveFootBtn isEase" type="button">Easing</button>
+        </div>
+      </div>
     </div>`;
     this.drawerShell('Curve Editor',html);
     this.setTimelineInspectorScope?.(true);
     $('#drawer')?.classList.add('curveGraphDrawer');
-    const back=$('#drawerBack');if(back)back.onclick=()=>{
-      // Curve Editor keeps the origin of the hand-off. Back is structural:
-      // effect-origin curves return to the Effect stack, transform-origin
-      // curves return to XYZ Transform. The EASING chip remains the explicit
-      // route back into the corresponding easing editor.
+    const goBack=()=>{
       if(this.borderShadowReturnToStudio){
         this.borderShadowReturnToStudio=false;this.openInspector('border-shadow');return
       }
@@ -28910,10 +28978,18 @@ class UIController{
       }
       this.curveReturnToEasing=false;
       this.transformEaseEditorOpen=false;
-      this.transformMode='position';
       this.drawerMode='move';
       this.openInspector('move');
     };
+    const back=$('#drawerBack');if(back)back.onclick=goBack;
+    $('#curveBackBtn')?.addEventListener('click',goBack);
+    $$('[data-curve-prop]').forEach(btn=>btn.onclick=()=>{
+      const nextProp=btn.dataset.curveProp;
+      if(!nextProp||nextProp===this.graphProp)return;
+      this.graphSelectedKeyId=null;
+      this.openGraphEditor(nextProp,{preserveReturn:true});
+    });
+    $('.omsCurvePropPill.active')?.scrollIntoView({block:'nearest',inline:'nearest'});
     $('#graphProp').onchange=e=>{this.graphSelectedKeyId=null;this.openGraphEditor(e.target.value,{preserveReturn:true})};
     $$('[data-curve-view]').forEach(b=>b.onclick=()=>{this.graphView=b.dataset.curveView;this.openGraphEditor(this.graphProp,{preserveReturn:true})});
     const pop=$('#curveKeyPopover'),chip=$('#curveKeyChip'),popClose=$('#curveKeyPopoverClose');
@@ -28926,7 +29002,7 @@ class UIController{
     };
     $('#curvePrevKey')?.addEventListener('click',()=>goKey(-1));
     $('#curveNextKey')?.addEventListener('click',()=>goKey(1));
-    $('#addGraphKey').onclick=()=>{
+    const toggleKeyAction=()=>{
       const prop=this.graphProp,t=this.curveGraphEditTime(l),existing=model.anim.nearestKey(l,prop,t,.015);
       model.time=t;this.updatePlayhead();
       history.push();
@@ -28937,6 +29013,32 @@ class UIController{
       }
       timeline.rebuild();renderer.render();this.openGraphEditor(prop,{preserveReturn:true});
     };
+    $('#addGraphKey').onclick=toggleKeyAction;
+    $('#curveFootKeyBtn')?.addEventListener('click',toggleKeyAction);
+    $('#curveFootEaseBtn')?.addEventListener('click',()=>{
+      const p=this.graphProp||'x';
+      if(String(p).startsWith('effect.')){
+        const parts=String(p).split('.');
+        this.effectActiveInstanceId=parts[1]||null;
+        this.effectActiveParamId=parts.slice(2).join('.')||null;
+        this._effectPanelSessionOpen=true;
+        this.effectCurveReturnToEasing=false;
+        this.effectEaseEditorOpen=true;
+        this.drawerMode='effects';
+        this.openInspector('effects');
+        return;
+      }
+      const rotProps=['rotation','rotX','rotY','rotZ','yaw','pitch','roll','fov','focalLength','digitalZoom','focusDistance','orthoSize'];
+      const scaleProps=['scaleX','scaleY','scaleZ'];
+      const skewProps=['skewX','skewY'];
+      this.transformMode=rotProps.includes(p)?'rotation':scaleProps.includes(p)?'scale':skewProps.includes(p)?'skew':'position';
+      this.curveReturnToEasing=false;
+      this.transformEaseEditorOpen=true;
+      this._transformEasePinContext='';
+      this._transformEasePinnedSegments=[];
+      this.drawerMode='move';
+      this.openInspector('move');
+    });
     $$('[data-curve-ease]').forEach(b=>b.onclick=()=>this.curveGraphApplyPreset(b.dataset.curveEase));
     $('#curveMakeBezier')?.addEventListener('click',()=>this.curveGraphMakeBezier());
     const commitSelection=(kind,value)=>{
@@ -28953,23 +29055,35 @@ class UIController{
       timeline.rebuild();renderer.render();this.updateCurveGraphSelectionUI();this.drawGraph();
     };
     const kt=$('#curveKeyTime'),kv=$('#curveKeyValue');if(kt)kt.onchange=e=>commitSelection('time',e.target.value);if(kv)kv.onchange=e=>commitSelection('value',e.target.value);
+    const stage=$('.omsCurveStage');
+    this._curveGraphResizeObserver?.disconnect();
+    if(stage&&typeof ResizeObserver!=='undefined'){
+      this._curveGraphResizeObserver=new ResizeObserver(()=>{if(stage.isConnected&&$('#graphCanvas'))this.drawGraph()});
+      this._curveGraphResizeObserver.observe(stage);
+    }
     this.bindCurveGraphCanvas();this.drawGraph();this.startCurveGraphPlaybackLoop();
   }
   updateCurveGraphKeyToggle(){
-    const btn=$('#addGraphKey'),l=model.selectedLayer?.();
-    if(!btn||!l||!this.graphProp)return;
-    const keyed=model.anim.hasKeyAt(l,this.graphProp,this.curveGraphEditTime(l),.015);
-    btn.classList.toggle('transformKeyOn',keyed);
-    btn.textContent=keyed?'◇−':'◇+';
-    btn.title=keyed?'Hapus keyframe pada waktu ini':'Tambah keyframe pada playhead';
-    btn.setAttribute('aria-pressed',keyed?'true':'false');
+    const keyed=model.anim.hasKeyAt(model.selectedLayer?.(),this.graphProp,this.curveGraphEditTime(model.selectedLayer?.()),.015);
+    const btn=$('#addGraphKey'),footBtn=$('#curveFootKeyBtn');
+    if(btn){
+      btn.classList.toggle('transformKeyOn',keyed);
+      btn.title=keyed?'Hapus keyframe pada waktu ini':'Tambah keyframe pada playhead';
+      btn.setAttribute('aria-pressed',keyed?'true':'false');
+    }
+    if(footBtn){
+      footBtn.classList.toggle('isActive',keyed);
+      footBtn.textContent=keyed?'− Keyframe':'+ Keyframe';
+    }
   }
   updateCurveGraphPlayhead(){
     const el=$('#curveGraphPlayhead'),cv=$('#graphCanvas'),l=model.selectedLayer?.();
     if(!el||!cv||!model.project||!l)return;
-    const d=this.curveGraphTimeDomain(l),W=cv.width||900,mL=68,mR=20,gw=W-mL-mR;
+    const d=this.curveGraphTimeDomain(l),W=cv.clientWidth||360,mL=this._curveGraphHit?.m?.l??12,mR=this._curveGraphHit?.m?.r??12,gw=Math.max(10,W-mL-mR);
     const local=this.curveGraphLocalTime(model.time,l),x=mL+clamp(local/d.duration,0,1)*gw;
-    el.style.left=`${(x/W)*100}%`;
+    el.style.left=`${x}px`;
+    const chip=$('#curveKeyChip');
+    if(chip&&document.activeElement!==chip){chip.textContent=this.curveGraphStatusText(l)}
     this.updateCurveGraphKeyToggle();
   }
   startCurveGraphPlaybackLoop(){
@@ -28990,11 +29104,22 @@ class UIController{
     const cv=$('#graphCanvas');if(!cv)return;
     const c=cv.getContext('2d'),l=model.selectedLayer();if(!l)return;
     const arr=this.curveGraphKeys(l,this.graphProp),view=this.graphView==='speed'?'speed':'value',domain=this.curveGraphTimeDomain(l);
-    const W=cv.width,H=cv.height,m={l:68,r:20,t:28,b:42},gw=W-m.l-m.r,gh=H-m.t-m.b,maxT=domain.duration;
-    c.clearRect(0,0,W,H);c.fillStyle='#0f141f';c.fillRect(0,0,W,H);
-    const samples=this.curveGraphSample(arr,view);
-    const graphVisual=timeline?.keyframeVisualPolicy?.visualFor?.(this.graphProp)||null;
-    const graphColor=graphVisual?.color||'#58ddc0';
+    const stage=cv.parentElement;
+    const cssW=Math.max(120,Math.round(cv.clientWidth||stage?.clientWidth||360));
+    const cssH=Math.max(90,Math.round(cv.clientHeight||stage?.clientHeight||210));
+    const dpr=Math.min(2,window.devicePixelRatio||1);
+    const bw=Math.round(cssW*dpr),bh=Math.round(cssH*dpr);
+    if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh}
+    c.setTransform(dpr,0,0,dpr,0,0);
+    const W=cssW,H=cssH,m={l:12,r:12,t:20,b:20},gw=Math.max(10,W-m.l-m.r),gh=Math.max(10,H-m.t-m.b),maxT=domain.duration;
+    c.clearRect(0,0,W,H);c.fillStyle='#1d212e';c.fillRect(0,0,W,H);
+    const rawSamples=this.curveGraphSample(arr,view);
+    const samples=[...rawSamples];
+    if(arr.length&&view==='value'){
+      if(arr[0].t>domain.start+1e-5)samples.unshift({t:domain.start,y:+arr[0].v||0});
+      if(arr.at(-1).t<domain.end-1e-5)samples.push({t:domain.end,y:+arr.at(-1).v||0});
+    }
+    const graphColor='#00d7a7';
     let ys=samples.map(p=>p.y).filter(Number.isFinite);
     if(view==='speed')ys.push(0);
     if(view==='value')for(let i=0;i<arr.length-1;i++){const a=arr[i],b=arr[i+1];if(!a.easing||['linear','cubic-bezier'].includes(a.easing.type)){const bez=this.normalizeBezierSpec(a.easing||EASING_PRESETS.linear),v=+a.v||0,dv=(+b.v||0)-v;ys.push(v+bez.y1*dv,v+bez.y2*dv);}}
@@ -29004,20 +29129,31 @@ class UIController{
     else{const p=(maxY-minY)*.13;minY-=p;maxY+=p}
     const xFor=t=>m.l+clamp(((+t||0)-domain.start)/maxT,0,1)*gw,yFor=v=>m.t+(maxY-v)/(maxY-minY)*gh;
     const timeFor=x=>domain.start+clamp((x-m.l)/gw,0,1)*maxT,valueFor=y=>maxY-clamp((y-m.t)/gh,0,1)*(maxY-minY);
-    // Grid + labels.
-    c.lineWidth=1;c.font='12px ui-monospace,monospace';c.textBaseline='middle';
+    const fmtVal=v=>Math.abs(v)>=1000?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2);
+    // Clean grid lines.
+    c.lineWidth=1;
     for(let i=0;i<=5;i++){
-      const q=i/5,x=m.l+q*gw,t=q*maxT;c.strokeStyle=i===0||i===5?'#30394d':'#222a3b';c.beginPath();c.moveTo(x,m.t);c.lineTo(x,H-m.b);c.stroke();c.fillStyle='#657188';c.textAlign=i===0?'left':i===5?'right':'center';c.fillText(`${t.toFixed(t<10?2:1)}s`,x,H-18)
+      const x=m.l+(i/5)*gw;c.strokeStyle='rgba(255,255,255,0.065)';c.beginPath();c.moveTo(x,m.t);c.lineTo(x,H-m.b);c.stroke();
     }
     for(let i=0;i<=4;i++){
-      const q=i/4,y=m.t+q*gh,v=maxY-q*(maxY-minY);c.strokeStyle='#222a3b';c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();c.fillStyle='#657188';c.textAlign='right';c.fillText(Math.abs(v)>=1000?v.toFixed(0):Math.abs(v)>=10?v.toFixed(1):v.toFixed(2),m.l-8,y)
+      const y=m.t+(i/4)*gh;c.strokeStyle='rgba(255,255,255,0.065)';c.beginPath();c.moveTo(m.l,y);c.lineTo(W-m.r,y);c.stroke();
     }
-    if(view==='speed'&&minY<0&&maxY>0){const zy=yFor(0);c.strokeStyle='rgba(255,255,255,.2)';c.beginPath();c.moveTo(m.l,zy);c.lineTo(W-m.r,zy);c.stroke()}
-    // Curve.
-    if(samples.length){c.strokeStyle=graphColor;c.lineWidth=3;c.lineJoin='round';c.lineCap='round';c.beginPath();samples.forEach((p,i)=>{const x=xFor(p.t),y=yFor(p.y);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
-    // Playback cursor is a lightweight DOM overlay so it can move every animation frame
-    // without redrawing the entire graph canvas.
-    this.updateCurveGraphPlayhead();
+    if(view==='speed'&&minY<0&&maxY>0){const zy=yFor(0);c.strokeStyle='rgba(255,255,255,.18)';c.beginPath();c.moveTo(m.l,zy);c.lineTo(W-m.r,zy);c.stroke()}
+    // Minimal corner labels matching modern docked curve graph.
+    c.fillStyle='#8f9bb3';c.font='500 10px ui-monospace,SFMono-Regular,Menlo,monospace';
+    c.textBaseline='top';c.textAlign='left';c.fillText(fmtVal(maxY),m.l,4);
+    c.textBaseline='bottom';c.fillText(fmtVal(minY),m.l,H-4);
+    c.textAlign='right';c.fillText(`${maxT.toFixed(1)}s`,W-m.r,H-4);
+    // Curve stroke.
+    if(samples.length){
+      c.save();c.strokeStyle=graphColor;c.lineWidth=2.6;c.lineJoin='round';c.lineCap='round';
+      c.shadowColor='rgba(0,215,167,0.3)';c.shadowBlur=6;
+      c.beginPath();samples.forEach((p,i)=>{const x=xFor(p.t),y=yFor(p.y);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();c.restore();
+    }else{
+      // Empty baseline when no keyframes exist yet
+      const baseY=yFor(Number(model.prop(l,this.graphProp))||0);
+      c.save();c.strokeStyle='rgba(0,215,167,0.45)';c.lineWidth=2;c.setLineDash([5,4]);c.beginPath();c.moveTo(m.l,baseY);c.lineTo(W-m.r,baseY);c.stroke();c.restore();
+    }
     const selected=this.curveGraphSelected(arr),outgoing=this.curveGraphOutgoing(arr,selected);
     const hit={keys:[],handles:[],m,W,H,gw,gh,maxT,timeStart:domain.start,timeEnd:domain.end,minY,maxY,xFor,yFor,timeFor,valueFor,view,selectedId:selected?.id||null};
     // Value-graph Bezier handles for selected outgoing segment.
@@ -29028,8 +29164,8 @@ class UIController{
         const h1={x:xFor(a.t+bez.x1*dt),y:yFor((+a.v||0)+bez.y1*dv),which:1,a,b};
         const h2={x:xFor(a.t+bez.x2*dt),y:yFor((+a.v||0)+bez.y2*dv),which:2,a,b};
         const p0={x:xFor(a.t),y:yFor(+a.v||0)},p3={x:xFor(b.t),y:yFor(+b.v||0)};
-        c.save();c.globalAlpha=.45;c.strokeStyle=graphColor;c.lineWidth=1.4;c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(h1.x,h1.y);c.moveTo(p3.x,p3.y);c.lineTo(h2.x,h2.y);c.stroke();c.restore();
-        for(const h of [h1,h2]){c.fillStyle='#101722';c.strokeStyle=graphColor;c.lineWidth=2.2;c.beginPath();c.arc(h.x,h.y,9,0,Math.PI*2);c.fill();c.stroke();hit.handles.push(h)}
+        c.save();c.strokeStyle='rgba(235,241,252,.82)';c.lineWidth=1.6;c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(h1.x,h1.y);c.moveTo(p3.x,p3.y);c.lineTo(h2.x,h2.y);c.stroke();c.restore();
+        for(const h of [h1,h2]){c.fillStyle='#181d2b';c.strokeStyle='#f8fafc';c.lineWidth=2.1;c.beginPath();c.arc(h.x,h.y,6,0,Math.PI*2);c.fill();c.stroke();hit.handles.push(h)}
       }
     }
     // Keyframe markers.
@@ -29039,21 +29175,21 @@ class UIController{
       else if(i<arr.length-1)yy=yFor(this.curveGraphSpeed(k,arr[i+1],.001));
       else if(i>0)yy=yFor(this.curveGraphSpeed(arr[i-1],k,.999));
       else yy=yFor(0);
-      const xx=xFor(k.t),sel=k.id===selected?.id;c.save();c.translate(xx,yy);c.rotate(Math.PI/4);c.globalAlpha=sel?1:.9;c.fillStyle=graphColor;c.strokeStyle=sel?'#f4fbff':'rgba(255,255,255,.76)';c.lineWidth=sel?2:1.7;c.fillRect(-7.5,-7.5,15,15);c.strokeRect(-7.5,-7.5,15,15);c.restore();hit.keys.push({id:k.id,x:xx,y:yy,key:k})
+      const xx=xFor(k.t),sel=k.id===selected?.id,s=sel?6.2:5;c.save();c.translate(xx,yy);c.rotate(Math.PI/4);c.fillStyle=graphColor;c.strokeStyle=sel?'#ffffff':'rgba(255,255,255,.72)';c.lineWidth=sel?1.8:1.2;c.fillRect(-s,-s,s*2,s*2);c.strokeRect(-s,-s,s*2,s*2);c.restore();hit.keys.push({id:k.id,x:xx,y:yy,key:k})
     });
-    c.fillStyle='#909bb0';c.textAlign='left';c.font='bold 12px system-ui';c.fillText(`${this.curveGraphPropLabel(this.graphProp)} • ${view==='value'?'VALUE':'SPEED'}`,m.l,14);
     this._curveGraphHit=hit;
+    this.updateCurveGraphPlayhead();
     this.updateCurveGraphSelectionUI();
   }
   bindCurveGraphCanvas(){
     const cv=$('#graphCanvas');if(!cv)return;
     const l=model.selectedLayer();if(!l)return;
     const state={mode:null,id:null,which:0,pointer:null,pushed:false,lo:0,hi:0};
-    const pos=e=>{const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/Math.max(1,r.width),y:(e.clientY-r.top)*cv.height/Math.max(1,r.height)}};
+    const pos=e=>{const r=cv.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
     const nearest=(items,p,limit)=>{let best=null,d=limit;for(const item of items||[]){const q=Math.hypot(item.x-p.x,item.y-p.y);if(q<d){d=q;best=item}}return best};
     const beginHistory=()=>{if(!state.pushed){history.push();state.pushed=true}};
     cv.onpointerdown=e=>{
-      e.preventDefault();const h=this._curveGraphHit;if(!h)return;const p=pos(e),rect=cv.getBoundingClientRect(),touchScale=Math.max(cv.width/Math.max(1,rect.width),cv.height/Math.max(1,rect.height)),handle=nearest(h.handles,p,26*touchScale),keyHit=handle?null:nearest(h.keys,p,24*touchScale);
+      e.preventDefault();const h=this._curveGraphHit;if(!h)return;const p=pos(e),handle=nearest(h.handles,p,22),keyHit=handle?null:nearest(h.keys,p,20);
       state.pointer=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}
       if(handle){beginHistory();state.mode='handle';state.which=handle.which;state.id=handle.a.id;this.graphSelectedKeyId=handle.a.id;this.updateCurveGraphSelectionUI();return}
       if(keyHit){
@@ -73110,5 +73246,229 @@ html.omsPanelOpen #drawer.omsInspectorRootModern > .omsPanelResize {
   border-color:rgba(0,215,167,.55);
   background:rgba(0,215,167,.18);
   color:#81f7dc;
+}
+</style>
+
+<style id="oms-curve-redesign-20261213">
+/* Modern Docked Curve Editor Redesign (0px Drawer Parity with Transform & Easing) */
+#drawer.curveGraphDrawer > .drawerHead {
+  display:none!important;
+}
+#drawer.curveGraphDrawer {
+  max-height:none!important;
+}
+#drawer.curveGraphDrawer > .drawerBody.curveGraphBody {
+  padding:0!important;
+  gap:0!important;
+  flex:1 1 0!important;
+  height:100%!important;
+  min-height:0!important;
+  display:flex!important;
+  flex-direction:column!important;
+  background:#141720!important;
+  overflow:hidden!important;
+}
+.omsCurveTopBar {
+  flex:0 0 38px;
+  height:38px;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:4px 8px;
+  background:#141720;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  min-width:0;
+}
+.omsCurveIconBtn,
+.omsCurveKeyIconBtn {
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  border:0;
+  border-radius:8px;
+  background:transparent;
+  color:#d3dbe9;
+  display:grid;
+  place-items:center;
+  padding:0;
+  cursor:pointer;
+  transition:background .12s ease,color .12s ease;
+}
+.omsCurveIconBtn:hover,
+.omsCurveKeyIconBtn:hover {
+  background:rgba(255,255,255,.07);
+}
+.omsCurveIconBtn svg,
+.omsCurveKeyIconBtn svg {
+  width:18px;
+  height:18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.85;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  pointer-events:none;
+}
+.omsCurveKeyIconBtn.transformKeyOn {
+  background:rgba(0,215,167,.16);
+  color:#00e5b5;
+  box-shadow:inset 0 0 0 1px rgba(0,215,167,.3);
+}
+.omsCurvePropPills {
+  flex:1 1 0;
+  min-width:0;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  -ms-overflow-style:none;
+  padding:1px 0;
+}
+.omsCurvePropPills::-webkit-scrollbar {
+  display:none;
+}
+.omsCurvePropPill {
+  flex:0 0 auto;
+  height:25px;
+  padding:0 9px;
+  border-radius:7px;
+  border:1px solid #2b3246;
+  background:#1d2232;
+  color:#9aa6be;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.02em;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background .12s ease,border-color .12s ease,color .12s ease;
+}
+.omsCurvePropPill.hasKeys {
+  color:#dce5f5;
+}
+.omsCurvePropPill.active {
+  border-color:#00d7a7;
+  background:rgba(0,215,167,.14);
+  color:#79f4d7;
+}
+.omsCurveViewTabs {
+  flex:0 0 auto;
+  height:26px;
+  padding:2px;
+  border-radius:8px;
+  border:1px solid #2d3549;
+  background:#0f131d;
+  display:flex;
+  align-items:center;
+}
+.omsCurveViewTabs button {
+  min-width:44px;
+  height:20px;
+  padding:0 7px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#8f9ab0;
+  font-size:9.5px;
+  font-weight:800;
+  cursor:pointer;
+}
+.omsCurveViewTabs button.active {
+  background:#283044;
+  color:#f1f5f9;
+}
+#drawer.curveGraphDrawer .omsCurveStage {
+  position:relative;
+  flex:1 1 0!important;
+  min-height:0!important;
+  height:auto!important;
+  border:0!important;
+  border-radius:0!important;
+  background:#1d212e!important;
+  box-shadow:none!important;
+  overflow:hidden!important;
+}
+#drawer.curveGraphDrawer .omsCurveStage .curveGraphCanvas {
+  display:block;
+  width:100%!important;
+  height:100%!important;
+}
+#drawer.curveGraphDrawer .omsCurveStage .curveGraphPlayhead {
+  top:20px;
+  bottom:20px;
+  width:0;
+  background:transparent;
+  border-left:1.5px dashed rgba(248,250,252,.78);
+  transform:none;
+}
+.omsCurveFoot {
+  flex:0 0 34px;
+  height:34px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:0 8px;
+  background:#141720;
+  border-top:1px solid rgba(255,255,255,.06);
+  min-width:0;
+}
+.omsCurveStatusBtn {
+  min-width:0;
+  flex:1 1 auto;
+  height:24px;
+  padding:0 6px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#aab6ce;
+  font-size:10.5px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+  text-align:left;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  cursor:pointer;
+}
+.omsCurveStatusBtn:hover:not(:disabled) {
+  background:rgba(255,255,255,.05);
+  color:#eef3ff;
+}
+.omsCurveStatusBtn:disabled {
+  opacity:.55;
+  cursor:default;
+}
+.omsCurveFootActions {
+  flex:0 0 auto;
+  display:flex;
+  align-items:center;
+  gap:5px;
+}
+.omsCurveFootBtn {
+  height:24px;
+  padding:0 10px;
+  border-radius:6px;
+  border:1px solid #30394f;
+  background:#1f2536;
+  color:#dce5f5;
+  font-size:10.5px;
+  font-weight:700;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.omsCurveFootBtn.isKey {
+  border-color:rgba(0,215,167,.42);
+  background:rgba(0,215,167,.12);
+  color:#79f4d7;
+}
+.omsCurveFootBtn.isKey.isActive {
+  border-color:rgba(255,109,169,.48);
+  background:rgba(255,109,169,.14);
+  color:#ff8cb9;
+}
+.omsCurveFootBtn.isEase:hover {
+  border-color:#495676;
+  background:#283046;
 }
 </style>
