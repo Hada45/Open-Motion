@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-12-18 — AM Layer Visibility, Nested Groups and Video Preview
+
+- Skip fully transparent layers, offscreen cards and content behind a verified opaque rectangle in eligible AM preview scenes. Preserve matte, blend and effect dependencies. Collect shader IDs without reinitializing every imported effect each frame.
+- Extend group texture caching to compatible nested compositions. Track child transforms, opacity, visibility and texture revisions independently from the outer group transform.
+- Reuse a matching video texture during a single preview render. Request hardware decoding for supported shared playback tracks and retry with the browser default when initialization or the first decode fails.
+- Limit speculative decoding by the number of frames still needed, active sources and preview size. Use consistent video frame boundaries for seeking and playback.
+
+## 2026-12-18 — 2D Preview Engines and Static Layers
+
+- Choose Automatic, experimental WebGPU or Classic under project settings. The preference stays on the device. WebGPU currently composites eligible shape-only previews, with WebGL handling unsupported scenes and device loss.
+- Batch up to eight consecutive compatible 2D layers per WebGL 2 draw. Keep masks, effects, nonstandard blend modes and video in their original order.
+- Reuse a static frame or bottom layer stack while its content and transforms stay unchanged. Invalidate the cache after edits, project changes and preview resizing. Keep export and imported AM composition on their existing render paths.
+
 ## 2026-12-18 — Realtime Preview and GPU Rendering
 
 - Adjust automatic preview quality using the project frame rate, playback timing, and GPU timings where available. Restore the selected quality on pause.

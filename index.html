@@ -11704,6 +11704,18 @@ function omsPickMediaInput(input,kind='media'){
 }
 window.omsMediaPicker={kind:omsMediaKind,normalize:omsNormalizeMediaFile,accept:omsMediaAccept,open:omsPickMediaInput};
 
+async function omsPlaybackSink(mb,track,width,poolSize){
+  const options={width,poolSize};
+  const make=hardwareAcceleration=>new mb.CanvasSink(track,{...options,decoderOptions:{hardwareAcceleration}});
+  try{
+    const config=await track.getDecoderConfig?.();
+    if(config&&typeof VideoDecoder!=='undefined'&&
+       (await VideoDecoder.isConfigSupported({...config,hardwareAcceleration:'prefer-hardware'})).supported){
+      return {sink:make('prefer-hardware'),retrySink:()=>make('no-preference')};
+    }
+  }catch{}
+  return {sink:make('no-preference'),retrySink:null};
+}
 class MediaManager{
   constructor(model){
     this.model=model;
@@ -12214,10 +12226,11 @@ class MediaManager{
   previewDecodeWorkerCode(){
     return String.raw`
 const MB_URL='https://cdn.jsdelivr.net/npm/mediabunny@1.52.2/+esm';
+${omsPlaybackSink.toString()}
 let mbPromise=null;
 const sources=new Map();
 const loadMB=()=>mbPromise||(mbPromise=import(MB_URL));
-const frameValid=(frame,time,fps)=>!!frame&&Number.isFinite(+frame.timestamp)&&time>=+frame.timestamp-1e-7&&time<+frame.timestamp+Math.max(1e-6,+frame.duration||1/Math.max(1,+fps||30))+1e-7;
+const frameValid=(frame,time,fps)=>!!frame&&Number.isFinite(+frame.timestamp)&&time>=+frame.timestamp-1e-7&&time<+frame.timestamp+Math.max(1e-6,+frame.duration||1/Math.max(1,+fps||30))-1e-7;
 function disposeSource(state){
   if(!state||state.disposeRequested)return;state.disposeRequested=true;state.disposed=true;state.latest=null;
   Promise.resolve(state.workPromise).catch(()=>{}).then(async()=>{
@@ -12236,8 +12249,8 @@ async function initSource(m){
     const displayW=Math.max(2,+await track.getDisplayWidth()||2),displayH=Math.max(2,+await track.getDisplayHeight()||2);
     const sourceLong=Math.max(displayW,displayH),targetLong=Math.min(sourceLong,Math.max(180,+m.targetLong||720));
     const targetW=Math.max(2,Math.round(displayW*(targetLong/sourceLong)));
-    const sink=new mb.CanvasSink(track,{width:targetW,poolSize:Math.max(2,Math.min(3,+m.poolSize||2)),decoderOptions:{hardwareAcceleration:'no-preference'}});
-    const state={key:m.key,input,track,sink,iterator:null,current:null,lastTime:-1,latest:null,running:false,disposed:false};
+    const {sink,retrySink}=await omsPlaybackSink(mb,track,targetW,Math.max(2,Math.min(3,+m.poolSize||2)));
+    const state={key:m.key,input,track,sink,retrySink,iterator:null,current:null,lastTime:-1,latest:null,running:false,disposed:false};
     sources.set(m.key,state);self.postMessage({type:'ready',key:m.key,width:targetW});
   }catch(err){try{input?.dispose?.()}catch(e){};self.postMessage({type:'source-error',key:m.key,message:String(err?.message||err)})}
 }
@@ -12273,7 +12286,14 @@ async function pump(state){
     while(state.latest&&!state.disposed){
       const req=state.latest;state.latest=null;
       let frame=null;
-      if(req.needCurrent!==false)frame=await resolve(state,req.target,req.fps);
+      if(req.needCurrent!==false){
+        try{frame=await resolve(state,req.target,req.fps)}
+        catch(error){
+          if(!state.retrySink||state.disposed)throw error;
+          state.sink=state.retrySink();state.retrySink=null;
+          frame=await seek(state,req.target);
+        }
+      }
       else if(state.iterator){try{const step=await state.iterator.next();if(!step.done&&step.value){frame=step.value;state.current=frame;state.lastTime=+frame.timestamp||state.lastTime}}catch(e){state.iterator=null}}
       if(frame)await emitFrame(state,frame,req);
       let emitted=frame?1:0;
@@ -12362,7 +12382,7 @@ self.onmessage=e=>{
     }catch(err){if(this.previewDecodeWorkerInit.get(group.key)===pending){this.previewDecodeWorkerInit.delete(group.key);this.previewDecodeWorkerFailed.add(group.key)}resolve(false)}
     return promise
   }
-  previewWorkerFrameValid(entry,target){return !!entry&&Number.isFinite(+entry.timestamp)&&target>=+entry.timestamp-1e-7&&target<+entry.timestamp+Math.max(1e-6,+entry.duration||1/Math.max(1,+this.model.project?.fps||30))+1e-7}
+  previewWorkerFrameValid(entry,target){return !!entry&&Number.isFinite(+entry.timestamp)&&target>=+entry.timestamp-1e-7&&target<+entry.timestamp+Math.max(1e-6,+entry.duration||1/Math.max(1,+this.model.project?.fps||30))-1e-7}
   previewWorkerRing(key){let ring=this.previewDecodeWorkerRings.get(key);if(!ring){ring={entries:[],published:null};this.previewDecodeWorkerRings.set(key,ring)}return ring}
   clearPreviewWorkerRing(key){
     const ring=this.previewDecodeWorkerRings.get(key);if(!ring)return;
@@ -12377,12 +12397,15 @@ self.onmessage=e=>{
     for(const old of ring.entries){if(Math.abs((+old.timestamp||0)-(+entry.timestamp||0))<1e-7){try{entry.bitmap.close?.()}catch(e){};return false}}
     ring.entries.push(entry);ring.entries.sort((a,b)=>a.timestamp-b.timestamp);
     const capacity=Math.max(2,this.sharedPlaybackRingCapacity());
-    while(ring.entries.length>capacity){let i=ring.entries.findIndex(x=>x!==ring.published);if(i<0)break;const old=ring.entries.splice(i,1)[0];try{old?.bitmap?.close?.()}catch(e){}}
+    while(ring.entries.length>capacity){const t=ring.lastTarget;
+      let i=ring.entries.findIndex(x=>x!==ring.published&&x.timestamp+x.duration<=t);
+      if(i<0)for(let j=ring.entries.length-1;j>=0;j--){const x=ring.entries[j];if(x!==ring.published&&!this.previewWorkerFrameValid(x,t)){i=j;break}}
+      if(i<0)i=ring.entries.findIndex(x=>x!==ring.published);if(i<0)break;const old=ring.entries.splice(i,1)[0];try{old?.bitmap?.close?.()}catch(e){}}
     return true
   }
   prunePreviewWorkerRing(key,target){
-    const ring=this.previewDecodeWorkerRings.get(key);if(!ring)return;
-    const keep=[];for(const entry of ring.entries){const end=(+entry.timestamp||0)+Math.max(1e-6,+entry.duration||0);if(entry===ring.published||end>target-1e-7)keep.push(entry);else try{entry.bitmap?.close?.()}catch(e){}}
+    const ring=this.previewDecodeWorkerRings.get(key);if(!ring)return;ring.lastTarget=target;
+    const keep=[];for(const entry of ring.entries){const end=(+entry.timestamp||0)+Math.max(1e-6,+entry.duration||0);if(entry===ring.published||(end>target+1e-7&&entry.timestamp<=target+Math.max(.5,entry.duration*6)))keep.push(entry);else try{entry.bitmap?.close?.()}catch(e){}}
     ring.entries=keep
   }
   publishPreviewWorkerFrame(group){
@@ -12397,13 +12420,18 @@ self.onmessage=e=>{
     for(const source of this.sharedPlaybackSources.values())this.disposeSharedPlaybackSource(source);
     this.sharedPlaybackSources.clear();this.sharedPlaybackSourceInit.clear();this.sharedPlaybackPendingGroups.clear();this.sharedPlaybackInFlightKeys.clear();this.sharedPlaybackActiveJobs=0;this.sharedPlaybackSchedulerRunning=false
   }
-  queuePreviewWorkerGroups(t,{render=true}={}){
-    const groups=this.sharedPlaybackGroupsAt(t);if(groups.length<2||!this.previewWorkerCanOwn(groups))return false;
+  queuePreviewWorkerGroups(t,{render=true,groups=this.sharedPlaybackGroupsAt(t)}={}){
+    if(groups.length<2||!this.previewWorkerCanOwn(groups))return false;
     const worker=this.previewDecodeWorker;if(!worker)return false;this.previewDecodeWorkerActive=true;
-    const fps=Math.max(1,+this.model.project?.fps||30),capacity=Math.max(2,this.sharedPlaybackRingCapacity()),epoch=this.previewDecodeWorkerEpoch;
+    const fps=Math.max(1,+this.model.project?.fps||30),capacity=Math.max(2,this.sharedPlaybackRingCapacity(groups.length)),epoch=this.previewDecodeWorkerEpoch;
     for(const group of groups){
-      const hit=this.publishPreviewWorkerFrame(group),ring=this.previewDecodeWorkerRings.get(group.key),future=(ring?.entries||[]).filter(x=>(+x.timestamp||0)>=group.target-1e-7).length;
-      if(!hit||future<capacity){try{worker.postMessage({type:'request',key:group.key,target:group.target,fps,capacity,needCurrent:!hit,epoch,render:!!render})}catch(e){this.previewDecodeWorkerFailed.add(group.key);return false}}
+      const hit=this.publishPreviewWorkerFrame(group),ring=this.previewDecodeWorkerRings.get(group.key);
+      const remaining=hit?capacity-ring.entries.length:capacity;
+      const reverse=Number(group.map?.speed)<=0;
+      if(remaining>0&&(!reverse||!hit)){
+        try{worker.postMessage({type:'request',key:group.key,target:group.target,fps,capacity:reverse?1:remaining,needCurrent:!hit,epoch,render:!!render})}
+        catch(e){this.previewDecodeWorkerFailed.add(group.key);return false}
+      }
     }
     return true
   }
@@ -13293,9 +13321,8 @@ self.onmessage=e=>{
         const sourceLong=Math.max(displayW,displayH);let coarse=false;try{coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0}catch(e){}
         // Preview-only budget. Exporter is untouched and still decodes full source resolution.
         const targetLong=Math.min(sourceLong,this.previewLongEdge(),coarse?720:1080),targetW=Math.max(2,Math.round(displayW*(targetLong/sourceLong)));
-        // OpenCut-style no forced hardware decode; mobile keeps only two pooled surfaces.
-        const sink=new mod.CanvasSink(track,{width:targetW,poolSize:coarse?2:3,decoderOptions:{hardwareAcceleration:'no-preference'}});
-        const source={key:group.key,sourceKey:group.sourceKey,input,track,sink,displayW,displayH,targetW,iterator:null,currentFrame:null,nextFrame:null,lastTime:-1,prefetching:false,prefetchPromise:null,requestTail:Promise.resolve(),disposed:false,epoch,ring:[],publishedRingEntry:null,ringWriteSerial:0,ringFillPromise:null};
+        const {sink,retrySink}=await omsPlaybackSink(mod,track,targetW,coarse?2:3);
+        const source={key:group.key,sourceKey:group.sourceKey,input,track,sink,retrySink,displayW,displayH,targetW,iterator:null,currentFrame:null,nextFrame:null,lastTime:-1,prefetching:false,prefetchPromise:null,requestTail:Promise.resolve(),disposed:false,epoch,ring:[],publishedRingEntry:null,ringWriteSerial:0,ringFillPromise:null};
         if(epoch!==this.sharedPlaybackEpoch){this.disposeSharedPlaybackSource(source);return null}
         this.sharedPlaybackSources.set(group.key,source);return source
       }catch(err){try{input?.dispose?.()}catch(e){};console.warn('V4.94 shared preview decoder tidak tersedia:',group.layer?.name,err);return null}
@@ -13303,21 +13330,22 @@ self.onmessage=e=>{
     })();
     this.sharedPlaybackSourceInit.set(group.key,init);return init
   }
-  sharedPlaybackFrameValid(frame,time){return !!frame&&Number.isFinite(+frame.timestamp)&&time>=+frame.timestamp-1e-7&&time<+frame.timestamp+Math.max(1e-6,+frame.duration||1/Math.max(1,+this.model.project?.fps||30))+1e-7}
-  sharedPlaybackRingCapacity(){
-    let coarse=false;try{coarse=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0}catch(e){}
-    const memory=Math.max(0,+navigator.deviceMemory||0),active=this.sharedPlaybackGroupsAt(this.model.time).length;
-    // Four stacked 720p RGBA videos can consume substantial memory even before
-    // textures. Keep only current+one-ahead on dense mobile overlaps.
-    if(coarse)return active>=4||(memory&&memory<=4)?2:3;
-    return active>=6?3:4
+  sharedPlaybackFrameValid(frame,time){return !!frame&&Number.isFinite(+frame.timestamp)&&time>=+frame.timestamp-1e-7&&time<+frame.timestamp+Math.max(1e-6,+frame.duration||1/Math.max(1,+this.model.project?.fps||30))-1e-7}
+  sharedPlaybackRingCapacity(active=this.sharedPlaybackGroupsAt(this.model.time).length){
+    const coarse=navigator.maxTouchPoints>0||window.matchMedia?.('(pointer:coarse)')?.matches;
+    const low=navigator.deviceMemory&&navigator.deviceMemory<=4;
+    const maxEdge=Math.min(this.previewLongEdge(),coarse?720:1080);
+    const budget=(low?16:coarse?24:64)*1048576;
+    const count=Math.max(1,active);
+    const allowed=Math.floor(budget/(4*maxEdge*maxEdge*count));
+    return Math.max(2,Math.min(low?2:coarse?3:4,allowed));
   }
   pruneSharedPlaybackRing(source,target){
     if(!source?.ring?.length)return;
     const keep=[];
     for(const entry of source.ring){
       const end=(+entry.timestamp||0)+Math.max(1e-6,+entry.duration||0);
-      if(entry===source.publishedRingEntry||end>target-1e-7)keep.push(entry);
+      if(entry===source.publishedRingEntry||end>target+1e-7)keep.push(entry);
       else try{entry.canvas.width=0;entry.canvas.height=0}catch(e){}
     }
     source.ring=keep
@@ -13409,7 +13437,12 @@ self.onmessage=e=>{
   }
   async resolveSharedPlaybackFrame(source,target){
     if(!source||source.disposed)return null;
-    return this.serializedPlaybackSource(source,async()=>{if(source.nextFrame&&+source.nextFrame.timestamp<=target){source.currentFrame=source.nextFrame;source.nextFrame=null;this.startSharedPlaybackPrefetch(source)}if(this.sharedPlaybackFrameValid(source.currentFrame,target)){if(!source.nextFrame&&!source.prefetching)this.startSharedPlaybackPrefetch(source);return source.currentFrame}if(source.iterator&&source.currentFrame&&target>=source.lastTime-1e-7&&target<source.lastTime+2){const frame=await this.iterateSharedPlaybackSource(source,target);if(frame)return frame}return await this.seekSharedPlaybackSource(source,target)})
+    return this.serializedPlaybackSource(source,async()=>{if(source.nextFrame&&+source.nextFrame.timestamp<=target){source.currentFrame=source.nextFrame;source.nextFrame=null;this.startSharedPlaybackPrefetch(source)}if(this.sharedPlaybackFrameValid(source.currentFrame,target)){if(!source.nextFrame&&!source.prefetching)this.startSharedPlaybackPrefetch(source);return source.currentFrame}if(source.iterator&&source.currentFrame&&target>=source.lastTime-1e-7&&target<source.lastTime+2){const frame=await this.iterateSharedPlaybackSource(source,target);if(frame)return frame}try{return await this.seekSharedPlaybackSource(source,target)}
+      catch(error){
+        if(!source.retrySink||source.disposed)throw error;
+        source.sink=source.retrySink();source.retrySink=null;
+        return await this.seekSharedPlaybackSource(source,target)
+      }})
   }
   serializedPlaybackSource(source,fn){const previous=source?.requestTail||Promise.resolve(),current=previous.catch(()=>{}).then(fn);if(source)source.requestTail=current.catch(()=>{});return current}
   sharedPlaybackCanvas(ownerId,width,height){
@@ -13441,8 +13474,8 @@ self.onmessage=e=>{
     if(ok)this.scheduleSharedPlaybackRingFill(source,group,expectedEpoch);
     return ok
   }
-  queueSharedPlaybackGroups(t,{render=true}={}){
-    const groups=this.sharedPlaybackGroupsAt(t);if(groups.length<2)return false;
+  queueSharedPlaybackGroups(t,{render=true,groups=this.sharedPlaybackGroupsAt(t)}={}){
+    if(groups.length<2)return false;
     const epoch=this.sharedPlaybackEpoch;
     for(const group of groups){
       // Map assignment is the newest-wins queue. If the same cursor receives 10
@@ -13535,11 +13568,11 @@ self.onmessage=e=>{
     // starts, release the redundant main CanvasSink decoders to free codec slots.
     if(this.previewWorkerCanOwn(groups)){
       if(!this.previewDecodeWorkerActive)this.disposeSharedPlaybackMainSourcesOnly();
-      if(this.queuePreviewWorkerGroups(t,{render}))return true
+      if(this.queuePreviewWorkerGroups(t,{render,groups}))return true
     }else{
       for(const g of groups)if(!this.previewDecodeWorkerFailed.has(g.key)&&!this.previewDecodeWorkerReady.has(g.key))this.ensurePreviewWorkerSource(g).catch(()=>{});
     }
-    this.previewDecodeWorkerActive=false;return this.queueSharedPlaybackGroups(t,{render})
+    this.previewDecodeWorkerActive=false;return this.queueSharedPlaybackGroups(t,{render,groups})
   }
   handleSharedPlaybackVideo(l,t,playing,muted,{hardAudio=false}={}){
     const map=mediaClipMap(l,t);if(l.video&&!l.video.paused){try{l.video.pause()}catch(e){}}
@@ -16240,7 +16273,7 @@ class WebGLRenderer{
     flush();
     if(current!==e.canvas)this.copyRasterEffectPass(current,e.canvas,'none')
   }
-  paintTexture(l,e){
+  paintTexture(l,e){e.previewRevision=(e.previewRevision||0)+1;
     if(window.omsTextGpu?.paintNative(this,l,e))return;
     const gl=this.gl,w=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[0]:Math.max(2,+l.w||2),h=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[1]:Math.max(2,+l.h||2);
     const stStroke=omsResolveStrokeState(l,model.time),sw=stStroke.enabled?stStroke.width:0;
@@ -16311,13 +16344,24 @@ class WebGLRenderer{
         ?`token-${previewInfo.nativeFrameToken}-t${Math.round(previewInfo.nativeMediaTime*1000000)}`
         :`cache-${Math.round((Number.isFinite(+l.frameCacheTime)?+l.frameCacheTime:0)*1000000)}`;
       const signature=`preview-direct:${previewInfo.nativeDirect?'native':'cache'}:${l.sourceRef||''}:${frameKey}:${previewInfo.sw}x${previewInfo.sh}:orientation-${OMSAMVideoSource.angle(l)}`;
+      const scope=this.previewScope4;
+      if(scope){
+        const {source,sw,sh}=previewInfo,hit=scope.video.get(source);
+        if(hit&&hit.signature===signature&&hit.owner.signature===signature&&hit.owner.texture===hit.texture&&hit.owner!==e){
+          e.sourceRotation=OMSAMVideoSource.sourceRotation(l);e.renderWidth=Math.max(1,+l.w||1);e.renderHeight=Math.max(1,+l.h||1);e.rasterScale=1;e.rasterOutset=0;e.rasterPadPx=0;e.contentGpuWidth=sw;e.contentGpuHeight=sh;
+          e.signature=null;scope.shared++;return hit.texture;
+        }
+      }
       if(signature!==e.signature){
         if(previewInfo.nativeDirect&&!omsNativeCapacity.shouldUpload(l,previewInfo.nativeFrameToken,!!e.signature)){
           this.previewNativeTextureReuses++;this.previewNativeAdaptiveSkips++;return e.texture
         }
-        if(this.uploadPreviewVideoTexture(l,e,previewInfo))e.signature=signature;
+        if(this.uploadPreviewVideoTexture(l,e,previewInfo)){
+          e.signature=signature;if(scope)scope.uploads++;
+        }
         else{const legacy=this.textureSignature(l);if(legacy!==e.signature){this.paintTexture(l,e);e.signature=legacy}}
       }else if(previewInfo.nativeDirect)this.previewNativeTextureReuses++;
+      if(scope&&signature===e.signature)scope.video.set(previewInfo.source,{owner:e,texture:e.texture,signature});
       return e.texture
     }
     const previewImgInfo=this.previewImageDirectTextureInfo(l);
@@ -16328,7 +16372,7 @@ class WebGLRenderer{
       if(sharedOk&&signature===e.signature&&e._directImg===previewImgInfo.source){
         if(assetKey)this.sharedImageTextures.get(assetKey).usedAt=performance.now();
       }else if(this.uploadPreviewImageTexture(l,e,previewImgInfo)){
-        e.signature=signature;e._directImg=previewImgInfo.source;
+        e.previewRevision=(e.previewRevision||0)+1;e.signature=signature;e._directImg=previewImgInfo.source;
       }else{
         e._directImg=null;
         if(e._sharedAssetKey){e._sharedAssetKey=null;e.texture=e._ownTexture;e.gpuWidth=0;e.gpuHeight=0;}
@@ -16473,11 +16517,17 @@ class WebGLRenderer{
     const adaptive=track?window.omsPreviewAdaptive:null;
     const timer=adaptive?.beginTiming(this.gl);
     const t0=track?performance.now():0;
+    const previousScope=this.previewScope4;
+    this.previewScope4=!this.exporting&&!this.fastExportRenderer&&!window.omsPreviewPreRenderDepth&&
+      omsPreview3.mode!=='classic'?{groups:new Map(),video:new Map(),shared:0,uploads:0}:null;
     try{
       const result=window.omsAMRenderParams274?omsAMRenderParams274.during(this,()=>this.renderUncached274()):this.renderUncached274();
       adaptive?.recordFrame(performance.now()-t0,timer?.sample);
       return result;
-    }finally{adaptive?.endTiming(timer)}
+    }finally{if(this.previewScope4){
+      this.previewVideoStats4={shared:this.previewScope4.shared,uploads:this.previewScope4.uploads};
+    }
+    this.previewScope4=previousScope;adaptive?.endTiming(timer)}
   }
   renderUncached274(){
     if(this.fallback){this.fallback.exporting=this.exporting;this.fallback.render();this.domInteraction=this.fallback.domInteraction;return}
@@ -16568,7 +16618,7 @@ class WebGLRenderer{
 
     // Screen-space 2D compositing pass. Semua layer yang Ruang 3D-nya OFF
     // tetap berada di depan grid/camera rig, sesuai perilaku editor 2D.
-    for(const l of layers2d)if(l!==trackBackplate)this.drawPlane(l);
+    if(scene3d||layers3d.length||trackBackplate||!omsPreview3.draw(this,layers2d,bg)){for(const l of layers2d)if(l!==trackBackplate)this.drawPlane(l);}
 
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     if(!this.fastExportRenderer){
@@ -16588,6 +16638,324 @@ class WebGLRenderer{
 }
 
 const renderer=new WebGLRenderer(model,$('#stage'));
+// Preview-only 2D compositor. Leave the editor canvas, export and AM passes under their existing owners.
+const omsPreview3=(()=>{
+  const key='oms.preview.backend.v3', maxBytes=24*1024*1024, slots=8;
+  const stats={batches:0,batchedLayers:0,gpuFrames:0,hits:0,cachedLayers:0,captures:0,errors:0};
+  let mode='auto',state=null,gpu=null,pending=null,epoch=0,failed=false,disabled=false;
+  try{const v=localStorage.getItem(key);if(['webgpu','classic'].includes(v))mode=v}catch{}
+  const gl2=()=>typeof WebGL2RenderingContext!=='undefined'&&renderer.gl instanceof WebGL2RenderingContext;
+  const supported=()=>gl2()&&!!navigator.gpu;
+  function status(){
+    const el=document.getElementById('previewBackendStatus');if(!el)return;
+    const id=window.omsI18n?.language==='id';
+    const base=renderer.fallback?'Canvas 2D':gl2()?'WebGL 2':'WebGL 1';
+    const msg=mode==='webgpu'&&gpu?'WebGPU + '+base:mode==='webgpu'&&pending?(id?'Memeriksa WebGPU…':'Checking WebGPU…'):
+      mode==='webgpu'&&(!supported()||failed||disabled)?(id?'WebGPU tidak tersedia. Aktif ':'WebGPU unavailable. Using ')+base:base;
+    el.textContent=msg+' · '+(id?'Hanya untuk pratinjau 2D yang didukung. Ekspor tetap memakai mesin semula.':'For compatible 2D previews only. Export is unchanged.');
+  }
+  function settings(sel){
+    if(!sel||document.getElementById('previewBackend'))return;
+    const id=window.omsI18n?.language==='id',row=document.createElement('div');
+    row.className='propRow';
+    row.innerHTML='<label for="previewBackend">'+(id?'Mesin pratinjau':'Preview engine')+'</label><select id="previewBackend" aria-describedby="previewBackendStatus"></select><span></span>';
+    const input=row.querySelector('select'),note=document.createElement('div');
+    note.id='previewBackendStatus';note.setAttribute('role','status');note.style.cssText='font-size:12px;line-height:1.45;color:inherit;opacity:.8;margin:4px 0 12px';
+    input.add(new Option(id?'Otomatis':'Automatic','auto'));
+    input.add(new Option(id?'WebGPU (uji coba)':'WebGPU (experimental)','webgpu'));
+    input.add(new Option(id?'Klasik':'Classic','classic'));
+    input.options[1].disabled=!supported();input.value=mode;input.onchange=()=>select(input.value);
+    sel.closest('.propRow').after(row,note);status();
+  }
+  function invalidate(){
+    if(!state)return;
+    state.previous=null;state.saved=null;
+    if(state.surface){state.gl.deleteTexture(state.surface);state.surface=null}
+  }
+  function dispose(){
+    invalidate();
+    if(state){const {gl,vao,program,buffer}=state;gl.deleteVertexArray(vao);gl.deleteProgram(program);gl.deleteBuffer(buffer);state=null}
+    gpu?.clear();
+  }
+  function stopGPU(){
+    ++epoch;pending=null;
+    const old=gpu;gpu=null;old?.destroy();
+  }
+  function redraw(){status();if(model.project&&!renderer.exporting)requestAnimationFrame(()=>{if(model.project&&!renderer.exporting)renderer.render()})}
+  function fallback(err){
+    stats.errors++;console.warn('WebGPU preview unavailable',err?.message||err);
+    failed=true;stopGPU();invalidate();redraw();
+  }
+  async function startGPU(){
+    if(mode!=='webgpu'||!supported()||failed||disabled||gpu||pending)return pending;
+    const token=++epoch;
+    pending=(async()=>{
+      let device;
+      try{
+        const adapter=await navigator.gpu.requestAdapter();
+        if(!adapter)throw Error('No WebGPU adapter');
+        if(epoch!==token)return;
+        device=await adapter.requestDevice();
+        if(epoch!==token){device.destroy();return}
+        device.lost.then(info=>{if(epoch===token)fallback(info)});
+        device.onuncapturederror=e=>{if(epoch===token)fallback(e.error)};
+        const context=await createGPU(device);
+        if(epoch!==token){context.destroy();return}
+        gpu=context;invalidate();
+      }catch(err){device?.destroy();if(epoch===token)fallback(err)}
+      finally{if(epoch===token){pending=null;redraw()}}
+    })();
+    status();return pending;
+  }
+  function select(value){
+    if(!['auto','classic','webgpu'].includes(value))return;
+    mode=value;try{localStorage.setItem(key,value)}catch{}
+    dispose();stopGPU();failed=false;disabled=false;
+    const init=startGPU();redraw();return init;
+  }
+  bus.on('project:will-change',dispose);
+  bus.on('preview:quality',dispose);
+  bus.on('model:restored',invalidate);
+  bus.on('model:changed',invalidate);
+  renderer.canvas.addEventListener('webglcontextlost',()=>{state=null;stopGPU()});
+  renderer.canvas.addEventListener('webglcontextrestored',()=>{disabled=false;failed=false});
+  // An instance supplies the original MVP and opacity. Sampler indices are constants
+  // for WebGL 2. Explicit gradients keep mipmapped image sampling valid at edges.
+  function init(r){
+    const gl=r.gl;
+    const shader=`#version 300 es
+      layout(location=0) in vec3 position;
+      layout(location=1) in vec2 uv;
+      layout(location=2) in mat4 transform;
+      layout(location=6) in float opacity;
+      out vec2 coord; flat out float alpha; flat out int slot;
+      void main(){gl_Position=transform*vec4(position,1.);coord=uv;alpha=opacity;slot=gl_InstanceID;}`;
+    const fragment=`#version 300 es
+      precision highp float;
+      in vec2 coord;flat in float alpha; flat in int slot;
+      uniform sampler2D images[${slots}];out vec4 result;
+      void main(){
+        vec2 dx=dFdx(coord),dy=dFdy(coord);vec4 c=vec4(0.);
+        switch(slot){${Array.from({length:slots},(_,i)=>'case '+i+':c=textureGrad(images['+i+'],coord,dx,dy);break;').join('')}}
+        c.a*=alpha;if(c.a<.006)discard;result=c;
+      }`;
+    const program=r.program(shader,fragment),vao=gl.createVertexArray(),buffer=gl.createBuffer(),data=new Float32Array(slots*17);
+    gl.useProgram(program);
+    gl.uniform1iv(gl.getUniformLocation(program,'images[0]'),Int32Array.from({length:slots},(_,i)=>i));
+    gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,r.quadBuffer);
+    function attrib(i,n,stride,offset,divisor){
+      gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,stride,offset);gl.vertexAttribDivisor(i,divisor);
+    }
+    attrib(0,3,20,0,0);attrib(1,2,20,12,0);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+    for(let i=0;i<4;i++)attrib(i+2,4,68,i*16,1);
+    attrib(6,1,68,64,1);gl.bindVertexArray(null);
+    return {gl,program,vao,buffer,data};
+  }
+  function batch(s,list,from,to,replace=false){
+    const {gl,data,program,vao,buffer}=s;
+    if(to<=from)return;
+    gl.useProgram(program);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.POLYGON_OFFSET_FILL);gl.disable(gl.CULL_FACE);
+    if(replace)gl.disable(gl.BLEND);
+    else{gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
+    try{
+      for(let start=from;start<to;start+=slots){
+        const count=Math.min(slots,to-start);
+        for(let i=0;i<slots;i++){
+          const row=list[start+(i<count?i:0)];
+          gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,row.texture);
+          if(i<count){data.set(row.mvp,i*17);data[i*17+16]=row.opacity}
+        }
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,count*17);
+        gl.drawArraysInstanced(gl.TRIANGLES,0,6,count);
+        if(!replace){stats.batches++;stats.batchedLayers+=count}
+      }
+    }finally{gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE0);gl.enable(gl.BLEND)}
+  }
+  function surface(s,w,h,rgba=false){
+    if(!s.surface||s.rgba!==rgba||s.w!==w||s.h!==h){
+      const gl=s.gl;if(s.surface)gl.deleteTexture(s.surface);
+      s.rgba=rgba;s.w=w;s.h=h;s.saved=null;s.surface=gl.createTexture();
+      gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.surface);
+      gl.texStorage2D(gl.TEXTURE_2D,1,rgba?gl.RGBA8:gl.RGB8,w,h);
+      for(const param of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,param,gl.NEAREST);
+      for(const param of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,param,gl.CLAMP_TO_EDGE);
+    }else{ s.gl.activeTexture(s.gl.TEXTURE0);s.gl.bindTexture(s.gl.TEXTURE_2D,s.surface) }
+  }
+  function show(s,flip){
+    batch(s,[{texture:s.surface,mvp:[2,0,0,0,0,flip?-2:2,0,0,0,0,1,0,0,0,0,1],opacity:1}],0,1,true);
+  }
+  // A texture revision distinguishes re-uploads that reuse the same GL handle
+  // and signature (e.g. a newly loaded font or an asset replaced in place).
+  function eligible(r,l){
+    if(!['shape','image','text'].includes(l.type)||l.amImport||l.mask?.enabled||
+       normalizeBlendMode(l.blend)!=='source-over'||!omsLayerIncludedInExport(l)||
+       r.vectorEditOverlayLayerId===l.id||r.trackMatteInfoForLayer(l)||
+       omsEnsureEffectStack(l).some(f=>f.enabled!==false))return false;
+    return true;
+  }
+  function prepare(r,l){
+    const world=r.worldMatrix(l,model.time,new Set(),false),texture=r.ensureTexture(l),e=r.textures.get(l.id);
+    if(!texture||!e?.signature||e.sourceRotation||e.omsPremultiplied251||e._omsTileOffset||e.omsLocalHandoff267)return null;
+    const scale=Mat4.scale(Math.max(1,e.renderWidth||+l.w||1),Math.max(1,e.renderHeight||+l.h||1),1);
+    const mvp=Mat4.multiply(r.layerVP(l),Mat4.multiply(world,scale));
+    return {l,texture,signature:e.signature,revision:e.previewRevision,source:e._directImg,opacity:r.worldOpacity(l),mvp,
+      raster:l.type==='shape'&&!e._hadMipmap&&e.canvas.width===e.gpuWidth&&e.canvas.height===e.gpuHeight?e.canvas:null};
+  }
+  function common(prev,rows){
+    let i=0;if(!prev)return 0;
+    for(;i<Math.min(prev.length,rows.length);i++){
+      const a=prev[i],b=rows[i];
+      if(a.l!==b.l||a.texture!==b.texture||a.signature!==b.signature||a.revision!==b.revision||
+         a.source!==b.source||a.opacity!==b.opacity||!a.mvp.every((v,k)=>v===b.mvp[k]))break;
+    }
+    return i;
+  }
+  // A resolved MSAA surface cannot be used under moving layers if it contains
+  // partial sample coverage. Only cache such edges when reusing the entire frame.
+  function aligned({mvp:m},w,h){
+    const pixel=x=>Math.abs(x-Math.round(x))<.0001;
+    return !m[1]&&!m[4]&&!m[3]&&!m[7]&&m[15]===1&&
+      pixel((1+m[12]-.5*m[0])*w/2)&&pixel((1+m[12]+.5*m[0])*w/2)&&
+      pixel((1+m[13]-.5*m[5])*h/2)&&pixel((1+m[13]+.5*m[5])*h/2);
+  }
+  function draw(r,layers,bg){
+    if(r!==renderer||r.exporting||r.fastExportRenderer||window.omsPreviewPreRenderDepth||mode==='classic'||disabled||!gl2())return false;
+    if(mode==='webgpu'&&!gpu)startGPU();
+    if(!layers.length||(!gpu&&layers.length<2)||omsCameraMotionBlurPlan(model.time))return false;
+    const gl=r.gl,w=r.canvas.width,h=r.canvas.height,allow=w*h*4<=maxBytes;
+    let changed=false;
+    try{
+      const ok=layers.map(l=>eligible(r,l));
+      if(!ok.some((v,i)=>v&&ok[i+1])&&!(gpu&&layers.length===1&&ok[0]))return false;
+      const rows=[];
+      for(let i=0;i<layers.length&&ok[i];i++){
+        const row=prepare(r,layers[i]);
+        if(!row)break;
+        rows.push(row);
+      }
+      const s=state||(state=init(r)),full=rows.length===layers.length;
+      const scene=[w,h,...bg].join('/');
+      if(scene!==s.scene){invalidate();s.scene=scene}
+      const same=allow?common(s.previous,rows):0;
+      s.previous=allow?rows:null;
+      let begin=0;
+      const saved=s.saved;
+      if(saved&&(!saved.fullOnly||full&&saved.rows.length===rows.length)&&common(saved.rows,rows)===saved.rows.length){
+        changed=true;show(s,!saved.topDown);begin=saved.rows.length;stats.hits++;stats.cachedLayers+=begin;
+      }else s.saved=null;
+      const useGPU=!!(gpu&&full&&allow&&!begin&&rows.length<=128&&rows.every(x=>x.raster)&&
+        rows.reduce((n,x)=>n+4*x.raster.width*x.raster.height,0)<=maxBytes);
+      if(useGPU){
+        try{
+          const canvas=gpu.render(rows,bg,w,h);
+          surface(s,w,h,true);
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,canvas);
+          changed=true;show(s,false);stats.gpuFrames++;
+          // WebGPU produces an opaque, resolved image in top-down order.
+          s.saved={rows,fullOnly:true,topDown:true};
+          return true;
+        }catch(error){fallback(error)}
+      }
+      let stable=same;
+      const entire=full&&same===rows.length;
+      if(!entire)for(let i=0;i<stable;i++)if(!aligned(rows[i],w,h)){stable=i;break}
+      changed=true;
+      if(stable>=2&&stable>begin){
+        batch(s,rows,begin,stable);begin=stable;
+        surface(s,w,h);gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);
+        s.saved={rows:rows.slice(0,stable),fullOnly:entire&&!rows.every(x=>aligned(x,w,h))};
+        stats.captures++;
+      }
+      batch(s,rows,begin,rows.length);
+      // Flush each run before the next nonstandard draw. A video, mask or
+      // blending layer must see precisely the same backdrop as in Classic.
+      for(let i=rows.length;i<layers.length;){
+        if(i===rows.length||!ok[i]||!ok[i+1]){r.drawPlane(layers[i++]);continue}
+        const run=[];
+        while(i<layers.length&&ok[i]){
+          const row=prepare(r,layers[i]);
+          if(!row){ok[i]=false;break}
+          run.push(row);i++;
+        }
+        batch(s,run,0,run.length);
+      }
+      return true;
+    }catch(error){
+      stats.errors++;disabled=true;dispose();stopGPU();console.warn('Preview fallback',error);
+      if(changed){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.clearColor(bg[0],bg[1],bg[2],1);gl.clear(gl.COLOR_BUFFER_BIT)}
+      return false;
+    }
+  }
+  async function createGPU(device){
+    const canvas=document.createElement('canvas'),ctx=canvas.getContext('webgpu');
+    if(!ctx)throw Error('No WebGPU canvas');
+    const format=navigator.gpu.getPreferredCanvasFormat();
+    ctx.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
+    const shader=device.createShaderModule({code:`
+      struct Layer { transform:mat4x4f, alpha:vec4f }
+      struct Out { @builtin(position) pos:vec4f, @location(0) uv:vec2f, @location(1) opacity:f32 }
+      @group(0) @binding(0) var<storage,read> layers:array<Layer>;
+      @group(0) @binding(1) var linearSampler:sampler;
+      @group(0) @binding(2) var image:texture_2d<f32>;
+      @vertex fn vs(@builtin(vertex_index) v:u32, @builtin(instance_index) i:u32)->Out {
+        let uv=array<vec2f,6>(vec2f(0,0),vec2f(0,1),vec2f(1,1),vec2f(0,0),vec2f(1,1),vec2f(1,0))[v];
+        var p=layers[i].transform*vec4f(uv.x-0.5,0.5-uv.y,0,1);
+        p.z=(p.z+p.w)*0.5;
+        return Out(p,uv,layers[i].alpha.x);
+      }
+      @fragment fn fs(f:Out)->@location(0) vec4f {
+        var c=textureSample(image,linearSampler,f.uv);
+        c.a*=f.opacity;
+        if(c.a<0.006){discard;}
+        return c;
+      }`});
+    const blend={operation:'add',srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'};
+    const pipeline=await device.createRenderPipelineAsync({layout:'auto',vertex:{module:shader,entryPoint:'vs'},
+      fragment:{module:shader,entryPoint:'fs',targets:[{format,blend:{color:blend,alpha:{srcFactor:'zero',dstFactor:'one'}}}]},
+      multisample:{count:4}});
+    const data=new Float32Array(20*128),buffer=device.createBuffer({size:data.byteLength,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_DST});
+    const sampler=device.createSampler({minFilter:'linear',magFilter:'linear'}),textures=new Map();
+    let msaa=null;
+    function clear(){msaa?.destroy();msaa=null;for(const v of textures.values())v.tex.destroy();textures.clear()}
+    function render(rows,bg,w,h){
+      if(!msaa||canvas.width!==w||canvas.height!==h){
+        clear();canvas.width=w;canvas.height=h;
+        msaa=device.createTexture({format,size:[w,h],sampleCount:4,usage:GPUTextureUsage.RENDER_ATTACHMENT});
+      }
+      const live=new Set(rows.map(x=>x.texture));
+      for(const [k,v] of textures)if(!live.has(k)){v.tex.destroy();textures.delete(k)}
+      const groups=rows.map(({texture:key,raster:source,mvp,opacity,signature,revision},i)=>{
+        data.set(mvp,i*20);data[i*20+16]=opacity;
+        let item=textures.get(key);
+        if(!item||item.source!==source||item.revision!==revision||item.signature!==signature){
+          item?.tex.destroy();textures.delete(key);
+          const size=[source.width,source.height];
+          const tex=device.createTexture({size,format:'rgba8unorm',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST|GPUTextureUsage.RENDER_ATTACHMENT});
+          const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[
+            {binding:0,resource:{buffer}},{binding:1,resource:sampler},{binding:2,resource:tex.createView()}]});
+          item={tex,source,group,signature,revision};textures.set(key,item);
+          device.queue.copyExternalImageToTexture({source},{texture:tex,premultipliedAlpha:false},size);
+        }
+        return item.group;
+      });
+      device.queue.writeBuffer(buffer,0,data,0,rows.length*20);
+      const encoder=device.createCommandEncoder();
+      const pass=encoder.beginRenderPass({colorAttachments:[{view:msaa.createView(),resolveTarget:ctx.getCurrentTexture().createView(),
+        loadOp:'clear',storeOp:'discard',clearValue:[bg[0],bg[1],bg[2],1]}]});
+      pass.setPipeline(pipeline);
+      groups.forEach((group,i)=>{pass.setBindGroup(0,group);pass.draw(6,1,0,i)});
+      pass.end();device.queue.submit([encoder.finish()]);return canvas;
+    }
+    return {render,clear,destroy(){clear();buffer.destroy();ctx.unconfigure();device.destroy()}};
+  }
+  return {draw,settings,select,stats,get mode(){return mode},get ready(){return !!gpu},get failed(){return failed}};
+})();
+if(window.__OMS_TEST__)window.omsPreview3=omsPreview3;
+
+
 const editorInvalidation=new EditorInvalidationScheduler();
 const interaction=editorInvalidation;
 
@@ -37116,7 +37484,7 @@ const AMEffectGPU={
   requiredEffects(layers=model.layers){
     const ids=new Set();
     for(const l of layers||[]){
-      if(window.omsUnifiedEffects)window.omsUnifiedEffects.collectShaderIds(l,ids);
+      if(window.omsUnifiedEffects)window.omsUnifiedEffects.collectShaderIds(l,ids,!!renderer.previewScope4);
       else for(const fx of this.effects(l))if(!fx.disabled&&AMEffectDefinitions[fx.id])ids.add(fx.id);
     }
     window.omsAMEffectsGraph?.dependencies(ids);return ids;
@@ -37271,11 +37639,50 @@ const AMEffectGPU={
     s.precompCache.set(id,entry);s.precompCacheBytes=(s.precompCacheBytes||0)+needBytes;
     return entry;
   },
-  precompCacheKey(s,l,pw,ph,gw,gh){
+  withPrecompSpace(s,l,fn){
+    const e=s.engine;
+        const gw=Math.max(2,+l.w||model.project.width),gh=Math.max(2,+l.h||model.project.height);
+        const qCur=s.h/(e.scene?.height||model.project.height),maxTex=s._maxTex4096||(s._maxTex4096=Math.min(4096,s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048));
+        const gScale=Math.min(qCur,maxTex/Math.max(gw,gh,1));
+        const pw=Math.max(2,Math.round(gw*gScale)),ph=Math.max(2,Math.round(gh*gScale));
+        const saved={w:s.w,h:s.h,ww:e.workWidth,wh:e.workHeight,scene:e.scene,frame:s.r._omsAMSceneFrame};
+        try{
+          s.w=pw;s.h=ph;e.workWidth=pw;e.workHeight=ph;e.scene={width:gw,height:gh,fps:model.project.fps};
+          const camZ=gw/(2*Math.tan(Math.PI/6)),fovV=2*Math.atan(Math.tan(Math.PI/6)*(gh/gw));
+          const vpPersp=Mat4.multiply(Mat4.perspective(fovV,gw/gh,1,50000),Mat4.translation(0,0,-camZ));
+          s.r._omsAMSceneFrame={group:l,gw,gh,vp2d:Mat4.ortho(-gw/2,gw/2,-gh/2,gh/2,-100000,100000),vpPersp,prev:saved.frame||null};
+          return fn(pw,ph,gw,gh);
+        }finally{
+          s.w=saved.w;s.h=saved.h;e.workWidth=saved.ww;e.workHeight=saved.wh;e.scene=saved.scene;s.r._omsAMSceneFrame=saved.frame;
+        }
+  },
+  precompCacheKey(s,l,pw,ph,gw,gh,level=0){
     if(!this.enabled)return null;
+    if(level>8)return null;
+    const live=s.preview4&&s.r.previewScope4;
+    if(live&&(l._omsRepeatActive||l._omsRepeatEnv254||l._omsRepeatOriginal254))return null;
+    const memo=live?.groups,prior=memo?.get(l);
+    if(prior&&prior.w===pw&&prior.h===ph)return prior.key;
+    if(memo)memo.set(l,{w:pw,h:ph,key:null});
     const kids=this.children.get(l.id)||[],parts=[`${pw}x${ph}|${gw}x${gh}`],r=s.r;
     for(const c of kids){
       if(!model.layerActiveAt(c,model.time)||!omsLayerIncludedInExport(c)||c.type==='audio')continue;
+      if(c.type==='group'&&live){
+        // The child content is local to its own camera. Its outer transform
+        // and opacity must instead be sampled in the parent coordinate space.
+        if(c.amImport?.semanticVersion!==192||c.mask?.enabled||c.amImport.fillType==='color'||
+           c.amImport.borders?.length||c._omsRepeatActive||c._omsRepeatEnv254||c._omsRepeatOriginal254||
+           (c.trackMatte?.mode||'none')!=='none'||c.trackMatte?.targetIds?.length||
+           this.effects(c).some(f=>!f.disabled)||OMSUnifiedEffects.ensure(c).some(i=>i.enabled!==false)||
+           omsResolveStrokeState(c,model.time).enabled)return null;
+        const matrix=this.sourceMatrix(s,c,null,false,true);
+        const key=this.withPrecompSpace(s,c,(w,h,x,y)=>this.precompCacheKey(s,c,w,h,x,y,level+1));
+        if(!key)return null;
+        s.preview4.nestedKeys++;
+        const piece=JSON.stringify([c.id,c.blend,this.alpha(s,c),Array.from(matrix)]);
+        parts.push('group:'+piece.length+':'+piece+':'+key.length+':'+key);
+        continue;
+      }
       if(c.type==='camera'||c.type==='video'||c.type==='mesh'||c.type==='group'||c._omsRepeatOriginal254||c._omsRepeatEnv254||c._omsRepeatActive)return null;
       if(c.type==='null')continue;
       if(c.type==='image'&&(!c.img||!c.img.complete||!c.img.naturalWidth))return null;
@@ -37301,13 +37708,24 @@ const AMEffectGPU={
       const srcEntry=r.textures.get(c.id);
       const use3d=r.layerUses3D(c),world=r.worldMatrix(c,model.time,new Set(),use3d);
       let mKey='';
-      for(let i=0;i<16;i++)mKey+=(i?',':'')+Math.round(world[i]*10000);
+      for(let i=0;i<16;i++)mKey+=(i?',':'')+(live?world[i]:Math.round(world[i]*10000));
       const matteMode=c.trackMatte?.mode||'none',matteSrc=c.trackMatte?.targetIds?.join(',')||'';
-      const ca=Math.round(this.alpha(s,c)*10000);
+      const ca=live?this.alpha(s,c):Math.round(this.alpha(s,c)*10000);
       const borders=c.amImport?.borders?.length?c.amImport.borders.map(b=>[b.direction,OMSAMComplex.value(b.size,c)[0],OMSAMComplex.value(b.color,c)]):'';
+      if(live){
+        // Texture handles can be replaced by asset restoration or repainted in
+        // place without a new ID. Keep cache identity local to this GL state.
+        const tex=srcEntry?.texture;
+        if(!tex)return null;
+        const ids=s.textureIds4||(s.textureIds4=new WeakMap());
+        if(!ids.has(tex)){s.nextTextureId4=(s.nextTextureId4||0)+1;ids.set(tex,s.nextTextureId4)}
+        parts.push('tex:'+ids.get(tex)+':'+(srcEntry.previewRevision||0)+':'+(srcEntry.sourceRotation||0));
+      }
       parts.push(`${c.id}:${c.type}:${c.blend}:${matteMode}:${matteSrc}:${ca}:${srcEntry?.signature||''}:${srcEntry?.amSignature||''}:${c._omsFontRev||0}:${srcEntry?.renderWidth||c.w}x${srcEntry?.renderHeight||c.h}:${mKey}:r${c.amEffectsRevision||0}:${fxVals.length?JSON.stringify(fxVals):''}:${borders?JSON.stringify(borders):''}`);
     }
-    return parts.join('|');
+    const key=parts.join('|');
+    if(memo)memo.set(l,{w:pw,h:ph,key});
+    return key;
   },
   clearLayerCache(s){
     this.clearPrecompCache(s);
@@ -37399,6 +37817,72 @@ const AMEffectGPU={
     if(Math.round(blendMode)!==0||alpha<.999||Math.abs(offset)>1e-6)return null;
     return{fx:first,axis:Math.round(type)===1?'y':'x'};
   },
+  sourceMatrix(s,l,entry,solid=false,overrideTex=null,mirrorAxis=null){
+    const r=s.r;
+    const pb=!overrideTex&&!solid&&l.amImport?.semanticVersion===192&&l.amImport?.svgPath?l.amImport.pathBounds:null;
+    let quadM=Mat4.scale(overrideTex?(+l.w||1):(entry?.renderWidth||l.w),overrideTex?(+l.h||1):(entry?.renderHeight||l.h),1);
+    if(pb&&(pb.cx||pb.cy))quadM=Mat4.multiply(Mat4.translation(pb.cx,-pb.cy,0),quadM);
+    if(mirrorAxis){
+      const flip=Mat4.scale(mirrorAxis==='x'?-1:1,mirrorAxis==='y'?-1:1,1);
+      if(l.type==='group'&&l.amImport?.semanticVersion===192){
+        const px=model.prop(l,'amPivotX',model.time)||0,py=model.prop(l,'amPivotY',model.time)||0;
+        quadM=Mat4.multiply(Mat4.translation(px,-py,0),Mat4.multiply(flip,Mat4.multiply(Mat4.translation(-px,py,0),quadM)));
+      }else quadM=Mat4.multiply(flip,quadM);
+    }
+    const world=r.worldMatrix(l,model.time,new Set(),r.layerUses3D(l)),matrix=Mat4.multiply(r.layerVP(l),Mat4.multiply(world,quadM));
+    return matrix;
+  },
+  // All four corners must lie beyond the SAME clip plane. Never divide by
+  // w here: a projected quad can straddle the camera or the near plane.
+  outsidePreview(s,l){
+    const group=l.type==='group';
+    if(!group){
+      if(!['shape','image','video'].includes(l.type)||l.mask?.enabled||l.amImport?.svgPath||
+        (l.effectStack||[]).some(f=>f&&f.enabled!==false)||window.omsBackgroundRemoval?.has(l))return false;
+      const st=omsResolveStrokeState(l,model.time);
+      if(st.enabled&&st.width>0||omsRasterEffectOutset(l,model.time)>2)return false;
+    }
+    const size=group?null:OMSAMComplex.dimensions(l);
+    const entry=group?null:{renderWidth:Math.max(size[0],+l.w||0)+4,renderHeight:Math.max(size[1],+l.h||0)+4};
+    const m=this.sourceMatrix(s,l,entry,false,group);
+    for(let axis=0;axis<3;axis++)for(let sign=-1;sign<=1;sign+=2){
+      const mid=m[15]+sign*m[12+axis];
+      const span=(Math.abs(m[3]+sign*m[axis])+Math.abs(m[7]+sign*m[axis+4]))*.5;
+      if(mid+span < -1e-4*Math.max(1,Math.abs(m[15]),span))return true;
+    }
+    return false;
+  },
+  // Only a proven opaque, independent top card can replace everything below.
+  // Read alpha once per stable raster, never from the GL framebuffer.
+  opaqueTop(s,l){
+    if(l.type!=='shape'||l.shape!=='rect'||l.mask?.enabled||l.amImport?.svgPath||
+      l.amImport?.borders?.length||l._omsRepeatActive||l.omsMatteBatch250||
+      (l.trackMatte?.mode||'none')!=='none'||!['normal','source-over'].includes(l.blend)||
+      (l.effectStack||[]).some(f=>f&&f.enabled!==false)||this.effects(l).some(f=>!f.disabled)||
+      window.omsBackgroundRemoval?.has(l)||this.alpha(s,l)!==1)return false;
+    const e=s.r.textures.get(l.id);
+    if(!e?.signature||!e.ctx||!e.previewRevision||e.omsPremultiplied251||e._omsTileOffset||
+      e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height||e.gpuWidth*e.gpuHeight>1048576)return false;
+    const rev=e.previewRevision;
+    s.r.ensureTexture(l);
+    if(e.previewRevision!==rev||e._hadMipmap||e.sourceRotation)return false;
+    const m=this.sourceMatrix(s,l,e);
+    // Leave the transparent raster padding outside the viewport, including
+    // a texel of filtering margin around the verified interior.
+    const pad=Math.ceil(e.rasterPadPx||0)+1;
+    if(e.gpuWidth<=2*pad+2||e.gpuHeight<=2*pad+2)return false;
+    if(m[1]||m[4]||m[3]||m[7]||m[2]||m[6]||!(m[15]>0&&Math.abs(m[14])<m[15]&&
+      Math.abs(m[0])*(.5-(pad+1)/e.gpuWidth)>=m[15]+Math.abs(m[12])&&Math.abs(m[5])*(.5-(pad+1)/e.gpuHeight)>=m[15]+Math.abs(m[13])))return false;
+    if(e.checkedAlphaRevision!==rev){
+      e.checkedAlphaRevision=rev;e.opaqueRaster=false;
+      try{
+        const data=e.ctx.getImageData(pad,pad,e.gpuWidth-2*pad,e.gpuHeight-2*pad).data;
+        for(let i=3;i<data.length;i+=4)if(data[i]!==255)return false;
+        e.opaqueRaster=true;
+      }catch{}
+    }
+    return e.opaqueRaster;
+  },
   source(s,l,target,solid=false,overrideTex=null,mirrorAxis=null,directBlend=null,directAlpha=1){
     const r=s.r,gl=s.gl;gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     // Project glyph cards with the real scene camera before the AM pixel chain.
@@ -37413,17 +37897,7 @@ const AMEffectGPU={
       else if(directBlend==='lighter')gl.blendFunc(gl.ONE,gl.ONE);
       else gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
     }
-    const pb=!overrideTex&&!solid&&l.amImport?.semanticVersion===192&&l.amImport?.svgPath?l.amImport.pathBounds:null;
-    let quadM=Mat4.scale(overrideTex?(+l.w||1):(entry?.renderWidth||l.w),overrideTex?(+l.h||1):(entry?.renderHeight||l.h),1);
-    if(pb&&(pb.cx||pb.cy))quadM=Mat4.multiply(Mat4.translation(pb.cx,-pb.cy,0),quadM);
-    if(mirrorAxis){
-      const flip=Mat4.scale(mirrorAxis==='x'?-1:1,mirrorAxis==='y'?-1:1,1);
-      if(l.type==='group'&&l.amImport?.semanticVersion===192){
-        const px=model.prop(l,'amPivotX',model.time)||0,py=model.prop(l,'amPivotY',model.time)||0;
-        quadM=Mat4.multiply(Mat4.translation(px,-py,0),Mat4.multiply(flip,Mat4.multiply(Mat4.translation(-px,py,0),quadM)));
-      }else quadM=Mat4.multiply(flip,quadM);
-    }
-    const world=r.worldMatrix(l,model.time,new Set(),r.layerUses3D(l)),matrix=Mat4.multiply(r.layerVP(l),Mat4.multiply(world,quadM)),p=s.sourceLoc;
+    const matrix=this.sourceMatrix(s,l,entry,solid,overrideTex,mirrorAxis),p=s.sourceLoc;
     gl.useProgram(s.sourceProgram);gl.bindBuffer(gl.ARRAY_BUFFER,r.quadBuffer);gl.enableVertexAttribArray(p.pos);gl.vertexAttribPointer(p.pos,3,gl.FLOAT,false,20,0);gl.enableVertexAttribArray(p.uv);gl.vertexAttribPointer(p.uv,2,gl.FLOAT,false,20,12);gl.uniformMatrix4fv(p.mvp,false,matrix);gl.uniform1f(p.rotation,overrideTex?0:(entry?.sourceRotation||0));gl.uniform1f(p.solid,overrideTex?-1:(solid?1:0));gl.uniform1f(p.alpha,directBlend?directAlpha:1);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,texture||s.engine.placeholderTexture);gl.uniform1i(p.tex,0);gl.drawArrays(gl.TRIANGLES,0,6);
     if(directBlend)gl.disable(gl.BLEND);
     return target.tex;
@@ -37479,17 +37953,11 @@ const AMEffectGPU={
       const rawAlpha=this.alpha(s,l),effAlpha=(amFastPath&&matte==='none'&&(blend==='screen'||blend==='lighter'))?rawAlpha*rawAlpha:rawAlpha;
       const groupStrokeOn=l.type==='group'&&(()=>{const st=omsResolveStrokeState(l,model.time);return st.enabled&&st.width>0;})();
       const needsAppearance=(l.amImport?.semanticVersion===192&&((l.type==='group'&&l.amImport.fillType==='color')||!!l.amImport.borders?.length))||groupStrokeOn;
-      const renderPrecomp=()=>{
-        const gw=Math.max(2,+l.w||model.project.width),gh=Math.max(2,+l.h||model.project.height);
-        const qCur=s.h/(e.scene?.height||model.project.height),maxTex=s._maxTex4096||(s._maxTex4096=Math.min(4096,s.gl.getParameter(s.gl.MAX_TEXTURE_SIZE)||2048));
-        const gScale=Math.min(qCur,maxTex/Math.max(gw,gh,1));
-        const pw=Math.max(2,Math.round(gw*gScale)),ph=Math.max(2,Math.round(gh*gScale));
-        const saved={w:s.w,h:s.h,ww:e.workWidth,wh:e.workHeight,scene:e.scene,frame:s.r._omsAMSceneFrame};
-        try{
-          s.w=pw;s.h=ph;e.workWidth=pw;e.workHeight=ph;e.scene={width:gw,height:gh,fps:model.project.fps};
-          const camZ=gw/(2*Math.tan(Math.PI/6)),fovV=2*Math.atan(Math.tan(Math.PI/6)*(gh/gw));
-          const vpPersp=Mat4.multiply(Mat4.perspective(fovV,gw/gh,1,50000),Mat4.translation(0,0,-camZ));
-          s.r._omsAMSceneFrame={group:l,gw,gh,vp2d:Mat4.ortho(-gw/2,gw/2,-gh/2,gh/2,-100000,100000),vpPersp,prev:saved.frame||null};
+      if(s.preview4&&effAlpha===0&&matte==='none'&&!mattePlan?.sources.length&&
+         (blend==='normal'||blend==='screen'||blend==='lighter')&&!l._omsRepeatActive){
+        s.preview4.transparent++;return;
+      }
+      const renderPrecomp=()=>this.withPrecompSpace(s,l,(pw,ph,gw,gh)=>{
           const pKey=!window.omsDisablePrecompCache?this.precompCacheKey(s,l,pw,ph,gw,gh):null;
           if(pKey){
             const pHit=s.precompCache?.get(l.id);
@@ -37517,10 +37985,7 @@ const AMEffectGPU={
             s.precompCacheMisses=(s.precompCacheMisses||0)+1;
           }
           return composed;
-        }finally{
-          s.w=saved.w;s.h=saved.h;e.workWidth=saved.ww;e.workHeight=saved.wh;e.scene=saved.scene;s.r._omsAMSceneFrame=saved.frame;
-        }
-      };
+      });
       if(canCache){
         cacheKey=this.layerCacheKey(s,l,fxs);
         if(cacheKey){
@@ -37537,6 +38002,7 @@ const AMEffectGPU={
         const directEligible=!window.omsDisableDirectDraw&&(!canCache&&!hasNativeFx)&&!um&&!hasEnabledFx&&!needsAppearance&&!mattePlan?.sources.length&&matte==='none'&&(blend==='normal'||blend==='screen'||blend==='lighter')&&l.type!=='mesh'&&l.type!=='null'&&!(l.type==='text'&&s.r.layerUses3D(l)&&window.omsTextGpu)&&(l.type!=='group'||l.amImport?.semanticVersion===192);
         if(directEligible){
           if(effAlpha<=0){s.layers++;return;}
+          if(s.preview4&&this.outsidePreview(s,l)){s.preview4.outside++;return;}
           if(l.type==='group'&&l.amImport?.semanticVersion===192){
             const precompTex=renderPrecomp();
             this.source(s,l,comp,false,precompTex,null,blend,effAlpha);
@@ -37569,7 +38035,18 @@ const AMEffectGPU={
       if(mattePlan?.sources.length)source=OMSDetachedMatte250.card(this,s,l,source,comp,depth,mattePlan);
       this.composite(s,source,comp,effAlpha,matte!=='none'?matte:blend,amFastPath);s.layers++;
     };
-    for(const l of layers){
+    let first=0;
+    if(s.preview4&&layers.length>=4&&!mattePlan?.sources.length&&!matteBypass){
+      for(let i=layers.length-1;i>0;i--){
+        const top=layers[i];
+        if(top.omsMatteBatch250)break;
+        if(!model.layerActiveAt(top,model.time)||!omsLayerIncludedInExport(top)||top.type==='audio'||top.type==='camera')continue;
+        if(this.opaqueTop(s,top)){first=i;s.preview4.covered+=i}
+        break;
+      }
+    }
+    for(let idx=first;idx<layers.length;idx++){
+      const l=layers[idx];
       if(l.omsMatteBatch250){const bypass=new Set(matteBypass||[]);bypass.add(l.sourceId);const tex=this.compose(s,l.members,depth+1,bypass);this.blit(s,tex,comp);continue;}
       if(mattePlan?.skip.has(l.id)||!model.layerActiveAt(l,model.time)||!omsLayerIncludedInExport(l)||l.type==='audio'||l.type==='camera')continue;
       if(!window.omsAMRepeat?.draw(l,copy=>paint(copy),s,comp,depth,mattePlan))paint(l);
@@ -37590,13 +38067,14 @@ const AMEffectGPU={
       s.w=w;s.h=h;
     }
     const started=performance.now();s.frame.clear();s.passes=0;s.layers=0;s.directDraws=0;s.engine.scene={width:model.project.width,height:model.project.height,fps:model.project.fps};s.engine.workWidth=w;s.engine.workHeight=h;
+    s.preview4=r.previewScope4?{outside:0,transparent:0,covered:0,nestedKeys:0}:null;
     const roots=this.sceneGraph(model.layers).roots;
     try{
       const result=this.compose(s,roots);this.bind(s,null,true);const bg=r.hex(model.project.bg||'#000000');s.gl.clearColor(bg[0],bg[1],bg[2],1);s.gl.clear(s.gl.COLOR_BUFFER_BIT);if(window.omsGroupWorkspace?.preview())omsGroupWorkspace.checker(s);this.blit(s,result,null,1,'normal',r.canvas.width,r.canvas.height);
       r.amFramePresented=true;r.amPresentedTime=model.time;
       s.gl.activeTexture(s.gl.TEXTURE0);s.gl.pixelStorei(s.gl.UNPACK_FLIP_Y_WEBGL,false);s.gl.pixelStorei(s.gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);s.gl.blendFunc(s.gl.SRC_ALPHA,s.gl.ONE_MINUS_SRC_ALPHA);
       if(!r.exporting&&!r.fastExportRenderer){r.drawOverlay();r.finishFrameUI()}
-      this.stats={backend:s.backend,software:s.software,width:w,height:h,passes:s.passes,layers:s.layers,directDraws:s.directDraws||0,cpuSubmitMs:performance.now()-started,compiled:s.engine.programs.size,failed:[...s.engine.failedEffects],frame:++s.frames,export:!!r.exporting,layerCacheHits:s.layerCacheHits||0,layerCacheMisses:s.layerCacheMisses||0,layerCacheEntries:s.layerCache?.size||0,precompCacheHits:s.precompCacheHits||0,precompCacheMisses:s.precompCacheMisses||0,precompCacheEntries:s.precompCache?.size||0};return true;
+      this.stats={preview4:s.preview4,backend:s.backend,software:s.software,width:w,height:h,passes:s.passes,layers:s.layers,directDraws:s.directDraws||0,cpuSubmitMs:performance.now()-started,compiled:s.engine.programs.size,failed:[...s.engine.failedEffects],frame:++s.frames,export:!!r.exporting,layerCacheHits:s.layerCacheHits||0,layerCacheMisses:s.layerCacheMisses||0,layerCacheEntries:s.layerCache?.size||0,precompCacheHits:s.precompCacheHits||0,precompCacheMisses:s.precompCacheMisses||0,precompCacheEntries:s.precompCache?.size||0};return true;
     }catch(error){console.error('AM shader render failed',error);this.stats.error=error.message;throw error}
   },
   legacyProject(){return /^alight-motion-(xml|link)$/.test(model.project?.importSource||'')&&(+model.project.amImportVersion||0)<177},
@@ -42018,7 +42496,7 @@ function openProjectEnvironment(content){
   dialog.showModal();
 }
 bus.on('project:will-change',closeProjectEnvironment);
-$('#settingsBtn').onclick=()=>{if(!model.project)return;omsDiagnostics.log('ui','OPEN_SETTINGS','',{time:model.time});openProjectEnvironment(`<div class="drawerBody propPanel projectSettingsBody"><section class="projectSettingsCard"><h3 data-i18n="ui.projectSection">Proyek</h3><div class="propRow"><label for="projectNameEdit">Nama</label><input id="projectNameEdit" value="${esc(model.project.name)}"><span></span></div><div class="propRow"><label for="bgEdit" data-i18n="ui.background">Latar belakang</label><input id="bgEdit" type="color" value="${model.project.bg}"></div><div class="switchRow"><label for="gridEdit">Grid Dunia 3D</label><input id="gridEdit" type="checkbox" ${model.project.grid?'checked':''}></div></section><section class="projectSettingsCard"><h3 data-i18n="ui.editorPreview">Editor &amp; Preview</h3><div class="propRow"><label for="playheadModeSelect">Playhead</label><select id="playheadModeSelect"><option value="center">Tetap di Tengah</option><option value="moving">Bergerak (Mode Lama)</option></select><span></span></div><div class="propRow"><label for="keyframeTimelineMode" data-i18n="ui.keyframeDisplay">Tampilan Keyframe</label><select id="keyframeTimelineMode"><option value="lanes" data-i18n="ui.expandRows">Baris Mengembang</option><option value="stacked" data-i18n="ui.stackByFrame">Tumpuk per Frame</option></select><span></span></div><div class="propRow"><label for="portraitLayoutSelect" data-i18n="ui.portraitLayout">Layout 9:16</label><select id="portraitLayoutSelect"><option value="side" data-i18n="ui.sideLayout">Samping (Baru)</option><option value="classic" data-i18n="ui.horizontalLayout">Horizontal (Klasik)</option></select><span></span></div><div class="propRow"><label for="previewQualitySelect" data-i18n="ui.previewQuality">Kualitas Preview</label><select id="previewQualitySelect"><option value="auto" data-i18n="ui.automatic">Otomatis</option><option value="1" data-i18n="ui.fullQuality">Penuh: 100%</option><option value="0.75" data-i18n="ui.highQuality">Tinggi: 75%</option><option value="0.5" data-i18n="ui.mediumQuality">Sedang: 50%</option><option value="0.25" data-i18n="ui.lowQuality">Rendah: 25%</option></select><span></span></div><div class="switchRow"><label for="editorAmbientToggle" data-i18n="ui.ambientEditor">Ambient Editor</label><input id="editorAmbientToggle" type="checkbox" ${omsEditorAmbient.enabled?'checked':''}></div><div class="propRow"><label for="editorAmbientIntensity" data-i18n="ui.ambientIntensity">Intensitas Ambient</label><input id="editorAmbientIntensity" type="range" min="0" max="100" step="5" value="${omsEditorAmbient.intensity}"><span id="editorAmbientIntensityValue">${omsEditorAmbient.intensity}%</span></div><details class="projectSettingsHelp"><summary data-i18n="ui.editorPreviewHelp">Bantuan Editor &amp; Preview</summary><div class="miniNote" id="playheadModeHelp" data-i18n="ui.centeredHelp">Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.</div><div class="miniNote" id="portraitLayoutHelp" data-i18n="ui.portraitHelp">Khusus komposisi 9:16 atau lebih tinggi pada mobile. Pilihan ini disimpan di perangkat.</div><div class="miniNote" id="previewQualityHelp" data-i18n="ui.previewHelp">Kualitas preview hanya memengaruhi editor. Ekspor tetap memakai kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.</div><div class="miniNote" id="editorAmbientHelp">Aktif secara default dengan intensitas 100%. Cahaya memakai lapisan latar terpisah; sampling mengikuti frame baru dan berkurang saat playback berat. Intensitas 0% menghentikan sampling. Efek hanya pada UI editor, bukan hasil ekspor. Pilihan disimpan di perangkat.</div><div class="miniNote" data-i18n="ui.ambientHelp">Mengatur kekuatan warna ambient tanpa mengubah tampilan dasar UI. Piksel putih/abu terang otomatis diberi bobot lebih kecil agar tidak mendominasi ambient.</div></details></section><section class="projectSettingsCard"><h3>Pre-render &amp; Cache</h3><div class="switchRow"><label for="timelinePreRenderToggle" data-i18n="ui.prerender">Pre-render Timeline</label><input id="timelinePreRenderToggle" type="checkbox" ${timelinePreRender.enabled?'checked':''}></div><div class="propRow"><label for="timelinePreRenderMode" data-i18n="ui.prerenderMode">Mode Pre-render</label><select id="timelinePreRenderMode"><option value="normal">Normal: Real-time</option><option value="follow">Real-time Mengejar: Tanpa Celah</option><option value="semi">Semi Kuat: Prioritas Cache</option><option value="complete">Kuat: Tanpa Lewat Frame</option></select><span></span></div><div class="propRow"><label for="timelinePreRenderStorage" data-i18n="ui.cacheMode">Mode Cache</label><select id="timelinePreRenderStorage"><option value="lossless">Lossless: Hemat RAM</option><option value="classic">Klasik: RAM Besar, CPU Ringan</option><option value="video">Video HW: Hemat RAM & CPU</option></select><span></span></div><div class="propRow"><label for="clearTimelinePreRender" data-i18n="ui.previewCache">Cache Preview</label><button id="clearTimelinePreRender" class="preRenderSettingButton" type="button" data-i18n="ui.clearCache">BERSIHKAN</button><span></span></div><div class="miniNote" id="timelinePreRenderStatus">${timelinePreRender.statsText()}</div><details class="projectSettingsHelp"><summary>Cara kerja Pre-render &amp; Cache</summary><div class="miniNote" id="timelinePreRenderModeHelp">Normal menjaga real-time dan boleh melewatkan cache jika decoder tertinggal. Real-time Mengejar juga menjaga playhead/audio real-time, tetapi pre-render mempertahankan antrean frame berurutan di belakang playhead dan mengejar tanpa sengaja membuat celah. Semi Kuat memberi frame yang hilang waktu singkat untuk masuk cache sehingga playback boleh sedikit melambat. Kuat menunggu setiap frame. Tombol Rekam Pre-render tetap memaksa Mode Kuat selama aktif.</div><div class="miniNote" id="timelinePreRenderStorageHelp">Lossless memakai Hot ImageBitmap + PNG lossless. Klasik menyimpan ImageBitmap mentah dengan CPU paling ringan. Video HW memakai WebCodecs prefer-hardware untuk kompresi preview berkualitas tinggi: RAM jauh lebih hemat tanpa biaya PNG yang berat; ekspor tidak terpengaruh. ⚠️ Kompatibilitas Video HW bergantung pada browser, SoC, dan driver codec; prefer-hardware tidak menjamin encoder hardware benar-benar dipakai. Jika jalur video tidak didukung atau gagal, Open Motion akan fallback ke Cache Klasik.</div><div class="miniNote">Pre-render Timeline nonaktif secara default agar preview live mendapat prioritas penuh. Jika diaktifkan manual, pilihan disimpan di perangkat. Pada mobile/touch, Mode Normal dan Real-time Mengejar tidak menjalankan decoder pre-render kedua selama Play; Semi Kuat, Kuat, dan Rekam tetap tersedia sebagai mode eksplisit. Garis hijau menunjukkan frame yang benar-benar masih tersedia.</div><div class="miniNote">Editor Camera hanya mengubah sudut pandang kerja. PNG dan video selalu dirender melalui Main Camera tanpa grid atau gizmo editor.</div></details></section><section class="projectSettingsCard"><h3 data-i18n="ui.diagnosticsTools">Diagnostik &amp; Alat</h3><div class="propRow"><label for="openDiagnosticsHub" data-i18n="ui.diagnostics">Diagnostik</label><button id="openDiagnosticsHub" class="preRenderSettingButton" type="button" data-i18n="ui.openDiagnostics">BUKA</button><span id="diagnosticSettingState" data-i18n="ui.disabled">Nonaktif</span></div><div class="propRow"><label for="nativeCapacityTestTarget" data-i18n="ui.test1080p">Uji 1080p</label><select id="nativeCapacityTestTarget"><option value="auto">Auto 4→16</option><option value="4">4 layer</option><option value="6">6 layer</option><option value="8">8 layer</option><option value="10">10 layer</option><option value="12">12 layer</option><option value="16">16 layer</option></select><button id="runNativeCapacityBenchmark" class="diamond" type="button" title="Uji kapasitas native 1080p">▶</button></div><details class="projectSettingsHelp"><summary data-i18n="ui.diagnosticsHelp">Rincian Diagnostik &amp; Uji</summary><div class="miniNote">Diagnostik modular untuk Timeline, Playback, Video, Audio, Render, Export, GPU Fast, Cache, Memory, dan UI. Semua nonaktif secara default; aktifkan hanya kategori yang sedang diuji.</div><div class="miniNote" id="nativeCapacityStatus">${omsNativeCapacity.summary()}</div><div class="miniNote">Adaptive N-Source mempertahankan sebanyak mungkin video pada decoder native. Saat beban melewati kapasitas terukur, Open Motion menurunkan cadence upload texture layer berprioritas rendah secara progresif sebelum memakai fallback WebCodecs.</div></details><div class="projectSettingsActions" data-project-settings-tools></div></section></div>`);$('#projectNameEdit').onchange=e=>{history.push();model.project.name=e.target.value;ui.syncProject()};$('#bgEdit').oninput=e=>{timelinePreRender.invalidate('background');model.project.bg=e.target.value;renderer.render()};$('#gridEdit').onchange=e=>{timelinePreRender.invalidate('grid');model.project.grid=e.target.checked;renderer.render()};const keyframeMode=$('#keyframeTimelineMode');keyframeMode.value=usesStackedTimelineKeys()?'stacked':'lanes';keyframeMode.onchange=()=>{history.push();model.project.keyframeTimelineMode=keyframeMode.value;editorSplit.clearSelectedLayerFocus?.({restore:true});ui.setTimelineInspectorScope(ui.keyframeInteractionAllowed(),{rebuild:false});timeline.rebuild();ui.fit();bus.emit('model:changed')};const ph=$('#playheadModeSelect');ph.value=model.project.playheadMode||'center';const updateHelp=()=>{$('#playheadModeHelp').textContent=ph.value==='center'?'Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.':'Bergerak (Mode Lama): timeline tetap pada posisi scroll dan playhead bergerak mengikuti waktu.'};updateHelp();ph.onchange=e=>{history.push();model.project.playheadMode=e.target.value;const sc=$('#timelineScroll');if(model.project.playheadMode==='moving')sc.scrollLeft=0;timeline.rebuild();renderer.render();updateHelp()};const portraitSel=$('#portraitLayoutSelect');if(portraitSel){portraitSel.value=portraitSideControls?.layoutPreference?.()||'side';portraitSel.onchange=e=>{portraitSideControls?.setLayoutPreference?.(e.target.value);const changed=portraitSideControls?.sync?.({refit:false});requestAnimationFrame(()=>{ui.fit();timeline.rebuild();if(editorSplit?.isDrawerOpen?.())editorSplit.autoForDrawer(0);else editorSplit?.scheduleFit?.({render:true});if(changed)renderer.render()})}}const diagBtn=$('#openDiagnosticsHub');if(diagBtn)diagBtn.onclick=()=>{closeProjectEnvironment();omsDiagnostics.openPanel()};omsDiagnostics.updateSettingState();omsNativeCapacity.updateSettingState();const nativeBenchBtn=$('#runNativeCapacityBenchmark'),nativeBenchTarget=$('#nativeCapacityTestTarget');if(nativeBenchBtn)nativeBenchBtn.onclick=()=>{const target=nativeBenchTarget?.value||'auto';closeProjectEnvironment();omsNativeBenchmark.open(target)};const previewSel=$('#previewQualitySelect'),previewHelp=$('#previewQualityHelp');if(previewSel){previewSel.value=omsPreviewQualityPreference();const updatePreviewHelp=()=>{if(previewHelp)previewHelp.textContent=`Kualitas preview editor saat ini ${omsPreviewQualityPercent()}%. Ekspor tetap kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.`};updatePreviewHelp();previewSel.onchange=e=>{omsSetPreviewQuality(e.target.value);updatePreviewHelp();toast(`Kualitas preview ${omsPreviewQualityPercent()}%`)}}const ambientToggle=$('#editorAmbientToggle'),ambientHelp=$('#editorAmbientHelp');if(ambientToggle){ambientToggle.checked=!!omsEditorAmbient.enabled;ambientToggle.onchange=e=>{const enabled=omsEditorAmbient.setEnabled(e.target.checked);if(ambientHelp)ambientHelp.textContent=enabled?'Aktif • workspace mengikuti warna komposisi dengan sampling ±2 detik dan transisi ±2,4 detik. Hanya UI editor; ekspor tidak terpengaruh.':'Ambient Editor nonaktif. Aktifkan untuk membuat warna workspace mengikuti komposisi dengan sampling berkala dan transisi lambat; efek hanya pada UI editor dan tidak masuk ke hasil ekspor. Pilihan disimpan di perangkat.';toast(enabled?'Ambient Editor aktif':'Ambient Editor nonaktif')}}const ambientIntensity=$('#editorAmbientIntensity'),ambientIntensityValue=$('#editorAmbientIntensityValue');if(ambientIntensity){ambientIntensity.value=String(omsEditorAmbient.intensity);const updateAmbientIntensity=()=>{const v=omsEditorAmbient.setIntensity(ambientIntensity.value);if(ambientIntensityValue)ambientIntensityValue.textContent=`${v}%`};ambientIntensity.oninput=updateAmbientIntensity;ambientIntensity.onchange=updateAmbientIntensity}const preRenderToggle=$('#timelinePreRenderToggle');if(preRenderToggle)preRenderToggle.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const enabled=timelinePreRender.setEnabled(e.target.checked);omsDiagnostics.log('cache','PRERENDER_TOGGLE',enabled?'ON':'OFF',{mode:timelinePreRender.mode,storage:timelinePreRender.storageMode});toast(enabled?'Pre-render timeline aktif':'Pre-render timeline nonaktif');if(wasPlaying)clock.start()};const preRenderMode=$('#timelinePreRenderMode'),preRenderModeHelp=$('#timelinePreRenderModeHelp');if(preRenderMode){preRenderMode.value=timelinePreRender.mode;const updatePreRenderModeHelp=()=>{if(!preRenderModeHelp)return;if(preRenderMode.value==='complete')preRenderModeHelp.textContent='Kuat: setiap frame wajib masuk cache sebelum timeline maju. Area yang belum tercache boleh melambat dan hening agar audio tidak lari; saat playhead kembali ke area cache yang siap, audio otomatis diputar sinkron.';else if(preRenderMode.value==='semi')preRenderModeHelp.textContent='Semi Kuat: setiap frame yang hilang diberi waktu singkat untuk exact seek + capture. Playback boleh sedikit melambat dan audio dapat tertahan sesaat, tetapi satu frame berat tidak bisa menghentikan playback tanpa batas.';else if(preRenderMode.value==='follow')preRenderModeHelp.textContent='Real-time Mengejar: playhead dan audio tetap real-time. Pre-render B-frame-safe berjalan sebagai cursor berurutan di belakang playhead; jika perangkat lambat garis hijau akan tertinggal, bukan melompat ke depan dan meninggalkan celah. Worker terus mengejar sampai menyamai bagian timeline yang sudah dilewati.';else preRenderModeHelp.textContent='Normal: playback dan audio tetap real-time, tetapi frame yang masuk pre-render didecode melalui pipeline sequential presentation-order yang sama dengan Kuat/Rekam agar video B-frame aman. Jika decoder tidak sempat mengejar, frame cache boleh terlewat tanpa memperlambat playback.'};updatePreRenderModeHelp();preRenderMode.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setMode(e.target.value);omsDiagnostics.log('cache','PRERENDER_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderModeHelp();toast(mode==='complete'?'Pre-render Kuat aktif':mode==='semi'?'Pre-render Semi Kuat aktif':mode==='follow'?'Pre-render Real-time Mengejar aktif':'Pre-render Normal aktif');if(wasPlaying)clock.start()}}const preRenderStorage=$('#timelinePreRenderStorage'),preRenderStorageHelp=$('#timelinePreRenderStorageHelp');if(preRenderStorage){preRenderStorage.value=timelinePreRender.storageMode;const updatePreRenderStorageHelp=()=>{if(!preRenderStorageHelp)return;preRenderStorageHelp.textContent=preRenderStorage.value==='classic'?'Klasik: semua frame cache tetap sebagai ImageBitmap mentah. CPU paling ringan, tetapi RAM jauh lebih besar dan frame lama dieviksi saat batas tercapai.':preRenderStorage.value==='video'?'Video HW: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi sebagai keyframe video WebCodecs dengan preferensi hardware. RAM dan CPU biasanya jauh lebih hemat daripada PNG; kualitas preview sangat tinggi tetapi tidak pixel-identical. Ekspor tetap asli. ⚠️ Kompatibilitas bergantung pada browser, SoC, dan driver codec. prefer-hardware hanya preferensi dan tidak menjamin encoder hardware digunakan; jika encoder/decoder tidak didukung atau gagal, Open Motion otomatis fallback ke Cache Klasik.':'Lossless: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi PNG lossless. FPS/kualitas pixel cache tetap sama, RAM lebih hemat dengan biaya CPU tambahan.'};updatePreRenderStorageHelp();preRenderStorage.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setStorageMode(e.target.value);omsDiagnostics.log('cache','CACHE_STORAGE_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderStorageHelp();renderer.render();toast(mode==='classic'?'Cache Klasik aktif • CPU paling ringan':mode==='video'?'Cache Video HW aktif • RAM & CPU hemat':'Cache Lossless aktif • RAM lebih hemat');if(wasPlaying)clock.start()}}const clearPreRender=$('#clearTimelinePreRender');if(clearPreRender)clearPreRender.onclick=()=>{omsDiagnostics.log('cache','CACHE_CLEAR','manual',{stats:timelinePreRender.statsText?.()});timelinePreRender.clear('manual');renderer.render();toast('Cache pre-render dibersihkan')}};
+$('#settingsBtn').onclick=()=>{if(!model.project)return;omsDiagnostics.log('ui','OPEN_SETTINGS','',{time:model.time});openProjectEnvironment(`<div class="drawerBody propPanel projectSettingsBody"><section class="projectSettingsCard"><h3 data-i18n="ui.projectSection">Proyek</h3><div class="propRow"><label for="projectNameEdit">Nama</label><input id="projectNameEdit" value="${esc(model.project.name)}"><span></span></div><div class="propRow"><label for="bgEdit" data-i18n="ui.background">Latar belakang</label><input id="bgEdit" type="color" value="${model.project.bg}"></div><div class="switchRow"><label for="gridEdit">Grid Dunia 3D</label><input id="gridEdit" type="checkbox" ${model.project.grid?'checked':''}></div></section><section class="projectSettingsCard"><h3 data-i18n="ui.editorPreview">Editor &amp; Preview</h3><div class="propRow"><label for="playheadModeSelect">Playhead</label><select id="playheadModeSelect"><option value="center">Tetap di Tengah</option><option value="moving">Bergerak (Mode Lama)</option></select><span></span></div><div class="propRow"><label for="keyframeTimelineMode" data-i18n="ui.keyframeDisplay">Tampilan Keyframe</label><select id="keyframeTimelineMode"><option value="lanes" data-i18n="ui.expandRows">Baris Mengembang</option><option value="stacked" data-i18n="ui.stackByFrame">Tumpuk per Frame</option></select><span></span></div><div class="propRow"><label for="portraitLayoutSelect" data-i18n="ui.portraitLayout">Layout 9:16</label><select id="portraitLayoutSelect"><option value="side" data-i18n="ui.sideLayout">Samping (Baru)</option><option value="classic" data-i18n="ui.horizontalLayout">Horizontal (Klasik)</option></select><span></span></div><div class="propRow"><label for="previewQualitySelect" data-i18n="ui.previewQuality">Kualitas Preview</label><select id="previewQualitySelect"><option value="auto" data-i18n="ui.automatic">Otomatis</option><option value="1" data-i18n="ui.fullQuality">Penuh: 100%</option><option value="0.75" data-i18n="ui.highQuality">Tinggi: 75%</option><option value="0.5" data-i18n="ui.mediumQuality">Sedang: 50%</option><option value="0.25" data-i18n="ui.lowQuality">Rendah: 25%</option></select><span></span></div><div class="switchRow"><label for="editorAmbientToggle" data-i18n="ui.ambientEditor">Ambient Editor</label><input id="editorAmbientToggle" type="checkbox" ${omsEditorAmbient.enabled?'checked':''}></div><div class="propRow"><label for="editorAmbientIntensity" data-i18n="ui.ambientIntensity">Intensitas Ambient</label><input id="editorAmbientIntensity" type="range" min="0" max="100" step="5" value="${omsEditorAmbient.intensity}"><span id="editorAmbientIntensityValue">${omsEditorAmbient.intensity}%</span></div><details class="projectSettingsHelp"><summary data-i18n="ui.editorPreviewHelp">Bantuan Editor &amp; Preview</summary><div class="miniNote" id="playheadModeHelp" data-i18n="ui.centeredHelp">Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.</div><div class="miniNote" id="portraitLayoutHelp" data-i18n="ui.portraitHelp">Khusus komposisi 9:16 atau lebih tinggi pada mobile. Pilihan ini disimpan di perangkat.</div><div class="miniNote" id="previewQualityHelp" data-i18n="ui.previewHelp">Kualitas preview hanya memengaruhi editor. Ekspor tetap memakai kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.</div><div class="miniNote" id="editorAmbientHelp">Aktif secara default dengan intensitas 100%. Cahaya memakai lapisan latar terpisah; sampling mengikuti frame baru dan berkurang saat playback berat. Intensitas 0% menghentikan sampling. Efek hanya pada UI editor, bukan hasil ekspor. Pilihan disimpan di perangkat.</div><div class="miniNote" data-i18n="ui.ambientHelp">Mengatur kekuatan warna ambient tanpa mengubah tampilan dasar UI. Piksel putih/abu terang otomatis diberi bobot lebih kecil agar tidak mendominasi ambient.</div></details></section><section class="projectSettingsCard"><h3>Pre-render &amp; Cache</h3><div class="switchRow"><label for="timelinePreRenderToggle" data-i18n="ui.prerender">Pre-render Timeline</label><input id="timelinePreRenderToggle" type="checkbox" ${timelinePreRender.enabled?'checked':''}></div><div class="propRow"><label for="timelinePreRenderMode" data-i18n="ui.prerenderMode">Mode Pre-render</label><select id="timelinePreRenderMode"><option value="normal">Normal: Real-time</option><option value="follow">Real-time Mengejar: Tanpa Celah</option><option value="semi">Semi Kuat: Prioritas Cache</option><option value="complete">Kuat: Tanpa Lewat Frame</option></select><span></span></div><div class="propRow"><label for="timelinePreRenderStorage" data-i18n="ui.cacheMode">Mode Cache</label><select id="timelinePreRenderStorage"><option value="lossless">Lossless: Hemat RAM</option><option value="classic">Klasik: RAM Besar, CPU Ringan</option><option value="video">Video HW: Hemat RAM & CPU</option></select><span></span></div><div class="propRow"><label for="clearTimelinePreRender" data-i18n="ui.previewCache">Cache Preview</label><button id="clearTimelinePreRender" class="preRenderSettingButton" type="button" data-i18n="ui.clearCache">BERSIHKAN</button><span></span></div><div class="miniNote" id="timelinePreRenderStatus">${timelinePreRender.statsText()}</div><details class="projectSettingsHelp"><summary>Cara kerja Pre-render &amp; Cache</summary><div class="miniNote" id="timelinePreRenderModeHelp">Normal menjaga real-time dan boleh melewatkan cache jika decoder tertinggal. Real-time Mengejar juga menjaga playhead/audio real-time, tetapi pre-render mempertahankan antrean frame berurutan di belakang playhead dan mengejar tanpa sengaja membuat celah. Semi Kuat memberi frame yang hilang waktu singkat untuk masuk cache sehingga playback boleh sedikit melambat. Kuat menunggu setiap frame. Tombol Rekam Pre-render tetap memaksa Mode Kuat selama aktif.</div><div class="miniNote" id="timelinePreRenderStorageHelp">Lossless memakai Hot ImageBitmap + PNG lossless. Klasik menyimpan ImageBitmap mentah dengan CPU paling ringan. Video HW memakai WebCodecs prefer-hardware untuk kompresi preview berkualitas tinggi: RAM jauh lebih hemat tanpa biaya PNG yang berat; ekspor tidak terpengaruh. ⚠️ Kompatibilitas Video HW bergantung pada browser, SoC, dan driver codec; prefer-hardware tidak menjamin encoder hardware benar-benar dipakai. Jika jalur video tidak didukung atau gagal, Open Motion akan fallback ke Cache Klasik.</div><div class="miniNote">Pre-render Timeline nonaktif secara default agar preview live mendapat prioritas penuh. Jika diaktifkan manual, pilihan disimpan di perangkat. Pada mobile/touch, Mode Normal dan Real-time Mengejar tidak menjalankan decoder pre-render kedua selama Play; Semi Kuat, Kuat, dan Rekam tetap tersedia sebagai mode eksplisit. Garis hijau menunjukkan frame yang benar-benar masih tersedia.</div><div class="miniNote">Editor Camera hanya mengubah sudut pandang kerja. PNG dan video selalu dirender melalui Main Camera tanpa grid atau gizmo editor.</div></details></section><section class="projectSettingsCard"><h3 data-i18n="ui.diagnosticsTools">Diagnostik &amp; Alat</h3><div class="propRow"><label for="openDiagnosticsHub" data-i18n="ui.diagnostics">Diagnostik</label><button id="openDiagnosticsHub" class="preRenderSettingButton" type="button" data-i18n="ui.openDiagnostics">BUKA</button><span id="diagnosticSettingState" data-i18n="ui.disabled">Nonaktif</span></div><div class="propRow"><label for="nativeCapacityTestTarget" data-i18n="ui.test1080p">Uji 1080p</label><select id="nativeCapacityTestTarget"><option value="auto">Auto 4→16</option><option value="4">4 layer</option><option value="6">6 layer</option><option value="8">8 layer</option><option value="10">10 layer</option><option value="12">12 layer</option><option value="16">16 layer</option></select><button id="runNativeCapacityBenchmark" class="diamond" type="button" title="Uji kapasitas native 1080p">▶</button></div><details class="projectSettingsHelp"><summary data-i18n="ui.diagnosticsHelp">Rincian Diagnostik &amp; Uji</summary><div class="miniNote">Diagnostik modular untuk Timeline, Playback, Video, Audio, Render, Export, GPU Fast, Cache, Memory, dan UI. Semua nonaktif secara default; aktifkan hanya kategori yang sedang diuji.</div><div class="miniNote" id="nativeCapacityStatus">${omsNativeCapacity.summary()}</div><div class="miniNote">Adaptive N-Source mempertahankan sebanyak mungkin video pada decoder native. Saat beban melewati kapasitas terukur, Open Motion menurunkan cadence upload texture layer berprioritas rendah secara progresif sebelum memakai fallback WebCodecs.</div></details><div class="projectSettingsActions" data-project-settings-tools></div></section></div>`);$('#projectNameEdit').onchange=e=>{history.push();model.project.name=e.target.value;ui.syncProject()};$('#bgEdit').oninput=e=>{timelinePreRender.invalidate('background');model.project.bg=e.target.value;renderer.render()};$('#gridEdit').onchange=e=>{timelinePreRender.invalidate('grid');model.project.grid=e.target.checked;renderer.render()};const keyframeMode=$('#keyframeTimelineMode');keyframeMode.value=usesStackedTimelineKeys()?'stacked':'lanes';keyframeMode.onchange=()=>{history.push();model.project.keyframeTimelineMode=keyframeMode.value;editorSplit.clearSelectedLayerFocus?.({restore:true});ui.setTimelineInspectorScope(ui.keyframeInteractionAllowed(),{rebuild:false});timeline.rebuild();ui.fit();bus.emit('model:changed')};const ph=$('#playheadModeSelect');ph.value=model.project.playheadMode||'center';const updateHelp=()=>{$('#playheadModeHelp').textContent=ph.value==='center'?'Tetap di Tengah: playhead diam dan timeline bergerak saat playback/scrub.':'Bergerak (Mode Lama): timeline tetap pada posisi scroll dan playhead bergerak mengikuti waktu.'};updateHelp();ph.onchange=e=>{history.push();model.project.playheadMode=e.target.value;const sc=$('#timelineScroll');if(model.project.playheadMode==='moving')sc.scrollLeft=0;timeline.rebuild();renderer.render();updateHelp()};const portraitSel=$('#portraitLayoutSelect');if(portraitSel){portraitSel.value=portraitSideControls?.layoutPreference?.()||'side';portraitSel.onchange=e=>{portraitSideControls?.setLayoutPreference?.(e.target.value);const changed=portraitSideControls?.sync?.({refit:false});requestAnimationFrame(()=>{ui.fit();timeline.rebuild();if(editorSplit?.isDrawerOpen?.())editorSplit.autoForDrawer(0);else editorSplit?.scheduleFit?.({render:true});if(changed)renderer.render()})}}const diagBtn=$('#openDiagnosticsHub');if(diagBtn)diagBtn.onclick=()=>{closeProjectEnvironment();omsDiagnostics.openPanel()};omsDiagnostics.updateSettingState();omsNativeCapacity.updateSettingState();const nativeBenchBtn=$('#runNativeCapacityBenchmark'),nativeBenchTarget=$('#nativeCapacityTestTarget');if(nativeBenchBtn)nativeBenchBtn.onclick=()=>{const target=nativeBenchTarget?.value||'auto';closeProjectEnvironment();omsNativeBenchmark.open(target)};const previewSel=$('#previewQualitySelect'),previewHelp=$('#previewQualityHelp');if(previewSel){omsPreview3.settings(previewSel);previewSel.value=omsPreviewQualityPreference();const updatePreviewHelp=()=>{if(previewHelp)previewHelp.textContent=`Kualitas preview editor saat ini ${omsPreviewQualityPercent()}%. Ekspor tetap kualitas penuh. Scrub video memakai WebCodecs bila tersedia dan fallback otomatis jika tidak didukung.`};updatePreviewHelp();previewSel.onchange=e=>{omsSetPreviewQuality(e.target.value);updatePreviewHelp();toast(`Kualitas preview ${omsPreviewQualityPercent()}%`)}}const ambientToggle=$('#editorAmbientToggle'),ambientHelp=$('#editorAmbientHelp');if(ambientToggle){ambientToggle.checked=!!omsEditorAmbient.enabled;ambientToggle.onchange=e=>{const enabled=omsEditorAmbient.setEnabled(e.target.checked);if(ambientHelp)ambientHelp.textContent=enabled?'Aktif • workspace mengikuti warna komposisi dengan sampling ±2 detik dan transisi ±2,4 detik. Hanya UI editor; ekspor tidak terpengaruh.':'Ambient Editor nonaktif. Aktifkan untuk membuat warna workspace mengikuti komposisi dengan sampling berkala dan transisi lambat; efek hanya pada UI editor dan tidak masuk ke hasil ekspor. Pilihan disimpan di perangkat.';toast(enabled?'Ambient Editor aktif':'Ambient Editor nonaktif')}}const ambientIntensity=$('#editorAmbientIntensity'),ambientIntensityValue=$('#editorAmbientIntensityValue');if(ambientIntensity){ambientIntensity.value=String(omsEditorAmbient.intensity);const updateAmbientIntensity=()=>{const v=omsEditorAmbient.setIntensity(ambientIntensity.value);if(ambientIntensityValue)ambientIntensityValue.textContent=`${v}%`};ambientIntensity.oninput=updateAmbientIntensity;ambientIntensity.onchange=updateAmbientIntensity}const preRenderToggle=$('#timelinePreRenderToggle');if(preRenderToggle)preRenderToggle.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const enabled=timelinePreRender.setEnabled(e.target.checked);omsDiagnostics.log('cache','PRERENDER_TOGGLE',enabled?'ON':'OFF',{mode:timelinePreRender.mode,storage:timelinePreRender.storageMode});toast(enabled?'Pre-render timeline aktif':'Pre-render timeline nonaktif');if(wasPlaying)clock.start()};const preRenderMode=$('#timelinePreRenderMode'),preRenderModeHelp=$('#timelinePreRenderModeHelp');if(preRenderMode){preRenderMode.value=timelinePreRender.mode;const updatePreRenderModeHelp=()=>{if(!preRenderModeHelp)return;if(preRenderMode.value==='complete')preRenderModeHelp.textContent='Kuat: setiap frame wajib masuk cache sebelum timeline maju. Area yang belum tercache boleh melambat dan hening agar audio tidak lari; saat playhead kembali ke area cache yang siap, audio otomatis diputar sinkron.';else if(preRenderMode.value==='semi')preRenderModeHelp.textContent='Semi Kuat: setiap frame yang hilang diberi waktu singkat untuk exact seek + capture. Playback boleh sedikit melambat dan audio dapat tertahan sesaat, tetapi satu frame berat tidak bisa menghentikan playback tanpa batas.';else if(preRenderMode.value==='follow')preRenderModeHelp.textContent='Real-time Mengejar: playhead dan audio tetap real-time. Pre-render B-frame-safe berjalan sebagai cursor berurutan di belakang playhead; jika perangkat lambat garis hijau akan tertinggal, bukan melompat ke depan dan meninggalkan celah. Worker terus mengejar sampai menyamai bagian timeline yang sudah dilewati.';else preRenderModeHelp.textContent='Normal: playback dan audio tetap real-time, tetapi frame yang masuk pre-render didecode melalui pipeline sequential presentation-order yang sama dengan Kuat/Rekam agar video B-frame aman. Jika decoder tidak sempat mengejar, frame cache boleh terlewat tanpa memperlambat playback.'};updatePreRenderModeHelp();preRenderMode.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setMode(e.target.value);omsDiagnostics.log('cache','PRERENDER_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderModeHelp();toast(mode==='complete'?'Pre-render Kuat aktif':mode==='semi'?'Pre-render Semi Kuat aktif':mode==='follow'?'Pre-render Real-time Mengejar aktif':'Pre-render Normal aktif');if(wasPlaying)clock.start()}}const preRenderStorage=$('#timelinePreRenderStorage'),preRenderStorageHelp=$('#timelinePreRenderStorageHelp');if(preRenderStorage){preRenderStorage.value=timelinePreRender.storageMode;const updatePreRenderStorageHelp=()=>{if(!preRenderStorageHelp)return;preRenderStorageHelp.textContent=preRenderStorage.value==='classic'?'Klasik: semua frame cache tetap sebagai ImageBitmap mentah. CPU paling ringan, tetapi RAM jauh lebih besar dan frame lama dieviksi saat batas tercapai.':preRenderStorage.value==='video'?'Video HW: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi sebagai keyframe video WebCodecs dengan preferensi hardware. RAM dan CPU biasanya jauh lebih hemat daripada PNG; kualitas preview sangat tinggi tetapi tidak pixel-identical. Ekspor tetap asli. ⚠️ Kompatibilitas bergantung pada browser, SoC, dan driver codec. prefer-hardware hanya preferensi dan tidak menjamin encoder hardware digunakan; jika encoder/decoder tidak didukung atau gagal, Open Motion otomatis fallback ke Cache Klasik.':'Lossless: frame dekat playhead tetap ImageBitmap, frame jauh dikompresi PNG lossless. FPS/kualitas pixel cache tetap sama, RAM lebih hemat dengan biaya CPU tambahan.'};updatePreRenderStorageHelp();preRenderStorage.onchange=e=>{const wasPlaying=model.playing;if(wasPlaying)clock.stop({continuePreRender:false});const mode=timelinePreRender.setStorageMode(e.target.value);omsDiagnostics.log('cache','CACHE_STORAGE_MODE',mode,{enabled:timelinePreRender.enabled});updatePreRenderStorageHelp();renderer.render();toast(mode==='classic'?'Cache Klasik aktif • CPU paling ringan':mode==='video'?'Cache Video HW aktif • RAM & CPU hemat':'Cache Lossless aktif • RAM lebih hemat');if(wasPlaying)clock.start()}}const clearPreRender=$('#clearTimelinePreRender');if(clearPreRender)clearPreRender.onclick=()=>{omsDiagnostics.log('cache','CACHE_CLEAR','manual',{stats:timelinePreRender.statsText?.()});timelinePreRender.clear('manual');renderer.render();toast('Cache pre-render dibersihkan')}};
 
 // === OPEN MOTION KEYBOARD SHORTCUTS & CUSTOM REMAPPING ===
 var OMS_DEFAULT_SHORTCUTS = {
@@ -49143,8 +49621,9 @@ const OMSUnifiedEffects=(()=>{
     return fx;
   }
   // Checking shader availability must not sample every animated parameter.
-  function collectShaderIds(l,ids){
-    for(const inst of ensure(l)){
+  function collectShaderIds(l,ids,preview=false){
+    const stack=preview&&l?.amEffectsUnifiedVersion===201&&Array.isArray(l.effectStack)?l.effectStack:ensure(l);
+    for(const inst of stack){
       if(!isAM(inst)||inst.enabled===false)continue;
       const id=parseInstance(inst).fx.id;
       if(AMEffectDefinitions[id])ids.add(id);
