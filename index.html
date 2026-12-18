@@ -11054,11 +11054,60 @@ function omsSetPreviewQuality(value){
 }
 const OMSPreviewAdaptive=(()=>{
   let factor=1,ewmaMs=0,heavyStreak=0,lightStreak=0,restoreTimer=0;
-  const stats={stepsDown:0,restores:0,peakMs:0};
+  let lastFps=0,lateFrame=false,cooldown=0;
+  const stats={stepsDown:0,restores:0,peakMs:0,gpuSamples:0,gpuMs:0};
+  // At most one pending timer. Poll asynchronously, without blocking the GPU.
+  let timing=null;
+  function discardTiming(){
+    if(timing?.pending)timing.gl.deleteQuery(timing.pending);
+    timing=null;
+  }
+  function beginTiming(gl){
+    if(!gl?.beginQuery||!active()||omsPreviewQualityPreference()!=='auto')return null;
+    if(timing?.gl!==gl){
+      discardTiming();
+      timing={gl,sample:0,ext:gl.getExtension('EXT_disjoint_timer_query_webgl2'),pending:null,skip:0};
+    }
+    const t=timing,ext=t.ext;
+    if(!ext||t.busy||gl.isContextLost())return null;
+    if(t.pending){
+      if(!gl.getQueryParameter(t.pending,gl.QUERY_RESULT_AVAILABLE))return null;
+      t.sample=0;
+      if(!gl.getParameter(ext.GPU_DISJOINT_EXT)&&t.factor===factor){
+        t.sample=gl.getQueryParameter(t.pending,gl.QUERY_RESULT)/1e6;
+        stats.gpuMs=t.sample;
+        stats.gpuSamples++;
+      }
+      gl.deleteQuery(t.pending);
+      t.pending=null;
+    }
+    if(t.factor!==factor)t.sample=0;
+    if(t.skip--<=0&&!gl.getQuery(ext.TIME_ELAPSED_EXT,gl.CURRENT_QUERY)){
+      t.skip=3;
+      const query=gl.createQuery();
+      if(query){
+        gl.beginQuery(ext.TIME_ELAPSED_EXT,query);
+        t.busy=query;
+        t.factor=factor;
+      }
+    }
+    return t;
+  }
+  function endTiming(t){
+    if(!t?.busy)return;
+    t.gl.endQuery(t.ext.TIME_ELAPSED_EXT);
+    t.pending=t.busy;
+    t.busy=null;
+    if(t!==timing)t.gl.deleteQuery(t.pending);
+  }
+  function observeCadence(dt,frameMs){
+    if(dt>frameMs*1.55&&dt<250)lateFrame=true;
+  }
   const active=()=>!!(typeof model!=='undefined'&&model?.playing)||!!(typeof timeline!=='undefined'&&(timeline?.scrubbing||timeline?.dragging||timeline?.rulerScrubbing));
   function restore(triggerRender=true){
     if(restoreTimer){clearTimeout(restoreTimer);restoreTimer=0}
-    heavyStreak=0;lightStreak=0;
+    heavyStreak=0;lightStreak=0;ewmaMs=0;lateFrame=false;cooldown=0;
+    discardTiming();
     if(factor>=.999)return false;
     factor=1;stats.restores++;
     if(triggerRender&&typeof renderer!=='undefined'&&renderer&&!renderer.exporting&&!renderer.fastExportRenderer&&model?.project){
@@ -11073,21 +11122,36 @@ const OMSPreviewAdaptive=(()=>{
       if(!active()&&factor<.999)restore(true);
     },180);
   }
-  function recordFrame(ms){
+  function recordFrame(ms,gpuMs=0){
     if(!Number.isFinite(ms)||ms<0)return;
-    ewmaMs=ewmaMs?ewmaMs*.75+ms*.25:ms;
-    if(ms>stats.peakMs)stats.peakMs=ms;
     if(omsPreviewQualityPreference()!=='auto'){if(factor<.999)restore(false);return}
     if(!active()){if(factor<.999)scheduleRestore();return}
-    if(ms>24){
-      heavyStreak++;lightStreak=0;
-      const target=heavyStreak>=6&&ewmaMs>36?.625:heavyStreak>=3?.75:factor;
-      if(target<factor){factor=target;stats.stepsDown++}
-    }else if(ms<13&&factor<1){
-      lightStreak++;heavyStreak=0;
-      if(lightStreak>=18){factor=Math.min(1,factor+.125);lightStreak=0}
+    const fps=model.playing?Math.max(1,+model.project.fps||30):60;
+    if(fps!==lastFps){
+      lastFps=fps;ewmaMs=0;heavyStreak=0;lightStreak=0;cooldown=0;
+    }
+    const budget=1000/fps;
+    const cost=Math.max(ms,gpuMs||0);
+    ewmaMs=ewmaMs?ewmaMs*.75+cost*.25:cost;
+    stats.peakMs=Math.max(stats.peakMs,cost);
+    // A display with a lower refresh rate can miss ticks even on an idle GPU.
+    const overloaded=(lateFrame&&cost>budget*.5)||cost>budget*.9||ewmaMs>budget;
+    lateFrame=false;
+    if(cooldown>0)cooldown--;
+    else if(overloaded){
+      lightStreak=0;
+      if(++heavyStreak>=3&&factor>.625){
+        factor=factor===1 ? .75 : .625;
+        stats.stepsDown++;
+        heavyStreak=0;cooldown=5;ewmaMs=0;
+      }
     }else{
       heavyStreak=Math.max(0,heavyStreak-1);
+      lightStreak=factor<1&&ewmaMs<budget*.55?lightStreak+1:0;
+      if(lightStreak>=Math.max(12,Math.ceil(fps*.6))){
+        factor=Math.min(1,factor+.125);
+        lightStreak=0;cooldown=5;
+      }
     }
     if(factor<1)scheduleRestore();
   }
@@ -11097,7 +11161,8 @@ const OMSPreviewAdaptive=(()=>{
     const floor=(_omsPreviewCoarse&&_omsPreviewNarrow)?.35:.5;
     return Math.min(b,Math.max(floor,b*factor));
   }
-  return{factor:()=>factor,effectiveScale,recordFrame,restore,stats:()=>({factor,ewmaMs:+ewmaMs.toFixed(2),peakMs:+stats.peakMs.toFixed(2),stepsDown:stats.stepsDown,restores:stats.restores})};
+  return {factor:()=>factor,effectiveScale,recordFrame,observeCadence,beginTiming,endTiming,restore,
+    stats:()=>({factor,ewmaMs:+ewmaMs.toFixed(2),budgetMs:lastFps?1000/lastFps:0,...stats})};
 })();
 window.omsPreviewAdaptive=OMSPreviewAdaptive;
 
@@ -14971,7 +15036,10 @@ class WebGLRenderer{
   disposeTrackMatteTarget(id){const entry=this.trackMatteTargets.get(id);if(!entry)return;try{if(this.gl&&entry.texture)this.gl.deleteTexture(entry.texture);if(this.gl&&entry.fbo)this.gl.deleteFramebuffer(entry.fbo)}catch(e){}this.trackMatteTargets.delete(id)}
   disposeAllTextures(){for(const id of [...this.textures.keys()])this.disposeTexture(id);for(const key of [...(this.sharedImageTextures?.keys()||[])])this.disposeSharedImageTexture(key);for(const id of [...this.trackMatteTargets.keys()])this.disposeTrackMatteTarget(id);window.omsTextGpu?.dispose(this.gl)}
   pruneTextures(){
-    const live=new Set((model.layers||[]).map(layer=>layer.id));
+    const index=this._omsRenderScope?.index;
+    if(index&&this._prunedIndex===index)return;
+    this._prunedIndex=index;
+    const live=index?.byId||new Set(model.layers.map(l=>l.id));
     for(const id of [...this.textures.keys()])if(!live.has(id))this.disposeTexture(id);
     for(const id of [...this.trackMatteTargets.keys()])if(!live.has(id))this.disposeTrackMatteTarget(id)
   }
@@ -15560,12 +15628,16 @@ class WebGLRenderer{
     // lazily against canvas.width/height on the first export render.
     return{ok:true,width:w,height:h,actualWidth:actualW,actualHeight:actualH,maxWidth:maxW||null,maxHeight:maxH||null,scale:this.nativeExportScale()}
   }
-  previewTargetSize(){
+  previewTargetSize(composition=false){
     const pw=Math.max(1,+model.project?.width||1),ph=Math.max(1,+model.project?.height||1);
     if(this._nativeExportTarget)return{w:this._nativeExportTarget.width,h:this._nativeExportTarget.height};
-    if(this.exporting||model.project?.amGPU)return{w:pw,h:ph};
+    if(this.exporting||this.fastExportRenderer||(!composition&&model.project?.amGPU))return{w:pw,h:ph};
     const baseQ=omsPreviewQualityScale(),q=window.omsPreviewAdaptive?window.omsPreviewAdaptive.effectiveScale(baseQ):baseQ;
     if(q>=.999)return{w:pw,h:ph};
+    if(model.project?.amGPU){
+      const h=Math.max(2,Math.round(ph*q));
+      return {w:Math.max(2,Math.round(h*pw/ph)),h};
+    }
     const even=v=>Math.max(2,Math.round(v/2)*2);
     return{w:even(pw*q),h:even(ph*q)};
   }
@@ -16398,10 +16470,14 @@ class WebGLRenderer{
   }
   render(){
     const track=!this.exporting&&!this.fastExportRenderer&&!window.omsPreviewPreRenderDepth&&!!window.omsPreviewAdaptive;
+    const adaptive=track?window.omsPreviewAdaptive:null;
+    const timer=adaptive?.beginTiming(this.gl);
     const t0=track?performance.now():0;
-    const out=window.omsAMRenderParams274?omsAMRenderParams274.during(this,()=>this.renderUncached274()):this.renderUncached274();
-    if(track)window.omsPreviewAdaptive.recordFrame(performance.now()-t0);
-    return out;
+    try{
+      const result=window.omsAMRenderParams274?omsAMRenderParams274.during(this,()=>this.renderUncached274()):this.renderUncached274();
+      adaptive?.recordFrame(performance.now()-t0,timer?.sample);
+      return result;
+    }finally{adaptive?.endTiming(timer)}
   }
   renderUncached274(){
     if(this.fallback){this.fallback.exporting=this.exporting;this.fallback.render();this.domInteraction=this.fallback.domInteraction;return}
@@ -17891,14 +17967,14 @@ class TimelineController{
     return this.realtimeAudioStereoEnergy(t).energy
   }
 
-  realtimeAudioStereoEnergy(t=model.time){
+  realtimeAudioStereoEnergy(t=model.time,layers=model.layers){
     if(!model.project?.audioVisualizer)return {left:0,right:0,energy:0};
 
     let peakL=0,peakR=0;
     let sumL=0,sumR=0;
     let count=0;
 
-    for(const l of model.layers){
+    for(const l of layers){
       if((l.type!=='video'&&l.type!=='audio')||l.hidden)continue;
       if(clamp(l.volume??1,0,1)<=0)continue;
 
@@ -17961,7 +18037,7 @@ class TimelineController{
       return;
     }
 
-    const audible=model.layers.filter(l=>
+    const audible=renderer.layerStructure().mediaLayers.filter(l=>
       (l.type==='video'||l.type==='audio') &&
       !l.hidden &&
       clamp(l.volume??1,0,1)>0
@@ -17997,7 +18073,8 @@ class TimelineController{
     }
 
     const spectrum=mobileSpectrum&&model.playing?media.liveSpectrumEnergy():null;
-    const waveform=this.realtimeAudioStereoEnergy(model.time);
+    const waveform=model.playing&&(!spectrum?.left||!spectrum?.right)
+      ?this.realtimeAudioStereoEnergy(model.time,audible):{left:0,right:0};
     // Mobile follows the actual stereo FFT mix, with the precomputed stereo
     // waveform as a fallback. Desktop retains that original waveform algorithm.
     const rawLeft=model.playing ? (spectrum?.left?.energy??waveform.left) : 0;
@@ -31601,6 +31678,7 @@ class PlaybackClock{
       this.followPauseTargetAbs=this.followLiveAbs
     }
     model.playing=false;
+    if(wasPlaying)window.omsPreviewAdaptive?.restore(false);
     autosave.markDirty();
     pre?.endPlayback?.();
     window.omsSetPlayButtonVisual?.(false);
@@ -31642,10 +31720,10 @@ class PlaybackClock{
     omsDiagnostics.log('playback','FRAME_PACING_SUMMARY','',{jankEvents:this.pacingJankEvents,maxDtMs:+this.pacingMaxDtMs.toFixed(2),skippedFrames:this.pacingSkippedFrames,nativeDirect:wasNativeDirect,nativeFrameCallbacks:+window.omsNativeFrameCallbacks||0,nativeGpuUploads:nativeUploads,nativeTextureReuses:Number(renderer?.previewNativeTextureReuses)||0,nativeAdaptiveSkips:Number(renderer?.previewNativeAdaptiveSkips)||0,nativeCapacity:omsNativeCapacity.snapshot(),nativeUploadAvgMs:nativeUploads?+(nativeUploadTotal/nativeUploads).toFixed(3):0,nativeUploadMaxMs:+(Number(renderer?.previewNativeUploadMsMax)||0).toFixed(3)});
     if(keepFollowChase)this.continueFollowAfterPause();
 
+    if(renderDecay)renderer.render();
     const decay=()=>{
       if(model.playing)return;
       timeline.updateRealtimeAudioMeter(false);
-      if(renderDecay)renderer.render();
       if((timeline.audioMeterLevel||0)>.012 || (timeline.audioMeterPeak||0)>.012){
         this.raf=requestAnimationFrame(decay);
       }
@@ -31665,6 +31743,7 @@ class PlaybackClock{
     this.pacingMaxDtMs=Math.max(this.pacingMaxDtMs,dtMs);
     if(dtMs>frameMs*1.55){this.pacingJankEvents++;this.pacingSkippedFrames+=Math.max(1,Math.round(dtMs/frameMs)-1)}
     omsNativeCapacity.observeFrame(dtMs,frameMs);
+    window.omsPreviewAdaptive?.observeCadence(dtMs,frameMs);
     const duration=window.omsGroupWorkspace?.current()?omsGroupWorkspace.end():Math.max(0,+model.project.duration||0);
     if(duration<=0){this.stop();return}
     this.playbackTime+=dt;
@@ -37036,7 +37115,10 @@ const AMEffectGPU={
   },
   requiredEffects(layers=model.layers){
     const ids=new Set();
-    for(const l of layers||[])for(const fx of this.effects(l))if(!fx.disabled&&AMEffectDefinitions[fx.id])ids.add(fx.id);
+    for(const l of layers||[]){
+      if(window.omsUnifiedEffects)window.omsUnifiedEffects.collectShaderIds(l,ids);
+      else for(const fx of this.effects(l))if(!fx.disabled&&AMEffectDefinitions[fx.id])ids.add(fx.id);
+    }
     window.omsAMEffectsGraph?.dependencies(ids);return ids;
   },
   missingEffects(s,layers=model.layers){return [...this.requiredEffects(layers)].filter(id=>!s.engine.programs.has(id)&&!s.engine.failedEffects.has(id))},
@@ -37236,7 +37318,8 @@ const AMEffectGPU={
     }
     s.layerCache.clear();s.layerCacheBytes=0;
   },
-  pruneLayerCache(s,maxEntries=10,maxBytes=24*1048576){
+  layerCacheBudget:24*1048576,
+  pruneLayerCache(s,maxEntries=10,maxBytes=this.layerCacheBudget){
     if(!s?.layerCache||(!s.layerCache.size))return 0;
     let evicted=0;
     while(s.layerCache.size>maxEntries||(s.layerCacheBytes||0)>maxBytes){
@@ -37386,7 +37469,8 @@ const AMEffectGPU={
       if(l.type==='null'&&l.amImport?.semanticVersion===192)return;
       if(l.type==='null'){const nested=this.children.get(l.id)||[];if(nested.length){source=this.compose(s,nested,depth+1);this.blit(s,source,comp)}return}
       const fxs=(!s.r.exporting&&!s.r.fastExportRenderer&&depth===0&&!mattePlan?.sources.length&&!l._omsRepeatActive&&!['group','null','mesh','video'].includes(l.type))?this.effects(l):null;
-      const canCache=!!(fxs&&this.enabled&&fxs.some(fx=>!fx.disabled)&&fxs.every(fx=>fx.disabled||this.isCacheableFx(fx.id)));
+      const canCache=!!(fxs&&this.enabled&&s.w*s.h*4<=this.layerCacheBudget&&
+        fxs.some(fx=>!fx.disabled)&&fxs.every(fx=>fx.disabled||this.isCacheableFx(fx.id)));
       const matte=l.trackMatte?.mode||'none',blend=l.blend==='source-over'?'normal':l.blend;
       const allFxs=this.effects(l),hasEnabledFx=this.enabled&&allFxs.some(fx=>!fx.disabled);
       const hasNativeFx=!!window.omsUnifiedRender?.hasActiveNative?.(l);
@@ -37494,13 +37578,17 @@ const AMEffectGPU={
   renderFrame(r){
     r.amFramePresented=false;
     if((!model.project?.amGPU&&!window.omsAMParts?.needsComposite())||!r.gl||r.fallback)return false;
-    const s=this.state(r);if(!s.ready&&!this.missingEffects(s,model.layers).length)s.ready=true;if(!s.ready||this.missingEffects(s,model.layers).length){if(r.exporting||r.fastExportRenderer){const error=Error('Efek AM belum siap untuk ekspor. Coba kembali setelah persiapan selesai.');try{window.omsExportDiagnostics?.captureEffectFailure(r,s,error,'am-composite-not-ready')}catch(_){}throw error;}if(!s.previewReadyRequested){s.previewReadyRequested=true;this.prepare(r,model.layers).then(()=>{s.previewReadyRequested=false;if(model.project?.amGPU||window.omsAMParts?.needsComposite())r.render()}).catch(error=>{s.previewReadyRequested=false;console.error('AM preview preparation failed',error)})}return true}
+    const s=this.state(r),missing=this.missingEffects(s,model.layers);
+    if(!missing.length)s.ready=true;
+    if(missing.length){if(r.exporting||r.fastExportRenderer){const error=Error('Efek AM belum siap untuk ekspor. Coba kembali setelah persiapan selesai.');try{window.omsExportDiagnostics?.captureEffectFailure(r,s,error,'am-composite-not-ready')}catch(_){}throw error;}if(!s.previewReadyRequested){s.previewReadyRequested=true;this.prepare(r,model.layers).then(()=>{s.previewReadyRequested=false;if(model.project?.amGPU||window.omsAMParts?.needsComposite())r.render()}).catch(error=>{s.previewReadyRequested=false;console.error('AM preview preparation failed',error)})}return true}
     // The playback clock owns cadence. Never skip here: background pre-render,
     // cache capture, scrub and export must receive the exact requested frame.
-    const baseQ=r.exporting||r.fastExportRenderer?1:omsPreviewQualityScale();
-    const effQ=r.exporting||r.fastExportRenderer?1:(window.omsPreviewAdaptive?window.omsPreviewAdaptive.effectiveScale(baseQ):baseQ);
-    const maxH=Math.max(2,Math.round(r.canvas.height*effQ)),w=Math.max(2,Math.round(maxH*r.canvas.width/r.canvas.height)),h=Math.max(2,Math.round(maxH));
-    if(s.w!==w||s.h!==h){for(const pair of s.engine.targets.values())for(const t of [pair.a,pair.b])if(t){s.gl.deleteTexture(t.tex);s.gl.deleteFramebuffer(t.fbo)}s.engine.targets.clear();this.clearLayerCache(s);s.w=w;s.h=h}
+    // Native canvases already carry the preview scale. Compute from project dimensions once.
+    const {w,h}=r.previewTargetSize(true);
+    if(s.w!==w||s.h!==h){
+      window.omsPreviewResources.resizeTargets(s,w,h);
+      s.w=w;s.h=h;
+    }
     const started=performance.now();s.frame.clear();s.passes=0;s.layers=0;s.directDraws=0;s.engine.scene={width:model.project.width,height:model.project.height,fps:model.project.fps};s.engine.workWidth=w;s.engine.workHeight=h;
     const roots=this.sceneGraph(model.layers).roots;
     try{
@@ -48095,15 +48183,48 @@ window.omsProjectRuntimeCleanup=OMSProjectRuntimeCleanup;
     at.set(l,value);return value;
   }
   WebGLRenderer.prototype.worldOpacity=function(l,t=model.time,seen=new Set()){return seen.size?opacity.call(this,l,t,seen):cachedOpacity.call(this,l,t,seen)};
+  // Projects, imports and undo can replace layers or edit their parents in place.
+  // Validate the structural fields only. Animated values stay render-local.
+  let structure=null;
+  renderer.layerStructure=function(){
+    const layers=model.layers||[];
+    const entries=structure?.entries;
+    if(entries&&entries.length===layers.length){
+      let i=0;
+      for(;i<layers.length;i++){
+        const l=layers[i],prev=entries[i];
+        if(prev.layer!==l||prev.id!==l.id||prev.parent!==l.parentId||prev.type!==l.type||
+           prev.group!==l.groupId||prev.hasGroup!==Object.hasOwn(l,'groupId')||
+           prev.scene!==l.amImport?.sceneParentId||prev.hasScene!==(!!l.amImport&&Object.hasOwn(l.amImport,'sceneParentId')))break;
+      }
+      if(i===layers.length)return structure;
+    }
+    const byId=new Map(),mediaLayers=[],snapshot=[];
+    let grouped=false;
+    for(const l of layers){
+      byId.set(l.id,l);
+      if(mediaAssets.isMedia(l))mediaLayers.push(l);
+      const hasGroup=Object.hasOwn(l,'groupId');
+      grouped||=hasGroup;
+      snapshot.push({layer:l,id:l.id,parent:l.parentId,type:l.type,group:l.groupId,hasGroup,
+        scene:l.amImport?.sceneParentId,hasScene:!!l.amImport&&Object.hasOwn(l.amImport,'sceneParentId')});
+    }
+    structure={entries:snapshot,byId,mediaLayers,grouped,cyclic:cyclic(byId)};
+    return structure;
+  };
   const render=renderer.render;
   renderer.render=function(...args){
-    const previous=this._omsRenderScope,previousModel=model._omsRenderScope,byId=new Map((model.layers||[]).map(l=>[l.id,l]));
-    const frame={byId,cyclic:cyclic(byId),scene:new Map(),world:new Map(),sceneWorld:new Map(),opacity:new Map(),ancestors:new Map()};
+    const previous=this._omsRenderScope,previousModel=model._omsRenderScope;
+    const index=this.layerStructure();
+    const frame={index,byId:index.byId,cyclic:index.cyclic,scene:new Map(),world:new Map(),sceneWorld:new Map(),opacity:new Map(),ancestors:new Map()};
     // The AM transform cache also needs invalidation before camera matrices,
     // not only later in renderFrame, when edits retain the same timestamp.
     AMEffectGPU.states.get(this)?.frame?.clear?.();
     this._omsRenderScope=frame;model._omsRenderScope=frame;
-    try{return render.apply(this,args)}finally{this._omsRenderScope=previous;model._omsRenderScope=previousModel}
+    try{
+      if(!previous)window.omsPreviewResources?.warmAt(model.time,true);
+      return render.apply(this,args);
+    }finally{this._omsRenderScope=previous;model._omsRenderScope=previousModel}
   };
   AMEffectGPU.sceneGraph=function(layers){
     const parent=l=>window.omsAMPathParent?omsAMPathParent.compositionOwner(l):l.amImport?.semanticVersion===192?l.amImport.sceneParentId:l.parentId;
@@ -48142,6 +48263,8 @@ window.omsProjectRuntimeCleanup=OMSProjectRuntimeCleanup;
     this.updateKeyframePlayheadState();this.refreshKeyframeInteractionState();
   };
   bus.on('project:will-change',()=>{
+    structure=null;
+    renderer._prunedIndex=null;
     const graph=AMEffectGPU._omsSceneGraph;
     if(graph){graph.entries.length=0;graph.roots.length=0;graph.byId.clear();graph.children.clear()}
     AMEffectGPU._omsSceneGraph=null;
@@ -48463,9 +48586,10 @@ const OMSUnifiedRender=(()=>{
     const flush=(terminal267=false)=>{if(run.length){localAM(l,run,e.canvas,scale,pad,cw,ch,terminal267?e:null);run=[]}};
     for(const inst of enabled(l)){
       if(isAM(inst)){if(AMEffectDefinitions[inst.amEffect.id]?.shaders?.length)run.push(inst);continue}
+      const native=window.omsNativeEffects?.supported?.has(inst.specId);
+      if(!native&&!rasterLegacy.has(inst.specId))continue;
       flush();
-      if(window.omsNativeEffects?.supported?.has(inst.specId)){window.omsNativeEffects.applyCanvas(l,inst,e.canvas,time,scale,{contentWidth:cw,contentHeight:ch,padX:pad,padY:pad});continue}
-      if(!rasterLegacy.has(inst.specId))continue;
+      if(native){window.omsNativeEffects.applyCanvas(l,inst,e.canvas,time,scale,{contentWidth:cw,contentHeight:ch,padX:pad,padY:pad});continue}
       const tmp=this.ensureEffectScratch(e.canvas.width,e.canvas.height);
       if(inst.specId==='directional_motion_blur')this.directionalMotionBlurPass(e.canvas,tmp,l,inst,time);
       else if(inst.specId==='zoom_motion_blur')this.zoomMotionBlurPass(e.canvas,tmp,l,inst,time);
@@ -48649,7 +48773,8 @@ const OMSPreviewResources=(()=>{
   function warmAt(t=model.time,allowPreUpload=false){
     const canPreUpload=allowPreUpload&&!small&&!exporting()&&!window.omsPreviewPreRenderDepth&&renderer?.gl&&!renderer.fallback;
     let preUploaded=0,preStart=0;
-    for(const l of model.layers||[]){
+    const index=model._omsRenderScope?.index||model._omsLookupScope?.index||renderer.layerStructure();
+    for(const l of index.mediaLayers){
       if(window.omsPreviewPreRenderDepth&&l.type==='audio')continue;
       if(!mediaAssets.isMedia(l)||!shouldWarm(l,t))continue;
       // shouldWarm uses the supplied render/seek time, not a stale playhead.
@@ -48675,10 +48800,36 @@ const OMSPreviewResources=(()=>{
     if(!gl)return;
     try{gl.bindFramebuffer(gl.FRAMEBUFFER,null);const n=Math.min(64,Math.max(1,+gl.getParameter(gl.MAX_COMBINED_TEXTURE_IMAGE_UNITS)||1));for(let i=0;i<n;i++){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,null)}gl.activeTexture(gl.TEXTURE0)}catch(e){}
   }
+  const pairBytes=pair=>pair.w*pair.h*4*((pair.a?.tex?1:0)+(pair.b?.tex?1:0));
+  function releasePair(state,key,pair){
+    for(const target of [pair.a,pair.b])if(target){
+      state.gl.deleteTexture(target.tex);
+      state.gl.deleteFramebuffer(target.fbo);
+    }
+    state.engine.targets.delete(key);
+    stats.amTargetEvictions++;
+  }
+  function resizeTargets(state,w,h){
+    // Engine keys include pass name and dimensions. Keep only a bounded set of
+    // recently used preview targets besides the size we are about to draw.
+    const offline=exporting()||state.r.exporting||state.r.fastExportRenderer;
+    const reserve=w*h*4;
+    let remaining=offline?0:Math.min(limits.amBytes/4,Math.max(0,limits.amBytes-reserve));
+    const pairs=[...state.engine.targets].sort((a,b)=>stampOf(b[1]).at-stampOf(a[1]).at);
+    for(const [key,pair] of pairs){
+      if(!offline&&pair.w===w&&pair.h===h)continue;
+      const size=pairBytes(pair);
+      if(size<=remaining&&key.startsWith('om:')&&!key.startsWith('om:unified:')){
+        remaining-=size;
+      }else releasePair(state,key,pair);
+    }
+    // Preview cache keys and hit checks include the actual layer/group dimensions.
+    if(offline)window.omsAMGPU.clearLayerCache(state);
+  }
   function maintain(force=false){
     if(exporting()||window.omsPreviewPreRenderDepth)return;
     const now=performance.now();if(!force&&now-maintenanceAt<500)return;maintenanceAt=now;
-    const layers=model.layers||[],byId=new Map(layers.map(l=>[l.id,l]));let released=false;
+    const layers=model.layers||[],byId=renderer.layerStructure().byId;let released=false;
     let nativeTotal=0;
     for(const e of renderer.textures?.values?.()||[])nativeTotal+=nativeSize(e);
     for(const s of renderer.sharedImageTextures?.values?.()||[])nativeTotal+=(+s.bytes||0);
@@ -48704,12 +48855,11 @@ const OMSPreviewResources=(()=>{
       nativeTotal-=(+e.width||0)*(+e.height||0)*4;renderer.disposeTrackMatteTarget(id);released=true;
     }
     const state=window.omsAMGPU?.states?.get?.(renderer),e=state?.engine;let amTotal=0,rasterTotal=0;
-    const pairBytes=pair=>(+pair.w||0)*(+pair.h||0)*4*((pair.a?.tex?1:0)+(pair.b?.tex?1:0));
     for(const pair of e?.targets?.values?.()||[])amTotal+=pairBytes(pair);
     for(const [key,pair]of [...(e?.targets||[])].sort((a,b)=>stampOf(a[1]).at-stampOf(b[1]).at)){
       if(!oldEnough(pair,amTotal>limits.amBytes,now))continue;
-      for(const target of [pair.a,pair.b])if(target){if(target.tex)state.gl.deleteTexture(target.tex);if(target.fbo)state.gl.deleteFramebuffer(target.fbo)}
-      e.targets.delete(key);amTotal-=pairBytes(pair);stats.amTargetEvictions++;released=true;
+      releasePair(state,key,pair);
+      amTotal-=pairBytes(pair);released=true;
     }
     for(const entry of e?.rasterCache?.values?.()||[])rasterTotal+=bytes(entry.canvas);
     for(const [key,entry]of [...(e?.rasterCache||[])].sort((a,b)=>stampOf(a[1]).at-stampOf(b[1]).at)){
@@ -48779,13 +48929,19 @@ const OMSPreviewResources=(()=>{
   const state=window.omsAMGPU.state;window.omsAMGPU.state=function(...args){return installEngine(state.apply(this,args))};
   const render=renderer.render;renderer.render=function(...args){
     const outer=renderDepth++===0;
-    try{if(outer){frame++;warmAt(model.time,true)}return render.apply(this,args)}finally{renderDepth--;if(outer)maintain()}
+    try{
+      if(outer)frame++;
+      return render.apply(this,args)
+    }finally{renderDepth--;if(outer)maintain()}
   };
   for(const name of ['sync','tick']){
     const original=media[name];
     media[name]=function(t,...args){
       const prev=model._omsLookupScope;
-      if(!model._omsRenderScope&&!prev)model._omsLookupScope={byId:new Map((model.layers||[]).map(l=>[l.id,l])),ancestors:new Map()};
+      if(!model._omsRenderScope&&!prev){
+        const index=renderer.layerStructure();
+        model._omsLookupScope={index,byId:index.byId,ancestors:new Map()};
+      }
       try{warmAt(t,false);return original.call(this,t,...args)}finally{model._omsLookupScope=prev}
     };
   }
@@ -48802,7 +48958,7 @@ const OMSPreviewResources=(()=>{
   // media or allocates GPU resources. A required/current frame may exceed the
   // soft budget; quality and required dependencies are never silently reduced.
   setInterval(()=>{if(!renderDepth)maintain()},5000);
-  return{limits,stats,hasSourceBytes,shouldWarm,warmLayer,warmAt,maintain,prepareExport,installEngine,takeDecodedBitmap};
+  return{limits,stats,hasSourceBytes,shouldWarm,warmLayer,warmAt,maintain,resizeTargets,prepareExport,installEngine,takeDecodedBitmap};
 })();
 window.omsPreviewResources=OMSPreviewResources;
 
@@ -48986,6 +49142,14 @@ const OMSUnifiedEffects=(()=>{
     window.omsAMRenderParams274?.rememberEffect(l,inst,time,fx,ids,timeIndependent274);
     return fx;
   }
+  // Checking shader availability must not sample every animated parameter.
+  function collectShaderIds(l,ids){
+    for(const inst of ensure(l)){
+      if(!isAM(inst)||inst.enabled===false)continue;
+      const id=parseInstance(inst).fx.id;
+      if(AMEffectDefinitions[id])ids.add(id);
+    }
+  }
   function effects(l,time=model.time){
     const c=window.omsAMRenderParams274,hit=c?.effectsList?.(l,time);
     if(hit)return hit;
@@ -49017,7 +49181,7 @@ const OMSUnifiedEffects=(()=>{
     for(const p of spec.params){const channel=fx.params.find(v=>v.id===p.amParamId)?.channel;inst.values[p.id]=finite(channel?.value?.[p.amComponent],p.default);if(!p.readOnly&&channel?.kfs?.length)l.kf[omsEffectParamPath(inst.instanceId,p.id)]=channel.kfs.map((key,j)=>({id:uid('kf'),t:basis.start+finite(key.t)*basis.span,v:finite(key.v?.[p.amComponent],inst.values[p.id]),easing:{type:'am',source:String(channel.kfs[j+1]?.e||'linear')}}))}
     inst.enabled=!fx.hidden;try{timelinePreRender.invalidate('effect-restore-import')}catch(e){}timeline.rebuild();renderer.render();ui.openInspector('effects');toast('Efek impor dan keyframe asli dipulihkan');return true;
   }
-  const api={ensure,effects,effectFor,isAM,isBarrier,available,reason,sample,scalar,accumulatedRPM,metadata,timeBasis,rebaseEffectClipboard,rebaseLayerTiming,originalChannel,restoreOriginal,register,catalog,copy};
+  const api={ensure,effects,collectShaderIds,effectFor,isAM,isBarrier,available,reason,sample,scalar,accumulatedRPM,metadata,timeBasis,rebaseEffectClipboard,rebaseLayerTiming,originalChannel,restoreOriginal,register,catalog,copy};
   omsEnsureEffectStack=function(l){ensure(l);return oldEnsure(l)};
   omsEffectInstance=make;
   // Keep the exact imported ease function in the UI and renderer. The old
@@ -58235,7 +58399,17 @@ void main(){vec4 c;
 #endif
  c=sampleTile(vUV);if(vTint.w>.5)c.rgb=vTint.rgb*c.a;gl_FragColor=c*vAlpha;}`;
  const resolveVertex='attribute vec4 aClip;varying vec2 vUV;void main(){gl_Position=aClip;vUV=(aClip.xy+1.0)*0.5;}';
- const resolveFragment='precision mediump float;uniform sampler2D uAtlas;uniform vec2 uScale;uniform vec2 uStep;varying vec2 vUV;void main(){vec2 uv=vUV*uScale;vec4 c=(texture2D(uAtlas,uv-uStep)+texture2D(uAtlas,uv+vec2(uStep.x,-uStep.y))+texture2D(uAtlas,uv+vec2(-uStep.x,uStep.y))+texture2D(uAtlas,uv+uStep))*0.25;gl_FragColor=vec4(c.a>0.00001?c.rgb/c.a:vec3(0.0),c.a);}';
+ const resolveFragment=`precision mediump float;
+ uniform sampler2D uAtlas;
+ uniform vec2 uScale,uStep;
+ varying vec2 vUV;
+ void main(){
+   vec2 uv=vUV*uScale;
+   if(uScale.y<0.0)uv.y+=1.0;
+   vec4 c=(texture2D(uAtlas,uv-uStep)+texture2D(uAtlas,uv+vec2(uStep.x,-uStep.y))+
+           texture2D(uAtlas,uv+vec2(-uStep.x,uStep.y))+texture2D(uAtlas,uv+uStep))*0.25;
+   gl_FragColor=vec4(c.a>0.00001?c.rgb/c.a:vec3(0.0),c.a);
+ }`;
  function program(gl,vs,fs){if(gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT)?.precision)fs=fs.replace('precision mediump float','precision highp float');if(gl.createVertexArray){vs='#version 300 es\n'+vs.replace(/\battribute\b/g,'in').replace(/\bvarying\b/g,'out');fs='#version 300 es\n'+fs.replace(/\bvarying\b/g,'in').replace(/\btexture2D\b/g,'texture').replace(/\bgl_FragColor\b/g,'omsColor').replace(/precision (?:mediump|highp) float;/,'$&out vec4 omsColor;');}const shaders=[];let p;try{p=gl.createProgram();for(const [type,code]of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(type);shaders.push(s);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s);}gl.bindAttribLocation(p,0,'aClip');gl.bindAttribLocation(p,1,'aUV');gl.bindAttribLocation(p,2,'aAlpha');gl.bindAttribLocation(p,3,'aBounds');gl.bindAttribLocation(p,4,'aTint');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}catch(e){if(p)gl.deleteProgram(p);throw e;}finally{for(const s of shaders)gl.deleteShader(s);}}
  function texture(gl){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t;}
  function state(gl){let s=states.get(gl);if(s){states.delete(gl);states.set(gl,s);return s;}while(states.size>=maxContexts)dispose(states.keys().next().value);if(!tracked.has(gl)){tracked.add(gl);gl.canvas.addEventListener('webglcontextlost',()=>dispose(gl));}
@@ -58260,8 +58434,27 @@ void main(){vec4 c;
  function upload(s,e){const gl=s.gl;let a=s.atlases.get(e);if(!a){a={texture:texture(gl),generation:-1,w:0,h:0};s.atlases.set(e,a);}gl.bindTexture(gl.TEXTURE_2D,a.texture);
   if(a.generation!==e.generation){gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);if(a.w!==e.canvas.width||a.h!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);a.w=e.canvas.width;a.h=e.canvas.height;}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);if(gl.createVertexArray&&e.mipSafe){const level=Math.max(0,Math.min(2,Math.floor(Math.log2(Math.min(a.w,a.h)))));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,level);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);if(s.anisotropy)gl.texParameterf(gl.TEXTURE_2D,s.anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(s.anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));a.mipLevels=level+1;mipUploads++;}a.generation=e.generation;uploads++;}return a;
  }
- function scratch(s,cw,ch,policy={edge:2048,pixels:maxPixels,key:'preview:2048:'+maxPixels}){const gl=s.gl;if(!s.target){s.target=texture(gl);s.fbo=gl.createFramebuffer();}gl.bindTexture(gl.TEXTURE_2D,s.target);const changed=s.scratchPolicy!==policy.key;if(changed||s.w<cw||s.h<ch){let nw=Math.min(policy.edge,Math.ceil(Math.max(changed?0:s.w,cw)/64)*64),nh=Math.min(policy.edge,Math.ceil(Math.max(changed?0:s.h,ch)/64)*64);if(nw*nh>policy.pixels){nw=cw;nh=ch;}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,nw,nh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);s.w=nw;s.h=nh;s.scratchPolicy=policy.key;s.scratchPixelLimit=policy.pixels;}}
- function resolve(s,target,cw,ch,sw,sh){const gl=s.gl;gl.bindFramebuffer(gl.FRAMEBUFFER,s.fbo);gl.bindTexture(gl.TEXTURE_2D,target.texture);if(target.gpuWidth!==cw||target.gpuHeight!==ch){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cw,ch,0,gl.RGBA,gl.UNSIGNED_BYTE,null);target.gpuWidth=cw;target.gpuHeight=ch;}gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.texture,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer teks tidak lengkap.');gl.viewport(0,0,cw,ch);gl.disable(gl.BLEND);gl.useProgram(s.resolve);gl.uniform1i(s.resolveTex,0);gl.uniform2f(s.resolveScale,sw/s.w,sh/s.h);gl.uniform2f(s.resolveStep,sw/cw>1.01?sw/cw*.25/s.w:0,sh/ch>1.01?sh/ch*.25/s.h:0);gl.bindTexture(gl.TEXTURE_2D,s.target);gl.bindBuffer(gl.ARRAY_BUFFER,s.quad);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disableVertexAttribArray(3);gl.disableVertexAttribArray(4);gl.drawArrays(gl.TRIANGLES,0,6);}
+ function scratch(s,cw,ch,policy={edge:2048,pixels:maxPixels,key:'preview:2048:'+maxPixels}){const gl=s.gl;if(!s.target){s.target=texture(gl);if(!s.fbo)s.fbo=gl.createFramebuffer();}gl.bindTexture(gl.TEXTURE_2D,s.target);const changed=s.scratchPolicy!==policy.key;if(changed||s.w<cw||s.h<ch){let nw=Math.min(policy.edge,Math.ceil(Math.max(changed?0:s.w,cw)/64)*64),nh=Math.min(policy.edge,Math.ceil(Math.max(changed?0:s.h,ch)/64)*64);if(nw*nh>policy.pixels){nw=cw;nh=ch;}gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,nw,nh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);s.w=nw;s.h=nh;s.scratchPolicy=policy.key;s.scratchPixelLimit=policy.pixels;}}
+ function resolve(s,target,cw,ch,sw,sh,sourceTexture=null){
+   const gl=s.gl;
+   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fbo);
+   gl.bindTexture(gl.TEXTURE_2D,target.texture);
+   if(target.gpuWidth!==cw||target.gpuHeight!==ch){
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,cw,ch,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+     target.gpuWidth=cw;target.gpuHeight=ch;
+   }
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,target.texture,0);
+   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer teks tidak lengkap.');
+   gl.viewport(0,0,cw,ch);gl.disable(gl.BLEND);gl.useProgram(s.resolve);gl.uniform1i(s.resolveTex,0);
+   const width=sourceTexture?sw:s.w,height=sourceTexture?sh:s.h;
+   gl.uniform2f(s.resolveScale,sw/width,sourceTexture?-1:sh/height);
+   gl.uniform2f(s.resolveStep,sw/cw>1.01?sw/cw*.25/width:0,sh/ch>1.01?sh/ch*.25/height:0);
+   gl.bindTexture(gl.TEXTURE_2D,sourceTexture||s.target);
+   gl.bindBuffer(gl.ARRAY_BUFFER,s.quad);gl.enableVertexAttribArray(0);
+   gl.vertexAttribPointer(0,4,gl.FLOAT,false,16,0);
+   for(let i=1;i<=4;i++)gl.disableVertexAttribArray(i);
+   gl.drawArrays(gl.TRIANGLES,0,6);
+ }
  function render(s,e,g,rect,native,target){const gl=s.gl,{left,top,w,h,cw,ch}=rect;if(gl.isContextLost())return false;s.vaoApi.bind(s.vao);gl.activeTexture(gl.TEXTURE0);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);gl.enable(gl.BLEND);gl.blendEquation(gl.FUNC_ADD);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const policy=rect.policy||{edge:2048,pixels:maxPixels,key:'preview:2048:'+maxPixels},ss=native?Math.max(1,Math.min(2,policy.edge/cw,policy.edge/ch,Math.sqrt(policy.pixels/(cw*ch)))):1,sw=Math.max(cw,Math.floor(cw*ss)),sh=Math.max(ch,Math.floor(ch*ss));
   if(native){scratch(s,sw,sh,policy);gl.bindFramebuffer(gl.FRAMEBUFFER,s.fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,s.target,0);if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Framebuffer teks tidak lengkap.');if(ss>1.01)supersampledDraws++;}else gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -58283,7 +58476,37 @@ void main(){vec4 c;
   const source=Math.min(output*(aa?2:1),edge/Math.max(rw,rh),Math.sqrt(pixels/(rw*rh)));
   e.textResolveScale=source/Math.max(.0001,output);e.rasterExportMode=!!r.exporting;e.rasterPolicy={...policy,edge};return source;
  }
- function filterCanvas(r,l,e){if(l.type!=='text'&&!r.exporting&&!previewBorder(l)){releaseLayer(l.id);return false;}if(!(e.textResolveScale>1.01)||!r.gl)return false;const gl=r.gl,sw=e.canvas.width,sh=e.canvas.height,cw=Math.max(2,Math.round(sw/e.textResolveScale)),ch=Math.max(2,Math.round(sh/e.textResolveScale));let s,x;try{if(gl.isContextLost())return false;x=capture(gl);x.read=gl.bindVertexArray?gl.getParameter(gl.READ_FRAMEBUFFER_BINDING):null;s=state(gl);s.vaoApi.bind(s.vao);gl.activeTexture(gl.TEXTURE0);gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.SCISSOR_TEST);gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);scratch(s,sw,sh,e.rasterPolicy||surfacePolicy(r));gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);resolve(s,e,cw,ch,sw,sh);s.simpleSources.add(l.id);const q=e.rasterScale/e.textResolveScale;e.rasterScale=q;e.rasterPadPx=e.rasterOutset*q;e.contentGpuWidth=(l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[0]:l.w)*q;e.contentGpuHeight=(l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l)[1]:l.h)*q;canvasResolves++;return true;}catch(err){fallbacks++;lastError=String(err.message).slice(0,256);return false;}finally{if(x)restore(gl,x,s);}}
+ function filterCanvas(r,l,e,sourceTexture=null){
+   if(l.type!=='text'&&!r.exporting&&!previewBorder(l)){releaseLayer(l.id);return false;}
+   if(!(e.textResolveScale>1.01)||!r.gl)return false;
+   const gl=r.gl,sw=e.canvas.width,sh=e.canvas.height;
+   const cw=Math.max(2,Math.round(sw/e.textResolveScale)),ch=Math.max(2,Math.round(sh/e.textResolveScale));
+   let s,x;
+   try{
+     if(gl.isContextLost()||sourceTexture===e.texture)return false;
+     x=capture(gl);x.read=gl.bindVertexArray?gl.getParameter(gl.READ_FRAMEBUFFER_BINDING):null;
+     s=state(gl);s.vaoApi.bind(s.vao);gl.activeTexture(gl.TEXTURE0);
+     gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.SCISSOR_TEST);
+     gl.disable(gl.CULL_FACE);gl.colorMask(true,true,true,true);
+     if(sourceTexture){
+       if(!s.fbo)s.fbo=gl.createFramebuffer();
+     }else{
+       scratch(s,sw,sh,e.rasterPolicy||surfacePolicy(r));
+       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
+       gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);
+     }
+     resolve(s,e,cw,ch,sw,sh,sourceTexture);
+     s.simpleSources.add(l.id);
+     const q=e.rasterScale/e.textResolveScale;
+     e.rasterScale=q;e.rasterPadPx=e.rasterOutset*q;
+     const [width,height]=l.amImport?.semanticVersion===192?OMSAMComplex.dimensions(l):[l.w,l.h];
+     e.contentGpuWidth=width*q;e.contentGpuHeight=height*q;
+     canvasResolves++;return true;
+   }catch(err){
+     fallbacks++;lastError=String(err.message).slice(0,256);return false;
+   }finally{if(x)restore(gl,x,s);}
+ }
  function releaseLayer(id){sceneRecords.delete(id);for(const s of [...states.values()]){s.simpleSources.delete(id);if(!s.simpleSources.size&&!s.atlases.size)dispose(s.gl);}}
 
  function compatible(){if(bridge)return bridge;if(bridgeFailed)return null;const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'low-power'})||canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true});if(!gl){bridgeFailed=true;return null;}bridge={canvas,gl};canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();dispose(gl);});canvas.addEventListener('webglcontextrestored',()=>{bridgeFailed=false;});return bridge;}
@@ -61706,6 +61929,7 @@ const OMSEffectsTexturePipeline241 = (() => {
   function plan(r, l) {
     if (!r.gl || r.fallback || r.gl.isContextLost() || model.project.amGPU || window.omsAMParts?.needsComposite() || blocked.has(l) || window.omsBackgroundRemoval?.has(l)) return null;
     const list = (l.effectStack || []).filter(i => i.enabled !== false), pixels = [];
+    let checkedShaders=false;
     for (const i of list) {
       if (window.omsHighPriorityFeatures?.ids.has(i.specId) || window.omsExpressionEffects?.isControl(i)) continue;
       if (i.amEffect?.id) {
@@ -61713,8 +61937,11 @@ const OMSEffectsTexturePipeline241 = (() => {
         if (!definition) continue;
         if (backdrop.has(i.amEffect.id)) return null;
         if (!definition.shaders?.length) continue;
-        const state = AMEffectGPU.state(r);
-        if (!state.ready || AMEffectGPU.missingEffects(state, [l]).length) return null;
+        if(!checkedShaders){
+          const state=AMEffectGPU.state(r);
+          if(!state.ready||AMEffectGPU.missingEffects(state,[l]).length)return null;
+          checkedShaders=true;
+        }
         pixels.push(i); continue;
       }
       // During preview, GPU directional_motion_blur already implements repeatEdge clamp; keep legacy edge-strip only for offline export.
@@ -61817,7 +62044,17 @@ const OMSEffectsTexturePipeline241 = (() => {
   function localVAO267(r){if(!r.gl||r.fallback||r.gl.isContextLost())return null;const s=state(r.gl);return s.vaoApi?{api:s.vaoApi,vao:s.vao}:null;}
   function handoffLocal267(r,l,entry,input,w,h){
     if(window.__OMS_DISABLE_LOCAL_HANDOFF267||!r.gl||r.fallback||r.gl.isContextLost())return false;
-    if(entry.textResolveScale>1.01){resolveBarriers267++;return false;}
+    if(entry.textResolveScale>1.01){
+      // Resolve the final supersampled AM pass on the GPU. Its source is
+      // premultiplied and vertically flipped relative to the canvas upload.
+      const resolved=window.omsTextGpu?.filterCanvas(r,l,entry,input);
+      if(!resolved){resolveBarriers267++;return false;}
+      entry.omsPremultiplied251=false;
+      entry.omsLocalHandoff267=true;
+      localHandoffs267++;
+      readbackBytesAvoided267+=w*h*4;
+      return true;
+    }
     const gl=r.gl;let s,oldVAO,oldRead;
     try{
       s=state(gl);if(!s.vaoApi)return false;oldVAO=gl.getParameter(s.vaoApi.binding);oldRead=gl.bindVertexArray?gl.getParameter(gl.READ_FRAMEBUFFER_BINDING):null;s.vaoApi.bind(s.vao);
@@ -63351,10 +63588,24 @@ const OMSGroups=(()=>{
  const contentEnd=model.durationPolicy.contentEnd.bind(model.durationPolicy);model.durationPolicy.contentEnd=function(layers=model.layers){if(!layers.some(l=>l.type==='group'))return contentEnd(layers);return contentEnd(layers.filter(l=>this.isOutputLayer(l)).map(effectiveRange).filter(Boolean))};
  const graph=AMEffectGPU.sceneGraph.bind(AMEffectGPU);
  AMEffectGPU.sceneGraph=function(layers){
-  if(!layers.some(l=>Object.hasOwn(l,'groupId')))return graph(layers);
-  const byId=new Map(layers.map(l=>[l.id,l])),children=new Map(),roots=[];
-  for(const l of layers.slice().reverse()){const id=own(l,byId);if(id){if(!children.has(id))children.set(id,[]);children.get(id).push(l)}else roots.push(l)}
-  this.byId=byId;this.children=children;return{byId,children,roots};
+  const index=layers===model.layers?(renderer._omsRenderScope?.index||renderer.layerStructure()):null;
+  const grouped=index ? index.grouped : layers.some(l=>Object.hasOwn(l,'groupId'));
+  if(!grouped)return graph(layers);
+  if(!index?.groupGraph){
+    const byId=index?.byId||new Map(layers.map(l=>[l.id,l])),children=new Map(),roots=[];
+    for(let i=layers.length-1;i>=0;i--){
+      const l=layers[i],id=own(l,byId);
+      if(!id){roots.push(l);continue}
+      if(!children.has(id))children.set(id,[]);
+      children.get(id).push(l);
+    }
+    this.byId=byId;this.children=children;
+    const result={byId,children,roots};
+    if(index)index.groupGraph=result;
+    return result;
+  }
+  this.byId=index.byId;this.children=index.groupGraph.children;
+  return index.groupGraph;
  };
  ui.selectedOutputLayers=function(){const ids=new Set(this.selectedLayerIds());for(const g of model.layers)if(g.type==='group'&&ids.has(g.id))for(const l of subtree(g))ids.add(l.id);return model.layers.filter(l=>ids.has(l.id)&&model.durationPolicy.isOutputLayer(l)&&effectiveRange(l))};
  const configure=exporter.configureLayerSelection.bind(exporter);exporter.configureLayerSelection=function(ids){const wanted=new Set(ids);for(const l of model.layers)if(l.type==='group'&&wanted.has(l.id))for(const c of subtree(l))wanted.add(c.id);const ranges=model.layers.filter(l=>wanted.has(l.id)&&model.durationPolicy.isOutputLayer(l)).map(effectiveRange).filter(Boolean),result=configure(ranges.map(l=>l.id));if(result){Object.assign(result,omsSelectedLayerExportBounds(ranges,model.project.fps));for(const l of model.layers)if(wanted.has(l.id))for(const g of ancestors(l))result.ids.add(g.id);this.refreshLayerSelectionNotice();}return result};

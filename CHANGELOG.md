@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-18 — Realtime Preview and GPU Rendering
+
+- Adjust automatic preview quality using the project frame rate, playback timing, and GPU timings where available. Restore the selected quality on pause.
+- Apply preview scaling once for projects using the Legacy Luma compositor.
+- Reuse layer indexes, group hierarchies, and recently used framebuffers. Skip redundant shader parameter evaluation and scene redraws during audio meter decay.
+- Resolve compatible supersampled effect textures directly on the GPU.
+
 ## 2026-12-13 — Easing Panel & Docked Curve Editor Redesign
 
 - Redesign Transform and Effect Easing into a full-bleed 4-column panel (left action rail, full-height Bézier/Spring/Hold canvas with `‹`/`›` segment stepping, 4-tile preset column, and 3-family selector rail covering Curves, Dynamic, and Hold & Snap) matching Inspector Root and Transform drawer height (`0 px` jump).
