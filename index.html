@@ -8035,6 +8035,67 @@ body #desktopCanvasSplitToolbarBtn,
 #exportSheet button:disabled {opacity:.55}
 #exportSheet :is(a,button,select,summary,input):focus-visible {outline:2px solid #90e8d3;outline-offset:-2px}
 </style>
+<style>
+/* Open Motion Color & Fill */
+.drawer:has(.omFill){height:min(318px,68%);max-height:68%;overflow:hidden}
+.drawer .drawerBody.omFill{display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px!important;min-height:0;overflow:auto!important;background:#171c29;color:#e2e8f0;}
+.omFill button{min-width:0;color:#dce4ef;background:#232c3c;border:1px solid #364458;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;line-height:1.25;min-height:32px}
+.omFill button.active{color:#88ebcf;background:#193b3b;border-color:#63bca9}
+.omFill button:disabled{opacity:.36;cursor:default}
+.omFillModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex-shrink:0}
+.omFillModes button{display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;padding:5px 2px;font-weight:650;min-height:47px}
+.omFillIcon{font-size:20px;line-height:1}
+.omFillContent{margin:0;padding:0;border:0;min-width:0;flex-shrink:0}
+.omFillSolid,.omFillGradient,.omFillMedia{display:grid;gap:7px}
+.omFill button.omFillCurrent,.omFill button.omFillSource{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 9px;min-height:43px;width:100%}
+.omFillCurrent i,.omFillStops i{display:block;width:29px;height:26px;border:1px solid #617089;border-radius:5px;flex-shrink:0}
+.omFillCurrent span:nth-child(2),.omFillSource span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
+.omFill small{color:#a1aec4;font-size:10px}
+.omFillTools,.omFillOptions,.omFillStops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
+.omFillTools button,.omFillOptions button{padding:4px 3px}
+.omFillPalette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.omFillPalette button{min-height:23px;height:clamp(25px,4.3vw,34px);border-radius:6px;border:1px solid #ffffff28}
+.omFillPalette button.selected{outline:2px solid #8af5d3;outline-offset:-3px}
+.omFillBottom{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-top:auto;flex-shrink:0}
+.omFillBottom button{padding:4px 10px;min-height:30px}
+.omFillGradientPreview{height:30px;border-radius:6px;border:1px solid #48566b}
+.omFillStops button{display:flex;align-items:center;gap:7px;text-align:left;padding:5px 7px}
+.omFillStops span{display:grid;font-size:10px;gap:2px}.omFillStops b{font-size:11px}
+.omFillAngle{display:grid;grid-template-columns:auto 1fr 40px;align-items:center;gap:7px;font-size:11px}
+.omFillAngle input{width:100%;accent-color:#73d9bd}.omFillAngle output{text-align:right}
+.omFillSource b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.omFillSource i{font-size:22px;font-style:normal}
+.omFillEmpty{display:grid;place-items:center;min-height:90px;gap:5px;align-content:center;color:#95a3b9;font-size:12px}.omFillEmpty span{font-size:28px}
+@media(min-width:800px){.omFillModes button{flex-direction:row;min-height:38px}.omFillPalette button{height:29px}}
+@media(max-width:360px){.drawer .drawerBody.omFill{padding:7px!important;gap:6px}.omFill button{font-size:10px}.omFillPalette{gap:4px}}
+/* Color workspace: selection actions separate from the fill controls. */
+.drawer:has(.omFill){height:min(252px,68%)}
+.drawer .drawerBody.omFill{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0;padding:0!important;overflow:hidden!important;background:#171c29}
+.omFillRail{display:flex;flex-direction:column;gap:4px;padding:7px 5px;background:#141a26;border-right:1px solid #2d3749}
+.omFillRail button{font-size:22px;min-height:36px;width:100%;border:0;background:transparent}
+.omFillRail button.active{background:#24483e;color:#86e6ba}
+.omFillRail button[data-fill="reset"]{margin-top:auto;color:#a9b9cd}
+.omFillMain{display:flex;flex-direction:column;padding:8px 9px;gap:9px;min-width:0;min-height:0;overflow:auto}
+.omFillModes{gap:3px;background:#202a3b;padding:3px;border-radius:8px}
+.omFillModes button{min-height:40px;gap:2px;background:#263246;border-color:transparent;border-radius:5px;font-size:10px}
+.omFillModes button.active{background:#153f3a;border-color:#579e8e}
+.omFillContent{min-width:0}
+.omFillSolid{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:5px;min-height:120px}
+.omFillPaletteArea{background:#101722;border:1px solid #29364c;border-radius:8px;overflow:hidden;min-width:0}
+.omFillColorBar{display:grid;grid-template-columns:minmax(0,1fr) 35px;min-height:32px;align-items:stretch}
+.omFillColorBar button{background:transparent;border:0;border-radius:0;color:inherit;font-size:12px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillColorBar button:last-child{border-left:1px solid #7a899044;font-size:19px}
+.omFillPalette{padding:8px 7px;gap:4px}
+.omFillPalette button{height:auto;aspect-ratio:1;min-height:0;border-radius:6px;max-height:34px}
+.omFillTools{display:grid;grid-auto-flow:row;grid-template-rows:repeat(3,minmax(0,1fr));gap:3px}
+.omFillTools button{display:grid;align-content:center;justify-items:center;gap:1px;min-height:35px;padding:2px 1px}
+.omFillTools button span{font-size:20px;line-height:1}
+.omFillTools button small{font-size:8px;line-height:1.15;color:#a9b7cc}
+.omFillMedia{gap:8px}.omFillSource{min-height:46px!important}
+.omFillOptions button{min-height:36px}
+@media(min-width:800px){.omFillModes button{min-height:34px}.omFillPalette{grid-template-columns:repeat(7,minmax(0,40px));justify-content:center;padding:7px 10px}.omFillPalette button{max-height:30px}.omFillSolid{grid-template-columns:minmax(0,1fr) 70px}}
+@media(max-width:360px){.drawer .drawerBody.omFill{grid-template-columns:39px minmax(0,1fr);padding:0!important}.omFillMain{padding:6px}.omFillSolid{grid-template-columns:minmax(0,1fr) 42px}.omFillPalette{padding:7px 4px;gap:3px}.omFillModes button{font-size:9px}}
+
+</style>
 </head>
 <body>
 
@@ -9163,9 +9224,9 @@ function omsDrawTextLayer(ctx,layer,{x=0,y=0,w=layer?.w||1,h=layer?.h||1,time=mo
   if(!ctx||!layer)return;
   omsRequestTextFont(layer);
   const st=omsTextStyleState(layer,time);
-  ctx.fillStyle=layer.color||'#ffffff';
+  ctx.fillStyle=omsFill.style(ctx,layer,w,h,x,y,time)||layer.color||'#ffffff';
   const __omsTextOldAlpha=ctx.globalAlpha;
-  ctx.globalAlpha=__omsTextOldAlpha*clamp(Number.isFinite(+layer.textFillOpacity)?+layer.textFillOpacity:1,0,1);
+  ctx.globalAlpha=__omsTextOldAlpha*(omsFill.custom(layer)?1:clamp(Number.isFinite(+layer.textFillOpacity)?+layer.textFillOpacity:1,0,1));
   ctx.textBaseline='middle';
   ctx.font=omsTextCanvasFont(st);
 
@@ -9697,14 +9758,222 @@ function omsOpenColorStudio(opts={}){
   return overlay;
 }
 function omsOpenTextColorStudio(layer){
-  const original={color:layer.color||'#FFFFFF',alpha:Number.isFinite(+layer.textFillOpacity)?clamp(+layer.textFillOpacity,0,1):1};
-  return omsOpenColorStudio({
-    title:'Color Studio',color:original.color,alpha:original.alpha,
-    onChange:p=>{layer.color=p.hex;layer.textFillOpacity=p.a;omsInvalidateTextLayer(layer,'text-color-studio')},
-    onDone:()=>{ui.openInspector('text');renderer.render()},
-    onCancel:orig=>{layer.color=orig.color;layer.textFillOpacity=orig.alpha;omsInvalidateTextLayer(layer,'text-color-cancel');ui.openInspector('text')}
-  });
+  omsFill.editColor(layer,null,null,()=>ui.openInspector('text'));
+
+
+
+
+
+
 }
+// Color & Fill inspector and shared fill raster helpers.
+const omsFill=(()=>{
+  const fields=['omFillR','omFillG','omFillB','omFillA'];
+  const commonPalette=['#FF5252','#FBBF54','#F8E66A','#35CA59','#29C6CF','#5268F2','#D45ADA','#FFFFFF','#BFC6CE','#838C99','#3B4656','#111827','#59B2D4','#9CD2AD'];
+  const visual=l=>l&&['shape','text','image','video'].includes(l.type);
+  const mediaLayer=l=>['image','video'].includes(l?.type);
+  const custom=l=>l?.omFill&&['none','solid','gradient','media'].includes(l.omFill.mode);
+  const hex=v=>omsRgbToHex(...v.slice(0,3).map(n=>clamp(+n||0,0,1)*255));
+  const rgba=(color,alpha=1)=>Object.values(omsHexToRgb(color)).map(n=>n/255).concat(clamp(+alpha||0,0,1));
+  function originalColor(l,time=model.time){
+    const a=l.amImport;
+    if(a?.semanticVersion===192&&a.fillChannel&&l.color===a.initialColor)return OMSAMComplex.value(a.fillChannel,l,time);
+    const s=String(l.color||'#ffffff'),match=s.match(/^rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)$/);
+    if(match)return match.slice(1,4).map(n=>+n/255).concat(match[4]===undefined?1:+match[4]);
+    const rgb=OMSAMComplex.rgba(s);
+    if(l.type==='text'&&a?.semanticVersion!==192)rgb[3]*=Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1;
+    return rgb;
+  }
+  function color(l,time=model.time){
+    return custom(l)&&fields.every(p=>Number.isFinite(+l[p]))?fields.map(p=>clamp(+model.prop(l,p,time)||0,0,1)):originalColor(l,time)
+  }
+  function mode(l){
+    if(custom(l))return l.omFill.mode;
+    if(mediaLayer(l))return 'media';
+    if(l.amImport?.fillType==='none')return 'none';
+    return l.amImport?.gradient?'gradient':'solid';
+  }
+  function gradient(l){
+    return l.omFill?.gradient||l.amImport?.gradient||{type:'linear',start:[0,.5],end:[1,.5],startColor:hex(color(l)),endColor:'#FFFFFF',startAlpha:color(l)[3],endAlpha:1};
+  }
+  function fit(l){return l.omFill?.fit||l.amImport?.fillMode||(mediaLayer(l)&&l.amImport?.semanticVersion===192?'fill':'stretch')}
+  function style(ctx,l,w,h,x=0,y=0,time=model.time){
+    if(!custom(l))return null;
+    const m=mode(l);
+    if(m==='none')return 'rgba(0,0,0,0)';
+    if(m==='gradient'){
+      ctx.save();ctx.translate(x,y);try{return OMSAMComplex.gradient(ctx,gradient(l),w,h)}finally{ctx.restore()}
+    }
+    return OMSAMComplex.css(color(l,time));
+  }
+  function signature(l){
+    return custom(l)?'|fill:'+JSON.stringify([l.omFill,color(l)]):'';
+  }
+  function alternateMedia(l){return mediaLayer(l)&&custom(l)&&mode(l)!=='media'}
+  function mediaFill(ctx,l,x,y,w,h){
+    if(!alternateMedia(l))return false;
+    if(mode(l)!=='none'){ctx.fillStyle=style(ctx,l,w,h,x,y);ctx.fillRect(x,y,w,h)}
+    return true;
+  }
+  function drawMedia(ctx,l,source,x,y,w,h,sample=false){
+    if(!source||mediaFill(ctx,l,x,y,w,h))return;
+    if(!custom(l)){
+      if(l.type==='video')OMSAMVideoSource.draw(ctx,l,source,x,y,w,h,sample);
+      else ctx.drawImage(source,x,y,w,h);
+      return;
+    }
+    const q=l.type==='video'?OMSAMVideoSource.angle(l):0;
+    let sw=source.displayWidth||source.videoWidth||source.naturalWidth||source.width||source.codedWidth,
+        sh=source.displayHeight||source.videoHeight||source.naturalHeight||source.height||source.codedHeight;
+    if(q%2&&!sample)[sw,sh]=[sh,sw];
+    let dw=w,dh=h;
+    if(fit(l)!=='stretch'&&sw>0&&sh>0){
+      const scale=(fit(l)==='fit'?Math.min:Math.max)(w/sw,h/sh);
+      dw=sw*scale;dh=sh*scale;
+    }
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    try{
+      if(l.type==='video')OMSAMVideoSource.draw(ctx,l,source,x+(w-dw)/2,y+(h-dh)/2,dw,dh,sample);
+      else ctx.drawImage(source,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+    }finally{ctx.restore()}
+  }
+  const t=key=>omsI18n.text('fill.'+key);
+  function changed(l){
+    const entry=renderer.textures.get(l.id);if(entry)entry.signature=null;
+    const s=window.omsAMGPU?.states?.get(renderer);
+    if(s){omsAMGPU.clearLayerCache(s);omsAMGPU.clearPrecompCache(s)}
+    timelinePreRender.invalidate('color-fill');timeline.rebuild();
+    editorInvalidation.requestRender('color-fill');bus.emit('model:changed');
+  }
+  function ensure(l){
+    if(custom(l))return;
+    const values=originalColor(l);
+    l.omFill={mode:mode(l),fit:fit(l),gradient:JSON.parse(JSON.stringify(gradient(l)))};
+    fields.forEach((key,i)=>l[key]=values[i]);
+  }
+  function checkpoint(l,fn){if(l.locked)return;history.push();ensure(l);fn();changed(l);refresh(l)}
+  function setColor(l,values){
+    ensure(l);fields.forEach((p,i)=>{
+      if(l.kf?.[p]?.length)model.anim.setKey(l,p,model.time,values[i],'linear',.015);
+      else l[p]=values[i];
+    });
+    l.omFill.mode='solid';
+  }
+  function editColor(l,stop=null,tab=null,onClose=null){
+    if(l.locked)return;
+    const snapshot=JSON.stringify({omFill:l.omFill,values:fields.map(p=>l[p]),keys:fields.map(p=>l.kf?.[p])});
+    const current=stop?rgba(gradient(l)[stop+'Color'],gradient(l)[stop+'Alpha']??1):color(l);
+    let editing=false;
+    const picker=omsOpenColorStudio({title:t(stop?'gradient':'color'),rgba:current,
+      onChange:p=>{
+        if(!editing)editing=true
+        ensure(l);
+        if(stop){l.omFill.gradient={...gradient(l),[stop+'Color']:p.hex,[stop+'Alpha']:p.a}}
+        else setColor(l,p.rgba);
+        changed(l);refresh(l);
+      },
+      onDone:()=>{refresh(l);onClose?.()},
+      onCancel:()=>{
+        if(!editing){onClose?.();return}
+        const saved=JSON.parse(snapshot);
+        if(saved.omFill)l.omFill=saved.omFill;else delete l.omFill;
+        fields.forEach((p,i)=>{if(saved.values[i]!=null)l[p]=saved.values[i];else delete l[p];if(saved.keys[i])l.kf[p]=saved.keys[i];else if(l.kf)delete l.kf[p]});
+        changed(l);refresh(l);onClose?.();
+      }});
+    if(tab)picker.querySelector('[data-color-tab="'+tab+'"]')?.click();
+  }
+  function savedPalette(){
+    try{return JSON.parse(localStorage.getItem('oms.fill.palette')||'[]').filter(s=>/^#[0-9a-f]{6}$/i.test(s)).slice(0,14)}catch{return[]}
+  }
+  function savePalette(l){
+    const next=[hex(color(l)),...savedPalette().filter(s=>s!==hex(color(l)))].slice(0,14);
+    try{localStorage.setItem('oms.fill.palette',JSON.stringify(next))}catch{}
+    refresh(l);
+  }
+  const label=(key)=>esc(t(key));
+  const button=(key,text,active=false,disabled=false)=>`<button type="button" data-fill="${key}" aria-pressed="${active}" class="${active?'active':''}" ${disabled?'disabled':''}>${text}</button>`;
+  function html(l){
+    const m=mode(l),v=color(l),g=gradient(l),f=fit(l),k=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
+    const tabs=[['none','⊘'],['solid','◉'],['gradient','◩'],['media','▧']].map(([key,icon])=>button('mode:'+key,`<span class="omFillIcon" aria-hidden="true">${icon}</span><span>${label(key)}</span>`,m===key,key==='media'&&!mediaLayer(l))).join('');
+    let content='';
+    if(m==='solid'){
+      const colors=[...commonPalette,...savedPalette().filter(s=>!commonPalette.includes(s))];
+      const light=v[0]*.2126+v[1]*.7152+v[2]*.0722>.53;
+      const tool=(action,icon,key)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}"><span aria-hidden="true">${icon}</span><small>${label(key)}</small></button>`;
+      content=`<div class="omFillSolid"><div class="omFillPaletteArea">
+        <div class="omFillColorBar" style="background:${omsColorCss(hex(v),v[3])};color:${light&&v[3]>.6?'#17212c':'#f7fafc'}"><button type="button" data-fill="picker" title="${label('picker')}"><b>${hex(v)}</b> <span>(${Math.round(v[3]*100)}%)</span></button><button type="button" data-fill="save" aria-label="${label('save')}" title="${label('save')}">＋</button></div>
+      <div class="omFillPalette">${colors.map(c=>`<button type="button" data-swatch="${c}" title="${c}" aria-label="${c}" class="${c===hex(v)?'selected':''}" style="background:${c}"></button>`).join('')}</div>
+        </div><div class="omFillTools">${tool('sample','⌾','sample')}${tool('picker','◩','picker')}${tool('palette','◉','palette')}</div></div>`;
+    }else if(m==='gradient'){
+      const angle=Math.round(Math.atan2(g.end[1]-g.start[1],g.end[0]-g.start[0])*180/Math.PI);
+      const css=g.type==='radial'?'radial-gradient(circle,'+omsColorCss(g.startColor,g.startAlpha??1)+','+omsColorCss(g.endColor,g.endAlpha??1)+')':'linear-gradient('+ (angle+90)+'deg,'+omsColorCss(g.startColor,g.startAlpha??1)+','+omsColorCss(g.endColor,g.endAlpha??1)+')';
+      content=`<div class="omFillGradient"><div class="omFillGradientPreview" style="background:${css}"></div><div class="omFillStops">${['start','end'].map(s=>button('stop:'+s,`<i style="background:${omsColorCss(g[s+'Color'],g[s+'Alpha']??1)}"></i><span>${label(s)}<b>${esc(g[s+'Color'])}</b></span>`)).join('')}</div><div class="omFillOptions">${button('grad:linear',label('linear'),g.type!=='radial')}${button('grad:radial',label('radial'),g.type==='radial')}</div><label class="omFillAngle">${label('angle')}<input type="range" min="-180" max="180" step="1" value="${angle}" data-fill-angle><output>${angle}°</output></label></div>`;
+    }else if(m==='media'){
+      content=`<div class="omFillMedia"><button class="omFillSource" data-fill="replace"><i aria-hidden="true">▧</i><span><small>${label('source')}</small><b>${esc(l.mediaName||l.sourceName||(l.sourceRef?String(l.sourceRef).split(/[\\/]/).at(-1):null)||l.name||'Media')}</b></span><span>›</span></button><div class="omFillOptions">${['fill','fit','stretch'].map(key=>button('fit:'+key,label(key),f===key)).join('')}</div></div>`;
+    }else content=`<div class="omFillEmpty"><span aria-hidden="true">⊘</span>${label('empty')}</div>`;
+    const rail=(action,icon,key,disabled=false,active=false)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}" class="${active?'active':''}" ${disabled?'disabled':''}>${icon}</button>`;
+    return `<div class="drawerBody omFill"><aside class="omFillRail">${rail('back','←','back')}${rail('key',k?'◆':'◇','key',m!=='solid'||l.locked,k)}${rail('ease','⌁','ease',m!=='solid'||l.locked||!fields.some(p=>(l.kf?.[p]?.length||0)>1))}${custom(l)?rail('reset','↺','reset',l.locked):''}</aside><div class="omFillMain"><div class="omFillModes">${tabs}</div><fieldset ${l.locked?'disabled':''} class="omFillContent">${content}</fieldset></div></div>`;
+  }
+  function refresh(l){
+    if(ui.drawerMode!=='color'||model.selectedLayer()!==l)return;
+    const root=document.querySelector('#drawer .omFill');if(!root)return;
+    const temp=document.createElement('div');temp.innerHTML=html(l);
+    root.replaceWith(temp.firstElementChild);bind(l);
+  }
+  function bind(l){
+    const root=document.querySelector('#drawer .omFill');if(!root)return;
+    for(const b of root.querySelectorAll('[data-fill]'))b.onclick=()=>{
+      const [action,val]=b.dataset.fill.split(':');
+      if(action==='back'){ui.openInspectorRoot();return}
+      if(l.locked)return;
+      if(action==='ease'){ui.colorFillReturnToStudio=true;ui.openGraphEditor(fields.find(p=>(l.kf?.[p]?.length||0)>1)||fields[0]);return}
+      if(action==='mode')checkpoint(l,()=>{l.omFill.mode=val});
+      else if(action==='picker')editColor(l);
+      else if(action==='palette')editColor(l,null,'palette');
+      else if(action==='stop')editColor(l,val);
+      else if(action==='sample')omsStartCanvasColorPick(p=>checkpoint(l,()=>setColor(l,rgba(p.hex,color(l)[3]))));
+      else if(action==='save')savePalette(l);
+      else if(action==='fit')checkpoint(l,()=>{l.omFill.fit=val});
+      else if(action==='grad')checkpoint(l,()=>{l.omFill.gradient={...gradient(l),type:val}});
+      else if(action==='replace')window.relinkSelectedMedia?.();
+      else if(action==='reset')checkpoint(l,()=>{delete l.omFill;fields.forEach(p=>{delete l[p];if(l.kf)delete l.kf[p]})});
+      else if(action==='key')checkpoint(l,()=>{
+        const current=color(l),has=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
+        fields.forEach((p,i)=>{
+          if(has){if(model.anim.hasKeyAt(l,p,model.time,.015))model.anim.toggleKey(l,p,model.time,current[i])}
+          else model.anim.setKey(l,p,model.time,current[i],'linear',.015);
+        });
+      });
+    };
+    root.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>checkpoint(l,()=>setColor(l,rgba(b.dataset.swatch,color(l)[3]))));
+    const angle=root.querySelector('[data-fill-angle]');
+    if(angle){
+      let editing=false;
+      angle.oninput=()=>{
+        if(l.locked)return;
+        if(!editing){history.push();editing=true;ensure(l)}
+        const a=+angle.value*Math.PI/180,dx=Math.cos(a)*.5,dy=Math.sin(a)*.5,g=gradient(l);
+        l.omFill.gradient={...g,start:g.type==='radial'?[.5,.5]:[.5-dx,.5-dy],end:[.5+dx,.5+dy]};
+        root.querySelector('.omFillAngle output').textContent=angle.value+'°';
+        root.querySelector('.omFillGradientPreview').style.background=g.type==='radial'?'radial-gradient(circle,'+g.startColor+','+g.endColor+')':'linear-gradient('+(+angle.value+90)+'deg,'+g.startColor+','+g.endColor+')';
+        changed(l);
+      };
+      angle.onchange=()=>{editing=false;refresh(l)};
+    }
+  }
+  function syncCurrent(l){
+    if(ui.drawerMode!=='color'||!visual(l)||mode(l)!=='solid')return;
+    const root=document.querySelector('#drawer .omFill');if(!root)return;
+    const v=color(l),bar=root.querySelector('.omFillColorBar'),key=root.querySelector('[data-fill="key"]');
+    if(!bar||!key)return;
+    bar.style.background=omsColorCss(hex(v),v[3]);bar.style.color=v[0]*.2126+v[1]*.7152+v[2]*.0722>.53&&v[3]>.6?'#17212c':'#f7fafc';
+    bar.querySelector('b').textContent=hex(v);bar.querySelector('span').textContent='('+Math.round(v[3]*100)+'%)';
+    const k=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));key.textContent=k?'◆':'◇';key.classList.toggle('active',k);
+    root.querySelectorAll('[data-swatch]').forEach(b=>b.classList.toggle('selected',b.dataset.swatch===hex(v)));
+  }
+  return {visual,custom,mode,color,gradient,style,signature,alternateMedia,mediaFill,drawMedia,html,bind,refresh,editColor,syncCurrent};
+})();
+
 const BLEND_MODE_GROUPS=[
   {id:'normal',label:'Normal',modes:[['source-over','Normal']]},
   {id:'darken',label:'Gelapkan',modes:[['multiply','Multiply'],['darken','Darken'],['color-burn','Color Burn'],['darker-color','Darker Color']]},
@@ -14936,20 +15205,20 @@ class Renderer{
     c.translate(sx,sy);c.transform(1,shearY,shearX,1,0,0);c.rotate(rad(rot));c.scale(scx,scy);
     const {drawW,drawH}=this.layerDrawSize(l);
     if(l.mask?.enabled){c.beginPath();if(l.mask.type==='ellipse')c.ellipse(0,0,drawW/2,drawH/2,0,0,Math.PI*2);else this.roundRect(-drawW/2,-drawH/2,drawW,drawH,l.radius||0);c.clip()}
-    if(l.type==='shape')this.drawShape(l);else if(l.type==='text')this.drawText(l);else if(l.type==='image'&&l.img?.complete)c.drawImage(l.img,-drawW/2,-drawH/2,drawW,drawH);else if(l.type==='video'){
+    if(l.type==='shape')this.drawShape(l);else if(l.type==='text')this.drawText(l);else if(omsFill.mediaFill(c,l,-drawW/2,-drawH/2,drawW,drawH)){}else if(l.type==='image'&&l.img?.complete)omsFill.drawMedia(c,l,l.img,-drawW/2,-drawH/2,drawW,drawH);else if(l.type==='video'){
       try{
         const workerFrame=l._previewWorkerBitmap;
         if(workerFrame?.width&&workerFrame?.height){
-          OMSAMVideoSource.draw(c,l,workerFrame,-drawW/2,-drawH/2,drawW,drawH)
+          omsFill.drawMedia(c,l,workerFrame,-drawW/2,-drawH/2,drawW,drawH)
         }else if(window.omsNativeMultiSourceDirectPlayback&&l.video?.readyState>=2){
           // V5.22 — one copy only: decoded native video surface -> compositor.
           // The old live path did video -> frameCanvas -> compositor for every
           // source, which was visible as 50–100 ms main-thread pacing gaps.
-          OMSAMVideoSource.draw(c,l,l.video,-drawW/2,-drawH/2,drawW,drawH)
+          omsFill.drawMedia(c,l,l.video,-drawW/2,-drawH/2,drawW,drawH)
         }else if(l.frameCacheReady&&l.frameCanvas?.width&&l.frameCanvas?.height){
-          OMSAMVideoSource.draw(c,l,l.frameCanvas,-drawW/2,-drawH/2,drawW,drawH)
+          omsFill.drawMedia(c,l,l.frameCanvas,-drawW/2,-drawH/2,drawW,drawH)
         }else if(l.video?.readyState>=2){
-          OMSAMVideoSource.draw(c,l,l.video,-drawW/2,-drawH/2,drawW,drawH);
+          omsFill.drawMedia(c,l,l.video,-drawW/2,-drawH/2,drawW,drawH);
           // Seed the cache after the first successful draw.
           requestAnimationFrame(()=>l.cacheVideoFrame?.())
         }
@@ -14968,7 +15237,7 @@ class Renderer{
     }
   }
   roundRect(x,y,w,h,r){const c=this.ctx;r=Math.max(0,Math.min(r||0,w/2,h/2));c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
-  drawShape(l){const c=this.ctx,st=omsShapeState(l),w=st.w,h=st.h;c.fillStyle=l.color;c.strokeStyle=l.stroke||l.color||'#ffffff';c.lineWidth=st.strokeWidth||0;
+  drawShape(l){const c=this.ctx,st=omsShapeState(l),w=st.w,h=st.h;c.fillStyle=omsFill.style(c,l,w,h,-w/2,-h/2)||l.color;c.strokeStyle=l.stroke||l.color||'#ffffff';c.lineWidth=st.strokeWidth||0;
     if(l.shape==='vector'){if(!traceVectorShapePath(c,l,0,0))return;if(l.vectorClosed)c.fill();if((+l.strokeWidth||0)>0||!l.vectorClosed){c.lineWidth=+l.strokeWidth||4;c.stroke()}return}
     tracePrimitiveShapePath(c,l,w,h,-w/2,-h/2);
     if(l.shape!=='line')c.fill();if(st.strokeWidth>0||l.shape==='line'){c.lineWidth=st.strokeWidth||8;c.lineCap=st.lineCap;c.stroke()}
@@ -15914,13 +16183,14 @@ class WebGLRenderer{
     if(info){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,info.texture);gl.uniform1i(uniforms.trackMatte,2);gl.activeTexture(gl.TEXTURE0)}
   }
   hex(value,alpha=1){let h=String(value||'#ffffff').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[Number.isFinite(n)?((n>>16)&255)/255:1,Number.isFinite(n)?((n>>8)&255)/255:1,Number.isFinite(n)?(n&255)/255:1,alpha]}
-  sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])}
+  sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])+omsFill.signature(l)}
   textureSignature(l){return this.sourceTextureSignature(l)+'|fx:'+omsEffectRenderSignature(l,model.time)}
   textureEntry(l){
     const gl=this.gl;let e=this.textures.get(l.id);if(!e){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=0;canvas.height=0;const texture=gl.createTexture();e={canvas,ctx,texture,_ownTexture:texture,_sharedAssetKey:null,_hadMipmap:false,signature:null,gpuWidth:0,gpuHeight:0,contentGpuWidth:0,contentGpuHeight:0,renderWidth:Math.max(1,+l.w||1),renderHeight:Math.max(1,+l.h||1),rasterScale:1,rasterOutset:0,rasterPadPx:0,sourceRotation:0};this.textures.set(l.id,e);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return e
   }
   previewVideoDirectTextureInfo(l){
     if(this.exporting||this.fastExportRenderer||l?.type!=='video')return null;
+    if(omsFill.custom(l))return null;
     const nativeDirect=!!(window.omsNativeMultiSourceDirectPlayback&&l.video?.readyState>=2&&l.video.videoWidth&&l.video.videoHeight);
     const source=nativeDirect?l.video:(l._previewWorkerBitmap||l.frameCanvas);
     const sw=nativeDirect?(+l.video.videoWidth||0):(+source?.width||0),sh=nativeDirect?(+l.video.videoHeight||0):(+source?.height||0);
@@ -15965,6 +16235,7 @@ class WebGLRenderer{
   }
   previewImageDirectTextureInfo(l){
     if(this.exporting||this.fastExportRenderer||l?.type!=='image')return null;
+    if(omsFill.custom(l))return null;
     const img=l.img;
     if(!img||!img.complete||!img.naturalWidth||!img.naturalHeight)return null;
     if(l.mask?.enabled)return null;
@@ -16037,6 +16308,7 @@ class WebGLRenderer{
   }
   gpuFastVideoEligible(l){
     if(!this.fastExportRenderer||l?.type!=='video')return false;
+    if(omsFill.custom(l))return false;
     const nativeSample=l._gpuFastVideoSample;
     const source=nativeSample||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));
     if(!source)return false;
@@ -16319,10 +16591,10 @@ class WebGLRenderer{
       c.restore();
     };
     if(OMSAMComplex.draw(c,l,dw,dh)){}
-    else if(l.type==='shape'){c.fillStyle=l.color||'#ffffff';if(l.amImport?.gradient){c.fillStyle=omsAMCanvasGradient(c,l.amImport.gradient,w,h);}this.texturePath(c,l,w,h);if(l.shape!=='line'&&(l.shape!=='vector'||l.vectorClosed))c.fill();drawNativeStrokeOutline(false);}
+    else if(l.type==='shape'){c.fillStyle=omsFill.style(c,l,w,h)||l.color||'#ffffff';if(!omsFill.custom(l)&&l.amImport?.gradient){c.fillStyle=omsAMCanvasGradient(c,l.amImport.gradient,w,h);}this.texturePath(c,l,w,h);if(l.shape!=='line'&&(l.shape!=='vector'||l.vectorClosed))c.fill();drawNativeStrokeOutline(false);}
     else if(l.type==='text'){omsDrawTextLayer(c,l,{x:0,y:0,w,h,time:model.time})}
-    else if(l.type==='image'){if(l.img?.complete&&l.img.naturalWidth)c.drawImage(l.img,0,0,w,h);else this.paintMissingMedia(c,l,w,h);if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
-    else if(l.type==='video'){const sample=l._gpuFastVideoSample;if(sample?.draw){try{OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true)}catch(err){this.paintMissingMedia(c,l,w,h)}}else{const source=window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));if(source)try{OMSAMVideoSource.draw(c,l,source,0,0,w,h)}catch(err){this.paintMissingMedia(c,l,w,h)}else this.paintMissingMedia(c,l,w,h)}if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
+    else if(l.type==='image'){if(omsFill.mediaFill(c,l,0,0,w,h)){}else if(l.img?.complete&&l.img.naturalWidth)omsFill.drawMedia(c,l,l.img,0,0,w,h);else this.paintMissingMedia(c,l,w,h);if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
+    else if(l.type==='video'){const sample=l._gpuFastVideoSample;if(omsFill.mediaFill(c,l,0,0,w,h)){}else if(sample?.draw){try{omsFill.drawMedia(c,l,sample,0,0,w,h,true)}catch(err){this.paintMissingMedia(c,l,w,h)}}else{const source=window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null));if(source)try{omsFill.drawMedia(c,l,source,0,0,w,h)}catch(err){this.paintMissingMedia(c,l,w,h)}else this.paintMissingMedia(c,l,w,h)}if(sw>0){c.restore();c.save();c.filter='none';drawNativeStrokeOutline(true);}}
     c.restore();window.omsBackgroundRemoval?.apply(l,e,model.time);if(orderedMotionBlur)this.applyOrderedRasterEffects(l,e,model.time);delete l._omsRasterScale;delete l._omsRasterExporting;delete l._omsStrokeScale;e.sourceRotation=0;if(e.omsLocalHandoff267){delete e.omsLocalHandoff267;return;}if(window.omsTextGpu?.filterCanvas(this,l,e))return;if(e._sharedAssetKey){e._sharedAssetKey=null;e.texture=e._ownTexture;e.gpuWidth=0;e.gpuHeight=0;}gl.bindTexture(gl.TEXTURE_2D,e.texture);if(e._hadMipmap){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);e._hadMipmap=false;}gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);if(e.gpuWidth!==e.canvas.width||e.gpuHeight!==e.canvas.height){gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas);e.gpuWidth=e.canvas.width;e.gpuHeight=e.canvas.height}else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,e.canvas)
   }
   ensureTexture(l){
@@ -19113,6 +19385,7 @@ class TimelineController{
 
   updateKeyframePlayheadState(){
     const drawer=$('#drawer');
+    if(ui?.drawerMode==='color')omsFill.syncCurrent(model.selectedLayer());
     const transformOpen=ui?.drawerMode==='move'&&
       !!drawer&&
       !drawer.classList.contains('hidden')&&
@@ -26457,6 +26730,7 @@ class UIController{
     }
     this.drawerMode=type;timeline.refreshKeyframeInteractionState?.();
     let html='';if(type==='move')html=this.transformHTML(l);
+    else if(type==='color'&&omsFill.visual(l))html=omsFill.html(l);
     else if(type==='color')html=`<div class="drawerBody propPanel"><div class="colorRow"><input id="fillColor" type="color" value="${l.color||'#ffffff'}"><input id="fillHex" type="text" value="${l.color||'#ffffff'}"></div>${this.row('Stroke','strokeWidth',l.strokeWidth||0,false,'1')}<div class="miniNote">Opacity dan mode komposit kini tersedia di menu Blending & Opacity.</div></div>`;
     else if(type==='blend')html=this.blendingOpacityHTML(l);
     else if(type==='effects')html=this.effectStackHTML(l)
@@ -26466,7 +26740,7 @@ class UIController{
     else if(type==='hier'){html=this.hierarchyHTML(l)}
     else if(type==='keys'){this.openGraphEditor();return}
     else if(type==='three')html=this.threeHTML(l);
-    this.drawerShell(type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,type==='shape'?{headerActionHTML:'<button id="shapePenToolHeader" class="shapeStudioHeaderAction" type="button">Pen Tool</button>'}:{ });
+    this.drawerShell(type==='color'&&omsFill.visual(l)?omsI18n.text('ui.colorFill'):type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,type==='shape'?{headerActionHTML:'<button id="shapePenToolHeader" class="shapeStudioHeaderAction" type="button">Pen Tool</button>'}:{ });
     this.setTimelineInspectorScope?.(true);
     if(type==='blend')$('#drawer').classList.add('blendOpacityDrawer');
     if(type==='effects'){$('#drawer').classList.add('effectsDrawer');$('#drawer').classList.toggle('effectEaseDrawer',!!this.effectEaseEditorOpen)}
@@ -26477,7 +26751,7 @@ class UIController{
     }
     if(usesStackedTimelineKeys())timeline.refreshKeyframeLaneMode();
     timeline.updateKeyframePlayheadState();
-    this.bindInspector(type,l)
+    if(type==='color'&&omsFill.visual(l))omsFill.bind(l);else this.bindInspector(type,l)
   }
   setTransformValue(l,prop,val){
     if(prop==='orbitDistance')val=Math.max(.001,+val||.001);
@@ -29279,6 +29553,7 @@ class UIController{
     return points;
   }
   curveGraphPropLabel(prop){
+    if(/^omFill[RGBA]$/.test(prop))return 'Fill '+({R:'Red',G:'Green',B:'Blue',A:'Alpha'}[prop.at(-1)]);
     if(String(prop||'').startsWith('effect.')){
       const parts=String(prop).split('.'),layer=model.selectedLayer(),inst=omsEnsureEffectStack(layer).find(item=>item.instanceId===parts[1]),spec=omsEffectSpec(inst?.specId),param=spec?.params?.find(item=>item.id===parts.slice(2).join('.'));
       if(spec&&param)return `${spec.name} · ${param.label}`
@@ -29415,6 +29690,7 @@ class UIController{
     this.setTimelineInspectorScope?.(true);
     $('#drawer')?.classList.add('curveGraphDrawer');
     const goBack=()=>{
+      if(this.colorFillReturnToStudio){this.colorFillReturnToStudio=false;this.openInspector('color');return;}
       if(this.borderShadowReturnToStudio){
         this.borderShadowReturnToStudio=false;this.openInspector('border-shadow');return
       }
@@ -32892,6 +33168,14 @@ const XMLBridge={
     try{
       for(const el of candidates){const type=this.layerType(el),transform=el.querySelector(':scope > transform,:scope > keyable-transform,:scope > properties')||el,appearance=el.querySelector(':scope > appearance,:scope > style')||el,effectNode=el.querySelector(':scope > effects')||el,maskNode=el.querySelector(':scope > mask')||el,trackMatteNode=el.querySelector(':scope > track-matte,:scope > trackMatte'),mediaNode=el.querySelector(':scope > source,:scope > media-source')||el,fillNode=el.querySelector(':scope > fillColor,:scope > fill-color'),meshRaw=String(this.attr(el,['mesh','geometry','subtype','type'],'')).toLowerCase(),sourceRef=this.attr(el,['fillVideo','fillImage','src','source','url','data'],this.attr(mediaNode,['src','source','url','data'],'')),mediaDef=mediaByUri.get(sourceRef),opt={name:this.attr(el,['name','label','title'],this.attr(mediaDef||el,['filename','title'],type==='camera'?'Kamera XML':'Layer XML'))};if(type==='shape')opt.shape=this.shapeName(this.attr(el,['shape','geometry','subtype','s'],'rect'));if(type==='mesh')opt.mesh=meshRaw.includes('sphere')?'sphere':'cube';if(type==='text')opt.text=this.attr(el,['text','value'],el.querySelector(':scope > content')?.textContent||'Text');if(['image','video','audio'].includes(type)&&/^data:/i.test(sourceRef))opt.dataUrl=sourceRef;
         const startRaw=this.attr(el,['start','startTime','in'],0),endRaw=this.attr(el,['end','endTime','out'],null),start=isAM?(parseFloat(startRaw)||0)/1000:this.seconds(startRaw,0),end=endRaw==null?null:(isAM?(parseFloat(endRaw)||0)/1000:this.seconds(endRaw,0)),layerDuration=end!=null&&end>start?end-start:this.seconds(this.attr(el,['duration','length'],duration),duration),sizeNode=el.querySelector(':scope > property[name="size"],:scope > size'),pathNode=el.querySelector(':scope > path'),declaredSize=this.values(this.attr(sizeNode||el,['value'],null),[]),pathSize=this.pathSize(this.attr(pathNode||el,['d'],''),[this.num(mediaDef||el,['width'],0),this.num(mediaDef||el,['height'],0)]),l=model.defaultLayer(type,opt),baseW=declaredSize[0]||pathSize[0]||l.w,baseH=declaredSize[1]||pathSize[1]||l.h,x=this.num(transform,['x','positionX','locationX'],width/2),y=this.num(transform,['y','positionY','locationY'],height/2);l._xmlSourceId=this.attr(el,['id','uuid','layerId'],l.id);if(sourceRef&&!/^data:/i.test(sourceRef))l.sourceRef=sourceRef;Object.assign(l,{transformSpace:String(this.attr(el,['transformSpace','movementSpace'],this.attr(transform,['transformSpace','movementSpace'],'local'))).toLowerCase()==='world'?'world':'local',x,y,z:this.num(transform,['z','positionZ','locationZ'],0),w:Math.max(1,this.num(appearance,['width','w'],baseW)),h:Math.max(1,this.num(appearance,['height','h'],baseH)),rotation:this.num(transform,['rotation','angle'],0),rotX:this.num(transform,['rotationX','rotX'],0),rotY:this.num(transform,['rotationY','rotY'],0),rotZ:this.num(transform,['rotationZ','rotZ'],0),scaleX:this.num(transform,['scaleX','sx'],1),scaleY:this.num(transform,['scaleY','sy'],1),scaleZ:this.num(transform,['scaleZ','sz'],1),opacity:this.num(transform,['opacity','alpha'],1),blend:normalizeBlendMode(this.attr(appearance,['blend','blendMode','composite'],l.blend)),color:this.color(this.attr(appearance,['color','fill','fillColor'],this.attr(fillNode||el,['value'],l.color)),l.color),stroke:this.color(this.attr(appearance,['stroke','strokeColor'],l.stroke),l.stroke),strokeWidth:this.num(appearance,['strokeWidth'],l.strokeWidth||0),radius:this.num(appearance,['radius','cornerRadius'],l.radius||0),start,duration:Math.max(.001,layerDuration)});const amTransform=this.applyAMTransform(l,transform,start,l.duration);if(!amTransform){if(Math.abs(l.scaleX)>10)l.scaleX/=100;if(Math.abs(l.scaleY)>10)l.scaleY/=100;if(Math.abs(l.scaleZ)>10)l.scaleZ/=100}if(Math.abs(l.opacity)>1)l.opacity/=100;
+        const fillSettings=el.querySelector(':scope > fill-settings');
+        if(fillSettings)try{
+          const saved=JSON.parse(fillSettings.getAttribute('value'));
+          if(['none','solid','gradient','media'].includes(saved.fill?.mode)&&Array.isArray(saved.channels)&&saved.channels.length===4&&saved.channels.every(Number.isFinite)){
+            l.omFill=saved.fill;['omFillR','omFillG','omFillB','omFillA'].forEach((p,i)=>{l[p]=saved.channels[i];const keys=saved.keys?.[i];if(Array.isArray(keys)){l.kf||={};l.kf[p]=keys.filter(k=>Number.isFinite(k?.t)&&Number.isFinite(k?.v)).sort((a,b)=>a.t-b.t)}});
+          }
+        }catch(_){}
+
         l.effects={blur:this.num(effectNode,['blur'],l.effects.blur),brightness:this.num(effectNode,['brightness'],l.effects.brightness),contrast:this.num(effectNode,['contrast'],l.effects.contrast),saturate:this.num(effectNode,['saturate','saturation'],l.effects.saturate),hue:this.num(effectNode,['hue'],l.effects.hue)};l.effectStack=omsLegacyEffectsToStack(l);omsSyncLegacyEffects(l);l.mask={enabled:String(this.attr(maskNode,['enabled'],l.mask.enabled)).toLowerCase()==='true',type:this.attr(maskNode,['type'],l.mask.type),feather:this.num(maskNode,['feather'],l.mask.feather),invert:String(this.attr(maskNode,['invert'],l.mask.invert)).toLowerCase()==='true'};
         const importedMatteMode=trackMatteNode?this.attr(trackMatteNode,['mode'],'none'):'none',importedMatteScope=trackMatteNode?this.attr(trackMatteNode,['scope'],'below'):'below',importedMatteTargets=trackMatteNode?String(this.attr(trackMatteNode,['targets','targetIds'],'')).split(',').map(value=>value.trim()).filter(Boolean):[];l.trackMatte={mode:TRACK_MATTE_MODES.has(importedMatteMode)?importedMatteMode:'none',scope:TRACK_MATTE_SCOPES.has(importedMatteScope)?importedMatteScope:'below',targetIds:[]};l._trackMatteTargetRefs=importedMatteTargets;
         if(type==='text'){l.fontSize=this.num(appearance,['fontSize'],l.fontSize);l.fontWeight=this.num(appearance,['fontWeight'],l.fontWeight);l.fontFamily=this.attr(appearance,['fontFamily'],l.fontFamily);l.fontStyle=this.attr(appearance,['fontStyle','style'],l.fontStyle||'normal');l.fontSource=this.attr(appearance,['fontSource'],l.fontSource||'');l.localFontId=this.attr(appearance,['localFontId'],l.localFontId||'')||null;l.tracking=this.num(appearance,['tracking','letterSpacing'],l.tracking||0);l.lineHeight=this.num(appearance,['lineHeight'],l.lineHeight||1.15);l.textFillOpacity=clamp(this.num(appearance,['textFillOpacity','fillOpacity'],l.textFillOpacity??1),0,1);l.align=this.attr(appearance,['align','textAlign'],l.align)}if(['video','audio'].includes(type)){l.volume=this.num(mediaNode,['volume'],l.volume??1);l.playbackRate=this.num(mediaNode,['playbackRate','speed'],l.playbackRate??1);l.sourceIn=this.seconds(this.attr(mediaNode,['sourceIn','in'],l.sourceIn||0),l.sourceIn||0);const out=this.attr(mediaNode,['sourceOut','out'],null);if(out!=null&&out!=='')l.sourceOut=this.seconds(out,0);l.mediaExtendIn=Math.max(0,this.seconds(this.attr(mediaNode,['extendIn','mediaExtendIn','holdIn'],0),0));l.mediaExtendOut=Math.max(0,this.seconds(this.attr(mediaNode,['extendOut','mediaExtendOut','holdOut'],0),0))}
@@ -32906,7 +33190,7 @@ const XMLBridge={
   toXML(scene=null){
     const p=scene?.project||model.project,lines=[`<?xml version="1.0" encoding="UTF-8"?>`,`<open-motion version="4" xmlns:om="https://openmotion.local/schema/4">`,`  <scene name="${this.xmlEscape(p.name)}" width="${p.width}" height="${p.height}" fps="${p.fps}" duration="${p.duration}s" background="${this.xmlEscape(p.bg)}" renderer="webgl">`];
     for(const l of [...(scene?.layers||model.layers)].reverse()){const attrs=[`id="${this.xmlEscape(l.id)}"`,`type="${this.xmlEscape(l.type)}"`,`name="${this.xmlEscape(l.name)}"`,`start="${+l.start||0}s"`,`duration="${+l.duration||0}s"`,`transformSpace="${l.transformSpace==='world'?'world':'local'}"`,`space3d="${model.layer3DEnabled(l)}"`];if(l.parentId)attrs.push(`parentId="${this.xmlEscape(l.parentId)}"`);if(l.type==='camera'){const xmlLensMode=cameraLensModeValue(l),xmlFocal=xmlLensMode==='free'?(+l.focalLength||cameraFocalFromFov(+l.fov||55)):cameraFocalFromFov(+l.fov||55),xmlZoom=['digital','free'].includes(xmlLensMode)?(+l.digitalZoom||1):cameraZoomFromFov(+l.fov||55);attrs.push(`projection="${this.xmlEscape(l.projection||'perspective')}"`,`fov="${+l.fov||55}"`,`focalLength="${xmlFocal}"`,`zoom="${xmlZoom}"`,`lensMode="${this.xmlEscape(xmlLensMode)}"`,`primeFocalLength="${+l.primeFocalLength||cameraFocalFromFov(+l.fov||55)}"`,`digitalBaseFocalLength="${+l.digitalBaseFocalLength||cameraFocalFromFov(+l.fov||55)}"`,`digitalZoom="${+l.digitalZoom||1}"`,`near="${+l.near||1}"`,`far="${+l.far||50000}"`,`orthoSize="${+l.orthoSize||p.height}"`,`orbitEnabled="${!!l.orbitEnabled}"`);if(l.orbitTargetId)attrs.push(`orbitTargetId="${this.xmlEscape(l.orbitTargetId)}"`)}if(l.type==='mesh')attrs.push(`mesh="${this.xmlEscape(l.mesh||'cube')}"`,`depth="${+l.depth||+l.w||1}"`);if(l.type==='shape')attrs.push(`shape="${this.xmlEscape(l.shape||'rect')}"`);if(l.type==='text')attrs.push(`text="${this.xmlEscape(l.text||'')}"`);if(['image','video','audio'].includes(l.type)&&l.dataUrl)attrs.push(`source="${this.xmlEscape(l.dataUrl)}"`);
-      omsSyncLegacyEffects(l);const e=l.effects||{},m=l.mask||{},tm=trackMatteSettings(l),camera=l.type==='camera',rx=camera?(+l.pitch||0):(+l.rotX||0),ry=camera?(+l.yaw||0):(+l.rotY||0),rz=camera?(+l.roll||0):(+l.rotZ||0),rotation=camera?rz:(+l.rotation||0),cameraEuler=camera?` pitch="${rx}" yaw="${ry}" roll="${rz}" orbitAzimuth="${+l.orbitAzimuth||0}" orbitElevation="${+l.orbitElevation||0}" orbitDistance="${Math.max(.001,+l.orbitDistance||1)}"`:'';lines.push(`    <layer ${attrs.join(' ')}>`);lines.push(`      <transform x="${+l.x||0}" y="${+l.y||0}" z="${+l.z||0}" scaleX="${l.scaleX??1}" scaleY="${l.scaleY??1}" scaleZ="${l.scaleZ??1}" rotation="${rotation}" rotationX="${rx}" rotationY="${ry}" rotationZ="${rz}"${cameraEuler} opacity="${l.opacity??1}"/>`);lines.push(`      <appearance width="${+l.w||0}" height="${+l.h||0}" color="${this.xmlEscape(l.color||'#ffffff')}" blend="${this.xmlEscape(normalizeBlendMode(l.blend))}" stroke="${this.xmlEscape(l.stroke||'#ffffff')}" strokeWidth="${+l.strokeWidth||0}" radius="${+l.radius||0}" fontSize="${+l.fontSize||0}" fontWeight="${+l.fontWeight||0}" fontFamily="${this.xmlEscape(l.fontFamily||'system-ui')}" fontStyle="${this.xmlEscape(l.fontStyle||'normal')}" fontSource="${this.xmlEscape(l.fontSource||'')}" localFontId="${this.xmlEscape(l.localFontId||'')}" tracking="${+l.tracking||0}" lineHeight="${Number(l.lineHeight)||1.15}" textFillOpacity="${Number.isFinite(+l.textFillOpacity)?clamp(+l.textFillOpacity,0,1):1}" align="${this.xmlEscape(l.align||'center')}"/>`);lines.push(`      <effects blur="${+e.blur||0}" brightness="${e.brightness??100}" contrast="${e.contrast??100}" saturate="${e.saturate??100}" hue="${+e.hue||0}"/>`);lines.push(`      <mask enabled="${!!m.enabled}" type="${this.xmlEscape(m.type||'rect')}" feather="${+m.feather||0}" invert="${!!m.invert}"/>`);if(tm.mode!=='none')lines.push(`      <track-matte mode="${this.xmlEscape(tm.mode)}" scope="${this.xmlEscape(tm.scope)}" targets="${this.xmlEscape(tm.targetIds.join(','))}"/>`);if(['video','audio'].includes(l.type))lines.push(`      <source volume="${l.volume??1}" playbackRate="${l.playbackRate??1}" sourceIn="${+l.sourceIn||0}s" sourceOut="${Number.isFinite(l.sourceOut)?l.sourceOut:''}" extendIn="${Math.max(0,+l.mediaExtendIn||0)}s" extendOut="${Math.max(0,+l.mediaExtendOut||0)}s"/>`);const keys=this.keysXML(l);if(keys)lines.push(keys.trimStart());lines.push(`    </layer>`)
+      omsSyncLegacyEffects(l);const e=l.effects||{},m=l.mask||{},tm=trackMatteSettings(l),camera=l.type==='camera',rx=camera?(+l.pitch||0):(+l.rotX||0),ry=camera?(+l.yaw||0):(+l.rotY||0),rz=camera?(+l.roll||0):(+l.rotZ||0),rotation=camera?rz:(+l.rotation||0),cameraEuler=camera?` pitch="${rx}" yaw="${ry}" roll="${rz}" orbitAzimuth="${+l.orbitAzimuth||0}" orbitElevation="${+l.orbitElevation||0}" orbitDistance="${Math.max(.001,+l.orbitDistance||1)}"`:'';lines.push(`    <layer ${attrs.join(' ')}>`);lines.push(`      <transform x="${+l.x||0}" y="${+l.y||0}" z="${+l.z||0}" scaleX="${l.scaleX??1}" scaleY="${l.scaleY??1}" scaleZ="${l.scaleZ??1}" rotation="${rotation}" rotationX="${rx}" rotationY="${ry}" rotationZ="${rz}"${cameraEuler} opacity="${l.opacity??1}"/>`);lines.push(`      <appearance width="${+l.w||0}" height="${+l.h||0}" color="${this.xmlEscape(l.color||'#ffffff')}" blend="${this.xmlEscape(normalizeBlendMode(l.blend))}" stroke="${this.xmlEscape(l.stroke||'#ffffff')}" strokeWidth="${+l.strokeWidth||0}" radius="${+l.radius||0}" fontSize="${+l.fontSize||0}" fontWeight="${+l.fontWeight||0}" fontFamily="${this.xmlEscape(l.fontFamily||'system-ui')}" fontStyle="${this.xmlEscape(l.fontStyle||'normal')}" fontSource="${this.xmlEscape(l.fontSource||'')}" localFontId="${this.xmlEscape(l.localFontId||'')}" tracking="${+l.tracking||0}" lineHeight="${Number(l.lineHeight)||1.15}" textFillOpacity="${Number.isFinite(+l.textFillOpacity)?clamp(+l.textFillOpacity,0,1):1}" align="${this.xmlEscape(l.align||'center')}"/>`);if(omsFill.custom(l))lines.push(`      <fill-settings value="${this.xmlEscape(JSON.stringify({fill:l.omFill,channels:['omFillR','omFillG','omFillB','omFillA'].map(p=>l[p]),keys:['omFillR','omFillG','omFillB','omFillA'].map(p=>l.kf?.[p]||[])}))}"/>`);lines.push(`      <effects blur="${+e.blur||0}" brightness="${e.brightness??100}" contrast="${e.contrast??100}" saturate="${e.saturate??100}" hue="${+e.hue||0}"/>`);lines.push(`      <mask enabled="${!!m.enabled}" type="${this.xmlEscape(m.type||'rect')}" feather="${+m.feather||0}" invert="${!!m.invert}"/>`);if(tm.mode!=='none')lines.push(`      <track-matte mode="${this.xmlEscape(tm.mode)}" scope="${this.xmlEscape(tm.scope)}" targets="${this.xmlEscape(tm.targetIds.join(','))}"/>`);if(['video','audio'].includes(l.type))lines.push(`      <source volume="${l.volume??1}" playbackRate="${l.playbackRate??1}" sourceIn="${+l.sourceIn||0}s" sourceOut="${Number.isFinite(l.sourceOut)?l.sourceOut:''}" extendIn="${Math.max(0,+l.mediaExtendIn||0)}s" extendOut="${Math.max(0,+l.mediaExtendOut||0)}s"/>`);const keys=this.keysXML(l);if(keys)lines.push(keys.trimStart());lines.push(`    </layer>`)
     }
     lines.push('  </scene>','</open-motion>');return lines.join('\n')
   },
@@ -33280,6 +33564,15 @@ const AMIndependentLinkUI={
           const report=await AMLinkPackageImporter.import(link.url.href,'','auto',message=>{status.textContent=amImportDisplayText(message)});
           if(!report){status.textContent=appTr('projectChoiceCanceled');return}
           close();
+          // The import has restored and prepared the project. Move its existing
+          // viewport into the template editor after dismissing the modal.
+          // A template UI failure must not invalidate an already saved import.
+          try {
+            window.omsTemplateEditor?.open();
+          } catch (error) {
+            console.warn('Failed to open the template editor after AM import:',error);
+            window.omsTemplateEditor?.close();
+          }
         }else{
           await openImportedProject(await downloadLinkedProject(link.url),{linked:true});
           close();
@@ -37372,11 +37665,12 @@ const OMSAMComplex={
   draw(c,l,w,h){
     const a=l.amImport;if(a?.semanticVersion!==192||!['shape','text','image','video'].includes(l.type))return false;
     const stStroke=omsResolveStrokeState(l,model.time),sw=stStroke.width;
-    if(l.type==='shape'&&a.fillType==='none'&&!(sw>0))return true;
+    const fillType=omsFill.custom(l)?omsFill.mode(l):a.fillType;
+    if(l.type==='shape'&&fillType==='none'&&!(sw>0))return true;
     if(l.type==='shape'&&!a.svgPath&&!['.rect','.roundrect','.circle','.ellipse','.plus',''].includes(a.shapeType))return false;
     const fill=l.color!==a.initialColor?this.rgba(l.color):this.value(a.fillChannel,l)||this.rgba(l.color);
     const [ssx,ssy]=l._omsStrokeScale||[1,1],scaledStroke=Math.abs(ssx-1)>.002||Math.abs(ssy-1)>.002;
-    c.save();c.fillStyle=a.gradient?this.gradient(c,a.gradient,w,h):this.css(fill);c.strokeStyle=stStroke.colorCss;c.lineWidth=sw;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);
+    c.save();c.fillStyle=omsFill.style(c,l,w,h)||(a.gradient?this.gradient(c,a.gradient,w,h):this.css(fill));c.strokeStyle=stStroke.colorCss;c.lineWidth=sw;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);
     const tracePrimitive=(tw,th,sx=1,sy=1)=>{c.beginPath();if(a.shapeType==='.circle'||a.shapeType==='.ellipse')c.ellipse(tw/2,th/2,tw/2,th/2,0,0,Math.PI*2);else if(a.shapeType==='.roundrect'){const cr=Math.min(w/2,h/2,Math.max(0,this.value(a.cornerChannel,l)?.[0]*2||l.radius));c.roundRect(0,0,tw,th,Math.abs(sx-1)>.002||Math.abs(sy-1)>.002?[{x:cr*sx,y:cr*sy}]:cr);}else if(a.shapeType==='.plus'){const t=.25;c.moveTo(tw*t,0);c.lineTo(tw*(1-t),0);c.lineTo(tw*(1-t),th*t);c.lineTo(tw,th*t);c.lineTo(tw,th*(1-t));c.lineTo(tw*(1-t),th*(1-t));c.lineTo(tw*(1-t),th);c.lineTo(tw*t,th);c.lineTo(tw*t,th*(1-t));c.lineTo(0,th*(1-t));c.lineTo(0,th*t);c.lineTo(tw*t,th*t);c.closePath();}else c.rect(0,0,tw,th);window.omsAMNativeEffects?.importedPrimitive(c,l,tw,th);};
     const strokePrimitive=()=>{
       if(!(sw>0))return;
@@ -37384,7 +37678,7 @@ const OMSAMComplex={
       if(scaledStroke){c.scale(1/ssx,1/ssy);c.lineWidth=sw;tracePrimitive(w*ssx,h*ssy,ssx,ssy);}else{c.lineWidth=sw;tracePrimitive(w,h,1,1);}
       c.stroke();c.restore();
     };
-    const trace=()=>{if(a.svgPath){if(a.svgContours&&(a.svgContours.length>1||a.svgContours.some(ct=>ct.exclude))){if(a.fillType!=='none'){if(a.svgContours.some(ct=>ct.exclude)){const fillStyle=c.fillStyle;c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.fillStyle='#ffffff';for(const ct of a.svgContours){c.globalCompositeOperation=ct.exclude?'xor':'source-over';c.fill(new Path2D(ct.d),a.fillRule||'nonzero');}c.restore();c.save();c.globalCompositeOperation='source-in';c.fillStyle=fillStyle;c.fillRect(-2,-2,w+4,h+4);c.restore();}else{c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const combined=new Path2D();for(const ct of a.svgContours)combined.addPath(new Path2D(ct.d));c.fill(combined,a.fillRule||'nonzero');c.restore();}}if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);for(const ct of a.svgContours){const p=new Path2D();p.addPath(new Path2D(ct.d),m);c.stroke(p);}omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;for(const ct of a.svgContours)c.stroke(new Path2D(ct.d));omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const path=window.omsAMNativeEffects?.importedPath(l,a.svgPath)||new Path2D(a.svgPath);if(a.fillType!=='none')c.fill(path,a.fillRule||'nonzero');c.restore();if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);const sp=new Path2D();sp.addPath(path,m);c.stroke(sp);omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;c.stroke(path);omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}
+    const trace=()=>{if(a.svgPath){if(a.svgContours&&(a.svgContours.length>1||a.svgContours.some(ct=>ct.exclude))){if(fillType!=='none'){if(a.svgContours.some(ct=>ct.exclude)){const fillStyle=c.fillStyle;c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.fillStyle='#ffffff';for(const ct of a.svgContours){c.globalCompositeOperation=ct.exclude?'xor':'source-over';c.fill(new Path2D(ct.d),a.fillRule||'nonzero');}c.restore();c.save();c.globalCompositeOperation='source-in';c.fillStyle=fillStyle;c.fillRect(-2,-2,w+4,h+4);c.restore();}else{c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const combined=new Path2D();for(const ct of a.svgContours)combined.addPath(new Path2D(ct.d));c.fill(combined,a.fillRule||'nonzero');c.restore();}}if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);for(const ct of a.svgContours){const p=new Path2D();p.addPath(new Path2D(ct.d),m);c.stroke(p);}omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;for(const ct of a.svgContours)c.stroke(new Path2D(ct.d));omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}c.save();c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);const path=window.omsAMNativeEffects?.importedPath(l,a.svgPath)||new Path2D(a.svgPath);if(fillType!=='none')c.fill(path,a.fillRule||'nonzero');c.restore();if(sw>0){c.save();c.strokeStyle=stStroke.colorCss;c.lineCap=stStroke.cap;c.lineJoin=stStroke.join;c.miterLimit=12;window.omsAMNativeEffects?.stroke(c,l);if(scaledStroke){c.translate(w/2,h/2);c.scale(1/ssx,1/ssy);c.lineWidth=sw;const m=new DOMMatrix().scale(ssx,ssy).translate(-a.pathBounds.cx,-a.pathBounds.cy);const sp=new Path2D();sp.addPath(path,m);c.stroke(sp);omsDrawStrokeEnds(c,a.svgPath,stStroke,m);}else{c.translate(w/2-a.pathBounds.cx,h/2-a.pathBounds.cy);c.lineWidth=sw;c.stroke(path);omsDrawStrokeEnds(c,a.svgPath,stStroke);}c.restore();}return null;}
       tracePrimitive(w,h,1,1);return true;};
     if(l.type==='text'){
       omsRequestTextFont(l);
@@ -37403,20 +37697,21 @@ const OMSAMComplex={
           let cx=0;
           for(let wi=0;wi<words.length;wi++){
             if(sw>0)c.strokeText(words[wi],cx,y);
-            if(a.fillType!=='none')c.fillText(words[wi],cx,y);
+            if(fillType!=='none')c.fillText(words[wi],cx,y);
             cx+=c.measureText(words[wi]+' ').width+extra;
           }
         }else{
           if(sw>0)c.strokeText(line.text,x,y);
-          if(a.fillType!=='none')c.fillText(line.text,x,y);
+          if(fillType!=='none')c.fillText(line.text,x,y);
         }
       }
-    }else if(l.type==='shape'){if(trace()){if(a.fillType!=='none')c.fill();strokePrimitive();}}
+    }else if(l.type==='shape'){if(trace()){if(fillType!=='none')c.fill();strokePrimitive();}}
     else{
       c.save();
       if(!['.rect',''].includes(a.shapeType)){trace();c.clip();}
       const sample=l._gpuFastVideoSample,source=l.type==='image'?l.img:(window.omsBackgroundRemoval?.previewSource(l)||l._previewWorkerBitmap||(l.frameCacheReady&&l.frameCanvas?.width?l.frameCanvas:(l.video?.readyState>=2?l.video:null)));
-      if(sample?.draw)OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true);
+      if(omsFill.mediaFill(c,l,0,0,w,h)){}else if(omsFill.custom(l)){if(sample?.draw)omsFill.drawMedia(c,l,sample,0,0,w,h,true);else if(source)omsFill.drawMedia(c,l,source,0,0,w,h);}
+      else if(sample?.draw)OMSAMVideoSource.draw(c,l,sample,0,0,w,h,true);
       else if(source){if(l.type==='image'){const iw=source.naturalWidth||source.width,ih=source.naturalHeight||source.height,mode=a.fillMode;if(mode==='stretch')c.drawImage(source,0,0,w,h);else{const ratio=mode==='fit'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih);c.drawImage(source,(w-iw*ratio)/2,(h-ih*ratio)/2,iw*ratio,ih*ratio);}}else OMSAMVideoSource.draw(c,l,source,0,0,w,h);}
       c.restore();
       if(sw>0){if(a.svgPath)trace();else strokePrimitive();}
@@ -45267,6 +45562,11 @@ Object.assign(APP_TEXT_LOOKUP,{
   'Vol':'volumeShort'
 });
 omsI18n.addMessages('ui',APP_UI_MESSAGES);
+omsI18n.addMessages('fill',{
+id:{palette:'Palet',back:'Kembali',ease:'Kurva warna',none:'Tanpa isi',solid:'Warna',gradient:'Gradien',media:'Media',color:'Warna isian',opacity:'Opasitas',picker:'Editor warna',sample:'Ambil warna',save:'Simpan',start:'Awal',end:'Akhir',linear:'Linear',radial:'Radial',angle:'Sudut',source:'Ganti media',fill:'Isi',fit:'Sesuai',stretch:'Regang',empty:'Isian transparan',key:'Keyframe warna',reset:'Pulihkan isian'},
+en:{palette:'Palette',back:'Back',ease:'Color curve',none:'No fill',solid:'Solid',gradient:'Gradient',media:'Media',color:'Fill color',opacity:'Opacity',picker:'Color editor',sample:'Eyedropper',save:'Save',start:'Start',end:'End',linear:'Linear',radial:'Radial',angle:'Angle',source:'Replace media',fill:'Fill',fit:'Fit',stretch:'Stretch',empty:'Transparent fill',key:'Color keyframe',reset:'Reset fill'},
+zh:{palette:'调色板',back:'返回',ease:'颜色曲线',none:'无填充',solid:'纯色',gradient:'渐变',media:'媒体',color:'填充颜色',opacity:'不透明度',picker:'颜色编辑器',sample:'吸管',save:'保存',start:'起点',end:'终点',linear:'线性',radial:'径向',angle:'角度',source:'替换媒体',fill:'填满',fit:'适应',stretch:'拉伸',empty:'透明填充',key:'颜色关键帧',reset:'重置填充'}
+});
 /* Effect translations use catalog IDs so locale changes never mutate definitions. */
 const EFFECT_CATEGORY_IDS=Object.freeze({
   "Semua": "all",
@@ -58771,7 +59071,7 @@ const OMSTextAdvancedV222=(()=>{
   function release(l){const e=atlases.get(l);if(e){window.omsTextGpu?.releaseAtlas(e);e.canvas.width=e.canvas.height=1;atlases.delete(l);}}
   function clear(){for(const l of atlases.keys())release(l);window.omsTextGpu?.clear();errors.clear();builds=hits=draws=triangles=expressionOps=skippedNear=0;}
   function atlas(l,rows,ctx,st,data,style,fill,api,options){
-    const gradient=typeof fill!=='string'&&l.amImport?.gradient;
+    const gradient=typeof fill!=='string'&&(omsFill.custom(l)?omsFill.gradient(l):l.amImport?.gradient);
     let e=atlases.get(l);const fonts=ctx.font,policy=window.omsTextGpu?.atlasPolicy(l,ctx)||{edge:2048,pixels:1024*1024,key:'legacy',sourceBoost:1,exporting:false};
     // Density is bucketed with a high-water mark for this layout. Rotation/position
     // never creates a frame cache, and small changes cannot thrash the atlas.
@@ -59450,6 +59750,7 @@ const OMSHighPriorityFeatures=(()=>{
       const data=layout(ctx,l,options,st,am);if(!data)return false;counters.draws++;
       let fill=l.color||'#fff',fillAlpha=limit(finite(l.textFillOpacity,1),0,1);
       if(am){const a=l.amImport,raw=l.color!==a.initialColor?OMSAMComplex.rgba(l.color):OMSAMComplex.value(a.fillChannel,l)||OMSAMComplex.rgba(l.color);fill=a.gradient?OMSAMComplex.gradient(ctx,a.gradient,options.w,options.h):OMSAMComplex.css(raw);fillAlpha=1;}
+      if(omsFill.custom(l)){fill=omsFill.style(ctx,l,options.w,options.h,options.x,options.y,options.time);fillAlpha=omsFill.mode(l)==='none'?0:1;}
       if(anims.some(a=>OMSTextAdvancedV222.active(a)))return OMSTextAdvancedV222.draw(ctx,l,options,st,data,anims,p,fill,fillAlpha,{glyphState,paint,badge,read,instances});
       OMSTextAdvancedV222.release(l);
       badge(ctx,p,data.bounds);
