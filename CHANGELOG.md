@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-18 — Template Editor after AM Link Import
+
+- Open the Template Editor automatically after successfully importing an Alight Motion share link from the Link/QR dialog. Keep the replaced media in the project when continuing to the timeline or export.
+- Keep regular project, XML, bundle and non-AM link import navigation unchanged.
+
+## 2026-12-18 — Color & Fill Inspector
+
+- Redesign Color & Fill for visual layers, with solid, transparent, gradient and media modes, preset and saved colors, the existing color editor and canvas eyedropper.
+- Add linear and radial two-stop gradients, solid-color keyframes and curves, and fill, fit and stretch controls for existing image and video sources.
+- Preserve custom fill data in the native project snapshot and XML interchange. Existing imported fill data remains accessible through Reset Fill.
+
 ## 2026-12-18 — AM Layer Visibility, Nested Groups and Video Preview
 
 - Skip fully transparent layers, offscreen cards and content behind a verified opaque rectangle in eligible AM preview scenes. Preserve matte, blend and effect dependencies. Collect shader IDs without reinitializing every imported effect each frame.
