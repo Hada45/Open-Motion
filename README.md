@@ -192,7 +192,7 @@ Mobile Chrome is currently one of the primary development targets.
 
 Contributions, testing, bug reports, ideas, and technical discussions are welcome.
 
-If you use an AI coding agent, start with the [AI contributor guide](ai-contributors/README.md).
+If you use an AI coding agent, start with the [AI contributor guide](https://github.com/Hada45/Open-Motion/blob/ai-docs/ai-contributors/README.md).
 
 Because Open Motion is still under active development, major parts of the
 codebase, architecture, project format, and user interface may change.
