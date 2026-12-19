@@ -1,6 +1,6 @@
 # Testing
 
-Open [index.html](../index.html) in Chrome for a local editor smoke test. For PWA and caching checks, serve the repository over localhost. With Python 3 installed, run this from the repository root and open `http://127.0.0.1:8000/`.
+Open [index.html](https://github.com/Hada45/Open-Motion/blob/main/index.html) in Chrome for a local editor smoke test. For PWA and caching checks, serve the repository over localhost. With Python 3 installed, run this from the repository root and open `http://127.0.0.1:8000/`.
 
 ```sh
 python -m http.server 8000 --bind 127.0.0.1

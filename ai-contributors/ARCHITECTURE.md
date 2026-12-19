@@ -1,6 +1,6 @@
 # Architecture map
 
-Most application code lives in [index.html](../index.html). Search for the symbols below. Line numbers shift as the file changes.
+Most application code lives in [index.html](https://github.com/Hada45/Open-Motion/blob/main/index.html). Search for the symbols below. Line numbers shift as the file changes.
 
 | Area | Starting points |
 | --- | --- |
@@ -12,7 +12,7 @@ Most application code lives in [index.html](../index.html). Search for the symbo
 | Undo and redo | `HistoryManager` |
 | Rendering and export | `Renderer`, `openExportSheet` |
 | AM XML and AM Link import | `XMLBridge`, `AMNativeSceneImporter`, `AMLinkPackageImporter` |
-| PWA and offline app shell | [sw.js](../sw.js), [manifest.webmanifest](../manifest.webmanifest), [icons](../icons/) |
+| PWA and offline app shell | [sw.js](https://github.com/Hada45/Open-Motion/blob/main/sw.js), [manifest.webmanifest](https://github.com/Hada45/Open-Motion/blob/main/manifest.webmanifest), [icons](https://github.com/Hada45/Open-Motion/tree/main/icons/) |
 
 Check for later wrappers and scoped CSS when tracing a panel. The public HTML contains successive updates to methods such as `effectStackHTML` and `bindEffectStack`. Find which implementation is active in the browser before making changes.
 
