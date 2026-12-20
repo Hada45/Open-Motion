@@ -4274,23 +4274,17 @@ body.omsExportPseudoFullscreen{overflow:hidden!important;overscroll-behavior:non
 <style id="oms-shape-studio-v252">
 /* Open Motion Shape Studio — Alight Motion style matching Border & Shadow, Color Fill & Blend Opacity */
 .drawer.shapeStudioDrawer{height:min(342px,68%);max-height:68%;overflow:hidden}
-.drawer.shapeStudioDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
-.drawer.shapeStudioDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
-#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
-  flex:0 0 auto!important;width:auto!important;min-width:0!important;height:26px!important;
-  margin:0!important;padding:0 9px!important;border-radius:7px!important;
-  border:1px solid rgba(24,214,154,.42)!important;background:rgba(24,214,154,.12)!important;
-  color:#8ff4d8!important;box-shadow:none!important;
-  font-size:10.5px!important;font-weight:750!important;line-height:1!important;letter-spacing:.01em!important;
-  white-space:nowrap!important;cursor:pointer!important;transition:background .14s,border-color .14s,transform .1s!important;
-}
-#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader svg{width:13px;height:13px;display:block;flex-shrink:0}
-#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader:active{transform:scale(.96)!important;background:rgba(24,214,154,.22)!important}
+#drawer.shapeStudioDrawer>.drawerHead,.drawer.shapeStudioDrawer .drawerHead{display:none!important}
 .drawer.shapeStudioDrawer .drawerBody.shapeStudio{
   flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;
   display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8;
 }
+.omsShTopRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px;align-items:stretch;flex:0 0 auto;min-width:0}
+.omsShPenTile{flex:0 0 auto;min-width:52px;min-height:46px;padding:4px 8px;border-radius:10px;border:1px solid rgba(24,214,154,.44);background:rgba(24,214,154,.12);color:#8ff4d8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,transform .1s}
+.omsShPenTile:active{transform:scale(.95);background:rgba(24,214,154,.22)}
+.omsShPenTile:disabled{opacity:.42;cursor:not-allowed}
+.omsShPenTile svg{width:17px;height:17px;display:block;flex-shrink:0}
+.omsShPenTile span{font:750 9px/1 ui-sans-serif,system-ui,sans-serif;white-space:nowrap}
 .omsShRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
 .omsShRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
 .omsShRailBtn:active{transform:scale(.95)}
@@ -4605,8 +4599,7 @@ SOFTWARE. -->
 </style>
 <style id="oms-border-shadow-v247">
 .drawer.borderShadowDrawer{height:min(350px,68%);max-height:68%;overflow:hidden}
-.drawer.borderShadowDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
-.drawer.borderShadowDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+#drawer.borderShadowDrawer>.drawerHead,.drawer.borderShadowDrawer .drawerHead{display:none!important}
 .drawer.borderShadowDrawer .drawerBody.omsBSStudio{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr) 52px;background:#171c29;color:#e8edf8}
 .omsBSLeftRail,.omsBSRightRail{background:#141824;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
 .omsBSLeftRail{border-right:1px solid #283044}
@@ -8078,8 +8071,7 @@ body #desktopCanvasSplitToolbarBtn,
 <style id="oms-color-fill-v250">
 /* Open Motion Color & Fill — Alight Motion style matching Border & Shadow Studio */
 .drawer:has(.omFill){height:min(306px,68%);max-height:68%;overflow:hidden}
-.drawer:has(.omFill) .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
-.drawer:has(.omFill) .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+#drawer:has(>.omFill)>.drawerHead,.drawer:has(.omFill) .drawerHead{display:none!important}
 .drawer .drawerBody.omFill{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8}
 .omFillRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
 .omFillRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
@@ -25395,15 +25387,19 @@ class UIController{
     }
     if(point){
       const endpoint=state.endpointMode,del=state.selectedIndex>=0&&!endpoint,insert=!del&&!endpoint&&state.navActive&&this.vectorPenNavSegmentCount()>0;
-      point.classList.toggle('delete',del);point.classList.toggle('active',!!endpoint);
-      point.innerHTML=`${del?'−':'+'}<small>${del?'HAPUS':endpoint?(endpoint==='prepend'?'AWAL':'AKHIR'):insert?'SISIP':'TAMBAH'}</small>`;
-      point.setAttribute('aria-label',del?'Hapus titik terpilih':endpoint?`Konfirmasi titik baru di ${endpoint==='prepend'?'awal':'akhir'} path`:insert?'Sisipkan titik pada posisi hijau':'Tambah titik baru')
+      point.classList.toggle('delete',del);point.classList.toggle('active',!!endpoint||insert);
+      const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+      const minusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+      point.innerHTML=del?minusSvg:plusSvg;
+      const tip=del?'Hapus titik terpilih':endpoint?`Konfirmasi titik di ${endpoint==='prepend'?'awal':'akhir'} path`:insert?'Sisipkan titik pada segmen':'Tambah titik baru';
+      point.title=tip;
+      point.setAttribute('aria-label',tip);
     }
-    if(close){close.classList.toggle('active',!!state.closed);close.setAttribute('aria-label',state.closed?'Buka path':'Tutup path')}
+    if(close){close.classList.toggle('active',!!state.closed);const tip=state.closed?'Buka path':'Tutup path';close.title=tip;close.setAttribute('aria-label',tip)}
     if(hint){
-      if(state.endpointMode)hint.innerHTML=`<div><b>${state.endpointMode==='prepend'?'Tambah titik di awal':'Tambah titik di akhir'}</b>Geser untuk menempatkan titik baru, lalu ketuk sekali touchpad untuk mengonfirmasi.</div>`;
-      else if(state.selectedIndex>=0)hint.innerHTML='<div><b>Touchpad edit</b>Geser untuk memindahkan anchor/handle yang terpilih.</div>';
-      else hint.innerHTML='<div><b>Touchpad edit</b>Pilih titik dari kanan, atau pilih + di ujung path untuk menambah titik baru.</div>'
+      if(state.endpointMode)hint.innerHTML=`<span><b>${state.endpointMode==='prepend'?'Titik awal':'Titik akhir'}</b> · geser lalu ketuk untuk konfirmasi</span>`;
+      else if(state.selectedIndex>=0)hint.innerHTML=`<span><b>${state.editTarget==='in'?'Handle In':state.editTarget==='out'?'Handle Out':'Anchor'}</b> · geser untuk memindahkan</span>`;
+      else hint.innerHTML='<span>Ketuk untuk tambah titik · geser kanan pilih titik</span>';
     }
     if(badge){
       if(state.endpointMode)badge.innerHTML=`ADD <b>${state.endpointMode==='prepend'?'START':'END'}</b> · TAP TO CONFIRM`;
@@ -25510,7 +25506,12 @@ class UIController{
   installVectorPenTouchpad(state){
     const editor=$('#editor');if(!editor||!state)return null;
     const dock=document.createElement('section');dock.className='vectorPenTouchpadDock vectorEditPoints';dock.setAttribute('aria-label','Touchpad Pen Tool dan Edit Points');
-    dock.innerHTML='<div class="vectorPenTouchpadHead"><b>Edit Points · Pen Tool</b><span>TENGAH: EDIT / TAMBAH • KANAN: NAVIGASI TITIK</span></div><div class="vectorPenLeftRail"><button type="button" class="vectorPenRailBtn" data-vpen-left="back" aria-label="Kembali">←<small>KEMBALI</small></button><button type="button" class="vectorPenRailBtn" data-vpen-left="close" aria-label="Tutup path">◌<small>PATH</small></button><button type="button" class="vectorPenRailBtn" data-vpen-left="smooth" aria-label="Corner atau Smooth Bézier" disabled>⌁<small>BÉZIER</small></button><button type="button" class="vectorPenRailBtn" data-vpen-left="symmetry" aria-label="Simetri handle Bézier" disabled>⇄<small>SIMETRI</small></button><button type="button" class="vectorPenRailBtn pointAction" data-vpen-left="point" aria-label="Tambah titik">+<small>TAMBAH</small></button></div><div id="vectorPenTouchpad" class="vectorPenTouchpad" role="button" tabindex="0" aria-label="Geser untuk edit atau menempatkan titik baru; saat + ujung terpilih, tap sekali untuk mengonfirmasi"><div class="vectorPenTouchpadHint"><div><b>Touchpad edit</b>Pilih titik dari kanan, lalu geser di sini untuk memindahkan anchor/handle.</div></div><div class="vectorPenTouchpadFinger" aria-hidden="true"></div></div><div id="vectorPenEditPad" class="vectorPenEditPad" role="application" aria-label="Navigator urutan titik dan segmen; geser seperti halaman"><canvas class="vectorPenEditOverview" aria-hidden="true"></canvas><div class="vectorPenEditPadHint">GESER HALAMAN ↑↓</div></div>';
+    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const closeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17 4.5 9 12 4.5 19.5 9 18 17Z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="17" r="1.4" fill="currentColor" stroke="none"/></svg>';
+    const smoothSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c0-6.5 3.5-10 8-10s8 3.5 8 10"/><line x1="6" y1="8" x2="18" y2="8"/><circle cx="5" cy="8" r="1.6"/><circle cx="19" cy="8" r="1.6"/><rect x="10.2" y="6.2" width="3.6" height="3.6" rx=".7" fill="currentColor" stroke="none"/></svg>';
+    const symSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4.5" y1="12" x2="19.5" y2="12"/><path d="M7.5 9 4.5 12l3 3M16.5 9l3 3-3 3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
+    const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+    dock.innerHTML=`<div class="vectorPenLeftRail"><button type="button" class="vectorPenRailBtn" data-vpen-left="back" title="Kembali" aria-label="Kembali">${backSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="close" title="Tutup path" aria-label="Tutup path">${closeSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="smooth" title="Corner / Smooth Bézier" aria-label="Corner atau Smooth Bézier" disabled>${smoothSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="symmetry" title="Simetri handle Bézier" aria-label="Simetri handle Bézier" disabled>${symSvg}</button><button type="button" class="vectorPenRailBtn pointAction" data-vpen-left="point" title="Tambah titik" aria-label="Tambah titik">${plusSvg}</button></div><div id="vectorPenTouchpad" class="vectorPenTouchpad" role="button" tabindex="0" aria-label="Geser untuk edit atau menempatkan titik baru; saat + ujung terpilih, tap sekali untuk mengonfirmasi"><span class="omsVpenCorner tl" aria-hidden="true"></span><span class="omsVpenCorner tr" aria-hidden="true"></span><span class="omsVpenCorner bl" aria-hidden="true"></span><span class="omsVpenCorner br" aria-hidden="true"></span><div class="vectorPenTouchpadHint"><span>Ketuk untuk tambah titik · geser kanan pilih titik</span></div><div class="vectorPenTouchpadFinger" aria-hidden="true"></div></div><div id="vectorPenEditPad" class="vectorPenEditPad" role="application" aria-label="Navigator urutan titik dan segmen; geser seperti halaman"><canvas class="vectorPenEditOverview" aria-hidden="true"></canvas><div class="vectorPenEditPadHint">↕</div></div>`;
     editor.append(dock);state.touchpadDock=dock;state.touchpad=dock.querySelector('#vectorPenTouchpad');state.touchpadFinger=dock.querySelector('.vectorPenTouchpadFinger');state.leftRail=dock.querySelector('.vectorPenLeftRail');state.editPad=dock.querySelector('#vectorPenEditPad');state.editPointer=null;state.editOverview=dock.querySelector('.vectorPenEditOverview');
     const pad=state.touchpad,finger=state.touchpadFinger;if(!pad)return dock;
     let gesture=null;
@@ -27151,8 +27152,7 @@ class UIController{
     else if(type==='hier'){html=this.hierarchyHTML(l)}
     else if(type==='keys'){this.openGraphEditor();return}
     else if(type==='three')html=this.threeHTML(l);
-    const shapePenSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3Z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5Z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>';
-    this.drawerShell(type==='color'&&omsFill.visual(l)?omsI18n.text('ui.colorFill'):type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,type==='shape'?{headerActionHTML:`<button id="shapePenToolHeader" class="shapeStudioHeaderAction" type="button">${shapePenSvg}<span>${l.shape==='vector'?'Edit Points':'Pen Tool'}</span></button>`}:{ });
+    this.drawerShell(type==='color'&&omsFill.visual(l)?omsI18n.text('ui.colorFill'):type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,{});
     this.setTimelineInspectorScope?.(true);
     if(type==='blend')$('#drawer').classList.add('blendOpacityDrawer');
     if(type==='shape')$('#drawer').classList.add('shapeStudioDrawer');
@@ -29738,10 +29738,11 @@ class UIController{
       <button type="button" class="omsShRailBtn ${canEase?'ease-active':''}" data-sh-action="ease" title="Curve Editor" aria-label="Easing parameter" ${!canEase||l.locked?'disabled':''}>${easeSvg}</button>
       <button type="button" class="omsShRailBtn" data-sh-action="reset" title="Reset parameter" aria-label="Reset parameter" ${l.locked?'disabled':''}>${resetSvg}</button>
     </nav>`;
+    const penNibSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3Z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5Z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>';
     if(l.shape==='vector'){
       const nodeCount=Array.isArray(l.vectorNodes)?l.vectorNodes.length:0;
       const bezierSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 16C10 9 14 7 16 6"/><circle cx="12" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg>';
-      return `<div class="drawerBody shapeStudio">${rail}<div class="omsShMain"><div class="omsShVectorHead"><span class="omsShVectorIcon">${bezierSvg}</span><div class="omsShVectorMeta"><b>Vector Path</b><small>${nodeCount} anchor • geometry Bézier native</small></div><button type="button" class="omsShVectorBtn" data-sh-pen ${l.locked?'disabled':''}>Edit Points</button></div><section class="omsShParamsCard">${defs.map(def=>this.shapeStudioRulerHTML(l,def,activeProp)).join('')}</section><div class="omsShOptions"><label class="omsShOptRow"><span>Tutup Path</span><input id="vectorClosed" class="omsShToggle" type="checkbox" ${l.vectorClosed?'checked':''} ${l.locked?'disabled':''}></label>${capControl}</div></div></div>`;
+      return `<div class="drawerBody shapeStudio">${rail}<div class="omsShMain"><div class="omsShVectorHead"><span class="omsShVectorIcon">${bezierSvg}</span><div class="omsShVectorMeta"><b>Vector Path</b><small>${nodeCount} anchor • geometry Bézier native</small></div><button id="shapePenToolHeader" type="button" class="omsShVectorBtn" data-sh-pen ${l.locked?'disabled':''}>Edit Points</button></div><section class="omsShParamsCard">${defs.map(def=>this.shapeStudioRulerHTML(l,def,activeProp)).join('')}</section><div class="omsShOptions"><label class="omsShOptRow"><span>Tutup Path</span><input id="vectorClosed" class="omsShToggle" type="checkbox" ${l.vectorClosed?'checked':''} ${l.locked?'disabled':''}></label>${capControl}</div></div></div>`;
     }
     const shapeMeta=[
       ['rect','Rect','<rect x="4" y="6" width="16" height="12" rx="2.5"/>'],
@@ -29754,7 +29755,7 @@ class UIController{
       ['arrow','Panah','<path d="M4 12h15M13.5 6.5 19.5 12l-6 5.5"/>']
     ];
     const names={rect:'Rectangle',ellipse:'Ellipse',triangle:'Triangle',star:'Star',polygon:'Polygon',diamond:'Diamond',line:'Line',arrow:'Arrow'};
-    const typeStrip=`<div class="omsShTypeStrip" role="tablist" aria-label="Jenis bentuk">${shapeMeta.map(([id,short,path])=>`<button type="button" class="omsShTypeBtn ${l.shape===id?'active':''}" data-shape-pick="${id}" role="tab" aria-selected="${l.shape===id}" title="${names[id]}" ${l.locked?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg><span>${short}</span></button>`).join('')}</div><select id="shapeType" class="omsShHiddenSelect" aria-hidden="true">${Object.entries(names).map(([id,name])=>`<option value="${id}" ${l.shape===id?'selected':''}>${name}</option>`).join('')}</select>`;
+    const typeStrip=`<div class="omsShTopRow"><div class="omsShTypeStrip" role="tablist" aria-label="Jenis bentuk">${shapeMeta.map(([id,short,path])=>`<button type="button" class="omsShTypeBtn ${l.shape===id?'active':''}" data-shape-pick="${id}" role="tab" aria-selected="${l.shape===id}" title="${names[id]}" ${l.locked?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg><span>${short}</span></button>`).join('')}</div><button id="shapePenToolHeader" type="button" class="omsShPenTile" data-sh-pen title="Konversi ke Vector & buka Pen Tool" ${l.locked?'disabled':''}>${penNibSvg}<span>Pen</span></button></div><select id="shapeType" class="omsShHiddenSelect" aria-hidden="true">${Object.entries(names).map(([id,name])=>`<option value="${id}" ${l.shape===id?'selected':''}>${name}</option>`).join('')}</select>`;
     return `<div class="drawerBody shapeStudio">${rail}<div class="omsShMain">${typeStrip}<section class="omsShParamsCard">${defs.map(def=>this.shapeStudioRulerHTML(l,def,activeProp)).join('')}</section><div class="omsShOptions"><label class="omsShOptRow"><span>Kunci Rasio</span><input id="shapeLockAspect" class="omsShToggle" type="checkbox" ${l.shapeLockAspect!==false?'checked':''} ${l.locked?'disabled':''}></label>${l.shape==='line'?capControl:''}</div></div></div>`;
   }
   syncShapeStudio(l){
@@ -29907,8 +29908,7 @@ class UIController{
       }
     }
     const openPen=()=>{if(l.locked)return;if(l.shape!=='vector'){history.push();const converted=this.primitiveToVectorNodes(l);l.shape='vector';l.vectorNodes=converted.nodes;l.vectorClosed=converted.closed;l.radius=0;const e=renderer.textures?.get?.(l.id);if(e)e.signature=null}this.startVectorPenTool(l)};
-    const pen=$('#shapePenToolHeader');if(pen)pen.onclick=openPen;
-    drawer?.querySelector('[data-sh-pen]')?.addEventListener('click',openPen);
+    drawer?.querySelectorAll('#shapePenToolHeader,[data-sh-pen]').forEach(el=>{el.onclick=openPen});
     if(!this._shapeBusBound){
       this._shapeBusBound=true;
       for(const ev of ['model:changed','model:restored'])bus.on(ev,()=>{if(this.drawerMode==='shape'){const cur=model.selectedLayer?.();if(cur)this.syncShapeStudio?.(cur);}});
@@ -70478,8 +70478,7 @@ html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!imp
 }
 /* oms-blend-opacity-v251 — Alight Motion style matching Border & Shadow & Color Fill */
 .drawer.blendOpacityDrawer{height:min(336px,68%);max-height:68%;overflow:hidden}
-.drawer.blendOpacityDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
-.drawer.blendOpacityDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+#drawer.blendOpacityDrawer>.drawerHead,.drawer.blendOpacityDrawer .drawerHead{display:none!important}
 .drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8}
 .omsBoRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
 .omsBoRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
@@ -70492,8 +70491,8 @@ html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!imp
 .omsBoRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
 .omsBoRailBtn[data-bo-action="reset"]{margin-top:auto;color:#8c9ab4}
 .omsBoRailBtn[data-bo-action="reset"]:hover{color:#e8edf8;background:rgba(255,255,255,.06)}
-.omsBoMain{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:8px 9px 9px;gap:7px}
-.omsBoOpacityBox{background:#10141f;border:1px solid #283044;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.omsBoMain{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:7px 9px 8px;gap:6px}
+.omsBoOpacityBox{background:#10141f;border:1px solid #283044;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
 .omsBoOpRow{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;align-items:center;gap:7px}
 .omsBoOpLabel{display:inline-flex;align-items:center;gap:5px;color:#cfd7e8;font-size:11px;font-weight:750;white-space:nowrap}
 .omsBoOpLabel svg{width:15px;height:15px;color:#18d69a;flex-shrink:0}
@@ -70591,82 +70590,127 @@ html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!imp
   .omsBoSplit{grid-template-columns:116px minmax(0,1fr)}
 }
 
-/* V5.102 — Edit Points uses the same mobile height envelope as Inspector. */
+/* oms-pen-tool-v253 — Headerless Full-Bleed Pen Tool & Edit Points matching Transform & Studio Rails */
+.vectorPenTouchpadDock.vectorEditPoints{
+  position:fixed;z-index:101;
+  left:50%!important;right:auto!important;transform:translateX(-50%);
+  width:min(560px,calc(100% - 20px));
+  bottom:max(10px,env(safe-area-inset-bottom))!important;
+  height:212px!important;max-height:212px!important;
+  display:grid!important;
+  grid-template-columns:48px minmax(0,1fr) 68px!important;
+  grid-template-rows:minmax(0,1fr)!important;
+  background:#171c29!important;
+  border:1px solid #2b3347!important;
+  border-radius:14px!important;
+  box-shadow:0 -10px 32px rgba(0,0,0,.44)!important;
+  overflow:hidden!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenLeftRail{
+  grid-column:1!important;grid-row:1!important;
+  background:#141824!important;
+  border-right:1px solid #283044!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;
+  padding:6px 4px!important;gap:4px!important;min-height:0!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn{
+  width:100%!important;max-width:40px!important;flex:1 1 0!important;max-height:40px!important;min-height:30px!important;
+  border:1px solid transparent!important;border-radius:10px!important;
+  background:transparent!important;color:#9aa6be!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  font-size:0!important;cursor:pointer;touch-action:manipulation;
+  transition:background .14s,border-color .14s,color .14s,transform .1s!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn svg{width:20px;height:20px;display:block}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:active{transform:scale(.94)}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:disabled{opacity:.28!important;pointer-events:none!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.active{
+  background:rgba(24,214,154,.14)!important;border-color:rgba(24,214,154,.46)!important;color:#18d69a!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction{
+  background:rgba(24,214,154,.12)!important;border-color:rgba(24,214,154,.38)!important;color:#8ff4d8!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction.active{
+  background:rgba(24,214,154,.22)!important;border-color:#18d69a!important;color:#18d69a!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction.delete{
+  background:rgba(255,102,124,.14)!important;border-color:rgba(255,102,124,.48)!important;color:#ff8fa0!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad{
+  grid-column:2!important;grid-row:1!important;
+  margin:8px 6px 8px 8px!important;
+  border:1px solid #283044!important;border-radius:11px!important;
+  background:radial-gradient(circle at 50% 50%,rgba(24,214,154,.07),transparent 42%),radial-gradient(circle,rgba(148,166,198,.16) 1px,transparent 1px),#10141f!important;
+  background-size:auto,18px 18px,auto!important;
+  background-position:center,center,center!important;
+  position:relative!important;overflow:hidden!important;
+  transition:border-color .14s,box-shadow .14s;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad.tracking{
+  border-color:rgba(24,214,154,.55)!important;
+  box-shadow:inset 0 0 0 1px rgba(24,214,154,.18)!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:before{background:rgba(24,214,154,.16)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:after{background:rgba(24,214,154,.16)!important}
+.omsVpenCorner{position:absolute;width:11px;height:11px;border-color:rgba(166,184,214,.32);border-style:solid;border-width:0;pointer-events:none;z-index:2;transition:border-color .14s}
+.vectorPenTouchpad.tracking .omsVpenCorner{border-color:rgba(24,214,154,.75)}
+.omsVpenCorner.tl{top:7px;left:7px;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:3px}
+.omsVpenCorner.tr{top:7px;right:7px;border-top-width:1.5px;border-right-width:1.5px;border-top-right-radius:3px}
+.omsVpenCorner.bl{bottom:7px;left:7px;border-bottom-width:1.5px;border-left-width:1.5px;border-bottom-left-radius:3px}
+.omsVpenCorner.br{bottom:7px;right:7px;border-bottom-width:1.5px;border-right-width:1.5px;border-bottom-right-radius:3px}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{
+  position:absolute!important;inset:auto!important;top:8px!important;left:50%!important;transform:translateX(-50%)!important;
+  max-width:calc(100% - 28px)!important;padding:4px 10px!important;
+  border-radius:999px!important;border:1px solid #283044!important;
+  background:rgba(20,24,36,.84)!important;backdrop-filter:blur(6px)!important;
+  color:#9aa8c2!important;font-size:9.5px!important;font-weight:600!important;line-height:1.2!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+  display:block!important;z-index:3!important;pointer-events:none!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint b{display:inline!important;color:#18d69a!important;font-size:inherit!important;margin:0!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadFinger{
+  width:22px!important;height:22px!important;border:2px solid rgba(238,244,255,.88)!important;
+  background:rgba(24,214,154,.14)!important;box-shadow:0 0 0 5px rgba(24,214,154,.08)!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad{
+  grid-column:3!important;grid-row:1!important;
+  margin:8px 8px 8px 2px!important;
+  border:1px solid #283044!important;border-radius:10px!important;
+  background:#10141f!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:before{
+  background:linear-gradient(to bottom,rgba(16,20,31,.88) 0,rgba(16,20,31,0) 15%,rgba(16,20,31,0) 85%,rgba(16,20,31,.88) 100%)!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:after{
+  content:"TITIK"!important;top:6px!important;font-size:7px!important;font-weight:800!important;letter-spacing:.12em!important;color:#78859e!important;z-index:3!important;
+}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.targeting{border-color:rgba(24,214,154,.5)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.handleTarget{border-color:rgba(255,122,160,.52)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPadHint{bottom:5px!important;font-size:10px!important;font-weight:700!important;color:#78859e!important;z-index:3!important}
+.vectorPenSelectionBadge{
+  right:10px!important;top:10px!important;padding:5px 10px!important;
+  border-radius:999px!important;border:1px solid rgba(24,214,154,.38)!important;
+  background:rgba(16,20,31,.88)!important;backdrop-filter:blur(8px)!important;
+  font-size:10px!important;font-weight:700!important;color:#c7d3e8!important;
+  letter-spacing:.02em!important;box-shadow:0 4px 14px rgba(0,0,0,.32)!important;
+}
+.vectorPenSelectionBadge b{color:#18d69a!important}
 @media(max-width:899px){
   .vectorPenTouchpadDock.vectorEditPoints{
-    left:0!important;
-    right:0!important;
-    bottom:0!important;
-    height:clamp(210px,36vh,300px)!important;height:clamp(210px,36dvh,300px)!important;
-    max-height:clamp(210px,36vh,300px)!important;max-height:clamp(210px,36dvh,300px)!important;
-    border-radius:14px 14px 0 0!important;
-    border-left:0!important;
-    border-right:0!important;
-    border-bottom:0!important;
-    grid-template-columns:62px minmax(0,1fr) 84px!important;
-    grid-template-rows:42px minmax(0,1fr)!important;
-    box-shadow:0 -14px 35px rgba(0,0,0,.30)!important;
+    left:0!important;right:0!important;bottom:0!important;transform:none!important;width:auto!important;
+    height:clamp(210px,34dvh,272px)!important;max-height:clamp(210px,34dvh,272px)!important;
+    border-radius:14px 14px 0 0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;
+    grid-template-columns:46px minmax(0,1fr) 66px!important;
+    padding-bottom:env(safe-area-inset-bottom,0px)!important;
   }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHead{
-    min-height:42px;
-    padding:0 10px;
-    gap:8px;
-    border-bottom-color:#30364b;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHead b{
-    flex:0 0 auto;
-    font-size:11px;
-    white-space:nowrap;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHead span{
-    flex:1 1 auto;
-    min-width:0;
-    overflow:hidden;
-    text-overflow:ellipsis;
-    white-space:nowrap;
-    text-align:right;
-    font-size:8px;
-    letter-spacing:.035em;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenLeftRail{
-    padding:8px 5px 8px 7px;
-    gap:5px;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn{
-    border-radius:9px;
-    font-size:19px;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn small{
-    bottom:5px;
-    font-size:6.5px;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction{font-size:27px}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad{
-    margin:8px 7px 8px 8px!important;
-    border-radius:10px;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{
-    padding:16px;
-    font-size:9px;
-    line-height:1.35;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad{
-    margin:8px 8px 8px 2px!important;
-    border-radius:10px;
-  }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:after{top:7px}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPadHint{bottom:7px}
 }
-@media(max-width:700px){
+@media(max-width:440px){
   .vectorPenTouchpadDock.vectorEditPoints{
-    grid-template-columns:58px minmax(0,1fr) 76px!important;
-    height:clamp(210px,36vh,300px)!important;height:clamp(210px,36dvh,300px)!important;
-    max-height:clamp(210px,36vh,300px)!important;max-height:clamp(210px,36dvh,300px)!important;
+    grid-template-columns:42px minmax(0,1fr) 58px!important;
   }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHead b{font-size:10px}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHead span{font-size:7.2px}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn{font-size:18px}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction{font-size:25px}
+  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad{margin:7px 5px 7px 6px!important}
+  .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad{margin:7px 6px 7px 2px!important}
+  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{font-size:8.5px!important;padding:3px 8px!important}
 }
 </style>
 
