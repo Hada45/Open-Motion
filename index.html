@@ -108,36 +108,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}in
 /* drawers */
 .drawer{position:absolute;left:0;right:0;bottom:0;background:#1b1f2f;border-top:1px solid #353c52;z-index:50;box-shadow:0 -14px 35px rgba(0,0,0,.3);max-height:66%;display:flex;flex-direction:column}.drawerHead{height:42px;display:flex;align-items:center;padding:0 9px;border-bottom:1px solid #30364b;gap:8px}.drawerHead b{flex:1}.drawerHead button{border:0;background:transparent;font-size:18px}.drawerBody{overflow:auto;padding:10px}.assetTabs{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;border-bottom:1px solid #30364b;padding:0 4px}.assetTabs button{border:0;background:transparent;color:#8d97ae;padding:9px 2px;font-size:9px;border-bottom:2px solid transparent}.assetTabs button.active{color:var(--accent);border-bottom-color:var(--accent)}.assetTabs span{display:block;font-size:17px}.shapeGrid{display:grid;grid-template-columns:repeat(8,1fr);gap:9px;padding:12px 4px}.shapeItem{aspect-ratio:1;border:1px solid #30384d;background:#22283a;border-radius:9px;display:grid;place-items:center;font-size:24px;color:#cbd3e4}.shapeItem:hover{border-color:var(--accent);color:var(--accent)}.mediaDrop{border:1px dashed #46516c;border-radius:12px;padding:20px;text-align:center;color:#a7b0c5;margin:6px}.mediaDrop button{margin-top:10px;border:1px solid #3d465e;background:#252b3d;border-radius:8px;padding:8px 13px}
 
-/* V5.159 — Shape Studio. Uses the same ruler visual language as effect parameters,
-   but owns its own data/binding model so shape geometry is not coupled to EffectInstance. */
-.shapeStudio{display:flex;flex-direction:column;gap:10px;padding:10px 12px 24px;min-height:0;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.shapeStudioCard{flex:0 0 auto;border:1px solid #30394f;border-radius:12px;background:#1a2030;overflow:hidden}
-.shapeStudioHead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 11px;border-bottom:1px solid #2d3549}
-.shapeStudioHead>div{min-width:0}.shapeStudioHead b{display:block;font-size:10px;color:#e1e7f3}.shapeStudioHead small{display:block;margin-top:2px;font-size:7.5px;line-height:1.35;color:#7f8aa1}
-.shapeStudioSelect{min-width:132px;height:34px;border:1px solid #39445e;border-radius:9px;background:#151a28;color:#e0e6f2;padding:0 9px;font-size:9px}
-.shapeStudioRows{padding:9px 11px 4px}
-.shapeStudioRow{display:flex;flex-direction:column;gap:6px;padding:8px 0 11px;border-bottom:1px solid rgba(58,68,92,.55)}
-.shapeStudioRow:last-child{border-bottom:0}
-.shapeStudioLabel{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:16px;color:#aeb7c9;font-size:8px}
-.shapeStudioLabel small{font-size:7px;color:#657188}
-.shapeStudioMain{display:flex;align-items:center;gap:8px;min-width:0}
-.shapeStudioMain>.effectParamRulerShell{flex:1 1 auto;min-width:0;height:39px}
-.shapeStudioMain>.effectParamNumber{flex:0 0 auto;width:auto;min-width:48px;max-width:104px;height:30px;padding:0 8px;box-sizing:border-box;font-size:8.5px}
-.shapeStudioOptions{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding:9px 11px 11px}
-.shapeStudioOption{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:0 9px;border:1px solid #30394f;border-radius:9px;background:#171d2a;color:#aeb8cb;font-size:8px}
-.shapeStudioOption select{height:29px;min-width:90px;border:1px solid #39445d;border-radius:7px;background:#121722;color:#dce4f1;font-size:8px;padding:0 6px}
-.shapeStudioOption input[type="checkbox"]{accent-color:var(--accent)}
-.shapePenCard{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px;border:1px solid rgba(0,215,167,.35);border-radius:12px;background:linear-gradient(135deg,rgba(0,215,167,.08),rgba(32,39,56,.72));color:#dce4f1}
-.shapePenIcon{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(0,215,167,.38);border-radius:11px;background:rgba(0,215,167,.08);color:#70e7cf;font-size:21px}
-.shapePenCopy{min-width:0}.shapePenCopy b{display:block;font-size:10px}.shapePenCopy small{display:block;margin-top:3px;color:#8490a7;font-size:7.5px;line-height:1.35}
-.shapePenBtn{height:34px;border:1px solid rgba(0,215,167,.5);border-radius:9px;background:rgba(0,215,167,.1);color:#72ead1;padding:0 10px;font-size:8px;font-weight:800;white-space:nowrap}
-.shapeStudioVectorMeta{padding:0 11px 10px;color:#7f8aa1;font-size:8px;line-height:1.45}
-.shapeStudio .effectParamRulerDefault{background:#f2f4f9}
-.shapeStudio .effectParamRulerShell{touch-action:none;user-select:none;-webkit-user-select:none}
-.shapeStudioHeaderAction{flex:0 0 auto;height:24px;padding:0 3px;border:0;background:transparent;color:#8ef1d8;font-size:8.5px;font-weight:750;letter-spacing:.01em;white-space:nowrap}
-.shapeStudioHeaderAction:active{opacity:.72}
-.shapePenCard{display:none!important}
-@media(max-width:390px){.shapeStudio{padding-left:9px;padding-right:9px}.shapeStudioHead{grid-template-columns:1fr}.shapeStudioSelect{width:100%}.shapeStudioOptions{grid-template-columns:1fr}}
+/* Shape Studio CSS moved to #oms-shape-studio-v252 */
 .vectorPenLaunch{display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:12px;width:min(520px,100%);min-height:76px;margin:4px auto;padding:12px 14px;border:1px solid #3b465f;border-radius:14px;background:#22293a;color:#dce4f5;text-align:left}.vectorPenLaunch:hover,.vectorPenLaunch:active{border-color:var(--accent);background:#24313c}.vectorPenLaunchIcon{width:46px;height:46px;border:1px solid rgba(0,215,167,.4);border-radius:13px;display:grid;place-items:center;color:var(--accent);font-size:25px;background:rgba(0,215,167,.07)}.vectorPenLaunchCopy{display:flex;flex-direction:column;gap:3px;min-width:0}.vectorPenLaunchCopy b{font-size:13px;color:#f1f5fc}.vectorPenLaunchCopy small{font-size:9px;line-height:1.35;color:#8f9ab0}.vectorPenLaunchArrow{font-size:24px;color:#758097}.vectorPenOverlay{position:absolute;inset:0;width:100%;height:100%;z-index:90;touch-action:none;cursor:crosshair}.vectorPenHud{position:absolute;z-index:95;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border:1px solid rgba(102,116,148,.68);border-radius:13px;background:rgba(15,19,30,.92);box-shadow:0 8px 28px rgba(0,0,0,.32);backdrop-filter:blur(12px);max-width:calc(100% - 18px)}.vectorPenHud button{height:34px;min-width:34px;border:1px solid #343d55;border-radius:9px;background:#202638;color:#dce5f4;padding:0 10px;font-size:10px;font-weight:800;white-space:nowrap}.vectorPenHud button.primary{border-color:rgba(0,215,167,.62);background:rgba(0,215,167,.12);color:#77ead2}.vectorPenHud button.danger{color:#ff9daf}.vectorPenHint{position:absolute;z-index:94;left:50%;bottom:12px;transform:translateX(-50%);max-width:calc(100% - 24px);padding:6px 10px;border-radius:9px;background:rgba(12,16,26,.84);color:#c7d0e3;font-size:9px;line-height:1.35;text-align:center;pointer-events:none}.vectorPenTouchpadDock{position:fixed;z-index:101;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));height:clamp(150px,24vh,220px);height:clamp(150px,24dvh,220px);display:grid;grid-template-rows:32px minmax(0,1fr);overflow:hidden;border:1px solid #39445d;border-radius:15px;background:rgba(19,24,37,.96);box-shadow:0 -10px 34px rgba(0,0,0,.36);backdrop-filter:blur(14px)}.vectorPenTouchpadHead{display:flex;align-items:center;justify-content:space-between;padding:0 11px;border-bottom:1px solid #30384d;color:#aeb8cb;font-size:9px;font-weight:800;letter-spacing:.04em}.vectorPenTouchpadHead b{color:#dce5f3;font-size:10px}.vectorPenTouchpadHead span{color:#73e4cc}.vectorPenTouchpad{position:relative;margin:8px;border:1px solid #313b52;border-radius:11px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;background:radial-gradient(circle at 50% 50%,rgba(0,215,167,.075),transparent 34%),linear-gradient(rgba(83,95,124,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(83,95,124,.10) 1px,transparent 1px),#171c2a;background-size:auto,24px 24px,24px 24px,auto}.vectorPenTouchpad:before,.vectorPenTouchpad:after{content:"";position:absolute;pointer-events:none;background:rgba(0,215,167,.18)}.vectorPenTouchpad:before{top:0;bottom:0;left:50%;width:1px}.vectorPenTouchpad:after{left:0;right:0;top:50%;height:1px}.vectorPenTouchpadHint{position:absolute;inset:0;display:grid;place-items:center;padding:18px;text-align:center;color:#7f899f;font-size:10px;line-height:1.45;pointer-events:none}.vectorPenTouchpadHint b{display:block;color:#aab5c9;font-size:10px;margin-bottom:2px}.vectorPenTouchpadFinger{position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid rgba(240,244,252,.88);background:rgba(219,226,239,.22);box-shadow:0 0 0 4px rgba(0,215,167,.07);pointer-events:none;transition:opacity .12s ease}.vectorPenTouchpad:not(.tracking) .vectorPenTouchpadFinger{opacity:.58}.vectorPenTouchpad.tracking .vectorPenTouchpadFinger{opacity:1;border-color:var(--accent);background:rgba(0,215,167,.15)}.canvasWrap.vectorPenActive .gpuInteractionLayer,.canvasWrap.vectorPenActive .gpuInteractionAbove{pointer-events:none!important}.inspectorGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.insBtn{border:0;background:#252a3e;border-radius:9px;padding:10px 5px;color:#aeb7ca;font-size:9px}.insBtn span{font-size:19px;display:block;margin-bottom:5px}.insBtn.relinkMissing{color:var(--accent);border:1px solid rgba(0,215,167,.55);background:#20313a;box-shadow:inset 0 0 0 1px rgba(0,215,167,.08)}
 /* V3.59 — dedicated media relink menu */
 .relinkMenu{display:grid;gap:10px}
@@ -4300,29 +4271,98 @@ body.omsExportPseudoFullscreen{overflow:hidden!important;overscroll-behavior:non
 .effectPresetBlock{display:grid;gap:7px;padding:1px 0 4px;min-width:0}.particularPresetHead{display:flex;align-items:center;gap:7px;min-width:0}.particularPresetHeadTitle{font-size:7px;font-weight:900;letter-spacing:.12em;color:#8994aa}.particularPresetCurrent{margin-left:auto;min-width:0;max-width:68%;display:flex;align-items:center;gap:6px;height:25px;padding:0 8px;border:1px solid #344057;border-radius:8px;background:#171d2b;color:#c4cedf;font-size:7px}.particularPresetCurrent b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.particularPresetCurrent small{flex:0 0 auto;color:#78859c;font-size:6px;font-weight:800}.particularPresetCurrent.modified{border-color:#6b5c3d;background:#211f1b}.particularPresetCurrent.modified small{color:#d7b76a}.particularPresetCurrent.active{border-color:#2f7568;background:#172724}.particularPresetCurrent.active small{color:#75e0c7}.effectPresetStrip{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:1px 1px 4px;scroll-snap-type:x proximity}.effectPresetStrip::-webkit-scrollbar{display:none}.particularPresetCard{position:relative;flex:0 0 82px;height:75px;padding:0;border:1px solid #344057;border-radius:9px;background:#191f2d;color:#aeb8ca;overflow:hidden;text-align:left;scroll-snap-align:start;touch-action:manipulation}.particularPresetCard:active{transform:scale(.985)}.particularPresetCard.active{border-color:#2d8e7c;box-shadow:inset 0 0 0 1px rgba(101,232,199,.16)}.particularPresetCard.modified{border-color:#716142}.particularPresetThumb{height:48px;display:block;background:#111722;border-bottom:1px solid rgba(67,78,103,.45);overflow:hidden}.particularPresetThumb svg{display:block;width:100%;height:100%}.particularPresetCardLabel{display:flex;align-items:center;justify-content:space-between;gap:3px;padding:5px 6px 0}.particularPresetCardLabel b{font-size:7.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.particularPresetStateDot{width:5px;height:5px;border-radius:50%;background:#536078;opacity:0}.particularPresetCard.active .particularPresetStateDot{opacity:1;background:#65e8c7;box-shadow:0 0 5px rgba(101,232,199,.55)}.particularPresetCard.modified .particularPresetStateDot{opacity:1;background:#d8b76b}.particularPresetCardMeta{display:block;padding:1px 6px 0;font-size:5.7px;color:#6f7b91;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.particularPresetCard.active .particularPresetCardMeta{color:#76bfb0}.particularPresetCard.modified .particularPresetCardMeta{color:#aa9667}
 </style>
 
-<style id="oms-v5161-shape-studio-parity">
-/* V5.161 — the Shape Studio uses the same scrub-ruler component as Effects. */
-#drawer .drawerHead #shapePenToolHeader{
-  display:inline-flex!important;align-items:center!important;justify-content:center!important;
-  flex:0 0 auto!important;width:auto!important;min-width:0!important;height:22px!important;
-  margin:0!important;padding:0 4px!important;border:0!important;border-radius:0!important;
-  background:transparent!important;color:#78ebd1!important;box-shadow:none!important;
-  font-size:8.5px!important;font-weight:800!important;line-height:1!important;letter-spacing:.01em!important;
-  white-space:nowrap!important;visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+<style id="oms-shape-studio-v252">
+/* Open Motion Shape Studio — Alight Motion style matching Border & Shadow, Color Fill & Blend Opacity */
+.drawer.shapeStudioDrawer{height:min(342px,68%);max-height:68%;overflow:hidden}
+.drawer.shapeStudioDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
+.drawer.shapeStudioDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;height:26px!important;
+  margin:0!important;padding:0 9px!important;border-radius:7px!important;
+  border:1px solid rgba(24,214,154,.42)!important;background:rgba(24,214,154,.12)!important;
+  color:#8ff4d8!important;box-shadow:none!important;
+  font-size:10.5px!important;font-weight:750!important;line-height:1!important;letter-spacing:.01em!important;
+  white-space:nowrap!important;cursor:pointer!important;transition:background .14s,border-color .14s,transform .1s!important;
 }
-#drawer .drawerHead #shapePenToolHeader:active{opacity:.65!important;transform:none!important}
-.shapeStudio .shapeStudioRow.effectParamRulerRow{
-  display:flex!important;flex-direction:column!important;gap:6px!important;
-  width:100%!important;min-width:0!important;min-height:auto!important;
-  padding:8px 0 11px!important;margin:0 0 2px!important;
+#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader svg{width:13px;height:13px;display:block;flex-shrink:0}
+#drawer.shapeStudioDrawer .drawerHead #shapePenToolHeader:active{transform:scale(.96)!important;background:rgba(24,214,154,.22)!important}
+.drawer.shapeStudioDrawer .drawerBody.shapeStudio{
+  flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;
+  display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8;
 }
-.shapeStudio .shapeStudioRow.effectParamRulerRow .effectParamLabel small{
-  margin-left:4px;color:#657188;font-size:7px;font-weight:500;
-}
-.shapeStudio .shapeStudioRow.effectParamRulerRow .effectRulerMain{width:100%!important;min-width:0!important}
-.shapeStudio .shapeStudioRow.effectParamRulerRow .effectParamRulerShell{touch-action:none!important}
-.shapeStudio .shapeStudioRow.effectParamRulerRow .effectRulerSideControls>.effectParamNumber{
-  min-width:46px!important;max-width:104px!important;height:30px!important;padding:0 8px!important;font-size:8.5px!important;
+.omsShRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
+.omsShRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omsShRailBtn:active{transform:scale(.95)}
+.omsShRailBtn:disabled{opacity:.32;pointer-events:none}
+.omsShRailBtn svg{width:20px;height:20px;display:block}
+.omsShRailBtn.has-kf{color:#d8e6f7}
+.omsShRailBtn.on-kf{background:rgba(24,214,154,.14);border-color:rgba(24,214,154,.45);color:#18d69a}
+.omsShRailBtn.on-kf .omsShKfPlus{opacity:0}
+.omsShRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
+.omsShRailBtn[data-sh-action="reset"]{margin-top:auto;color:#8c9ab4}
+.omsShRailBtn[data-sh-action="reset"]:hover{color:#e8edf8;background:rgba(255,255,255,.06)}
+.omsShMain{display:flex;flex-direction:column;gap:8px;padding:8px 10px 14px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.omsShTypeStrip{display:flex;gap:4px;background:#10141f;border:1px solid #283044;border-radius:10px;padding:4px;overflow-x:auto;overflow-y:hidden;flex:0 0 auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.omsShTypeStrip::-webkit-scrollbar{display:none}
+.omsShTypeBtn{flex:1 0 54px;min-height:46px;border:1px solid transparent;border-radius:7px;background:#1c2233;color:#9aa6be;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 3px;cursor:pointer;touch-action:manipulation;transition:background .12s,border-color .12s,color .12s}
+.omsShTypeBtn:active{transform:scale(.95)}
+.omsShTypeBtn svg{width:18px;height:18px;display:block;flex-shrink:0}
+.omsShTypeBtn span{font:650 9px/1 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.omsShTypeBtn.active{background:#172b2e;border-color:rgba(24,214,154,.55);color:#18d69a;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.omsShTypeBtn:disabled{opacity:.42;cursor:not-allowed}
+.omsShParamsCard{background:#10141f;border:1px solid #283044;border-radius:10px;padding:7px 8px;display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+.omsShParamRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:0;margin:0;border:0;background:transparent}
+.omsShPillLabel{height:36px;min-width:68px;padding:0 9px;border:1px solid #30394f;border-radius:7px;background:#22283a;color:#cfd7e8;font:700 10.5px/1 ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:5px;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.omsShPillLabel:active{transform:scale(.97)}
+.omsShParamRow.active .omsShPillLabel{color:#18d69a;border-color:rgba(24,214,154,.45);background:#1b2c32}
+.omsShKfDot{width:5px;height:5px;border-radius:50%;background:#ff6b9d;display:none;flex-shrink:0}
+.omsShParamRow.has-keys .omsShKfDot{display:inline-block}
+.omsShRuler{position:relative;height:36px;min-height:36px;min-width:0;border:1px solid #30394f;border-radius:7px;background:#181e2d;box-shadow:none;overflow:hidden;cursor:ew-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.omsShRuler:focus-visible{outline:2px solid #18d69a;outline-offset:-2px}
+.omsShRulerViewport{position:absolute;inset:0;overflow:hidden;border-radius:6px;pointer-events:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 50%,transparent);mask-image:linear-gradient(90deg,transparent,#000 50%,transparent)}
+.omsShRulerContent{position:absolute;top:0;bottom:0;left:0;will-change:transform;pointer-events:none}
+.omsShRulerMinor{position:absolute;inset:7px 0;background:linear-gradient(90deg,#c2cce245 0 1px,transparent 1px);background-size:calc(var(--effect-ruler-spacing,12px) / 2) 100%}
+.omsShRulerDefault{position:absolute;top:7px;bottom:7px;width:1px;margin-left:3px;border-radius:0;background:#c2cce2;opacity:.55;pointer-events:none}
+.omsShRulerPlayhead{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#b8c3d7;pointer-events:none}
+.omsShParamRow.active .omsShRulerPlayhead,.omsShRuler.active .omsShRulerPlayhead{background:#18d69a}
+.omsShNumWrap{position:relative;display:inline-flex;align-items:center}
+.omsShNumBox{box-sizing:border-box;width:62px;height:36px;border:1px solid #30394f;border-radius:7px;background:#242a3e;color:#e8ebf2;text-align:center;font:650 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 6px;outline:none;appearance:textfield;-moz-appearance:textfield}
+.omsShNumBox::-webkit-inner-spin-button,.omsShNumBox::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.omsShNumBox:focus{border-color:#18d69a}
+.omsShParamRow.active .omsShNumBox{color:#18d69a}
+.omsShNumWrap.has-suffix .omsShNumBox{padding:0 16px 0 5px}
+.omsShNumWrap>span{position:absolute;right:6px;color:#9aa6be;font-size:10px;font-weight:700;pointer-events:none}
+.omsShOptions{display:flex;flex-direction:column;gap:7px;flex:0 0 auto}
+.omsShOptRow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;padding:5px 10px;border:1px solid #2e3750;border-radius:9px;background:#1d2333;color:#d6deee;font:650 11px/1 ui-sans-serif,system-ui,sans-serif}
+.omsShToggle{appearance:none;width:44px;height:24px;flex:0 0 44px;border-radius:999px;border:1px solid #3c465f;background:#262d40;position:relative;cursor:pointer;transition:background .16s,border-color .16s;margin:0}
+.omsShToggle:before{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#d8e0ef;box-shadow:0 1px 3px rgba(0,0,0,.45);transition:transform .16s}
+.omsShToggle:checked{background:#18d69a;border-color:#18d69a}
+.omsShToggle:checked:before{transform:translateX(20px);background:#fff}
+.omsShToggle:disabled{opacity:.45;cursor:not-allowed}
+.omsShSegIcons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#141824;border:1px solid #2b3348;border-radius:8px;padding:2px;min-width:132px}
+.omsShSegIcons button{height:28px;border:1px solid transparent;border-radius:6px;background:#22283a;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0;transition:background .12s,border-color .12s,color .12s}
+.omsShSegIcons button.active{background:#2d364d;border-color:#18d69a;color:#18d69a}
+.omsShSegIcons button:disabled{opacity:.42;cursor:not-allowed}
+.omsShSegIcons svg{width:24px;height:18px;display:block}
+.omsShVectorHead{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #2e3750;border-radius:10px;background:#1d2333;flex:0 0 auto}
+.omsShVectorIcon{width:34px;height:34px;flex:0 0 34px;border-radius:8px;background:#141824;border:1px solid #2b344a;color:#18d69a;display:grid;place-items:center}
+.omsShVectorIcon svg{width:19px;height:19px;display:block}
+.omsShVectorMeta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.omsShVectorMeta b{font-size:12px;font-weight:750;color:#eef2fb}
+.omsShVectorMeta small{font-size:9.5px;color:#8c9ab4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omsShVectorBtn{flex:0 0 auto;height:30px;padding:0 11px;border:1px solid rgba(24,214,154,.48);border-radius:7px;background:rgba(24,214,154,.14);color:#8ff4d8;font:750 10.5px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.omsShVectorBtn:active{transform:scale(.96)}
+.omsShHiddenSelect{display:none!important}
+@media(max-width:440px){
+  .drawer.shapeStudioDrawer .drawerBody.shapeStudio{grid-template-columns:40px minmax(0,1fr)}
+  .omsShMain{padding:7px 7px 12px;gap:7px}
+  .omsShTypeBtn{flex:1 0 48px;min-height:42px}
+  .omsShParamsCard{padding:6px 6px;gap:6px}
+  .omsShPillLabel{min-width:56px;height:34px;padding:0 7px;font-size:10px}
+  .omsShRuler{height:34px;min-height:34px}
+  .omsShNumBox{width:56px;height:34px;font-size:11px}
+  .omsShSegIcons{min-width:118px}
 }
 </style>
 <style>
@@ -8035,66 +8075,117 @@ body #desktopCanvasSplitToolbarBtn,
 #exportSheet button:disabled {opacity:.55}
 #exportSheet :is(a,button,select,summary,input):focus-visible {outline:2px solid #90e8d3;outline-offset:-2px}
 </style>
-<style>
-/* Open Motion Color & Fill */
-.drawer:has(.omFill){height:min(318px,68%);max-height:68%;overflow:hidden}
-.drawer .drawerBody.omFill{display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px!important;min-height:0;overflow:auto!important;background:#171c29;color:#e2e8f0;}
-.omFill button{min-width:0;color:#dce4ef;background:#232c3c;border:1px solid #364458;border-radius:7px;cursor:pointer;font:inherit;font-size:12px;line-height:1.25;min-height:32px}
-.omFill button.active{color:#88ebcf;background:#193b3b;border-color:#63bca9}
-.omFill button:disabled{opacity:.36;cursor:default}
-.omFillModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;flex-shrink:0}
-.omFillModes button{display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;padding:5px 2px;font-weight:650;min-height:47px}
-.omFillIcon{font-size:20px;line-height:1}
-.omFillContent{margin:0;padding:0;border:0;min-width:0;flex-shrink:0}
-.omFillSolid,.omFillGradient,.omFillMedia{display:grid;gap:7px}
-.omFill button.omFillCurrent,.omFill button.omFillSource{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 9px;min-height:43px;width:100%}
-.omFillCurrent i,.omFillStops i{display:block;width:29px;height:26px;border:1px solid #617089;border-radius:5px;flex-shrink:0}
-.omFillCurrent span:nth-child(2),.omFillSource span:nth-child(2){display:grid;gap:2px;flex:1;min-width:0}
-.omFill small{color:#a1aec4;font-size:10px}
-.omFillTools,.omFillOptions,.omFillStops{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px}
-.omFillTools button,.omFillOptions button{padding:4px 3px}
-.omFillPalette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
-.omFillPalette button{min-height:23px;height:clamp(25px,4.3vw,34px);border-radius:6px;border:1px solid #ffffff28}
-.omFillPalette button.selected{outline:2px solid #8af5d3;outline-offset:-3px}
-.omFillBottom{display:flex;gap:6px;justify-content:space-between;align-items:center;margin-top:auto;flex-shrink:0}
-.omFillBottom button{padding:4px 10px;min-height:30px}
-.omFillGradientPreview{height:30px;border-radius:6px;border:1px solid #48566b}
-.omFillStops button{display:flex;align-items:center;gap:7px;text-align:left;padding:5px 7px}
-.omFillStops span{display:grid;font-size:10px;gap:2px}.omFillStops b{font-size:11px}
-.omFillAngle{display:grid;grid-template-columns:auto 1fr 40px;align-items:center;gap:7px;font-size:11px}
-.omFillAngle input{width:100%;accent-color:#73d9bd}.omFillAngle output{text-align:right}
-.omFillSource b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.omFillSource i{font-size:22px;font-style:normal}
-.omFillEmpty{display:grid;place-items:center;min-height:90px;gap:5px;align-content:center;color:#95a3b9;font-size:12px}.omFillEmpty span{font-size:28px}
-@media(min-width:800px){.omFillModes button{flex-direction:row;min-height:38px}.omFillPalette button{height:29px}}
-@media(max-width:360px){.drawer .drawerBody.omFill{padding:7px!important;gap:6px}.omFill button{font-size:10px}.omFillPalette{gap:4px}}
-/* Color workspace: selection actions separate from the fill controls. */
-.drawer:has(.omFill){height:min(252px,68%)}
-.drawer .drawerBody.omFill{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0;padding:0!important;overflow:hidden!important;background:#171c29}
-.omFillRail{display:flex;flex-direction:column;gap:4px;padding:7px 5px;background:#141a26;border-right:1px solid #2d3749}
-.omFillRail button{font-size:22px;min-height:36px;width:100%;border:0;background:transparent}
-.omFillRail button.active{background:#24483e;color:#86e6ba}
-.omFillRail button[data-fill="reset"]{margin-top:auto;color:#a9b9cd}
-.omFillMain{display:flex;flex-direction:column;padding:8px 9px;gap:9px;min-width:0;min-height:0;overflow:auto}
-.omFillModes{gap:3px;background:#202a3b;padding:3px;border-radius:8px}
-.omFillModes button{min-height:40px;gap:2px;background:#263246;border-color:transparent;border-radius:5px;font-size:10px}
-.omFillModes button.active{background:#153f3a;border-color:#579e8e}
-.omFillContent{min-width:0}
-.omFillSolid{display:grid;grid-template-columns:minmax(0,1fr) 50px;gap:5px;min-height:120px}
-.omFillPaletteArea{background:#101722;border:1px solid #29364c;border-radius:8px;overflow:hidden;min-width:0}
-.omFillColorBar{display:grid;grid-template-columns:minmax(0,1fr) 35px;min-height:32px;align-items:stretch}
-.omFillColorBar button{background:transparent;border:0;border-radius:0;color:inherit;font-size:12px;min-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.omFillColorBar button:last-child{border-left:1px solid #7a899044;font-size:19px}
-.omFillPalette{padding:8px 7px;gap:4px}
-.omFillPalette button{height:auto;aspect-ratio:1;min-height:0;border-radius:6px;max-height:34px}
-.omFillTools{display:grid;grid-auto-flow:row;grid-template-rows:repeat(3,minmax(0,1fr));gap:3px}
-.omFillTools button{display:grid;align-content:center;justify-items:center;gap:1px;min-height:35px;padding:2px 1px}
-.omFillTools button span{font-size:20px;line-height:1}
-.omFillTools button small{font-size:8px;line-height:1.15;color:#a9b7cc}
-.omFillMedia{gap:8px}.omFillSource{min-height:46px!important}
-.omFillOptions button{min-height:36px}
-@media(min-width:800px){.omFillModes button{min-height:34px}.omFillPalette{grid-template-columns:repeat(7,minmax(0,40px));justify-content:center;padding:7px 10px}.omFillPalette button{max-height:30px}.omFillSolid{grid-template-columns:minmax(0,1fr) 70px}}
-@media(max-width:360px){.drawer .drawerBody.omFill{grid-template-columns:39px minmax(0,1fr);padding:0!important}.omFillMain{padding:6px}.omFillSolid{grid-template-columns:minmax(0,1fr) 42px}.omFillPalette{padding:7px 4px;gap:3px}.omFillModes button{font-size:9px}}
-
+<style id="oms-color-fill-v250">
+/* Open Motion Color & Fill — Alight Motion style matching Border & Shadow Studio */
+.drawer:has(.omFill){height:min(306px,68%);max-height:68%;overflow:hidden}
+.drawer:has(.omFill) .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
+.drawer:has(.omFill) .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+.drawer .drawerBody.omFill{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8}
+.omFillRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
+.omFillRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omFillRailBtn:active{transform:scale(.95)}
+.omFillRailBtn:disabled{opacity:.32;pointer-events:none}
+.omFillRailBtn svg{width:20px;height:20px;display:block}
+.omFillRailBtn.has-kf{color:#d8e6f7}
+.omFillRailBtn.on-kf{background:rgba(24,214,154,.14);border-color:rgba(24,214,154,.45);color:#18d69a}
+.omFillRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
+.omFillRailBtn[data-fill="reset"]{margin-top:auto;color:#8c9ab4}
+.omFillRailBtn[data-fill="reset"]:hover{color:#e8edf8;background:rgba(255,255,255,.06)}
+.omFillMain{display:flex;flex-direction:column;padding:8px 10px 10px;gap:8px;min-width:0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+.omFillModes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;background:#141824;border:1px solid #283044;border-radius:9px;padding:3px;flex-shrink:0}
+.omFillModes button{height:36px;border:1px solid transparent;border-radius:6px;background:#232a3d;color:#cfd7e8;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px;font:inherit;font-size:11px;font-weight:700;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omFillModes button:active{transform:scale(.97)}
+.omFillModes button:disabled{opacity:.36;cursor:default;pointer-events:none}
+.omFillModes button.active{background:#182330;border-color:rgba(24,214,154,.44);color:#18d69a;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.omFillModes button svg{width:20px;height:20px;display:block;flex-shrink:0}
+.omFillModeLbl{display:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillContent{margin:0;padding:0;border:0;min-width:0;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.omFillContent:disabled{opacity:.55}
+.omFillSolid{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:6px;min-height:0;flex:1}
+.omFillColorCard{background:#10141f;border:1px solid #283044;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;min-width:0;min-height:118px}
+.omFillColorBar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 36px;height:34px;min-height:34px;flex-shrink:0;align-items:stretch;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/10px 10px;border-bottom:1px solid rgba(255,255,255,.1)}
+.omFillColorBarTint{position:absolute;inset:0;pointer-events:none}
+.omFillColorBar button{position:relative;z-index:1;background:transparent;border:0;border-radius:0;color:inherit;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-height:34px;cursor:pointer;padding:0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.omFillColorBar button.omFillBarMain{display:flex;align-items:center;justify-content:center;gap:4px;min-width:0}
+.omFillColorBar button.omFillBarMain b{font-weight:750;letter-spacing:.02em}
+.omFillColorBar button.omFillBarMain span{opacity:.88;font-size:11.5px}
+.omFillColorBar button.omFillBarSave{padding:0;display:grid;place-items:center;width:36px}
+.omFillBarSaveIcon{width:22px;height:22px;border-radius:5px;border:1px solid currentColor;opacity:.7;display:grid;place-items:center;transition:opacity .12s,transform .1s}
+.omFillColorBar button.omFillBarSave:active .omFillBarSaveIcon{opacity:1;transform:scale(.92)}
+.omFillBarSaveIcon svg{width:14px;height:14px;display:block}
+.omFillPalette{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:10px 10px 9px;align-content:center;flex:1}
+.omFillPalette button{width:100%;aspect-ratio:1;max-height:36px;min-height:0;border-radius:6px;border:1px solid rgba(255,255,255,.16);cursor:pointer;padding:0;touch-action:manipulation;transition:transform .1s,box-shadow .12s}
+.omFillPalette button:active{transform:scale(.92)}
+.omFillPalette button.selected{box-shadow:0 0 0 2px #10141f,0 0 0 3.6px #18d69a;border-color:#fff}
+.omFillSavedWrap{display:flex;align-items:center;gap:5px;padding:5px 10px 7px;border-top:1px solid #1e2536;min-width:0}
+.omFillSaved{display:flex;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;min-width:0;flex:1;scrollbar-width:none}
+.omFillSaved::-webkit-scrollbar{display:none}
+.omFillSaved button{flex:0 0 24px;width:24px;height:24px;border-radius:5px;border:1px solid rgba(255,255,255,.18);padding:0;cursor:pointer}
+.omFillSaved button.selected{box-shadow:0 0 0 1.5px #10141f,0 0 0 3px #18d69a;border-color:#fff}
+.omFillSavedClear{flex:0 0 24px;width:24px;height:24px;border-radius:5px;border:1px solid #2e374e;background:#192030;color:#9aa6be;font-size:13px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.omFillSavedClear:hover{color:#ff8fa0;border-color:#ff667c}
+.omFillInlinePicker{display:grid;grid-template-columns:minmax(0,1fr) 22px 22px;grid-template-rows:minmax(92px,1fr) auto;gap:7px;padding:8px;flex:1;min-height:0}
+.omFillSvBox{position:relative;border-radius:7px;overflow:hidden;border:1px solid #2e374e;touch-action:none;cursor:crosshair;min-height:92px}
+.omFillSvBox canvas{width:100%;height:100%;display:block}
+.omFillSvDot{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1.5px rgba(10,14,22,.85);transform:translate(-50%,-50%);pointer-events:none}
+.omFillHueBar,.omFillAlphaBar{position:relative;border-radius:7px;border:1px solid #2e374e;touch-action:none;cursor:ns-resize;min-height:92px}
+.omFillHueBar{background:linear-gradient(180deg,#ff0000 0%,#ffff00 17%,#00ff00 33%,#00ffff 50%,#0000ff 67%,#ff00ff 83%,#ff0000 100%)}
+.omFillAlphaBar{background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/8px 8px;overflow:hidden}
+.omFillAlphaFill{position:absolute;inset:0;pointer-events:none}
+.omFillBarThumb{position:absolute;left:-2px;right:-2px;height:7px;border-radius:4px;border:1.5px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.75);transform:translateY(-50%);pointer-events:none;background:rgba(255,255,255,.15)}
+.omFillPickerFoot{grid-column:1 / -1;display:flex;align-items:center;gap:6px;min-width:0}
+.omFillHexInput{box-sizing:border-box;background:#181e2d;border:1px solid #30394f;border-radius:6px;color:#eef2fb;height:28px;padding:0 8px;width:84px;font:600 11.5px/1 ui-monospace,Consolas,monospace;text-transform:uppercase;outline:none}
+.omFillHexInput:focus{border-color:#18d69a}
+.omFillAlphaOut{font:600 11px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#9aa6be}
+.omFillStudioBtn{margin-left:auto;height:28px;padding:0 10px;border-radius:6px;border:1px solid #30394f;background:#22283a;color:#cfd7e8;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.omFillStudioBtn:active{background:#2d364d}
+.omFillTools{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:5px;min-height:0}
+.omFillTools button{background:#22283a;border:1px solid #2e374e;border-radius:8px;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0;min-height:38px;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omFillTools button:active{transform:scale(.95)}
+.omFillTools button svg{width:20px;height:20px;display:block}
+.omFillTools button.active{background:#1b2c32;border-color:rgba(24,214,154,.48);color:#18d69a;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.omFillGradient{display:flex;flex-direction:column;gap:8px;min-width:0}
+.omFillGradTop{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:stretch}
+.omFillGradientPreview{position:relative;height:32px;border-radius:8px;border:1px solid #344059;overflow:hidden;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/10px 10px}
+.omFillGradLayer{position:absolute;inset:0;pointer-events:none}
+.omFillSwapBtn{height:32px;border-radius:8px;border:1px solid #30394f;background:#22283a;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0}
+.omFillSwapBtn:active{background:#2d364d}
+.omFillSwapBtn svg{width:17px;height:17px;display:block}
+.omFillStops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.omFillStopBtn{background:#1d2333;border:1px solid #2e3750;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;color:#eef2fb;min-width:0}
+.omFillStopBtn:active{background:#252c40}
+.omFillStopSwatch{position:relative;width:26px;height:26px;flex:0 0 26px;border-radius:6px;border:1.5px solid rgba(255,255,255,.3);overflow:hidden;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/8px 8px}
+.omFillStopSwatch i{position:absolute;inset:0;display:block}
+.omFillStopMeta{display:grid;gap:2px;min-width:0}
+.omFillStopMeta small{color:#9aa6be;font-size:10px;line-height:1.1}
+.omFillStopMeta b{font:600 11px/1.1 ui-monospace,Consolas,monospace;color:#eef2fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillSeg{background:#22283a;border:1px solid #30394f;border-radius:8px;overflow:hidden;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+.omFillSeg button{height:32px;border:0;border-right:1px solid #30394f;background:transparent;color:#c2cbe0;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillSeg button:last-child{border-right:0}
+.omFillSeg button.active{background:#2d364d;color:#18d69a}
+.omFillAngleRow{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;gap:7px;align-items:center}
+.omFillAngleLbl{height:34px;min-width:58px;padding:0 10px;border:1px solid #30394f;border-radius:7px;background:#22283a;color:#cfd7e8;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.omFillAngleTrack{display:flex;align-items:center;height:34px;padding:0 8px;border:1px solid #30394f;border-radius:7px;background:#181e2d;min-width:0}
+.omFillAngleTrack input{width:100%;margin:0;accent-color:#18d69a;cursor:pointer}
+.omFillAngleNumWrap{position:relative;display:inline-flex;align-items:center}
+.omFillAngleNum{box-sizing:border-box;width:58px;height:34px;border:1px solid #30394f;border-radius:7px;background:#242a3e;color:#e8ebf2;text-align:center;font:600 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 14px 0 4px;outline:none;appearance:textfield;-moz-appearance:textfield}
+.omFillAngleNum::-webkit-inner-spin-button,.omFillAngleNum::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.omFillAngleNum:focus{border-color:#18d69a}
+.omFillAngleNumWrap:after{content:"°";position:absolute;right:6px;color:#9aa6be;font-size:11px;pointer-events:none}
+.omFillMedia{display:flex;flex-direction:column;gap:8px;min-width:0}
+.omFillSourceCard{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:50px;background:#1d2333;border:1px solid #2e3750;border-radius:9px;color:#eef2fb;text-align:left;width:100%;cursor:pointer;min-width:0}
+.omFillSourceCard:active{background:#252c40}
+.omFillSourceIcon{width:34px;height:34px;flex:0 0 34px;border-radius:7px;background:#141824;border:1px solid #2b344a;color:#18d69a;display:grid;place-items:center}
+.omFillSourceIcon svg{width:20px;height:20px;display:block}
+.omFillSourceMeta{display:grid;gap:2px;flex:1;min-width:0}
+.omFillSourceMeta small{color:#9aa6be;font-size:10px}
+.omFillSourceMeta b{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillSourceChevron{color:#8e9ab2;flex-shrink:0;display:grid;place-items:center}
+.omFillSourceChevron svg{width:18px;height:18px;display:block}
+.omFillEmpty{background:#10141f;border:1px solid #283044;border-radius:10px;min-height:118px;flex:1;display:grid;place-items:center;align-content:center;gap:8px;color:#9aa6be;font-size:12px;font-weight:600;text-align:center;padding:12px}
+.omFillEmpty svg{width:32px;height:32px;opacity:.7;display:block}
+@media(min-width:800px){.omFillModeLbl{display:inline}.omFillModes button{height:34px}.omFillPalette{grid-template-columns:repeat(7,minmax(0,42px));justify-content:center;padding:10px 12px}.omFillPalette button{max-height:34px}.omFillSolid{grid-template-columns:minmax(0,1fr) 56px}}
+@media(max-width:440px){.drawer .drawerBody.omFill{grid-template-columns:40px minmax(0,1fr)}.omFillMain{padding:7px 7px 8px;gap:7px}.omFillSolid{grid-template-columns:minmax(0,1fr) 44px;gap:5px}.omFillPalette{padding:8px 7px;gap:4px}.omFillModes button{height:34px}.omFillStopBtn{padding:5px 6px;gap:6px}}
 </style>
 </head>
 <body>
@@ -9769,7 +9860,22 @@ function omsOpenTextColorStudio(layer){
 // Color & Fill inspector and shared fill raster helpers.
 const omsFill=(()=>{
   const fields=['omFillR','omFillG','omFillB','omFillA'];
-  const commonPalette=['#FF5252','#FBBF54','#F8E66A','#35CA59','#29C6CF','#5268F2','#D45ADA','#FFFFFF','#BFC6CE','#838C99','#3B4656','#111827','#59B2D4','#9CD2AD'];
+  const commonPalette=['#FF4545','#F5A623','#FFE853','#27D94F','#14E0D0','#4663FF','#DF46E8','#FFFFFF','#C4C8D0','#8B919E','#4E5462','#000000','#6CBEE0','#96CF9B'];
+  const SVG_BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+  const SVG_KF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3.5 19 12l-7 8.5L5 12Z"/><path d="M9.5 12h5"/><path d="M12 9.5v5"/></svg>';
+  const SVG_EASE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 4.5v15h15"/><path d="M7.5 16.5c4.2 0 4.5-9 9-9"/><circle cx="7.5" cy="16.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="16.5" cy="7.5" r="1.4" fill="currentColor" stroke="none"/></svg>';
+  const SVG_RESET='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.34-5.66L4 8.7"/><path d="M4 4v4.7h4.7"/></svg>';
+  const SVG_MODE_NONE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.4 17.6 17.6 6.4"/></svg>';
+  const SVG_MODE_SOLID='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M14.2 5.2 6.8 12.6a1.7 1.7 0 0 0 0 2.4l2.2 2.2a1.7 1.7 0 0 0 2.4 0l7.4-7.4-4.6-4.6Z"/><path d="M9.6 3.5l5.9 5.9"/><path d="M18.8 13.8s2.2 2.4 2.2 3.9a2.2 2.2 0 1 1-4.4 0c0-1.5 2.2-3.9 2.2-3.9Z" fill="currentColor" stroke="none"/></svg>';
+  const SVG_MODE_GRADIENT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><defs><linearGradient id="omFillGradIcon" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="currentColor" stop-opacity=".95"/><stop offset="100%" stop-color="currentColor" stop-opacity=".08"/></linearGradient></defs><rect x="3.5" y="5" width="17" height="14" rx="3" fill="url(#omFillGradIcon)"/></svg>';
+  const SVG_MODE_MEDIA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M7.5 5v2M12 5v2M16.5 5v2M7.5 17v2M12 17v2M16.5 17v2"/><path d="m12 9.2.8 1.8 1.9.2-1.4 1.3.4 1.9-1.7-1-1.7 1 .4-1.9-1.4-1.3 1.9-.2.8-1.8Z" fill="currentColor" stroke="none"/></svg>';
+  const SVG_TOOL_DROPPER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m14.8 5.2 4 4"/><path d="m16.2 3.8 4 4a1.5 1.5 0 0 1 0 2.1L18.4 11.7l-6.1-6.1 1.8-1.8a1.5 1.5 0 0 1 2.1 0Z"/><path d="m12.3 5.6-6.9 6.9-.9 4.5-.7.7a1 1 0 0 0 1.4 1.4l.7-.7 4.5-.9 6.9-6.9"/></svg>';
+  const SVG_TOOL_PICKER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"><rect x="4" y="5" width="16" height="14" rx="3"/><circle cx="14.5" cy="10" r="2" fill="currentColor" stroke="none"/></svg>';
+  const SVG_TOOL_PALETTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 0 0 0 17h1.4a2 2 0 0 0 1.5-3.3 1.8 1.8 0 0 1 1.4-3h1.6A4.6 4.6 0 0 0 20.5 10c0-3.6-3.8-6.5-8.5-6.5Z"/><circle cx="7.8" cy="11.2" r="1.2" fill="currentColor" stroke="none"/><circle cx="10.4" cy="7.6" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.8" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>';
+  const SVG_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+  const SVG_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>';
+  const SVG_CHEVRON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
+  let solidTool='palette',picking=false,pickerH=null;
   const visual=l=>l&&['shape','text','image','video'].includes(l.type);
   const mediaLayer=l=>['image','video'].includes(l?.type);
   const custom=l=>l?.omFill&&['none','solid','gradient','media'].includes(l.omFill.mode);
@@ -9838,6 +9944,7 @@ const omsFill=(()=>{
     }finally{ctx.restore()}
   }
   const t=key=>omsI18n.text('fill.'+key);
+  const tOr=(key,fb)=>{const s=t(key);return s&&s!=='fill.'+key?s:fb};
   function changed(l){
     const entry=renderer.textures.get(l.id);if(entry)entry.signature=null;
     const s=window.omsAMGPU?.states?.get(renderer);
@@ -9866,7 +9973,8 @@ const omsFill=(()=>{
     let editing=false;
     const picker=omsOpenColorStudio({title:t(stop?'gradient':'color'),rgba:current,
       onChange:p=>{
-        if(!editing)editing=true
+        if(!editing)editing=true;
+        pickerH=null;
         ensure(l);
         if(stop){l.omFill.gradient={...gradient(l),[stop+'Color']:p.hex,[stop+'Alpha']:p.a}}
         else setColor(l,p.rgba);
@@ -9878,6 +9986,7 @@ const omsFill=(()=>{
         const saved=JSON.parse(snapshot);
         if(saved.omFill)l.omFill=saved.omFill;else delete l.omFill;
         fields.forEach((p,i)=>{if(saved.values[i]!=null)l[p]=saved.values[i];else delete l[p];if(saved.keys[i])l.kf[p]=saved.keys[i];else if(l.kf)delete l.kf[p]});
+        pickerH=null;
         changed(l);refresh(l);onClose?.();
       }});
     if(tab)picker.querySelector('[data-color-tab="'+tab+'"]')?.click();
@@ -9890,29 +9999,133 @@ const omsFill=(()=>{
     try{localStorage.setItem('oms.fill.palette',JSON.stringify(next))}catch{}
     refresh(l);
   }
-  const label=(key)=>esc(t(key));
-  const button=(key,text,active=false,disabled=false)=>`<button type="button" data-fill="${key}" aria-pressed="${active}" class="${active?'active':''}" ${disabled?'disabled':''}>${text}</button>`;
+  const label=key=>esc(t(key));
+  const contrastInk=v=>(v[0]*.2126+v[1]*.7152+v[2]*.0722>.55&&v[3]>.52)?'#141a24':'#f7fafc';
+  const barCss=(hexStr,alpha)=>omsColorCss(hexStr,alpha);
+  const gradCss=g=>{
+    const angle=Math.round(Math.atan2(g.end[1]-g.start[1],g.end[0]-g.start[0])*180/Math.PI);
+    const c0=omsColorCss(g.startColor,g.startAlpha??1),c1=omsColorCss(g.endColor,g.endAlpha??1);
+    return g.type==='radial'?`radial-gradient(circle,${c0},${c1})`:`linear-gradient(${angle+90}deg,${c0},${c1})`;
+  };
+  function drawSvCanvas(canvas,h){
+    if(!canvas)return;
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    const cw=Math.max(120,Math.round((canvas.clientWidth||180)*dpr));
+    const ch=Math.max(80,Math.round((canvas.clientHeight||110)*dpr));
+    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch}
+    const ctx=canvas.getContext('2d');if(!ctx)return;
+    const base=ctx.createLinearGradient(0,0,cw,0);
+    base.addColorStop(0,'#ffffff');base.addColorStop(1,`hsl(${h} 100% 50%)`);
+    ctx.fillStyle=base;ctx.fillRect(0,0,cw,ch);
+    const dark=ctx.createLinearGradient(0,0,0,ch);
+    dark.addColorStop(0,'rgba(0,0,0,0)');dark.addColorStop(1,'#000000');
+    ctx.fillStyle=dark;ctx.fillRect(0,0,cw,ch);
+  }
+  function updateBarVisuals(root,v){
+    const bar=root.querySelector('.omFillColorBar');if(!bar)return;
+    const tint=bar.querySelector('.omFillColorBarTint');
+    const h=hex(v),pct=Math.round(v[3]*100);
+    if(tint)tint.style.background=barCss(h,v[3]);
+    bar.style.color=contrastInk(v);
+    const b=bar.querySelector('.omFillBarMain b'),sp=bar.querySelector('.omFillBarMain span');
+    if(b)b.textContent=h;if(sp)sp.textContent='('+pct+'%)';
+    root.querySelectorAll('[data-swatch]').forEach(btn=>btn.classList.toggle('selected',btn.dataset.swatch.toUpperCase()===h));
+  }
+  function updateRailVisuals(root,l){
+    const kBtn=root.querySelector('[data-fill="key"]'),eBtn=root.querySelector('[data-fill="ease"]');
+    const hasAt=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
+    const hasAny=fields.some(p=>(l.kf?.[p]?.length||0)>0);
+    const hasCurve=fields.some(p=>(l.kf?.[p]?.length||0)>1);
+    if(kBtn){
+      kBtn.disabled=mode(l)!=='solid'||l.locked;
+      kBtn.classList.toggle('on-kf',hasAt);
+      kBtn.classList.toggle('has-kf',hasAny&&!hasAt);
+      kBtn.setAttribute('aria-pressed',hasAt?'true':'false');
+    }
+    if(eBtn){
+      eBtn.disabled=mode(l)!=='solid'||l.locked||!hasCurve;
+      eBtn.classList.toggle('ease-active',hasCurve);
+    }
+  }
+  function updatePickerVisuals(root,h,s,val,a){
+    const svCanvas=root.querySelector('[data-fill-sv-canvas]');
+    if(svCanvas){
+      const prevH=svCanvas._omHue;
+      if(prevH===undefined||Math.abs(prevH-h)>0.05){drawSvCanvas(svCanvas,h);svCanvas._omHue=h}
+    }
+    const svDot=root.querySelector('.omFillSvDot');
+    if(svDot){svDot.style.left=(clamp(s,0,1)*100)+'%';svDot.style.top=((1-clamp(val,0,1))*100)+'%'}
+    const hThumb=root.querySelector('.omFillHueBar .omFillBarThumb');
+    if(hThumb)hThumb.style.top=(clamp(h/360,0,1)*100)+'%';
+    const aThumb=root.querySelector('.omFillAlphaBar .omFillBarThumb');
+    if(aThumb)aThumb.style.top=((1-clamp(a,0,1))*100)+'%';
+    const rgb=omsHsvToRgb(h,s,val),hx=omsRgbToHex(rgb.r,rgb.g,rgb.b);
+    const aFill=root.querySelector('.omFillAlphaFill');
+    if(aFill)aFill.style.background=`linear-gradient(180deg,${hx} 0%,rgba(${Math.round(rgb.r)},${Math.round(rgb.g)},${Math.round(rgb.b)},0) 100%)`;
+    const hexInput=root.querySelector('[data-fill-hex]');
+    if(hexInput&&document.activeElement!==hexInput)hexInput.value=hx;
+    const aOut=root.querySelector('.omFillAlphaOut');
+    if(aOut)aOut.textContent=Math.round(clamp(a,0,1)*100)+'%';
+  }
+  const modeBtn=(key,svg,active=false,disabled=false)=>`<button type="button" data-fill="mode:${key}" title="${label(key)}" aria-label="${label(key)}" aria-pressed="${active}" class="${active?'active':''}" ${disabled?'disabled':''}>${svg}<span class="omFillModeLbl">${label(key)}</span></button>`;
   function html(l){
-    const m=mode(l),v=color(l),g=gradient(l),f=fit(l),k=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
-    const tabs=[['none','⊘'],['solid','◉'],['gradient','◩'],['media','▧']].map(([key,icon])=>button('mode:'+key,`<span class="omFillIcon" aria-hidden="true">${icon}</span><span>${label(key)}</span>`,m===key,key==='media'&&!mediaLayer(l))).join('');
+    const m=mode(l),v=color(l),g=gradient(l),f=fit(l);
+    const hasAt=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
+    const hasAny=fields.some(p=>(l.kf?.[p]?.length||0)>0);
+    const hasCurve=fields.some(p=>(l.kf?.[p]?.length||0)>1);
+    const tabs=[['none',SVG_MODE_NONE],['solid',SVG_MODE_SOLID],['gradient',SVG_MODE_GRADIENT],['media',SVG_MODE_MEDIA]]
+      .map(([key,svg])=>modeBtn(key,svg,m===key,key==='media'&&!mediaLayer(l))).join('');
     let content='';
     if(m==='solid'){
-      const colors=[...commonPalette,...savedPalette().filter(s=>!commonPalette.includes(s))];
-      const light=v[0]*.2126+v[1]*.7152+v[2]*.0722>.53;
-      const tool=(action,icon,key)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}"><span aria-hidden="true">${icon}</span><small>${label(key)}</small></button>`;
-      content=`<div class="omFillSolid"><div class="omFillPaletteArea">
-        <div class="omFillColorBar" style="background:${omsColorCss(hex(v),v[3])};color:${light&&v[3]>.6?'#17212c':'#f7fafc'}"><button type="button" data-fill="picker" title="${label('picker')}"><b>${hex(v)}</b> <span>(${Math.round(v[3]*100)}%)</span></button><button type="button" data-fill="save" aria-label="${label('save')}" title="${label('save')}">＋</button></div>
-      <div class="omFillPalette">${colors.map(c=>`<button type="button" data-swatch="${c}" title="${c}" aria-label="${c}" class="${c===hex(v)?'selected':''}" style="background:${c}"></button>`).join('')}</div>
-        </div><div class="omFillTools">${tool('sample','⌾','sample')}${tool('picker','◩','picker')}${tool('palette','◉','palette')}</div></div>`;
+      const curHex=hex(v),curPct=Math.round(v[3]*100);
+      const saved=savedPalette().filter(s=>!commonPalette.some(c=>c.toUpperCase()===s.toUpperCase()));
+      let cardBody='';
+      if(solidTool==='picker'){
+        const hsv=omsRgbToHsv(v[0]*255,v[1]*255,v[2]*255);
+        const h=pickerH!==null?pickerH:hsv.h;
+        cardBody=`<div class="omFillInlinePicker">
+          <div class="omFillSvBox" data-fill-sv><canvas data-fill-sv-canvas></canvas><i class="omFillSvDot" style="left:${hsv.s*100}%;top:${(1-hsv.v)*100}%"></i></div>
+          <div class="omFillHueBar" data-fill-hue><i class="omFillBarThumb" style="top:${clamp(h/360,0,1)*100}%"></i></div>
+          <div class="omFillAlphaBar" data-fill-alpha><div class="omFillAlphaFill" style="background:linear-gradient(180deg,${curHex} 0%,rgba(${Math.round(v[0]*255)},${Math.round(v[1]*255)},${Math.round(v[2]*255)},0) 100%)"></div><i class="omFillBarThumb" style="top:${(1-v[3])*100}%"></i></div>
+          <div class="omFillPickerFoot">
+            <input type="text" class="omFillHexInput" data-fill-hex value="${curHex}" maxlength="7" spellcheck="false" aria-label="Hex">
+            <span class="omFillAlphaOut">${curPct}%</span>
+            <button type="button" class="omFillStudioBtn" data-fill="studio">Studio</button>
+          </div>
+        </div>`;
+      }else{
+        const savedHtml=saved.length?`<div class="omFillSavedWrap"><div class="omFillSaved">${saved.map(c=>`<button type="button" data-swatch="${c}" title="${c}" aria-label="${c}" class="${c.toUpperCase()===curHex?'selected':''}" style="background:${c}"></button>`).join('')}</div><button type="button" class="omFillSavedClear" data-fill="clear-saved" title="${esc(tOr('clear','Clear saved'))}" aria-label="${esc(tOr('clear','Clear saved'))}">×</button></div>`:'';
+        cardBody=`<div class="omFillPalette">${commonPalette.map(c=>`<button type="button" data-swatch="${c}" title="${c}" aria-label="${c}" class="${c.toUpperCase()===curHex?'selected':''}" style="background:${c}"></button>`).join('')}</div>${savedHtml}`;
+      }
+      const toolBtn=(action,svg,key,active=false)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}" aria-pressed="${active}" class="${active?'active':''}">${svg}</button>`;
+      content=`<div class="omFillSolid"><div class="omFillColorCard">
+        <div class="omFillColorBar" style="color:${contrastInk(v)}"><div class="omFillColorBarTint" style="background:${barCss(curHex,v[3])}"></div><button type="button" class="omFillBarMain" data-fill="bar-edit" title="${label('picker')}"><b>${curHex}</b><span>(${curPct}%)</span></button><button type="button" class="omFillBarSave" data-fill="save" aria-label="${label('save')}" title="${label('save')}"><span class="omFillBarSaveIcon">${SVG_PLUS}</span></button></div>
+        ${cardBody}
+      </div><div class="omFillTools">${toolBtn('sample',SVG_TOOL_DROPPER,'sample',picking)}${toolBtn('tool:picker',SVG_TOOL_PICKER,'picker',!picking&&solidTool==='picker')}${toolBtn('tool:palette',SVG_TOOL_PALETTE,'palette',!picking&&solidTool==='palette')}</div></div>`;
     }else if(m==='gradient'){
       const angle=Math.round(Math.atan2(g.end[1]-g.start[1],g.end[0]-g.start[0])*180/Math.PI);
-      const css=g.type==='radial'?'radial-gradient(circle,'+omsColorCss(g.startColor,g.startAlpha??1)+','+omsColorCss(g.endColor,g.endAlpha??1)+')':'linear-gradient('+ (angle+90)+'deg,'+omsColorCss(g.startColor,g.startAlpha??1)+','+omsColorCss(g.endColor,g.endAlpha??1)+')';
-      content=`<div class="omFillGradient"><div class="omFillGradientPreview" style="background:${css}"></div><div class="omFillStops">${['start','end'].map(s=>button('stop:'+s,`<i style="background:${omsColorCss(g[s+'Color'],g[s+'Alpha']??1)}"></i><span>${label(s)}<b>${esc(g[s+'Color'])}</b></span>`)).join('')}</div><div class="omFillOptions">${button('grad:linear',label('linear'),g.type!=='radial')}${button('grad:radial',label('radial'),g.type==='radial')}</div><label class="omFillAngle">${label('angle')}<input type="range" min="-180" max="180" step="1" value="${angle}" data-fill-angle><output>${angle}°</output></label></div>`;
+      const isRadial=g.type==='radial';
+      const stopBtn=s=>{const col=String(g[s+'Color']||'#FFFFFF').toUpperCase(),a=clamp(g[s+'Alpha']??1,0,1);return `<button type="button" class="omFillStopBtn" data-fill="stop:${s}"><span class="omFillStopSwatch"><i style="background:${omsColorCss(col,a)}"></i></span><span class="omFillStopMeta"><small>${label(s)}</small><b>${esc(col)} ${Math.round(a*100)}%</b></span></button>`};
+      content=`<div class="omFillGradient">
+        <div class="omFillGradTop"><div class="omFillGradientPreview"><div class="omFillGradLayer" style="background:${gradCss(g)}"></div></div><button type="button" class="omFillSwapBtn" data-fill="swap-grad" title="${esc(tOr('swap','Swap colors'))}" aria-label="${esc(tOr('swap','Swap colors'))}">${SVG_SWAP}</button></div>
+        <div class="omFillStops">${stopBtn('start')}${stopBtn('end')}</div>
+        <div class="omFillSeg"><button type="button" data-fill="grad:linear" aria-pressed="${!isRadial}" class="${!isRadial?'active':''}">${label('linear')}</button><button type="button" data-fill="grad:radial" aria-pressed="${isRadial}" class="${isRadial?'active':''}">${label('radial')}</button></div>
+        ${isRadial?'':`<div class="omFillAngleRow"><span class="omFillAngleLbl">${label('angle')}</span><div class="omFillAngleTrack"><input type="range" min="-180" max="180" step="1" value="${angle}" data-fill-angle aria-label="${label('angle')}"></div><span class="omFillAngleNumWrap"><input type="number" class="omFillAngleNum" min="-180" max="180" step="1" value="${angle}" data-fill-angle-num aria-label="${label('angle')}"></span></div>`}
+      </div>`;
     }else if(m==='media'){
-      content=`<div class="omFillMedia"><button class="omFillSource" data-fill="replace"><i aria-hidden="true">▧</i><span><small>${label('source')}</small><b>${esc(l.mediaName||l.sourceName||(l.sourceRef?String(l.sourceRef).split(/[\\/]/).at(-1):null)||l.name||'Media')}</b></span><span>›</span></button><div class="omFillOptions">${['fill','fit','stretch'].map(key=>button('fit:'+key,label(key),f===key)).join('')}</div></div>`;
-    }else content=`<div class="omFillEmpty"><span aria-hidden="true">⊘</span>${label('empty')}</div>`;
-    const rail=(action,icon,key,disabled=false,active=false)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}" class="${active?'active':''}" ${disabled?'disabled':''}>${icon}</button>`;
-    return `<div class="drawerBody omFill"><aside class="omFillRail">${rail('back','←','back')}${rail('key',k?'◆':'◇','key',m!=='solid'||l.locked,k)}${rail('ease','⌁','ease',m!=='solid'||l.locked||!fields.some(p=>(l.kf?.[p]?.length||0)>1))}${custom(l)?rail('reset','↺','reset',l.locked):''}</aside><div class="omFillMain"><div class="omFillModes">${tabs}</div><fieldset ${l.locked?'disabled':''} class="omFillContent">${content}</fieldset></div></div>`;
+      const srcName=l.mediaName||l.sourceName||(l.sourceRef?String(l.sourceRef).split(/[\\/]/).at(-1):null)||l.name||'Media';
+      content=`<div class="omFillMedia"><button type="button" class="omFillSourceCard" data-fill="replace"><span class="omFillSourceIcon" aria-hidden="true">${SVG_MODE_MEDIA}</span><span class="omFillSourceMeta"><small>${label('source')}</small><b>${esc(srcName)}</b></span><span class="omFillSourceChevron" aria-hidden="true">${SVG_CHEVRON}</span></button><div class="omFillSeg">${['fill','fit','stretch'].map(key=>`<button type="button" data-fill="fit:${key}" aria-pressed="${f===key}" class="${f===key?'active':''}">${label(key)}</button>`).join('')}</div></div>`;
+    }else{
+      content=`<div class="omFillEmpty">${SVG_MODE_NONE}<span>${label('empty')}</span></div>`;
+    }
+    const kfCls=`omFillRailBtn${hasAt?' on-kf':hasAny?' has-kf':''}`;
+    const easeCls=`omFillRailBtn${hasCurve?' ease-active':''}`;
+    return `<div class="drawerBody omFill"><aside class="omFillRail">
+      <button type="button" class="omFillRailBtn" data-fill="back" title="${label('back')}" aria-label="${label('back')}">${SVG_BACK}</button>
+      <button type="button" class="${kfCls}" data-fill="key" title="${label('key')}" aria-label="${label('key')}" aria-pressed="${hasAt}" ${m!=='solid'||l.locked?'disabled':''}>${SVG_KF}</button>
+      <button type="button" class="${easeCls}" data-fill="ease" title="${label('ease')}" aria-label="${label('ease')}" ${m!=='solid'||l.locked||!hasCurve?'disabled':''}>${SVG_EASE}</button>
+      ${custom(l)?`<button type="button" class="omFillRailBtn" data-fill="reset" title="${label('reset')}" aria-label="${label('reset')}" ${l.locked?'disabled':''}>${SVG_RESET}</button>`:''}
+    </aside><div class="omFillMain"><div class="omFillModes">${tabs}</div><fieldset ${l.locked?'disabled':''} class="omFillContent">${content}</fieldset></div></div>`;
   }
   function refresh(l){
     if(ui.drawerMode!=='color'||model.selectedLayer()!==l)return;
@@ -9927,16 +10140,30 @@ const omsFill=(()=>{
       if(action==='back'){ui.openInspectorRoot();return}
       if(l.locked)return;
       if(action==='ease'){ui.colorFillReturnToStudio=true;ui.openGraphEditor(fields.find(p=>(l.kf?.[p]?.length||0)>1)||fields[0]);return}
-      if(action==='mode')checkpoint(l,()=>{l.omFill.mode=val});
+      if(action==='mode'){picking=false;pickerH=null;checkpoint(l,()=>{l.omFill.mode=val})}
+      else if(action==='tool'){picking=false;solidTool=val==='picker'?'picker':'palette';refresh(l)}
+      else if(action==='bar-edit'){picking=false;solidTool=solidTool==='picker'?'palette':'picker';refresh(l)}
+      else if(action==='studio'){picking=false;editColor(l)}
       else if(action==='picker')editColor(l);
-      else if(action==='palette')editColor(l,null,'palette');
+      else if(action==='palette'){solidTool='palette';refresh(l)}
       else if(action==='stop')editColor(l,val);
-      else if(action==='sample')omsStartCanvasColorPick(p=>checkpoint(l,()=>setColor(l,rgba(p.hex,color(l)[3]))));
+      else if(action==='sample'){
+        picking=true;refresh(l);
+        omsStartCanvasColorPick(
+          p=>{picking=false;pickerH=null;checkpoint(l,()=>setColor(l,rgba(p.hex,color(l)[3])))},
+          ()=>{picking=false;refresh(l)}
+        );
+      }
       else if(action==='save')savePalette(l);
+      else if(action==='clear-saved'){try{localStorage.removeItem('oms.fill.palette')}catch{}refresh(l)}
       else if(action==='fit')checkpoint(l,()=>{l.omFill.fit=val});
       else if(action==='grad')checkpoint(l,()=>{l.omFill.gradient={...gradient(l),type:val}});
+      else if(action==='swap-grad')checkpoint(l,()=>{
+        const g=gradient(l);
+        l.omFill.gradient={...g,startColor:g.endColor,endColor:g.startColor,startAlpha:g.endAlpha??1,endAlpha:g.startAlpha??1};
+      });
       else if(action==='replace')window.relinkSelectedMedia?.();
-      else if(action==='reset')checkpoint(l,()=>{delete l.omFill;fields.forEach(p=>{delete l[p];if(l.kf)delete l.kf[p]})});
+      else if(action==='reset'){pickerH=null;checkpoint(l,()=>{delete l.omFill;fields.forEach(p=>{delete l[p];if(l.kf)delete l.kf[p]})})}
       else if(action==='key')checkpoint(l,()=>{
         const current=color(l),has=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
         fields.forEach((p,i)=>{
@@ -9945,31 +10172,108 @@ const omsFill=(()=>{
         });
       });
     };
-    root.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>checkpoint(l,()=>setColor(l,rgba(b.dataset.swatch,color(l)[3]))));
+    root.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{pickerH=null;checkpoint(l,()=>setColor(l,rgba(b.dataset.swatch,color(l)[3])))});
+    if(mode(l)==='solid'&&solidTool==='picker'){
+      const v0=color(l),hsv0=omsRgbToHsv(v0[0]*255,v0[1]*255,v0[2]*255);
+      if(pickerH===null)pickerH=hsv0.h;
+      updatePickerVisuals(root,pickerH,hsv0.s,hsv0.v,v0[3]);
+      const applyHsv=(h,s,val,a)=>{
+        const rgb=omsHsvToRgb(h,s,val);
+        const next=[rgb.r/255,rgb.g/255,rgb.b/255,clamp(a,0,1)];
+        ensure(l);setColor(l,next);changed(l);
+        updateBarVisuals(root,next);
+        updatePickerVisuals(root,h,s,val,next[3]);
+        updateRailVisuals(root,l);
+      };
+      const bindDrag=(el,onMove)=>{
+        if(!el)return;
+        let dragging=false,pushed=false;
+        el.onpointerdown=e=>{
+          if(l.locked)return;e.preventDefault();dragging=true;pushed=false;el.setPointerCapture?.(e.pointerId);
+          if(!pushed){history.push();pushed=true}
+          onMove(e);
+        };
+        el.onpointermove=e=>{if(!dragging)return;e.preventDefault();onMove(e)};
+        const end=()=>{dragging=false;pushed=false};
+        el.onpointerup=end;el.onpointercancel=end;el.onlostpointercapture=end;
+      };
+      const svBox=root.querySelector('[data-fill-sv]');
+      bindDrag(svBox,e=>{
+        const r=svBox.getBoundingClientRect();
+        const s=clamp((e.clientX-r.left)/Math.max(1,r.width),0,1);
+        const val=clamp(1-(e.clientY-r.top)/Math.max(1,r.height),0,1);
+        const cur=color(l);
+        const h=pickerH!==null?pickerH:omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255).h;
+        pickerH=h;
+        applyHsv(h,s,val,cur[3]);
+      });
+      const hueBar=root.querySelector('[data-fill-hue]');
+      bindDrag(hueBar,e=>{
+        const r=hueBar.getBoundingClientRect();
+        const h=clamp((e.clientY-r.top)/Math.max(1,r.height),0,1)*359.99;
+        const cur=color(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
+        pickerH=h;
+        applyHsv(h,hsv.s,hsv.v,cur[3]);
+      });
+      const alphaBar=root.querySelector('[data-fill-alpha]');
+      bindDrag(alphaBar,e=>{
+        const r=alphaBar.getBoundingClientRect();
+        const a=clamp(1-(e.clientY-r.top)/Math.max(1,r.height),0,1);
+        const cur=color(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
+        const h=pickerH!==null?pickerH:hsv.h;
+        pickerH=h;
+        applyHsv(h,hsv.s,hsv.v,a);
+      });
+      const hexInput=root.querySelector('[data-fill-hex]');
+      if(hexInput){
+        hexInput.onchange=()=>{
+          if(l.locked)return;
+          const raw=hexInput.value.trim();
+          const normalized=raw.startsWith('#')?raw:'#'+raw;
+          if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(normalized)){hexInput.value=hex(color(l));return}
+          pickerH=null;
+          checkpoint(l,()=>setColor(l,rgba(normalized,color(l)[3])));
+        };
+        hexInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hexInput.blur()}};
+      }
+    }
     const angle=root.querySelector('[data-fill-angle]');
+    const angleNum=root.querySelector('[data-fill-angle-num]');
     if(angle){
       let editing=false;
-      angle.oninput=()=>{
+      const applyAngle=deg=>{
         if(l.locked)return;
+        const clamped=clamp(Math.round(+deg||0),-180,180);
         if(!editing){history.push();editing=true;ensure(l)}
-        const a=+angle.value*Math.PI/180,dx=Math.cos(a)*.5,dy=Math.sin(a)*.5,g=gradient(l);
-        l.omFill.gradient={...g,start:g.type==='radial'?[.5,.5]:[.5-dx,.5-dy],end:[.5+dx,.5+dy]};
-        root.querySelector('.omFillAngle output').textContent=angle.value+'°';
-        root.querySelector('.omFillGradientPreview').style.background=g.type==='radial'?'radial-gradient(circle,'+g.startColor+','+g.endColor+')':'linear-gradient('+(+angle.value+90)+'deg,'+g.startColor+','+g.endColor+')';
+        const a=clamped*Math.PI/180,dx=Math.cos(a)*.5,dy=Math.sin(a)*.5,g=gradient(l);
+        const nextG={...g,start:g.type==='radial'?[.5,.5]:[.5-dx,.5-dy],end:[.5+dx,.5+dy]};
+        l.omFill.gradient=nextG;
+        angle.value=String(clamped);
+        if(angleNum&&document.activeElement!==angleNum)angleNum.value=String(clamped);
+        const layer=root.querySelector('.omFillGradLayer');
+        if(layer)layer.style.background=gradCss(nextG);
         changed(l);
       };
+      angle.oninput=()=>applyAngle(angle.value);
       angle.onchange=()=>{editing=false;refresh(l)};
+      if(angleNum){
+        angleNum.oninput=()=>{if(angleNum.value!==''&&angleNum.value!=='-')applyAngle(angleNum.value)};
+        angleNum.onchange=()=>{editing=false;refresh(l)};
+        angleNum.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();angleNum.blur()}};
+      }
     }
   }
   function syncCurrent(l){
     if(ui.drawerMode!=='color'||!visual(l)||mode(l)!=='solid')return;
     const root=document.querySelector('#drawer .omFill');if(!root)return;
-    const v=color(l),bar=root.querySelector('.omFillColorBar'),key=root.querySelector('[data-fill="key"]');
-    if(!bar||!key)return;
-    bar.style.background=omsColorCss(hex(v),v[3]);bar.style.color=v[0]*.2126+v[1]*.7152+v[2]*.0722>.53&&v[3]>.6?'#17212c':'#f7fafc';
-    bar.querySelector('b').textContent=hex(v);bar.querySelector('span').textContent='('+Math.round(v[3]*100)+'%)';
-    const k=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));key.textContent=k?'◆':'◇';key.classList.toggle('active',k);
-    root.querySelectorAll('[data-swatch]').forEach(b=>b.classList.toggle('selected',b.dataset.swatch===hex(v)));
+    const v=color(l);
+    updateBarVisuals(root,v);
+    updateRailVisuals(root,l);
+    if(solidTool==='picker'){
+      const hsv=omsRgbToHsv(v[0]*255,v[1]*255,v[2]*255);
+      const h=pickerH!==null?pickerH:hsv.h;
+      updatePickerVisuals(root,h,hsv.s,hsv.v,v[3]);
+    }
   }
   return {visual,custom,mode,color,gradient,style,signature,alternateMedia,mediaFill,drawMedia,html,bind,refresh,editColor,syncCurrent};
 })();
@@ -16183,7 +16487,7 @@ class WebGLRenderer{
     if(info){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,info.texture);gl.uniform1i(uniforms.trackMatte,2);gl.activeTexture(gl.TEXTURE0)}
   }
   hex(value,alpha=1){let h=String(value||'#ffffff').replace('#','');if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h,16);return[Number.isFinite(n)?((n>>16)&255)/255:1,Number.isFinite(n)?((n>>8)&255)/255:1,Number.isFinite(n)?(n&255)/255:1,alpha]}
-  sourceTextureSignature(l){const m=l.mask||{},nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,l.w,l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,l.radius,l.shapePoints,l.shapeInner,l.shapePhase,l.shapeSides,l.shapeTip,l.shapeArrowHead,l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])+omsFill.signature(l)}
+  sourceTextureSignature(l){const m=l.mask||{},stShape=l.type==='shape'?omsShapeState(l,model.time):null,nativeDirect=l?.type==='video'&&!!window.omsNativeMultiSourceDirectPlayback,cacheTime=Number.isFinite(+l?.frameCacheTime)&&+l.frameCacheTime>=0?+l.frameCacheTime:Number.NaN,frame=l.type==='video'?(nativeDirect?(+l.video?.currentTime||0):(Number.isFinite(cacheTime)?cacheTime:(+l.video?.currentTime||0))):0,previewQ=this.exporting?1:omsPreviewQualityScale(),stStroke=omsResolveStrokeState(l,model.time),strokeScale=stStroke.width>0&&l.type!=='group'?omsStrokeWorldScale(l,model.time):[1,1],hasLocalStyle=!(model.project?.amGPU||window.omsAMParts?.needsComposite())&&(l.effectStack||[]).some(i=>i&&i.enabled!==false&&(i.specId==='layer_borders'||i.specId==='layer_shadow')),styleMat=hasLocalStyle?(()=>{const w=this.worldMatrix(l,model.time);return[w[0],w[1],w[4],w[5]].map(v=>Math.round(v*1000));})():null;return JSON.stringify([l.type,stShape?stShape.w:l.w,stShape?stShape.h:l.h,l.shape,l.color,stStroke.enabled,stStroke.width,stStroke.colorCss,stStroke.cap,stStroke.join,stStroke.start,stStroke.end,stStroke.endSize,Math.round(strokeScale[0]*100),Math.round(strokeScale[1]*100),styleMat,stShape?stShape.radius:l.radius,stShape?stShape.points:l.shapePoints,stShape?stShape.inner:l.shapeInner,stShape?stShape.phase:l.shapePhase,stShape?stShape.sides:l.shapeSides,stShape?stShape.tip:l.shapeTip,stShape?stShape.arrowHead:l.shapeArrowHead,stShape?stShape.arrowBody:l.shapeArrowBody,l.shapeLineCap,l.vectorClosed||false,l.vectorNodes||null,l.text,model.prop(l,'fontSize'),l.fontWeight,l.fontFamily,l.fontStyle||'normal',l.fontSource||'',l.localFontId||'',model.prop(l,'tracking'),model.prop(l,'lineHeight')||1.15,l.align,Number.isFinite(+l.textFillOpacity)?+l.textFillOpacity:1,l.sourceRef||'',OMSAMVideoSource.angle(l),m.enabled,m.type,m.feather,m.invert,l.img?.naturalWidth||0,Math.round(frame*1000),previewQ])+omsFill.signature(l)}
   textureSignature(l){return this.sourceTextureSignature(l)+'|fx:'+omsEffectRenderSignature(l,model.time)}
   textureEntry(l){
     const gl=this.gl;let e=this.textures.get(l.id);if(!e){const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');canvas.width=0;canvas.height=0;const texture=gl.createTexture();e={canvas,ctx,texture,_ownTexture:texture,_sharedAssetKey:null,_hadMipmap:false,signature:null,gpuWidth:0,gpuHeight:0,contentGpuWidth:0,contentGpuHeight:0,renderWidth:Math.max(1,+l.w||1),renderHeight:Math.max(1,+l.h||1),rasterScale:1,rasterOutset:0,rasterPadPx:0,sourceRotation:0};this.textures.set(l.id,e);gl.bindTexture(gl.TEXTURE_2D,texture);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)}return e
@@ -19386,6 +19690,8 @@ class TimelineController{
   updateKeyframePlayheadState(){
     const drawer=$('#drawer');
     if(ui?.drawerMode==='color')omsFill.syncCurrent(model.selectedLayer());
+    if(ui?.drawerMode==='blend')ui.syncBlendOpacity?.(model.selectedLayer());
+    if(ui?.drawerMode==='shape')ui.syncShapeStudio?.(model.selectedLayer());
     const transformOpen=ui?.drawerMode==='move'&&
       !!drawer&&
       !drawer.classList.contains('hidden')&&
@@ -24137,7 +24443,7 @@ class UIController{
     // Setiap inspector/properti harus keluar dari mode menu "+".
     // Jika addDrawer dibiarkan aktif, CSS .addDrawer .drawerHead akan
     // menyembunyikan header beserta tombol X.
-    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern','borderShadowDrawer');
+    d.classList.remove('hidden','drawerClosing','transformDrawer','transformEaseDrawer','addDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','omsInspectorRootModern','borderShadowDrawer','shapeStudioDrawer');
     document.getElementById('omsInsRootMoreMenu')?.remove();
     document.querySelectorAll('.omsEaseMoreMenu,.omsEaseModalShade,.omsTransformMoreMenu').forEach(el=>el.remove());
 
@@ -24374,7 +24680,7 @@ class UIController{
         this._drawerClosingTimer=null;
       }
       d.classList.add('hidden');
-      d.classList.remove('drawerClosing','addDrawer','transformDrawer','transformEaseDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer');
+      d.classList.remove('drawerClosing','addDrawer','transformDrawer','transformEaseDrawer','multiSelectDrawer','blendOpacityDrawer','curveGraphDrawer','effectsDrawer','effectEaseDrawer','effectsBrowserDrawer','shapeStudioDrawer');
       timeline?.updateDrawerOverlap?.();
       timeline?.updateKeyframePlayheadState?.();
       timeline?.refreshKeyframeInteractionState?.();
@@ -25613,13 +25919,118 @@ class UIController{
     </div>`
   }
   blendingOpacityHTML(l){
-    const current=normalizeBlendMode(l.blend),opacity=Math.round(clamp(model.prop(l,'opacity'),0,1)*100),modeButton=(value,label)=>{const cssMode=value==='source-over'?'normal':value==='lighter'?'screen':value;return `<button type="button" class="blendModeBtn ${current===value?'active':''}" data-blend-mode="${value}" aria-pressed="${current===value}" title="${esc(label)}"><span class="blendModeSwatch"><i></i><i style="mix-blend-mode:${cssMode}"></i></span><span class="blendModeName">${esc(label)}</span><span class="blendModeCheck">✓</span></button>`};
-    const categories=BLEND_MODE_GROUPS.map(group=>{const open=group.modes.some(mode=>mode[0]===current);return `<section class="blendCategory ${open?'open':''}" data-blend-category="${group.id}"><button type="button" class="blendCategoryHead" data-blend-toggle><span class="blendCategoryArrow">›</span><b>${esc(group.label)}</b><small>${group.modes.length} mode</small></button><div class="blendModeGrid">${group.modes.map(mode=>modeButton(mode[0],mode[1])).join('')}</div></section>`}).join('');
-    const matte=trackMatteSettings(l),maskable=model.layers.filter(layer=>layer.id!==l.id&&!['audio','camera','null','group'].includes(layer.type)&&!isTrackMatteSource(layer)),sourceIndex=model.layers.indexOf(l),belowCount=maskable.filter(layer=>model.layers.indexOf(layer)>sourceIndex).length;
+    const current=normalizeBlendMode(l.blend);
+    const opacity=Math.round(clamp(model.prop(l,'opacity'),0,1)*100);
+    const keys=l.kf?.opacity||[];
+    const hasKeys=keys.length>0;
+    const onKey=model.anim.hasKeyAt(l,'opacity',model.time,.015);
+    const canEase=keys.length>=2;
+    const matte=trackMatteSettings(l);
+    const modeCat=BLEND_MODE_GROUPS.find(g=>g.modes.some(m=>m[0]===current))?.id||'normal';
+    const validCats=new Set([...BLEND_MODE_GROUPS.map(g=>g.id),'mask']);
+    if(this._blendActiveLayerId!==l.id){
+      this._blendActiveLayerId=l.id;
+      this._blendActiveCat=(current==='source-over'&&matte.mode!=='none')?'mask':modeCat;
+    }else if(!validCats.has(this._blendActiveCat)){
+      this._blendActiveCat=modeCat;
+    }
+    const activeCat=this._blendActiveCat;
+    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const kfSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 18.5 12 12 20.5 5.5 12Z"/><path d="M9.6 12h4.8"/><path class="omsBoKfPlus" d="M12 9.6v4.8"/></svg>';
+    const easeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M7 17c4.5 0 5.5-10 10-10"/></svg>';
+    const resetSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+    const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
+    const matteOffSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>';
+    const matteInSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".35"/></svg>';
+    const matteOutSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity=".28"/><circle cx="12" cy="12" r="4.5" fill="#10141f"/></svg>';
+    const opacityIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>';
+    const modeButton=(value,label)=>{
+      const cssMode=value==='source-over'?'normal':value==='lighter'?'screen':value;
+      const isAct=current===value;
+      return `<button type="button" class="blendModeBtn ${isAct?'active':''}" data-blend-mode="${value}" aria-pressed="${isAct}" title="${esc(label)}"><span class="blendModeSwatch"><i></i><i style="mix-blend-mode:${cssMode}"></i></span><span class="blendModeName">${esc(label)}</span><span class="blendModeCheck">${checkSvg}</span></button>`;
+    };
+    const catButtons=BLEND_MODE_GROUPS.map(group=>{
+      const isAct=activeCat===group.id,hasAct=modeCat===group.id;
+      return `<button type="button" class="omsBoCatBtn ${isAct?'active':''} ${hasAct?'has-active':''}" data-bo-cat="${group.id}" role="tab" aria-selected="${isAct}"><span>${esc(group.label)}</span><i class="omsBoCatDot" aria-hidden="true"></i></button>`;
+    }).join('')+`<button type="button" class="omsBoCatBtn ${activeCat==='mask'?'active':''} ${matte.mode!=='none'?'has-active':''} ${matte.mode==='exclude'?'is-exclude':''}" data-bo-cat="mask" role="tab" aria-selected="${activeCat==='mask'}"><span>Mask</span><i class="omsBoCatDot" aria-hidden="true"></i></button>`;
+    const modeGroups=BLEND_MODE_GROUPS.map(group=>`<div class="omsBoModeGroup ${activeCat===group.id?'active':''}" data-bo-panel="${group.id}">${group.modes.map(mode=>modeButton(mode[0],mode[1])).join('')}${group.id==='normal'?'<div class="omsBoNormalHint">Mode standar tanpa pencampuran warna terhadap layer di bawahnya. Opacity tetap dapat diberi keyframe.</div>':''}</div>`).join('');
+    const maskable=model.layers.filter(layer=>layer.id!==l.id&&!['audio','camera','null','group'].includes(layer.type)&&!isTrackMatteSource(layer));
+    const sourceIndex=model.layers.indexOf(l);
+    const belowCount=maskable.filter(layer=>model.layers.indexOf(layer)>sourceIndex).length;
     const sourceShape=l.type==='shape'?({star:'Bintang',triangle:'Segitiga',ellipse:'Elips',circle:'Lingkaran',line:'Garis',vector:'Vector Path'}[l.shape]||'Persegi'):l.type==='video'?`Video ${Math.round(+l.w||0)}×${Math.round(+l.h||0)}`:l.type==='image'?`Gambar ${Math.round(+l.w||0)}×${Math.round(+l.h||0)}`:l.type==='text'?'Alpha teks':l.type==='mesh'?'Siluet mesh':'Alpha layer';
-    const targetRows=maskable.map(layer=>`<label class="blendMaskTarget"><input type="checkbox" data-matte-target="${layer.id}" ${matte.targetIds.includes(layer.id)?'checked':''}><span><b>${esc(layer.name)}</b><small>${model.layers.indexOf(layer)>sourceIndex?'Di bawah sumber':'Di atas sumber'} • ${esc(layer.type)}</small></span></label>`).join('')||'<div class="blendMaskEmpty">Belum ada layer yang dapat dijadikan target.</div>';
-    const maskPanel=`<section class="blendMaskCard ${matte.mode==='none'?'inactive':''}" id="blendTrackMatte"><div class="blendMaskHeading"><span class="blendMaskGlyph">◩</span><div><b>Masking Layer</b><small>Bentuk mengikuti alpha layer ini</small></div><span class="blendMaskState" id="blendMaskState">${matte.mode==='none'?'Nonaktif':matte.mode==='exclude'?'Exclude':'Mask'}</span></div><div class="blendMaskSource"><span>${esc(sourceShape)}</span><small>${esc(l.name)} menjadi sumber mask dan tidak ikut dicat sebagai warna.</small></div><div class="blendMaskModes"><button type="button" data-matte-mode="none" class="${matte.mode==='none'?'active':''}"><i>○</i><span>Nonaktif</span></button><button type="button" data-matte-mode="mask" class="${matte.mode==='mask'?'active':''}"><i>◉</i><span>Mask</span><small>Area dalam</small></button><button type="button" data-matte-mode="exclude" class="${matte.mode==='exclude'?'active':''}"><i>⊘</i><span>Exclude</span><small>Area luar</small></button></div><div class="blendMaskScopeTitle">Terapkan ke</div><div class="blendMaskScopes"><button type="button" data-matte-scope="below" class="${matte.scope==='below'?'active':''}"><span>Semua di bawah</span><small>${belowCount} layer</small></button><button type="button" data-matte-scope="selected" class="${matte.scope==='selected'?'active':''}"><span>Layer tertentu</span><small>Pilih satu atau lebih</small></button></div><div class="blendMaskTargets ${matte.scope==='selected'?'':'hidden'}" id="blendMaskTargets">${targetRows}</div><div class="blendMaskNote" id="blendMaskNote">${matte.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':matte.scope==='below'?`Mempengaruhi ${belowCount} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${matte.targetIds.filter(id=>maskable.some(layer=>layer.id===id)).length} layer yang dipilih.`}</div></section>`;
-    return `<div class="drawerBody blendOpacityPanel"><section class="blendOpacityCard"><div class="blendOpacityHeading"><div><b>Opacity</b><small>Transparansi layer pada frame ini</small></div><button class="diamond ${model.anim.hasKeyAt(l,'opacity',model.time)?'on':''}" data-key="opacity" data-kf-visual-prop="opacity" aria-label="Keyframe opacity">◇</button></div><div class="blendOpacityControl"><span class="blendOpacityIcon">◐</span><input id="blendOpacityRange" type="range" min="0" max="100" step="1" value="${opacity}" aria-label="Opacity layer"><label><input id="blendOpacityNumber" type="number" min="0" max="100" step="1" value="${opacity}" aria-label="Nilai opacity"><span>%</span></label></div><div class="blendOpacityPresets">${[0,25,50,75,100].map(value=>`<button type="button" data-opacity-preset="${value}" class="${opacity===value?'active':''}">${value}%</button>`).join('')}</div></section><div class="blendCurrent"><span>Mode aktif</span><b id="blendCurrentLabel">${esc(blendModeLabel(current))}</b></div><div class="blendCategories">${categories}</div><div class="miniNote">Blending dihitung terhadap seluruh layer di bawahnya. Opacity dapat diberi keyframe dan tetap digunakan pada preview maupun ekspor.</div>${maskPanel}</div>`
+    const targetRows=maskable.map(layer=>`<label class="blendMaskTarget"><input type="checkbox" data-matte-target="${layer.id}" ${matte.targetIds.includes(layer.id)?'checked':''} ${l.locked?'disabled':''}><span><b>${esc(layer.name)}</b><small>${model.layers.indexOf(layer)>sourceIndex?'Di bawah sumber':'Di atas sumber'} • ${esc(layer.type)}</small></span></label>`).join('')||'<div class="blendMaskEmpty">Belum ada layer yang dapat dijadikan target.</div>';
+    const maskPanel=`<section class="omsBoModeGroup omsBoMaskGroup blendMaskCard ${activeCat==='mask'?'active':''} ${matte.mode==='none'?'inactive':''}" data-bo-panel="mask" id="blendTrackMatte"><div class="omsBoMaskHead"><div><b>Masking Layer</b><small>${esc(sourceShape)} • ${esc(l.name)}</small></div><span class="blendMaskState" id="blendMaskState">${matte.mode==='none'?'Nonaktif':matte.mode==='exclude'?'Exclude':'Mask'}</span></div><div class="blendMaskModes"><button type="button" data-matte-mode="none" class="${matte.mode==='none'?'active':''}" ${l.locked?'disabled':''}>${matteOffSvg}<span>Nonaktif</span></button><button type="button" data-matte-mode="mask" class="${matte.mode==='mask'?'active':''}" ${l.locked?'disabled':''}>${matteInSvg}<span>Mask</span><small>Area dalam</small></button><button type="button" data-matte-mode="exclude" class="${matte.mode==='exclude'?'active':''}" ${l.locked?'disabled':''}>${matteOutSvg}<span>Exclude</span><small>Area luar</small></button></div><div class="blendMaskScopeTitle">Terapkan ke</div><div class="blendMaskScopes"><button type="button" data-matte-scope="below" class="${matte.scope==='below'?'active':''}" ${l.locked?'disabled':''}><span>Semua di bawah</span><small>${belowCount} layer</small></button><button type="button" data-matte-scope="selected" class="${matte.scope==='selected'?'active':''}" ${l.locked?'disabled':''}><span>Layer tertentu</span><small>Pilih target</small></button></div><div class="blendMaskTargets ${matte.scope==='selected'?'':'hidden'}" id="blendMaskTargets">${targetRows}</div><div class="blendMaskNote" id="blendMaskNote">${matte.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':matte.scope==='below'?`Mempengaruhi ${belowCount} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${matte.targetIds.filter(id=>maskable.some(layer=>layer.id===id)).length} layer yang dipilih.`}</div></section>`;
+    return `<div class="drawerBody blendOpacityPanel">
+      <nav class="omsBoRail" aria-label="Kontrol Opacity & Blending">
+        <button type="button" class="omsBoRailBtn" data-bo-action="back" title="Kembali" aria-label="Kembali">${backSvg}</button>
+        <button type="button" class="omsBoRailBtn ${hasKeys?'has-kf':''} ${onKey?'on-kf':''}" data-bo-action="kf" data-kf-visual-prop="opacity" aria-pressed="${onKey}" title="${onKey?'Hapus keyframe opacity':'Tambah keyframe opacity'}" aria-label="Keyframe opacity" ${l.locked?'disabled':''}>${kfSvg}</button>
+        <button type="button" class="omsBoRailBtn ${canEase?'ease-active':''}" data-bo-action="ease" title="Curve Editor Opacity" aria-label="Easing opacity" ${!canEase||l.locked?'disabled':''}>${easeSvg}</button>
+        <button type="button" class="omsBoRailBtn" data-bo-action="reset" title="Reset Blending & Opacity" aria-label="Reset Blending & Opacity" ${l.locked?'disabled':''}>${resetSvg}</button>
+      </nav>
+      <div class="omsBoMain">
+        <section class="omsBoOpacityBox ${hasKeys?'has-keys':''}">
+          <div class="omsBoOpRow">
+            <span class="omsBoOpLabel" title="Opacity">${opacityIcon}<i class="omsBoKfDot" aria-hidden="true"></i><span>Opacity</span></span>
+            <div class="omsBoRangeWrap"><input id="blendOpacityRange" type="range" min="0" max="100" step="1" value="${opacity}" style="--bo-pct:${opacity}%" ${l.locked?'disabled':''} aria-label="Opacity layer"></div>
+            <label class="omsBoNumWrap"><input id="blendOpacityNumber" type="number" min="0" max="100" step="1" value="${opacity}" ${l.locked?'disabled':''} aria-label="Nilai opacity"><span>%</span></label>
+          </div>
+          <div class="omsBoSubRow">
+            <div class="blendOpacityPresets">${[0,25,50,75,100].map(value=>`<button type="button" data-opacity-preset="${value}" class="${opacity===value?'active':''}" ${l.locked?'disabled':''}>${value}%</button>`).join('')}</div>
+            <span class="omsBoActiveBadge" id="blendCurrentLabel" title="Mode aktif">${esc(blendModeLabel(current))}</span>
+          </div>
+        </section>
+        <div class="omsBoSplit">
+          <div class="omsBoCatList" role="tablist" aria-label="Kategori blending">${catButtons}</div>
+          <div class="omsBoModePane">${modeGroups}${maskPanel}</div>
+        </div>
+      </div>
+    </div>`;
+  }
+  syncBlendOpacity(l){
+    const drawer=$('#drawer');
+    if(!l||!drawer||!drawer.classList.contains('blendOpacityDrawer')||drawer.classList.contains('hidden'))return;
+    const percent=Math.round(clamp(model.prop(l,'opacity'),0,1)*100);
+    const keys=l.kf?.opacity||[];
+    const hasKeys=keys.length>0;
+    const onKey=model.anim.hasKeyAt(l,'opacity',model.time,.015);
+    const canEase=keys.length>=2;
+    const current=normalizeBlendMode(l.blend);
+    const modeCat=BLEND_MODE_GROUPS.find(g=>g.modes.some(m=>m[0]===current))?.id||'normal';
+    const matte=trackMatteSettings(l);
+    const range=drawer.querySelector('#blendOpacityRange');
+    if(range&&!range._boDragging){range.value=percent;range.style.setProperty('--bo-pct',percent+'%');}
+    const number=drawer.querySelector('#blendOpacityNumber');
+    if(number&&!number._boEditing)number.value=percent;
+    drawer.querySelectorAll('[data-opacity-preset]').forEach(btn=>btn.classList.toggle('active',+btn.dataset.opacityPreset===percent));
+    drawer.querySelector('.omsBoOpacityBox')?.classList.toggle('has-keys',hasKeys);
+    const kfBtn=drawer.querySelector('[data-bo-action="kf"]');
+    if(kfBtn){
+      kfBtn.classList.toggle('has-kf',hasKeys);
+      kfBtn.classList.toggle('on-kf',onKey);
+      kfBtn.setAttribute('aria-pressed',String(onKey));
+      kfBtn.title=onKey?'Hapus keyframe opacity':'Tambah keyframe opacity';
+    }
+    const easeBtn=drawer.querySelector('[data-bo-action="ease"]');
+    if(easeBtn){
+      easeBtn.disabled=!canEase||!!l.locked;
+      easeBtn.classList.toggle('ease-active',canEase);
+    }
+    drawer.querySelectorAll('[data-blend-mode]').forEach(item=>{
+      const active=item.dataset.blendMode===current;
+      item.classList.toggle('active',active);
+      item.setAttribute('aria-pressed',String(active));
+    });
+    const label=drawer.querySelector('#blendCurrentLabel');
+    if(label)label.textContent=blendModeLabel(current);
+    drawer.querySelectorAll('[data-bo-cat]').forEach(btn=>{
+      const cat=btn.dataset.boCat;
+      if(cat==='mask'){
+        btn.classList.toggle('has-active',matte.mode!=='none');
+        btn.classList.toggle('is-exclude',matte.mode==='exclude');
+      }else{
+        btn.classList.toggle('has-active',cat===modeCat);
+      }
+    });
   }
 
   effectActiveContext(l=model.selectedLayer?.()){
@@ -26732,17 +27143,19 @@ class UIController{
     let html='';if(type==='move')html=this.transformHTML(l);
     else if(type==='color'&&omsFill.visual(l))html=omsFill.html(l);
     else if(type==='color')html=`<div class="drawerBody propPanel"><div class="colorRow"><input id="fillColor" type="color" value="${l.color||'#ffffff'}"><input id="fillHex" type="text" value="${l.color||'#ffffff'}"></div>${this.row('Stroke','strokeWidth',l.strokeWidth||0,false,'1')}<div class="miniNote">Opacity dan mode komposit kini tersedia di menu Blending & Opacity.</div></div>`;
-    else if(type==='blend')html=this.blendingOpacityHTML(l);
+    else if(type==='blend'){this.blendOpacityReturnToStudio=false;html=this.blendingOpacityHTML(l);}
     else if(type==='effects')html=this.effectStackHTML(l)
     else if(type==='mask'){html=`<div class="drawerBody propPanel"><div class="switchRow"><span>Aktifkan Mask</span><input id="maskEnabled" type="checkbox" ${l.mask?.enabled?'checked':''}></div><div class="propRow"><label>Tipe</label><select id="maskType"><option value="rect">Rectangle</option><option value="ellipse">Ellipse</option></select><span></span></div></div>`}
     else if(type==='text')html=this.textTypographyHTML(l)
-    else if(type==='shape'){html=this.shapeStudioHTML(l)}
+    else if(type==='shape'){this.shapeStudioReturnToStudio=false;html=this.shapeStudioHTML(l)}
     else if(type==='hier'){html=this.hierarchyHTML(l)}
     else if(type==='keys'){this.openGraphEditor();return}
     else if(type==='three')html=this.threeHTML(l);
-    this.drawerShell(type==='color'&&omsFill.visual(l)?omsI18n.text('ui.colorFill'):type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,type==='shape'?{headerActionHTML:'<button id="shapePenToolHeader" class="shapeStudioHeaderAction" type="button">Pen Tool</button>'}:{ });
+    const shapePenSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3Z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5Z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>';
+    this.drawerShell(type==='color'&&omsFill.visual(l)?omsI18n.text('ui.colorFill'):type==='move'?'Transform':type==='blend'?'Blending & Opacity':type==='effects'?'Efek':type==='text'?'Teks & Tipografi':type==='shape'?'Edit Bentuk':type==='three'?'True 3D & Camera':type==='hier'?'Scene Graph / Parenting':type==='keys'?'Keyframes':'Properti',html,type==='shape'?{headerActionHTML:`<button id="shapePenToolHeader" class="shapeStudioHeaderAction" type="button">${shapePenSvg}<span>${l.shape==='vector'?'Edit Points':'Pen Tool'}</span></button>`}:{ });
     this.setTimelineInspectorScope?.(true);
     if(type==='blend')$('#drawer').classList.add('blendOpacityDrawer');
+    if(type==='shape')$('#drawer').classList.add('shapeStudioDrawer');
     if(type==='effects'){$('#drawer').classList.add('effectsDrawer');$('#drawer').classList.toggle('effectEaseDrawer',!!this.effectEaseEditorOpen)}
     if(type==='move'){
       $('#drawer').classList.add('transformDrawer');
@@ -29268,38 +29681,109 @@ class UIController{
     loadFont()
   }
   shapeStudioDefs(l){
-    const longEdge=Math.max(1,+model.project?.width||1,+model.project?.height||1),shortEdge=Math.max(1,Math.min(+model.project?.width||1,+model.project?.height||1)),shape=l.shape||'rect';
+    const longEdge=Math.max(1,+model.project?.width||1,+model.project?.height||1),shortEdge=Math.max(1,Math.min(+model.project?.width||1,+model.project?.height||1)),st=omsShapeState(l,model.time),shape=l.shape||'rect';
     const common=[{id:'w',label:'Lebar',min:1,max:longEdge*4,step:1,def:shortEdge*.5,integer:true},{id:'h',label:'Tinggi',min:1,max:longEdge*4,step:1,def:shortEdge*.5,integer:true}];
-    if(shape==='rect')common.push({id:'radius',label:'Corner Radius',min:0,max:Math.max(1,Math.min(+l.w||1,+l.h||1)/2),step:1,def:0,integer:true});
-    else if(shape==='triangle')common.push({id:'shapeTip',label:'Posisi Puncak',min:0,max:100,step:1,def:50,integer:true,suffix:'%'});
-    else if(shape==='star'){common.push({id:'shapePoints',label:'Jumlah Titik',min:3,max:32,step:1,def:5,integer:true});common.push({id:'shapeInner',label:'Inner Radius',min:2,max:98,step:1,def:46,integer:true,suffix:'%'});common.push({id:'shapePhase',label:'Rotasi Bentuk',min:-180,max:180,step:1,def:0,suffix:'°'})}
-    else if(shape==='polygon'){common.push({id:'shapeSides',label:'Jumlah Sisi',min:3,max:32,step:1,def:6,integer:true});common.push({id:'shapePhase',label:'Rotasi Bentuk',min:-180,max:180,step:1,def:0,suffix:'°'})}
-    else if(shape==='line')common.push({id:'strokeWidth',label:'Ketebalan Garis',min:1,max:Math.max(64,shortEdge*.25),step:1,def:8,integer:true});
-    else if(shape==='arrow'){common.push({id:'shapeArrowHead',label:'Panjang Kepala',min:5,max:80,step:1,def:35,integer:true,suffix:'%'});common.push({id:'shapeArrowBody',label:'Tebal Batang',min:3,max:90,step:1,def:28,integer:true,suffix:'%'})}
+    if(shape==='rect')common.push({id:'radius',label:'Radius',min:0,max:Math.max(1,Math.min(st.w,st.h)/2),step:1,def:0,integer:true});
+    else if(shape==='triangle')common.push({id:'shapeTip',label:'Puncak',min:0,max:100,step:1,def:50,integer:true,suffix:'%'});
+    else if(shape==='star'){common.push({id:'shapePoints',label:'Titik',min:3,max:32,step:1,def:5,integer:true});common.push({id:'shapeInner',label:'Inner',min:2,max:98,step:1,def:46,integer:true,suffix:'%'});common.push({id:'shapePhase',label:'Rotasi',min:-180,max:180,step:1,def:0,suffix:'°'})}
+    else if(shape==='polygon'){common.push({id:'shapeSides',label:'Sisi',min:3,max:32,step:1,def:6,integer:true});common.push({id:'shapePhase',label:'Rotasi',min:-180,max:180,step:1,def:0,suffix:'°'})}
+    else if(shape==='line')common.push({id:'strokeWidth',label:'Garis',min:1,max:Math.max(64,shortEdge*.25),step:1,def:8,integer:true});
+    else if(shape==='arrow'){common.push({id:'shapeArrowHead',label:'Kepala',min:5,max:80,step:1,def:35,integer:true,suffix:'%'});common.push({id:'shapeArrowBody',label:'Batang',min:3,max:90,step:1,def:28,integer:true,suffix:'%'})}
     return common
   }
-  shapeStudioParamValue(l,def){const v=Number(l?.[def.id]);return Number.isFinite(v)?v:Number(def.def)||0}
+  shapeStudioActiveDefs(l){
+    if(l.shape==='vector')return[{id:'strokeWidth',label:'Stroke',min:0,max:Math.max(64,Math.min(+model.project?.width||1,+model.project?.height||1)*.25),step:1,def:4,integer:true}];
+    return this.shapeStudioDefs(l);
+  }
+  shapeStudioParamValue(l,def){return omsShapeValue(l,def.id,Number(def.def)||0,model.time)}
   shapeStudioRulerMetrics(def){
     const min=Number(def.min)||0,max=Number(def.max)||0,span=Math.max(.000001,max-min),step=Math.max(.000001,Number(def.step)||1),unitsPerTick=Math.max(step,this.effectRulerNiceStep(span/120)),spacing=12,padding=360;
     return{min,max,span,step,unitsPerTick,spacing,major:spacing*5,padding,def:clamp(Number(def.def)||0,min,max)}
   }
-  shapeStudioRulerHTML(l,def){
+  shapeStudioRulerHTML(l,def,activeProp=''){
     const value=clamp(this.shapeStudioParamValue(l,def),def.min,def.max),display=def.integer?String(Math.round(value)):String(Number(value.toFixed(2)));
-    const label=def.suffix?`${esc(def.label)} <small>${esc(def.suffix)}</small>`:esc(def.label);
-    return `<div class="shapeStudioRow effectParamRow effectParamRulerRow" data-shape-row="${def.id}"><div class="effectRulerTop"><span class="effectParamLabel">${label}</span></div><div class="effectRulerMain"><div class="effectParamRulerShell" data-shape-ruler="${def.id}" tabindex="0" role="slider" aria-label="${esc(def.label)}"><div class="effectParamRulerViewport"><div class="effectParamRulerContent"><div class="effectParamRulerMinor"></div><div class="effectParamRulerMajor"></div><div class="effectParamRulerDefault"></div></div><div class="effectParamRulerPlayhead"></div><div class="effectParamRulerShine"></div></div></div><div class="effectRulerSideControls"><input class="effectParamNumber" data-shape-number="${def.id}" type="number" min="${def.min}" max="${def.max}" step="${def.step}" value="${display}" aria-label="${esc(def.label)}"></div></div></div>`
+    const hasKeys=(l.kf?.[def.id]?.length||0)>0,isAct=def.id===activeProp;
+    return `<div class="omsShParamRow ${isAct?'active':''} ${hasKeys?'has-keys':''}" data-shape-row="${def.id}"><button type="button" class="omsShPillLabel" data-shape-select="${def.id}"><i class="omsShKfDot" aria-hidden="true"></i><span>${esc(def.label)}</span></button><div class="omsShRuler effectParamRulerShell" data-shape-ruler="${def.id}" tabindex="0" role="slider" aria-label="${esc(def.label)}"><div class="omsShRulerViewport"><div class="effectParamRulerContent omsShRulerContent"><div class="omsShRulerMinor"></div><div class="effectParamRulerDefault omsShRulerDefault"></div></div><div class="omsShRulerPlayhead"></div></div></div><label class="omsShNumWrap ${def.suffix?'has-suffix':''}"><input class="omsShNumBox" data-shape-number="${def.id}" type="number" min="${def.min}" max="${def.max}" step="${def.step}" value="${display}" ${l.locked?'disabled':''} aria-label="${esc(def.label)}">${def.suffix?`<span>${esc(def.suffix)}</span>`:''}</label></div>`
   }
   updateShapeStudioRuler(row,def,value){
-    const shell=row?.querySelector?.('[data-shape-ruler]');if(!shell)return;const m=this.shapeStudioRulerMetrics(def),content=shell.querySelector('.effectParamRulerContent'),defaultMark=shell.querySelector('.effectParamRulerDefault'),v=clamp(Number(value)||0,m.min,m.max),ticks=Math.max(1,m.span/m.unitsPerTick),width=Math.max(shell.clientWidth||0,m.padding*2+ticks*m.spacing);
+    const shell=row?.querySelector?.('[data-shape-ruler]');if(!shell)return;const m=this.shapeStudioRulerMetrics(def),content=shell.querySelector('.omsShRulerContent'),defaultMark=shell.querySelector('.omsShRulerDefault'),v=clamp(Number(value)||0,m.min,m.max),ticks=Math.max(1,m.span/m.unitsPerTick),width=Math.max(shell.clientWidth||0,m.padding*2+ticks*m.spacing);
     shell.style.setProperty('--effect-ruler-spacing',`${m.spacing}px`);shell.style.setProperty('--effect-ruler-major-spacing',`${m.major}px`);shell.style.setProperty('--effect-ruler-content-width',`${width}px`);
     if(content){content.style.width=`${width}px`;const center=(shell.clientWidth||0)/2,offset=m.padding+((v-m.min)/m.unitsPerTick)*m.spacing;content.style.transform=`translateX(${(center-offset).toFixed(2)}px)`}
     if(defaultMark){const off=m.padding+((m.def-m.min)/m.unitsPerTick)*m.spacing;defaultMark.style.left=`${(off-3).toFixed(2)}px`}
     shell.setAttribute('aria-valuemin',String(m.min));shell.setAttribute('aria-valuemax',String(m.max));shell.setAttribute('aria-valuenow',String(v));
-    const number=row.querySelector('[data-shape-number]');if(number&&document.activeElement!==number){number.value=def.integer?String(Math.round(v)):String(Number(v.toFixed(2)))}if(number){const text=String(number.value??'0'),width=Math.max(48,Math.min(104,Math.round(Math.max(4,text.length)*7.8+16)));number.style.width=`${width}px`}
+    const number=row.querySelector('[data-shape-number]');if(number&&document.activeElement!==number&&!number._omsShEditing){number.value=def.integer?String(Math.round(v)):String(Number(v.toFixed(2)))}
   }
   shapeStudioHTML(l){
-    if(l.shape==='vector')return `<div class="drawerBody shapeStudio"><section class="shapeStudioCard"><div class="shapeStudioHead"><div><b>Vector Path</b><small>${Array.isArray(l.vectorNodes)?l.vectorNodes.length:0} anchor • geometry Bézier native Open Motion</small></div><span class="badge3d">PATH</span></div><div class="shapeStudioOptions"><label class="shapeStudioOption"><span>Tutup Path</span><input id="vectorClosed" type="checkbox" ${l.vectorClosed?'checked':''}></label><label class="shapeStudioOption"><span>Line Cap</span><select id="shapeLineCap"><option value="butt" ${l.shapeLineCap==='butt'?'selected':''}>Butt</option><option value="round" ${(!l.shapeLineCap||l.shapeLineCap==='round')?'selected':''}>Round</option><option value="square" ${l.shapeLineCap==='square'?'selected':''}>Square</option></select></label></div><div class="shapeStudioRows">${this.shapeStudioRulerHTML(l,{id:'strokeWidth',label:'Stroke Width',min:0,max:Math.max(64,Math.min(model.project.width,model.project.height)*.25),step:1,def:4,integer:true})}</div></section></div>`;
-    const names={rect:'Rectangle',ellipse:'Ellipse',triangle:'Triangle',star:'Star',polygon:'Polygon',diamond:'Diamond',line:'Line',arrow:'Arrow'},defs=this.shapeStudioDefs(l);
-    return `<div class="drawerBody shapeStudio"><section class="shapeStudioCard"><div class="shapeStudioHead"><div><b>Geometry</b><small>Ruler memakai unit project dan tetap konsisten di semua aspect ratio.</small></div><select id="shapeType" class="shapeStudioSelect">${Object.entries(names).map(([id,name])=>`<option value="${id}" ${l.shape===id?'selected':''}>${name}</option>`).join('')}</select></div><div class="shapeStudioRows">${defs.map(def=>this.shapeStudioRulerHTML(l,def)).join('')}</div><div class="shapeStudioOptions"><label class="shapeStudioOption"><span>Kunci Rasio</span><input id="shapeLockAspect" type="checkbox" ${l.shapeLockAspect!==false?'checked':''}></label>${l.shape==='line'?`<label class="shapeStudioOption"><span>Line Cap</span><select id="shapeLineCap"><option value="butt" ${l.shapeLineCap==='butt'?'selected':''}>Butt</option><option value="round" ${(!l.shapeLineCap||l.shapeLineCap==='round')?'selected':''}>Round</option><option value="square" ${l.shapeLineCap==='square'?'selected':''}>Square</option></select></label>`:''}</div></section></div>`
+    const defs=this.shapeStudioActiveDefs(l);
+    if(this._shapeActiveLayerId!==l.id||!defs.some(d=>d.id===this._shapeActiveProp)){
+      this._shapeActiveLayerId=l.id;
+      this._shapeActiveProp=defs[0]?.id||'w';
+    }
+    const activeProp=this._shapeActiveProp;
+    const activeKeys=l.kf?.[activeProp]||[],hasKeys=activeKeys.length>0,onKey=model.anim.hasKeyAt(l,activeProp,model.time,.015),canEase=activeKeys.length>=2;
+    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const kfSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 18.5 12 12 20.5 5.5 12Z"/><path d="M9.6 12h4.8"/><path class="omsShKfPlus" d="M12 9.6v4.8"/></svg>';
+    const easeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M7 17c4.5 0 5.5-10 10-10"/></svg>';
+    const resetSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+    const capVal=l.shapeLineCap||'round';
+    const capIcons={
+      butt:'<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v10H4" opacity=".95"/><line x1="20" y1="5" x2="20" y2="15"/><circle cx="20" cy="10" r="1.4" fill="currentColor"/></svg>',
+      round:'<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h14a5 5 0 0 1 0 10H4" opacity=".95"/><circle cx="18" cy="10" r="1.4" fill="currentColor"/></svg>',
+      square:'<svg viewBox="0 0 28 20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h19v10H4" opacity=".95"/><circle cx="18" cy="10" r="1.4" fill="currentColor"/></svg>'
+    };
+    const capControl=`<div class="omsShOptRow"><span>Line Cap</span><div class="omsShSegIcons" role="group" aria-label="Line Cap">${['butt','round','square'].map(id=>`<button type="button" data-sh-cap="${id}" class="${capVal===id?'active':''}" title="${id[0].toUpperCase()+id.slice(1)}" ${l.locked?'disabled':''}>${capIcons[id]}</button>`).join('')}</div><select id="shapeLineCap" class="omsShHiddenSelect" aria-hidden="true"><option value="butt" ${capVal==='butt'?'selected':''}>Butt</option><option value="round" ${capVal==='round'?'selected':''}>Round</option><option value="square" ${capVal==='square'?'selected':''}>Square</option></select></div>`;
+    const rail=`<nav class="omsShRail" aria-label="Kontrol Edit Bentuk">
+      <button type="button" class="omsShRailBtn" data-sh-action="back" title="Kembali" aria-label="Kembali">${backSvg}</button>
+      <button type="button" class="omsShRailBtn ${hasKeys?'has-kf':''} ${onKey?'on-kf':''}" data-sh-action="kf" aria-pressed="${onKey}" title="${onKey?'Hapus keyframe':'Tambah keyframe'}" aria-label="Keyframe parameter" ${l.locked?'disabled':''}>${kfSvg}</button>
+      <button type="button" class="omsShRailBtn ${canEase?'ease-active':''}" data-sh-action="ease" title="Curve Editor" aria-label="Easing parameter" ${!canEase||l.locked?'disabled':''}>${easeSvg}</button>
+      <button type="button" class="omsShRailBtn" data-sh-action="reset" title="Reset parameter" aria-label="Reset parameter" ${l.locked?'disabled':''}>${resetSvg}</button>
+    </nav>`;
+    if(l.shape==='vector'){
+      const nodeCount=Array.isArray(l.vectorNodes)?l.vectorNodes.length:0;
+      const bezierSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8 16C10 9 14 7 16 6"/><circle cx="12" cy="8" r="1.4" fill="currentColor" stroke="none"/></svg>';
+      return `<div class="drawerBody shapeStudio">${rail}<div class="omsShMain"><div class="omsShVectorHead"><span class="omsShVectorIcon">${bezierSvg}</span><div class="omsShVectorMeta"><b>Vector Path</b><small>${nodeCount} anchor • geometry Bézier native</small></div><button type="button" class="omsShVectorBtn" data-sh-pen ${l.locked?'disabled':''}>Edit Points</button></div><section class="omsShParamsCard">${defs.map(def=>this.shapeStudioRulerHTML(l,def,activeProp)).join('')}</section><div class="omsShOptions"><label class="omsShOptRow"><span>Tutup Path</span><input id="vectorClosed" class="omsShToggle" type="checkbox" ${l.vectorClosed?'checked':''} ${l.locked?'disabled':''}></label>${capControl}</div></div></div>`;
+    }
+    const shapeMeta=[
+      ['rect','Rect','<rect x="4" y="6" width="16" height="12" rx="2.5"/>'],
+      ['ellipse','Elips','<ellipse cx="12" cy="12" rx="8" ry="6"/>'],
+      ['triangle','Segitiga','<path d="M12 4.5 20 19H4Z"/>'],
+      ['star','Bintang','<path d="M12 3.5l2.6 5.3 5.9.8-4.25 4.1 1 5.8L12 16.75 6.75 19.5l1-5.8L3.5 9.6l5.9-.8Z"/>'],
+      ['polygon','Poligon','<path d="M12 3.5 19.5 8v8L12 20.5 4.5 16V8Z"/>'],
+      ['diamond','Wajik','<path d="M12 3.5 20 12l-8 8.5L4 12Z"/>'],
+      ['line','Garis','<line x1="4" y1="18" x2="20" y2="6" stroke-width="2.4"/>'],
+      ['arrow','Panah','<path d="M4 12h15M13.5 6.5 19.5 12l-6 5.5"/>']
+    ];
+    const names={rect:'Rectangle',ellipse:'Ellipse',triangle:'Triangle',star:'Star',polygon:'Polygon',diamond:'Diamond',line:'Line',arrow:'Arrow'};
+    const typeStrip=`<div class="omsShTypeStrip" role="tablist" aria-label="Jenis bentuk">${shapeMeta.map(([id,short,path])=>`<button type="button" class="omsShTypeBtn ${l.shape===id?'active':''}" data-shape-pick="${id}" role="tab" aria-selected="${l.shape===id}" title="${names[id]}" ${l.locked?'disabled':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg><span>${short}</span></button>`).join('')}</div><select id="shapeType" class="omsShHiddenSelect" aria-hidden="true">${Object.entries(names).map(([id,name])=>`<option value="${id}" ${l.shape===id?'selected':''}>${name}</option>`).join('')}</select>`;
+    return `<div class="drawerBody shapeStudio">${rail}<div class="omsShMain">${typeStrip}<section class="omsShParamsCard">${defs.map(def=>this.shapeStudioRulerHTML(l,def,activeProp)).join('')}</section><div class="omsShOptions"><label class="omsShOptRow"><span>Kunci Rasio</span><input id="shapeLockAspect" class="omsShToggle" type="checkbox" ${l.shapeLockAspect!==false?'checked':''} ${l.locked?'disabled':''}></label>${l.shape==='line'?capControl:''}</div></div></div>`;
+  }
+  syncShapeStudio(l){
+    const drawer=$('#drawer');
+    if(!l||!drawer||!drawer.classList.contains('shapeStudioDrawer')||drawer.classList.contains('hidden'))return;
+    const defs=this.shapeStudioActiveDefs(l);
+    if(!defs.some(d=>d.id===this._shapeActiveProp))this._shapeActiveProp=defs[0]?.id||'w';
+    const activeProp=this._shapeActiveProp;
+    for(const def of defs){
+      const row=drawer.querySelector(`[data-shape-row="${def.id}"]`);
+      if(!row)continue;
+      const hasK=(l.kf?.[def.id]?.length||0)>0;
+      row.classList.toggle('active',def.id===activeProp);
+      row.classList.toggle('has-keys',hasK);
+      this.updateShapeStudioRuler(row,def,this.shapeStudioParamValue(l,def));
+    }
+    const activeKeys=l.kf?.[activeProp]||[],hasKeys=activeKeys.length>0,onKey=model.anim.hasKeyAt(l,activeProp,model.time,.015),canEase=activeKeys.length>=2;
+    const kfBtn=drawer.querySelector('[data-sh-action="kf"]');
+    if(kfBtn){
+      kfBtn.classList.toggle('has-kf',hasKeys);
+      kfBtn.classList.toggle('on-kf',onKey);
+      kfBtn.setAttribute('aria-pressed',String(onKey));
+      kfBtn.title=onKey?'Hapus keyframe':'Tambah keyframe';
+    }
+    const easeBtn=drawer.querySelector('[data-sh-action="ease"]');
+    if(easeBtn){
+      easeBtn.disabled=!canEase||!!l.locked;
+      easeBtn.classList.toggle('ease-active',canEase);
+    }
   }
   primitiveToVectorNodes(l){
     const st=omsShapeState(l),w=st.w,h=st.h,rx=w/2,ry=h/2,node=(x,y,inX=x,inY=y,outX=x,outY=y,mode='corner')=>({x,y,inX,inY,outX,outY,handleMode:mode});let nodes=[],closed=true;
@@ -29314,20 +29798,90 @@ class UIController{
     return{nodes,closed}
   }
   bindShapeStudio(l){
-    const defs=l.shape==='vector'?[{id:'strokeWidth',label:'Stroke Width',min:0,max:Math.max(64,Math.min(model.project.width,model.project.height)*.25),step:1,def:4,integer:true}]:this.shapeStudioDefs(l),defMap=new Map(defs.map(def=>[def.id,def]));
+    const drawer=$('#drawer'),defs=this.shapeStudioActiveDefs(l);
     const invalidate=()=>{const e=renderer.textures?.get?.(l.id);if(e)e.signature=null;try{timelinePreRender?.invalidate?.('shape-geometry')}catch(err){}editorInvalidation.requestRender('shape-studio')};
-    const syncAll=()=>{for(const def of defs){const row=$(`[data-shape-row="${def.id}"]`);if(row)this.updateShapeStudioRuler(row,def,this.shapeStudioParamValue(l,def))}};
-    const setValue=(def,raw,{fromRuler=false}={})=>{let value=clamp(Number(raw)||0,def.min,def.max);if(def.integer)value=Math.round(value);const oldW=Math.max(1,+l.w||1),oldH=Math.max(1,+l.h||1);l[def.id]=value;if(l.shapeLockAspect!==false&&(def.id==='w'||def.id==='h')){const ratio=oldW/oldH;if(def.id==='w')l.h=Math.max(1,value/Math.max(.0001,ratio));else l.w=Math.max(1,value*ratio)}syncAll();invalidate();return value};
-    const type=$('#shapeType');if(type)type.onchange=e=>{history.push();l.shape=e.target.value;if(l.shape==='star'){l.shapePoints??=5;l.shapeInner??=46}else if(l.shape==='polygon')l.shapeSides??=6;else if(l.shape==='triangle')l.shapeTip??=50;else if(l.shape==='arrow'){l.shapeArrowHead??=35;l.shapeArrowBody??=28}invalidate();this.openInspector('shape')};
-    const lock=$('#shapeLockAspect');if(lock)lock.onchange=e=>{l.shapeLockAspect=e.target.checked};
-    const cap=$('#shapeLineCap');if(cap)cap.onchange=e=>{history.push();l.shapeLineCap=e.target.value;invalidate()};
-    const closed=$('#vectorClosed');if(closed)closed.onchange=e=>{history.push();l.vectorClosed=e.target.checked;invalidate()};
-    for(const def of defs){const row=$(`[data-shape-row="${def.id}"]`),shell=row?.querySelector('[data-shape-ruler]'),number=row?.querySelector('[data-shape-number]');if(!row)continue;this.updateShapeStudioRuler(row,def,this.shapeStudioParamValue(l,def));let gesture=null;
-      const finish=()=>{if(!gesture)return;gesture=null;shell?.classList.remove('active');timeline.rebuild();renderer.render()};
+    const writeShapeProp=(prop,val)=>{
+      if((l.kf?.[prop]?.length||0)>0)model.anim.setKey(l,prop,model.time,val,'ease-in-out',.015);
+      else l[prop]=val;
+    };
+    const setActive=prop=>{
+      if(!defs.some(d=>d.id===prop))return;
+      this._shapeActiveProp=prop;
+      this.syncShapeStudio(l);
+    };
+    const syncAll=()=>this.syncShapeStudio(l);
+    const setValue=(def,raw)=>{
+      if(l.locked)return this.shapeStudioParamValue(l,def);
+      let value=clamp(Number(raw)||0,def.min,def.max);
+      if(def.integer)value=Math.round(value);
+      const oldW=Math.max(1,omsShapeValue(l,'w',+l.w||1,model.time)),oldH=Math.max(1,omsShapeValue(l,'h',+l.h||1,model.time));
+      writeShapeProp(def.id,value);
+      if(l.shapeLockAspect!==false&&(def.id==='w'||def.id==='h')){
+        const ratio=oldW/oldH;
+        if(def.id==='w')writeShapeProp('h',Math.max(1,Math.round(value/Math.max(.0001,ratio))));
+        else writeShapeProp('w',Math.max(1,Math.round(value*ratio)));
+      }
+      syncAll();invalidate();return value;
+    };
+    const switchShapeType=nextShape=>{
+      if(l.locked||!nextShape||nextShape===l.shape)return;
+      history.push();
+      l.shape=nextShape;
+      if(l.shape==='star'){l.shapePoints??=5;l.shapeInner??=46}
+      else if(l.shape==='polygon')l.shapeSides??=6;
+      else if(l.shape==='triangle')l.shapeTip??=50;
+      else if(l.shape==='arrow'){l.shapeArrowHead??=35;l.shapeArrowBody??=28}
+      invalidate();
+      this.openInspector('shape');
+    };
+    const type=$('#shapeType');if(type)type.onchange=e=>switchShapeType(e.target.value);
+    $$('[data-shape-pick]').forEach(btn=>btn.onclick=()=>switchShapeType(btn.dataset.shapePick));
+    const lock=$('#shapeLockAspect');if(lock)lock.onchange=e=>{if(l.locked)return;l.shapeLockAspect=e.target.checked};
+    const cap=$('#shapeLineCap');
+    const setCap=val=>{if(l.locked)return;history.push();l.shapeLineCap=val;if(cap)cap.value=val;$$('[data-sh-cap]').forEach(b=>b.classList.toggle('active',b.dataset.shCap===val));invalidate()};
+    if(cap)cap.onchange=e=>setCap(e.target.value);
+    $$('[data-sh-cap]').forEach(b=>b.onclick=()=>setCap(b.dataset.shCap));
+    const closed=$('#vectorClosed');if(closed)closed.onchange=e=>{if(l.locked)return;history.push();l.vectorClosed=e.target.checked;invalidate()};
+    drawer?.querySelector('[data-sh-action="back"]')?.addEventListener('click',()=>this.openInspectorRoot());
+    drawer?.querySelector('[data-sh-action="kf"]')?.addEventListener('click',()=>{
+      if(l.locked)return;
+      const def=defs.find(d=>d.id===this._shapeActiveProp)||defs[0];if(!def)return;
+      history.push();
+      model.anim.toggleKey(l,def.id,model.time,this.shapeStudioParamValue(l,def));
+      invalidate();timeline.rebuild();renderer.render();this.syncShapeStudio(l);
+    });
+    drawer?.querySelector('[data-sh-action="ease"]')?.addEventListener('click',()=>{
+      const def=defs.find(d=>d.id===this._shapeActiveProp)||defs[0];
+      if(!def||(l.kf?.[def.id]?.length||0)<2)return toast('Tambahkan minimal 2 keyframe terlebih dahulu');
+      this.shapeStudioReturnToStudio=true;
+      this.openGraphEditor(def.id);
+    });
+    drawer?.querySelector('[data-sh-action="reset"]')?.addEventListener('click',()=>{
+      if(l.locked)return;
+      const activeDef=defs.find(d=>d.id===this._shapeActiveProp)||defs[0];if(!activeDef)return;
+      const curVal=this.shapeStudioParamValue(l,activeDef);
+      const isActiveDef=Math.abs(curVal-activeDef.def)<0.001;
+      history.push();
+      if(!isActiveDef){
+        writeShapeProp(activeDef.id,activeDef.def);
+        toast(`${activeDef.label} direset`);
+      }else{
+        for(const d of defs)writeShapeProp(d.id,d.def);
+        toast('Parameter bentuk direset');
+      }
+      invalidate();timeline.rebuild();renderer.render();this.syncShapeStudio(l);
+    });
+    for(const def of defs){
+      const row=drawer?.querySelector(`[data-shape-row="${def.id}"]`),shell=row?.querySelector('[data-shape-ruler]'),number=row?.querySelector('[data-shape-number]'),pill=row?.querySelector('[data-shape-select]');
+      if(!row)continue;
+      pill?.addEventListener('click',()=>setActive(def.id));
+      let gesture=null;
+      const finish=()=>{if(!gesture)return;gesture=null;shell?.classList.remove('active');timeline.rebuild();renderer.render();this.syncShapeStudio(l)};
       if(shell){
         shell.onpointerdown=e=>{
-          if(e.pointerType==='mouse'&&e.button!==0)return;
+          if(l.locked||(e.pointerType==='mouse'&&e.button!==0))return;
           e.preventDefault();
+          setActive(def.id);
           const m=this.shapeStudioRulerMetrics(def);
           history.push();
           gesture={id:e.pointerId,x:e.clientX,start:this.shapeStudioParamValue(l,def),m};
@@ -29338,14 +29892,28 @@ class UIController{
           if(!gesture||gesture.id!==e.pointerId)return;
           e.preventDefault();
           const dx=e.clientX-gesture.x,delta=dx/gesture.m.spacing*gesture.m.unitsPerTick;
-          setValue(def,gesture.start-delta,{fromRuler:true})
+          setValue(def,gesture.start-delta);
         };
         shell.onpointerup=finish;shell.onpointercancel=finish;shell.onlostpointercapture=finish
       }
-      if(number){this.autoSizeEffectNumberInput(number);let pushed=false;const checkpoint=()=>{if(!pushed){history.push();pushed=true}};number.onfocus=checkpoint;number.onpointerdown=checkpoint;number.oninput=e=>{checkpoint();setValue(def,e.target.value);const text=String(number.value??'0');number.style.width=`${Math.max(48,Math.min(104,Math.round(Math.max(4,text.length)*7.8+16)))}px`};number.onchange=()=>{pushed=false;timeline.rebuild();renderer.render()};number.onblur=()=>{pushed=false}}
+      if(number){
+        let pushed=false;
+        const checkpoint=()=>{if(!pushed&&!l.locked){history.push();pushed=true}};
+        number.onfocus=()=>{setActive(def.id);number._omsShEditing=true;checkpoint()};
+        number.onpointerdown=()=>{if(!l.locked)checkpoint()};
+        number.oninput=e=>{if(l.locked)return;checkpoint();const v=Number(e.target.value);if(Number.isFinite(v))setValue(def,v)};
+        number.onchange=()=>{pushed=false;number._omsShEditing=false;timeline.rebuild();renderer.render();this.syncShapeStudio(l)};
+        number.onblur=()=>{pushed=false;number._omsShEditing=false;this.syncShapeStudio(l)}
+      }
     }
-    const pen=$('#shapePenToolHeader');if(pen)pen.onclick=()=>{if(l.shape!=='vector'){history.push();const converted=this.primitiveToVectorNodes(l);l.shape='vector';l.vectorNodes=converted.nodes;l.vectorClosed=converted.closed;l.radius=0;const e=renderer.textures?.get?.(l.id);if(e)e.signature=null}this.startVectorPenTool(l)};
-    syncAll()
+    const openPen=()=>{if(l.locked)return;if(l.shape!=='vector'){history.push();const converted=this.primitiveToVectorNodes(l);l.shape='vector';l.vectorNodes=converted.nodes;l.vectorClosed=converted.closed;l.radius=0;const e=renderer.textures?.get?.(l.id);if(e)e.signature=null}this.startVectorPenTool(l)};
+    const pen=$('#shapePenToolHeader');if(pen)pen.onclick=openPen;
+    drawer?.querySelector('[data-sh-pen]')?.addEventListener('click',openPen);
+    if(!this._shapeBusBound){
+      this._shapeBusBound=true;
+      for(const ev of ['model:changed','model:restored'])bus.on(ev,()=>{if(this.drawerMode==='shape'){const cur=model.selectedLayer?.();if(cur)this.syncShapeStudio?.(cur);}});
+    }
+    syncAll();requestAnimationFrame(()=>this.syncShapeStudio(l));
   }
   hierarchyHTML(l){const opts=model.layers.filter(x=>x.id!==l.id&&x.type!=='audio').map(x=>`<option value="${x.id}" ${l.parentId===x.id?'selected':''}>${esc(x.name)}</option>`).join('');return `<div class="drawerBody propPanel"><div class="propRow"><label>Parent</label><select id="parentSelect"><option value="">Tidak ada</option>${opts}</select><span></span></div><div class="miniNote">Transform child mengikuti posisi, skala, rotasi, opacity dan Z dari parent. Gunakan Null sebagai controller beberapa layer.</div><div class="hierarchyList">${model.layers.map(x=>`<div class="hierarchyItem ${x.id===l.id?'sel':''}"><span>${x.type==='camera'?'▣':x.type==='group'?'▱':x.type==='null'?'◎':x.type==='mesh'?'◫':'◇'}</span><div>${esc(x.name)}<small>${x.parentId?'child':'root'} • Z ${Math.round(x.z||0)}</small></div><span>${x.id===l.id?'●':''}</span></div>`).join('')}</div></div>`}
   threeHTML(l){if(l.type==='camera'){
@@ -29375,15 +29943,96 @@ class UIController{
     $$('[data-key]').forEach(b=>b.onclick=()=>{history.push();const p=b.dataset.key,val=p.includes('.')?this.getNested(l,p):model.prop(l,p);model.anim.toggleKey(l,p,model.time,+val||0);b.classList.toggle('on');timeline.rebuild();renderer.render()});
     if(type==='color'){const set=v=>{l.color=v;$('#fillHex').value=v;renderer.render()};$('#fillColor').oninput=e=>set(e.target.value);$('#fillHex').onchange=e=>{history.push();set(e.target.value)}}
     if(type==='blend'){
+      const drawer=$('#drawer');
       const range=$('#blendOpacityRange'),number=$('#blendOpacityNumber');let opacityHistoryPending=false;
       const checkpoint=()=>{if(!opacityHistoryPending){history.push();opacityHistoryPending=true}};
-      const applyOpacity=raw=>{const percent=clamp(Math.round(Number(raw)||0),0,100);this.setTransformValue(l,'opacity',percent/100);if(range)range.value=percent;if(number)number.value=percent;$$('[data-opacity-preset]').forEach(button=>button.classList.toggle('active',+button.dataset.opacityPreset===percent));editorInvalidation.requestRender('blend-opacity')};
-      const commitOpacity=()=>{opacityHistoryPending=false;timeline.rebuild();renderer.render()};
-      if(range){range.onpointerdown=checkpoint;range.onfocus=checkpoint;range.oninput=e=>{checkpoint();applyOpacity(e.target.value)};range.onchange=commitOpacity;range.onblur=()=>{opacityHistoryPending=false}}
-      if(number){number.onfocus=checkpoint;number.onpointerdown=checkpoint;number.oninput=e=>{checkpoint();applyOpacity(e.target.value)};number.onchange=commitOpacity;number.onblur=()=>{opacityHistoryPending=false}}
-      $$('[data-opacity-preset]').forEach(button=>button.onclick=()=>{history.push();applyOpacity(button.dataset.opacityPreset);opacityHistoryPending=false;timeline.rebuild();renderer.render()});
-      $$('[data-blend-toggle]').forEach(button=>button.onclick=()=>button.closest('.blendCategory')?.classList.toggle('open'));
-      $$('[data-blend-mode]').forEach(button=>button.onclick=()=>{const mode=normalizeBlendMode(button.dataset.blendMode);if(mode===normalizeBlendMode(l.blend))return;history.push();l.blend=mode;$$('[data-blend-mode]').forEach(item=>{const active=item.dataset.blendMode===mode;item.classList.toggle('active',active);item.setAttribute('aria-pressed',String(active))});const label=$('#blendCurrentLabel');if(label)label.textContent=blendModeLabel(mode);button.closest('.blendCategory')?.classList.add('open');renderer.render();toast(`Blending: ${blendModeLabel(mode)}`)});
+      const applyOpacity=raw=>{
+        if(l.locked)return;
+        const percent=clamp(Math.round(Number(raw)||0),0,100);
+        this.setTransformValue(l,'opacity',percent/100);
+        if(range){range.value=percent;range.style.setProperty('--bo-pct',percent+'%');}
+        if(number&&!number._boEditing)number.value=percent;
+        $$('[data-opacity-preset]').forEach(button=>button.classList.toggle('active',+button.dataset.opacityPreset===percent));
+        editorInvalidation.requestRender('blend-opacity');
+      };
+      const commitOpacity=()=>{opacityHistoryPending=false;this.syncBlendOpacity(l);timeline.rebuild();renderer.render()};
+      if(range){
+        range.onpointerdown=()=>{if(l.locked)return;range._boDragging=true;checkpoint()};
+        range.onfocus=()=>{if(l.locked)return;checkpoint()};
+        range.oninput=e=>{if(l.locked)return;checkpoint();applyOpacity(e.target.value)};
+        range.onchange=()=>{range._boDragging=false;commitOpacity()};
+        range.onpointerup=()=>{range._boDragging=false};
+        range.onpointercancel=()=>{range._boDragging=false;opacityHistoryPending=false};
+        range.onblur=()=>{range._boDragging=false;opacityHistoryPending=false};
+      }
+      if(number){
+        number.onfocus=()=>{if(l.locked)return;number._boEditing=true;checkpoint()};
+        number.onpointerdown=()=>{if(l.locked)return;checkpoint()};
+        number.oninput=e=>{if(l.locked)return;checkpoint();const v=Number(e.target.value);if(Number.isFinite(v))applyOpacity(v)};
+        number.onchange=()=>{number._boEditing=false;commitOpacity()};
+        number.onblur=()=>{number._boEditing=false;opacityHistoryPending=false;this.syncBlendOpacity(l)};
+      }
+      $$('[data-opacity-preset]').forEach(button=>button.onclick=()=>{if(l.locked)return;history.push();applyOpacity(button.dataset.opacityPreset);opacityHistoryPending=false;this.syncBlendOpacity(l);timeline.rebuild();renderer.render()});
+      drawer?.querySelector('[data-bo-action="back"]')?.addEventListener('click',()=>this.openInspectorRoot());
+      drawer?.querySelector('[data-bo-action="kf"]')?.addEventListener('click',()=>{
+        if(l.locked)return;
+        history.push();
+        model.anim.toggleKey(l,'opacity',model.time,clamp(model.prop(l,'opacity'),0,1));
+        timeline.rebuild();
+        renderer.render();
+        this.syncBlendOpacity(l);
+      });
+      drawer?.querySelector('[data-bo-action="ease"]')?.addEventListener('click',()=>{
+        if((l.kf?.opacity?.length||0)<2)return toast('Tambahkan minimal 2 keyframe terlebih dahulu');
+        this.blendOpacityReturnToStudio=true;
+        this.openGraphEditor('opacity');
+      });
+      drawer?.querySelector('[data-bo-action="reset"]')?.addEventListener('click',()=>{
+        if(l.locked)return;
+        const curOp=clamp(model.prop(l,'opacity'),0,1);
+        const curBlend=normalizeBlendMode(l.blend);
+        const curMatte=trackMatteSettings(l).mode;
+        if(curOp===1&&curBlend==='source-over'&&curMatte==='none')return;
+        history.push();
+        this.setTransformValue(l,'opacity',1);
+        l.blend='source-over';
+        l.trackMatte={...trackMatteSettings(l),mode:'none'};
+        refreshMatteUI();
+        this.syncBlendOpacity(l);
+        timeline.rebuild();
+        renderer.render();
+        toast('Blending & Opacity direset');
+      });
+      const activateCat=cat=>{
+        this._blendActiveCat=cat;
+        $$('[data-bo-cat]').forEach(btn=>{
+          const isAct=btn.dataset.boCat===cat;
+          btn.classList.toggle('active',isAct);
+          btn.setAttribute('aria-selected',String(isAct));
+        });
+        $$('[data-bo-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.boPanel===cat));
+      };
+      $$('[data-bo-cat]').forEach(btn=>btn.onclick=()=>{
+        const cat=btn.dataset.boCat;
+        activateCat(cat);
+        if(cat==='normal'&&!l.locked&&normalizeBlendMode(l.blend)!=='source-over'){
+          history.push();
+          l.blend='source-over';
+          this.syncBlendOpacity(l);
+          renderer.render();
+          toast('Blending: Normal');
+        }
+      });
+      $$('[data-blend-mode]').forEach(button=>button.onclick=()=>{
+        if(l.locked)return;
+        const mode=normalizeBlendMode(button.dataset.blendMode);
+        if(mode===normalizeBlendMode(l.blend))return;
+        history.push();
+        l.blend=mode;
+        this.syncBlendOpacity(l);
+        renderer.render();
+        toast(`Blending: ${blendModeLabel(mode)}`);
+      });
       l.trackMatte=trackMatteSettings(l);
       const mattePanel=$('#blendTrackMatte'),matteTargets=$('#blendMaskTargets'),matteState=$('#blendMaskState'),matteNote=$('#blendMaskNote');
       const refreshMatteUI=()=>{
@@ -29395,11 +30044,18 @@ class UIController{
         matteTargets?.classList.toggle('hidden',settings.scope!=='selected');
         if(matteState)matteState.textContent=settings.mode==='none'?'Nonaktif':settings.mode==='exclude'?'Exclude':'Mask';
         if(matteNote){const below=eligible.filter(layer=>model.layers.indexOf(layer)>sourceIndex).length,chosen=settings.targetIds.filter(id=>validIds.has(id)).length;matteNote.textContent=settings.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':settings.scope==='below'?`Mempengaruhi ${below} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${chosen} layer yang dipilih.`}
+        const maskCatBtn=drawer?.querySelector('[data-bo-cat="mask"]');
+        if(maskCatBtn){maskCatBtn.classList.toggle('has-active',settings.mode!=='none');maskCatBtn.classList.toggle('is-exclude',settings.mode==='exclude');}
       };
-      $$('[data-matte-mode]').forEach(button=>button.onclick=()=>{const mode=TRACK_MATTE_MODES.has(button.dataset.matteMode)?button.dataset.matteMode:'none';if(mode===trackMatteSettings(l).mode)return;history.push();l.trackMatte={...trackMatteSettings(l),mode};refreshMatteUI();renderer.render();timeline.rebuild();toast(mode==='none'?'Masking dinonaktifkan':mode==='exclude'?'Exclude aktif':'Mask aktif')});
-      $$('[data-matte-scope]').forEach(button=>button.onclick=()=>{const scope=TRACK_MATTE_SCOPES.has(button.dataset.matteScope)?button.dataset.matteScope:'below';if(scope===trackMatteSettings(l).scope)return;history.push();l.trackMatte={...trackMatteSettings(l),scope};refreshMatteUI();renderer.render();timeline.rebuild()});
-      $$('[data-matte-target]').forEach(input=>input.onchange=()=>{history.push();const settings=trackMatteSettings(l),ids=new Set(settings.targetIds);if(input.checked)ids.add(input.dataset.matteTarget);else ids.delete(input.dataset.matteTarget);l.trackMatte={...settings,targetIds:[...ids]};refreshMatteUI();renderer.render();timeline.rebuild()});
-      refreshMatteUI()
+      $$('[data-matte-mode]').forEach(button=>button.onclick=()=>{if(l.locked)return;const mode=TRACK_MATTE_MODES.has(button.dataset.matteMode)?button.dataset.matteMode:'none';if(mode===trackMatteSettings(l).mode)return;history.push();l.trackMatte={...trackMatteSettings(l),mode};refreshMatteUI();this.syncBlendOpacity(l);renderer.render();timeline.rebuild();toast(mode==='none'?'Masking dinonaktifkan':mode==='exclude'?'Exclude aktif':'Mask aktif')});
+      $$('[data-matte-scope]').forEach(button=>button.onclick=()=>{if(l.locked)return;const scope=TRACK_MATTE_SCOPES.has(button.dataset.matteScope)?button.dataset.matteScope:'below';if(scope===trackMatteSettings(l).scope)return;history.push();l.trackMatte={...trackMatteSettings(l),scope};refreshMatteUI();renderer.render();timeline.rebuild()});
+      $$('[data-matte-target]').forEach(input=>input.onchange=()=>{if(l.locked)return;history.push();const settings=trackMatteSettings(l),ids=new Set(settings.targetIds);if(input.checked)ids.add(input.dataset.matteTarget);else ids.delete(input.dataset.matteTarget);l.trackMatte={...settings,targetIds:[...ids]};refreshMatteUI();renderer.render();timeline.rebuild()});
+      refreshMatteUI();
+      if(!this._blendBusBound){
+        this._blendBusBound=true;
+        for(const ev of ['model:changed','model:restored'])bus.on(ev,()=>{if(this.drawerMode==='blend'){const cur=model.selectedLayer?.();if(cur)this.syncBlendOpacity?.(cur);}});
+      }
+      this.syncBlendOpacity(l);
     }
     if(type==='mask'){$('#maskEnabled').onchange=e=>{history.push();l.mask.enabled=e.target.checked;renderer.render()};$('#maskType').value=l.mask.type;$('#maskType').onchange=e=>{history.push();l.mask.type=e.target.value;renderer.render()}}
     if(type==='text')this.bindTextTypography(l)
@@ -29691,6 +30347,8 @@ class UIController{
     $('#drawer')?.classList.add('curveGraphDrawer');
     const goBack=()=>{
       if(this.colorFillReturnToStudio){this.colorFillReturnToStudio=false;this.openInspector('color');return;}
+      if(this.blendOpacityReturnToStudio){this.blendOpacityReturnToStudio=false;this.openInspector('blend');return;}
+      if(this.shapeStudioReturnToStudio){this.shapeStudioReturnToStudio=false;this.openInspector('shape');return;}
       if(this.borderShadowReturnToStudio){
         this.borderShadowReturnToStudio=false;this.openInspector('border-shadow');return
       }
@@ -69818,50 +70476,119 @@ html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!imp
     overflow-y:hidden!important;
   }
 }
-.blendOpacityPanel{display:flex;flex-direction:column;gap:8px;padding:9px;background:#171b29;scroll-padding-top:106px}
-.blendOpacityCard,.blendCurrent,.blendCategory{border:1px solid #30384d;background:#202638;border-radius:10px;overflow:hidden}
-.blendOpacityCard{position:sticky;top:0;z-index:5;flex:0 0 auto;padding:10px;box-shadow:0 7px 16px rgba(9,12,19,.72)}
-.blendOpacityHeading{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-.blendOpacityHeading>div{flex:1;min-width:0}
-.blendOpacityHeading b{display:block;color:#edf2fb;font-size:11px}
-.blendOpacityHeading small{display:block;color:#818ca3;font-size:8px;margin-top:2px}
-.blendOpacityControl{display:grid;grid-template-columns:24px minmax(0,1fr) 64px;align-items:center;gap:8px}
-.blendOpacityIcon{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#151a27;color:var(--accent);font-size:16px}
-.blendOpacityControl input[type=range]{min-width:0;width:100%}
-.blendOpacityControl label{height:32px;border:1px solid #394259;border-radius:8px;background:#111622;display:grid;grid-template-columns:1fr auto;align-items:center;padding:0 7px;color:#8d98ad}
-.blendOpacityControl label:focus-within{border-color:var(--accent)}
-.blendOpacityControl input[type=number]{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eef3fb;text-align:right;font:700 12px/1 system-ui;-moz-appearance:textfield}
-.blendOpacityControl input[type=number]::-webkit-inner-spin-button,.blendOpacityControl input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.blendOpacityPresets{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:8px}
-.blendOpacityPresets button{height:25px;border:1px solid #343d53;border-radius:6px;background:#181e2d;color:#8f9ab0;font-size:8px}
-.blendOpacityPresets button.active{border-color:var(--accent);background:#1c3436;color:#9cf4de}
-.blendCurrent{min-height:34px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.blendCurrent span{color:#808ba1;font-size:8px;text-transform:uppercase;letter-spacing:.55px}
-.blendCurrent b{color:var(--accent);font-size:10px}
-.blendCategories{display:grid;gap:6px}
-.blendCategoryHead{width:100%;height:34px;border:0;background:transparent;color:#d9e0ed;display:grid;grid-template-columns:14px 1fr auto;align-items:center;text-align:left;padding:0 9px}
-.blendCategoryHead b{font-size:10px}
-.blendCategoryHead small{color:#77839a;font-size:7px}
-.blendCategoryArrow{font-size:18px;color:#8591a8;transform-origin:center;transition:transform .14s ease}
-.blendCategory.open .blendCategoryArrow{transform:rotate(90deg);color:var(--accent)}
-.blendModeGrid{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding:0 7px 8px}
-.blendCategory.open .blendModeGrid{display:grid}
-.blendModeBtn{position:relative;min-width:0;min-height:63px;border:1px solid #353e55;border-radius:8px;background:#252b3f;color:#9ca7bb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:5px 3px}
-.blendModeBtn:active,.blendModeBtn:focus-visible{border-color:var(--accent);outline:none}
-.blendModeBtn.active{border-color:var(--accent);background:#1d3437;color:#dffcf4;box-shadow:inset 0 -2px 0 var(--accent)}
-.blendModeSwatch{position:relative;display:block;width:36px;height:25px}
-.blendModeSwatch i{position:absolute;width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.32)}
-.blendModeSwatch i:first-child{left:1px;top:2px;background:linear-gradient(135deg,#705bd6 0 48%,#f0ba55 49% 100%)}
-.blendModeSwatch i:last-child{right:1px;top:0;background:linear-gradient(135deg,#40d6b6 0 48%,#df557e 49% 100%)}
-.blendModeName{max-width:100%;font-size:7.5px;line-height:1.1;white-space:normal;text-align:center}
-.blendModeCheck{display:none;position:absolute;right:4px;top:3px;color:var(--accent);font-size:8px}
-.blendModeBtn.active .blendModeCheck{display:block}
-.blendMaskCard{border:1px solid #354057;background:#1d2333;border-radius:12px;padding:10px;overflow:hidden;flex:0 0 auto}.blendMaskCard.inactive{border-color:#2b3244}.blendMaskHeading{display:flex;align-items:center;gap:8px}.blendMaskGlyph{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:#182a2e;color:#73e2bd;font-size:18px}.blendMaskHeading>div{flex:1;min-width:0}.blendMaskHeading b{display:block;color:#edf2fb;font-size:11px}.blendMaskHeading small{display:block;color:#8490a7;font-size:8px;margin-top:2px}.blendMaskState{border:1px solid #3b465e;border-radius:999px;padding:4px 7px;color:#9aa6bb;font-size:8px}.blendMaskCard:not(.inactive) .blendMaskState{border-color:#4f9d8b;background:#18322f;color:#8ff0d5}.blendMaskSource{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:9px;padding:8px;border-radius:8px;background:#151b29}.blendMaskSource span{color:#cbd4e4;font-size:9px;font-weight:700;white-space:nowrap}.blendMaskSource small{color:#7f8ba1;font-size:7px;text-align:right;line-height:1.35}.blendMaskModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}.blendMaskModes button,.blendMaskScopes button{border:1px solid #353e53;background:#20273a;color:#9ca8bd;border-radius:9px;min-width:0}.blendMaskModes button{min-height:58px;display:grid;place-items:center;align-content:center;gap:2px}.blendMaskModes i{font-style:normal;font-size:20px}.blendMaskModes span,.blendMaskScopes span{font-size:9px;font-weight:700}.blendMaskModes small,.blendMaskScopes small{font-size:7px;color:#77839a}.blendMaskModes button.active,.blendMaskScopes button.active{border-color:#66d9ba;background:#19322f;color:#a1f1dc;box-shadow:inset 0 0 0 1px rgba(115,226,189,.16)}.blendMaskModes button[data-matte-mode=exclude].active{border-color:#e690a8;background:#34202b;color:#ffc0d0}.blendMaskScopeTitle{margin:10px 1px 5px;color:#8c98ad;font-size:8px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}.blendMaskScopes{display:grid;grid-template-columns:1fr 1fr;gap:6px}.blendMaskScopes button{min-height:42px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:6px}.blendMaskTargets{display:grid;gap:4px;margin-top:7px;max-height:150px;overflow:auto;padding-right:2px}.blendMaskTarget{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #30394d;border-radius:8px;background:#171d2b}.blendMaskTarget:has(input:checked){border-color:#4c9f8a;background:#18302f}.blendMaskTarget input{width:16px;height:16px;accent-color:#73e2bd}.blendMaskTarget span{min-width:0}.blendMaskTarget b,.blendMaskTarget small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.blendMaskTarget b{font-size:9px;color:#cbd5e5}.blendMaskTarget small{font-size:7px;color:#7f8ba1;margin-top:2px}.blendMaskEmpty,.blendMaskNote{padding:8px;border-radius:7px;background:#151a27;color:#7f8ba1;font-size:8px;line-height:1.4}.blendMaskNote{margin-top:7px}.blendMaskCard.inactive .blendMaskSource,.blendMaskCard.inactive .blendMaskScopes,.blendMaskCard.inactive .blendMaskScopeTitle,.blendMaskCard.inactive .blendMaskTargets,.blendMaskCard.inactive .blendMaskNote{opacity:.58}
-@media(max-width:390px){
-  .blendOpacityPanel{padding:7px;gap:6px;scroll-padding-top:98px}.blendOpacityCard{padding:8px}.blendModeGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0 5px 6px}.blendModeBtn{min-height:58px;padding:4px 2px}.blendModeSwatch{transform:scale(.9)}.blendModeName{font-size:7px}.blendMaskCard{padding:8px}.blendMaskModes button{min-height:52px}.blendMaskSource{padding:7px}.blendMaskTargets{max-height:132px}
+/* oms-blend-opacity-v251 — Alight Motion style matching Border & Shadow & Color Fill */
+.drawer.blendOpacityDrawer{height:min(336px,68%);max-height:68%;overflow:hidden}
+.drawer.blendOpacityDrawer .drawerHead{height:36px;min-height:36px;padding:0 8px;background:#161b28;border-bottom:1px solid #2b3347}
+.drawer.blendOpacityDrawer .drawerHead b{font-size:12px;font-weight:750;color:#eef2fb}
+.drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8}
+.omsBoRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
+.omsBoRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omsBoRailBtn:active{transform:scale(.95)}
+.omsBoRailBtn:disabled{opacity:.32;pointer-events:none}
+.omsBoRailBtn svg{width:20px;height:20px;display:block}
+.omsBoRailBtn.has-kf{color:#d8e6f7}
+.omsBoRailBtn.on-kf{background:rgba(24,214,154,.14);border-color:rgba(24,214,154,.45);color:#18d69a}
+.omsBoRailBtn.on-kf .omsBoKfPlus{opacity:0}
+.omsBoRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
+.omsBoRailBtn[data-bo-action="reset"]{margin-top:auto;color:#8c9ab4}
+.omsBoRailBtn[data-bo-action="reset"]:hover{color:#e8edf8;background:rgba(255,255,255,.06)}
+.omsBoMain{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:8px 9px 9px;gap:7px}
+.omsBoOpacityBox{background:#10141f;border:1px solid #283044;border-radius:10px;padding:7px 9px;display:flex;flex-direction:column;gap:6px;flex:0 0 auto}
+.omsBoOpRow{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;align-items:center;gap:7px}
+.omsBoOpLabel{display:inline-flex;align-items:center;gap:5px;color:#cfd7e8;font-size:11px;font-weight:750;white-space:nowrap}
+.omsBoOpLabel svg{width:15px;height:15px;color:#18d69a;flex-shrink:0}
+.omsBoKfDot{width:5px;height:5px;border-radius:50%;background:#ff6b9d;display:none;flex-shrink:0}
+.omsBoOpacityBox.has-keys .omsBoKfDot{display:inline-block}
+.omsBoRangeWrap{display:flex;align-items:center;height:28px;min-width:0}
+#blendOpacityRange{width:100%;height:5px;border-radius:999px;appearance:none;-webkit-appearance:none;background:linear-gradient(90deg,#18d69a 0 var(--bo-pct,100%),#2b3348 var(--bo-pct,100%) 100%);outline:none;cursor:pointer;margin:0}
+#blendOpacityRange:disabled{opacity:.45;cursor:not-allowed}
+#blendOpacityRange::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#eef4ff;border:2.5px solid #18d69a;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer;transition:transform .1s}
+#blendOpacityRange::-webkit-slider-thumb:active{transform:scale(1.12)}
+#blendOpacityRange::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#eef4ff;border:2.5px solid #18d69a;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer}
+.omsBoNumWrap{position:relative;display:inline-flex;align-items:center;height:30px;border:1px solid #30394f;border-radius:7px;background:#1c2233;padding:0 17px 0 4px}
+.omsBoNumWrap:focus-within{border-color:#18d69a}
+.omsBoNumWrap span{position:absolute;right:6px;color:#8d9ab2;font-size:10px;font-weight:700;pointer-events:none}
+#blendOpacityNumber{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eef3fb;text-align:right;font:700 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;padding:0}
+#blendOpacityNumber::-webkit-inner-spin-button,#blendOpacityNumber::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.omsBoSubRow{display:flex;align-items:center;gap:7px;min-width:0}
+.blendOpacityPresets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:1;min-width:0}
+.blendOpacityPresets button{height:23px;border:1px solid #2d364d;border-radius:6px;background:#181e2d;color:#8f9ab2;font:650 9.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;padding:0;transition:background .12s,border-color .12s,color .12s}
+.blendOpacityPresets button.active{border-color:rgba(24,214,154,.55);background:rgba(24,214,154,.14);color:#8df6d6}
+.blendOpacityPresets button:disabled{opacity:.42;cursor:not-allowed}
+.omsBoActiveBadge{flex:0 0 auto;max-width:110px;height:23px;padding:0 8px;border:1px solid rgba(24,214,154,.35);border-radius:999px;background:#152829;color:#18d69a;font-size:9.5px;font-weight:750;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omsBoSplit{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:108px minmax(0,1fr);gap:7px;overflow:hidden}
+.omsBoCatList{background:#10141f;border:1px solid #283044;border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.omsBoCatList::-webkit-scrollbar{display:none}
+.omsBoCatBtn{position:relative;flex:0 0 auto;height:32px;border:1px solid transparent;border-radius:7px;background:transparent;color:#9aa6be;font:650 11px/1 ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 9px;text-align:left;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
+.omsBoCatBtn:active{transform:scale(.97)}
+.omsBoCatBtn.active{background:#1e2638;border-color:#33405c;color:#eef3fb}
+.omsBoCatBtn.active:before{content:"";position:absolute;left:2px;top:7px;bottom:7px;width:2.5px;border-radius:2px;background:#18d69a}
+.omsBoCatBtn.has-active{color:#d8f8ee}
+.omsBoCatDot{width:6px;height:6px;border-radius:50%;background:#18d69a;box-shadow:0 0 6px rgba(24,214,154,.7);display:none;flex-shrink:0}
+.omsBoCatBtn.has-active .omsBoCatDot{display:block}
+.omsBoCatBtn.is-exclude.has-active .omsBoCatDot{background:#ff7aa0;box-shadow:0 0 6px rgba(255,122,160,.7)}
+.omsBoModePane{background:#10141f;border:1px solid #283044;border-radius:10px;padding:6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;min-width:0;min-height:0}
+.omsBoModeGroup{display:none}
+.omsBoModeGroup.active{display:flex;flex-direction:column;gap:5px}
+.blendModeBtn{width:100%;min-height:38px;border:1px solid #2b344b;border-radius:8px;background:#1c2233;color:#d6deee;display:grid;grid-template-columns:34px minmax(0,1fr) 18px;align-items:center;gap:8px;padding:5px 8px;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
+.blendModeBtn:active,.blendModeBtn:focus-visible{border-color:#18d69a;outline:none}
+.blendModeBtn.active{border-color:rgba(24,214,154,.55);background:#172b2e;color:#e8fff9;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.blendModeSwatch{isolation:isolate;position:relative;display:block;width:30px;height:20px;flex-shrink:0}
+.blendModeSwatch i{position:absolute;width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.32);top:1px}
+.blendModeSwatch i:first-child{left:0;background:linear-gradient(135deg,#705bd6 0 48%,#f0ba55 49% 100%)}
+.blendModeSwatch i:last-child{right:0;background:linear-gradient(135deg,#40d6b6 0 48%,#df557e 49% 100%)}
+.blendModeName{font:650 11.5px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blendModeCheck{display:grid;place-items:center;width:16px;height:16px;color:#18d69a;opacity:0;transition:opacity .12s}
+.blendModeCheck svg{width:14px;height:14px;display:block}
+.blendModeBtn.active .blendModeCheck{opacity:1}
+.omsBoNormalHint{padding:8px 9px;border-radius:8px;background:#161c2a;border:1px dashed #2b354b;color:#8391aa;font-size:10px;line-height:1.45}
+.blendMaskCard{gap:7px;padding:2px}
+.omsBoMaskHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0}
+.omsBoMaskHead>div{min-width:0}
+.omsBoMaskHead b{display:block;color:#edf2fb;font-size:11.5px}
+.omsBoMaskHead small{display:block;color:#8490a7;font-size:9px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blendMaskState{flex:0 0 auto;border:1px solid #38435b;border-radius:999px;padding:3px 8px;color:#9aa6bb;font-size:9px;font-weight:700}
+.blendMaskCard:not(.inactive) .blendMaskState{border-color:rgba(24,214,154,.48);background:#172b2e;color:#8ff0d5}
+.blendMaskModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.blendMaskModes button{min-height:54px;border:1px solid #2e3750;background:#1c2233;color:#9ca8bd;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;cursor:pointer;min-width:0}
+.blendMaskModes button svg{width:18px;height:18px;display:block}
+.blendMaskModes span{font-size:9.5px;font-weight:700}
+.blendMaskModes small{font-size:7.5px;color:#78859d}
+.blendMaskModes button.active{border-color:rgba(24,214,154,.55);background:#172b2e;color:#9bf3da;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.blendMaskModes button[data-matte-mode=exclude].active{border-color:#e690a8;background:#34202b;color:#ffc0d0}
+.blendMaskScopeTitle{margin:2px 2px 0;color:#8c98ad;font-size:8.5px;font-weight:750;text-transform:uppercase;letter-spacing:.07em}
+.blendMaskScopes{display:grid;grid-template-columns:1fr 1fr;background:#22283a;border:1px solid #30394f;border-radius:8px;overflow:hidden}
+.blendMaskScopes button{min-height:36px;border:0;border-right:1px solid #30394f;background:transparent;color:#a8b3c9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 5px;cursor:pointer;min-width:0}
+.blendMaskScopes button:last-child{border-right:0}
+.blendMaskScopes span{font-size:9.5px;font-weight:700}
+.blendMaskScopes small{font-size:7.5px;color:#7d89a0}
+.blendMaskScopes button.active{background:#2d364d;color:#18d69a}
+.blendMaskTargets{display:grid;gap:4px;max-height:118px;overflow-y:auto;padding-right:2px}
+.blendMaskTargets.hidden{display:none}
+.blendMaskTarget{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #2e3750;border-radius:7px;background:#171d2b;cursor:pointer}
+.blendMaskTarget:has(input:checked){border-color:rgba(24,214,154,.5);background:#172b2e}
+.blendMaskTarget input{width:15px;height:15px;accent-color:#18d69a;flex-shrink:0}
+.blendMaskTarget span{min-width:0}
+.blendMaskTarget b,.blendMaskTarget small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blendMaskTarget b{font-size:9.5px;color:#dce5f5}
+.blendMaskTarget small{font-size:7.5px;color:#7f8ba1;margin-top:1px}
+.blendMaskEmpty,.blendMaskNote{padding:7px 8px;border-radius:7px;background:#151a27;color:#8290a8;font-size:9px;line-height:1.4}
+.blendMaskCard.inactive .blendMaskScopes,.blendMaskCard.inactive .blendMaskScopeTitle,.blendMaskCard.inactive .blendMaskTargets,.blendMaskCard.inactive .blendMaskNote{opacity:.52}
+@media(max-width:440px){
+  .drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{grid-template-columns:40px minmax(0,1fr)}
+  .omsBoMain{padding:6px 7px 7px;gap:6px}
+  .omsBoOpacityBox{padding:6px 7px}
+  .omsBoOpRow{grid-template-columns:auto minmax(0,1fr) 52px;gap:5px}
+  .omsBoOpLabel{font-size:10px}
+  .omsBoSplit{grid-template-columns:92px minmax(0,1fr);gap:5px}
+  .omsBoCatBtn{height:30px;font-size:10.5px;padding:0 7px}
+  .blendModeBtn{min-height:36px;padding:4px 7px;gap:6px}
+  .blendModeName{font-size:10.5px}
+  .omsBoActiveBadge{max-width:86px;padding:0 6px;font-size:9px}
 }
 @media(min-width:900px){
-  .blendModeGrid{grid-template-columns:repeat(3,minmax(0,1fr))}.blendModeBtn{min-height:68px}.blendOpacityPanel{padding:12px}
+  .omsBoMain{padding:10px 11px}
+  .omsBoSplit{grid-template-columns:116px minmax(0,1fr)}
 }
 
 /* V5.102 — Edit Points uses the same mobile height envelope as Inspector. */
