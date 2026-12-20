@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 — Alight Motion–Style Inspector Redesign (Color & Fill, Blending & Opacity, Edit Shape)
+
+- **Color & Fill (`#oms-color-fill-v250`):** Align the Color & Fill studio with the Border & Shadow design language, adding a 46 px left action rail (Back, Keyframe, Curve Editor with return-to-studio, Reset), monochrome SVG mode tabs (Transparent, Solid, Gradient, Media), a 2×7 quick swatch palette with saved-color strip, an inline 2D SV + Hue + Alpha + HEX color picker with `Studio` hand-off, gradient stop cards with swap and angle controls, and a media source card with segmented Fit modes.
+- **Blending & Opacity (`#oms-blend-opacity-v251`):** Redesign Blending & Opacity into an Alight Motion–style 2-column category and blend-mode selector (`Normal`, `Gelapkan`, `Cerahkan`, `Kontras`, `Perbedaan`, `Warna`, plus `Mask` for Track Matte) with a pinned Opacity slider/numeric bar, quick presets, isolated dual-circle blend swatches, left keyframe/easing/reset rail with Curve Editor return, and live playhead/undo synchronization.
+- **Edit Shape (`#oms-shape-studio-v252`):** Redesign Edit Bentuk with a compact header Pen Tool / Edit Points pill, left keyframe/easing/reset rail, horizontal SVG primitive shape selector strip, single-row tactile scrub rulers with auto-keying and GPU texture signature sync (`omsShapeState`), pill toggles for Aspect Lock / Close Path, and 3-way segmented Line Cap controls.
+- Refresh the PWA shell cache (`open-motion-pwa-20261220-inspector-redesign`).
+
 ## 2026-12-18 — Template Editor after AM Link Import
 
 - Open the Template Editor automatically after successfully importing an Alight Motion share link from the Link/QR dialog. Keep the replaced media in the project when continuing to the timeline or export.
