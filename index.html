@@ -8136,34 +8136,35 @@ body #desktopCanvasSplitToolbarBtn,
 .omFillTools button:active{transform:scale(.95)}
 .omFillTools button svg{width:20px;height:20px;display:block}
 .omFillTools button.active{background:#1b2c32;border-color:rgba(24,214,154,.48);color:#18d69a;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
-.omFillGradient{display:flex;flex-direction:column;gap:8px;min-width:0}
-.omFillGradTop{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:6px;align-items:stretch}
-.omFillGradientPreview{position:relative;height:32px;border-radius:8px;border:1px solid #344059;overflow:hidden;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/10px 10px}
+.omFillGradient{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;flex:1;min-height:112px;padding:6px 4px 8px;min-width:0}
+.omFillGradTypes{width:100%;max-width:198px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#141824;border:1px solid #283044;border-radius:9px;padding:3px}
+.omFillGradTypes button{height:34px;border:1px solid transparent;border-radius:6px;background:#232a3d;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0;touch-action:manipulation;transition:background .14s,border-color .14s,transform .1s}
+.omFillGradTypes button:active{transform:scale(.95)}
+.omFillGradTypes button.active{background:#182330;border-color:rgba(24,214,154,.48);box-shadow:inset 0 0 0 1px rgba(24,214,154,.18)}
+.omFillGradIcon{display:block;width:26px;height:18px;border-radius:4px;border:1.5px solid #e6edf9;box-sizing:border-box}
+.omFillGradIcon.linear{background:linear-gradient(180deg,#eef4ff 0%,#263047 100%)}
+.omFillGradTypes button.active .omFillGradIcon.linear{background:linear-gradient(180deg,#eef4ff 0%,#18d69a 100%);border-color:#eef4ff}
+.omFillGradIcon.radial{background:radial-gradient(circle at center,#263047 0%,#eef4ff 76%);border-color:#eef4ff}
+.omFillGradTypes button.active .omFillGradIcon.radial{background:radial-gradient(circle at center,#18d69a 0%,#eef4ff 78%)}
+.omFillGradIcon.sweep{background:conic-gradient(from 90deg at 50% 50%,#263047 0deg,#eef4ff 270deg,#263047 360deg)}
+.omFillGradTypes button.active .omFillGradIcon.sweep{background:conic-gradient(from 90deg at 50% 50%,#18d69a 0deg,#eef4ff 270deg,#18d69a 360deg);border-color:#eef4ff}
+.omFillGradTrackRow{width:100%;max-width:360px;display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:0;padding:0 2px}
+.omFillGradSwatch{position:relative;z-index:2;width:34px;height:34px;border-radius:7px;border:2px solid #eef4ff;box-shadow:0 2px 8px rgba(0,0,0,.48);padding:0;overflow:hidden;cursor:pointer;touch-action:manipulation;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/8px 8px;transition:transform .1s,border-color .14s,box-shadow .14s}
+.omFillGradSwatch:active{transform:scale(.93)}
+.omFillGradSwatch i{position:absolute;inset:0;display:block}
+.omFillGradBarWrap{position:relative;z-index:1;height:16px;margin:0 -3px;border-top:1px solid #30394f;border-bottom:1px solid #30394f;overflow:hidden;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/8px 8px;cursor:pointer}
 .omFillGradLayer{position:absolute;inset:0;pointer-events:none}
-.omFillSwapBtn{height:32px;border-radius:8px;border:1px solid #30394f;background:#22283a;color:#cfd7e8;display:grid;place-items:center;cursor:pointer;padding:0}
-.omFillSwapBtn:active{background:#2d364d}
-.omFillSwapBtn svg{width:17px;height:17px;display:block}
-.omFillStops{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.omFillStopBtn{background:#1d2333;border:1px solid #2e3750;border-radius:8px;padding:6px 8px;display:flex;align-items:center;gap:8px;text-align:left;cursor:pointer;color:#eef2fb;min-width:0}
-.omFillStopBtn:active{background:#252c40}
-.omFillStopSwatch{position:relative;width:26px;height:26px;flex:0 0 26px;border-radius:6px;border:1.5px solid rgba(255,255,255,.3);overflow:hidden;background:conic-gradient(#343c4f 25%,#1e2433 0 50%,#343c4f 0 75%,#1e2433 0) 0 0/8px 8px}
-.omFillStopSwatch i{position:absolute;inset:0;display:block}
-.omFillStopMeta{display:grid;gap:2px;min-width:0}
-.omFillStopMeta small{color:#9aa6be;font-size:10px;line-height:1.1}
-.omFillStopMeta b{font:600 11px/1.1 ui-monospace,Consolas,monospace;color:#eef2fb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.omFillGradSubRow{display:flex;align-items:center;justify-content:center;gap:8px;color:#7e8ba4;font-size:9.5px;min-height:22px}
+.omFillSwapChip{height:24px;padding:0 8px;border-radius:999px;border:1px solid #30394f;background:#1d2333;color:#cfd7e8;display:inline-flex;align-items:center;gap:4px;font:650 9.5px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer}
+.omFillSwapChip:active{background:#2a334a}
+.omFillSwapChip svg{width:13px;height:13px;display:block}
+.omFillStopBarBack{position:relative;z-index:1;height:34px;padding:0 8px;border:0;border-right:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.22);color:inherit;display:inline-flex;align-items:center;gap:4px;font:700 10.5px/1 ui-sans-serif,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.omFillStopBarBack svg{width:14px;height:14px;display:block}
+.omFillColorBar.isStopEdit{grid-template-columns:auto minmax(0,1fr) 36px}
 .omFillSeg{background:#22283a;border:1px solid #30394f;border-radius:8px;overflow:hidden;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .omFillSeg button{height:32px;border:0;border-right:1px solid #30394f;background:transparent;color:#c2cbe0;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .omFillSeg button:last-child{border-right:0}
 .omFillSeg button.active{background:#2d364d;color:#18d69a}
-.omFillAngleRow{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;gap:7px;align-items:center}
-.omFillAngleLbl{height:34px;min-width:58px;padding:0 10px;border:1px solid #30394f;border-radius:7px;background:#22283a;color:#cfd7e8;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
-.omFillAngleTrack{display:flex;align-items:center;height:34px;padding:0 8px;border:1px solid #30394f;border-radius:7px;background:#181e2d;min-width:0}
-.omFillAngleTrack input{width:100%;margin:0;accent-color:#18d69a;cursor:pointer}
-.omFillAngleNumWrap{position:relative;display:inline-flex;align-items:center}
-.omFillAngleNum{box-sizing:border-box;width:58px;height:34px;border:1px solid #30394f;border-radius:7px;background:#242a3e;color:#e8ebf2;text-align:center;font:600 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:0 14px 0 4px;outline:none;appearance:textfield;-moz-appearance:textfield}
-.omFillAngleNum::-webkit-inner-spin-button,.omFillAngleNum::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.omFillAngleNum:focus{border-color:#18d69a}
-.omFillAngleNumWrap:after{content:"°";position:absolute;right:6px;color:#9aa6be;font-size:11px;pointer-events:none}
 .omFillMedia{display:flex;flex-direction:column;gap:8px;min-width:0}
 .omFillSourceCard{display:flex;align-items:center;gap:10px;padding:8px 10px;min-height:50px;background:#1d2333;border:1px solid #2e3750;border-radius:9px;color:#eef2fb;text-align:left;width:100%;cursor:pointer;min-width:0}
 .omFillSourceCard:active{background:#252c40}
@@ -9867,12 +9868,13 @@ const omsFill=(()=>{
   const SVG_PLUS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
   const SVG_SWAP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>';
   const SVG_CHEVRON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg>';
-  let solidTool='palette',picking=false,pickerH=null;
+  let solidTool='palette',picking=false,pickerH=null,editingGradStop=null;
   const visual=l=>l&&['shape','text','image','video'].includes(l.type);
   const mediaLayer=l=>['image','video'].includes(l?.type);
   const custom=l=>l?.omFill&&['none','solid','gradient','media'].includes(l.omFill.mode);
   const hex=v=>omsRgbToHex(...v.slice(0,3).map(n=>clamp(+n||0,0,1)*255));
   const rgba=(color,alpha=1)=>Object.values(omsHexToRgb(color)).map(n=>n/255).concat(clamp(+alpha||0,0,1));
+  const clearStopEdit=()=>{editingGradStop=null;pickerH=null};
   function originalColor(l,time=model.time){
     const a=l.amImport;
     if(a?.semanticVersion===192&&a.fillChannel&&l.color===a.initialColor)return OMSAMComplex.value(a.fillChannel,l,time);
@@ -9892,7 +9894,7 @@ const omsFill=(()=>{
     return l.amImport?.gradient?'gradient':'solid';
   }
   function gradient(l){
-    return l.omFill?.gradient||l.amImport?.gradient||{type:'linear',start:[0,.5],end:[1,.5],startColor:hex(color(l)),endColor:'#FFFFFF',startAlpha:color(l)[3],endAlpha:1};
+    return l.omFill?.gradient||l.amImport?.gradient||{type:'linear',start:[.15,.15],end:[.85,.85],startColor:hex(color(l)),endColor:'#FFFFFF',startAlpha:color(l)[3],endAlpha:1};
   }
   function fit(l){return l.omFill?.fit||l.amImport?.fillMode||(mediaLayer(l)&&l.amImport?.semanticVersion===192?'fill':'stretch')}
   function style(ctx,l,w,h,x=0,y=0,time=model.time){
@@ -9986,19 +9988,95 @@ const omsFill=(()=>{
   function savedPalette(){
     try{return JSON.parse(localStorage.getItem('oms.fill.palette')||'[]').filter(s=>/^#[0-9a-f]{6}$/i.test(s)).slice(0,14)}catch{return[]}
   }
+  const activeColorVal=l=>{
+    if(mode(l)==='gradient'&&editingGradStop){
+      const g=gradient(l);
+      return rgba(g[editingGradStop+'Color']||'#FFFFFF',g[editingGradStop+'Alpha']??1);
+    }
+    return color(l);
+  };
+  const applyActiveColor=(l,values)=>{
+    ensure(l);
+    if(mode(l)==='gradient'&&editingGradStop){
+      l.omFill.gradient={...gradient(l),[editingGradStop+'Color']:hex(values),[editingGradStop+'Alpha']:clamp(values[3]??1,0,1)};
+    }else{
+      setColor(l,values);
+    }
+  };
   function savePalette(l){
-    const next=[hex(color(l)),...savedPalette().filter(s=>s!==hex(color(l)))].slice(0,14);
+    const cur=hex(activeColorVal(l));
+    const next=[cur,...savedPalette().filter(s=>s!==cur)].slice(0,14);
     try{localStorage.setItem('oms.fill.palette',JSON.stringify(next))}catch{}
     refresh(l);
   }
   const label=key=>esc(t(key));
   const contrastInk=v=>(v[0]*.2126+v[1]*.7152+v[2]*.0722>.55&&v[3]>.52)?'#141a24':'#f7fafc';
   const barCss=(hexStr,alpha)=>omsColorCss(hexStr,alpha);
-  const gradCss=g=>{
-    const angle=Math.round(Math.atan2(g.end[1]-g.start[1],g.end[0]-g.start[0])*180/Math.PI);
-    const c0=omsColorCss(g.startColor,g.startAlpha??1),c1=omsColorCss(g.endColor,g.endAlpha??1);
-    return g.type==='radial'?`radial-gradient(circle,${c0},${c1})`:`linear-gradient(${angle+90}deg,${c0},${c1})`;
+  const gradBarCss=g=>`linear-gradient(90deg,${omsColorCss(g.startColor,g.startAlpha??1)},${omsColorCss(g.endColor,g.endAlpha??1)})`;
+  const boxPoint=(q,u,v)=>({x:q[0].x+(q[1].x-q[0].x)*u+(q[3].x-q[0].x)*v,y:q[0].y+(q[1].y-q[0].y)*u+(q[3].y-q[0].y)*v});
+  const boxFraction=(q,p)=>{
+    const exX=q[1].x-q[0].x,exY=q[1].y-q[0].y,eyX=q[3].x-q[0].x,eyY=q[3].y-q[0].y;
+    const det=exX*eyY-exY*eyX;
+    if(Math.abs(det)<1e-6)return[.5,.5];
+    const dx=p.x-q[0].x,dy=p.y-q[0].y;
+    return[clamp((dx*eyY-dy*eyX)/det,-1.5,2.5),clamp((exX*dy-exY*dx)/det,-1.5,2.5)];
   };
+  function activeGradientLayer(){
+    if(ui?.drawerMode!=='color'||renderer.exporting||model.playing)return null;
+    const l=model.selectedLayer?.();
+    if(!l||l.locked||!visual(l)||mode(l)!=='gradient'||!model.layerActiveAt(l,model.time))return null;
+    return l;
+  }
+  function drawGradientHandles(ctx,unitsPerPixel=1,quadOverride=null){
+    const l=activeGradientLayer();if(!l)return;
+    const q=quadOverride||renderer.layerPolygon?.(l);
+    if(!q||q.length<4)return;
+    const g=gradient(l),sPt=boxPoint(q,g.start[0],g.start[1]),ePt=boxPoint(q,g.end[0],g.end[1]);
+    const u=Math.max(.5,Number(unitsPerPixel)||1);
+    ctx.save();
+    ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(sPt.x,sPt.y);ctx.lineTo(ePt.x,ePt.y);
+    ctx.strokeStyle='#ffffff';ctx.lineWidth=3*u;ctx.stroke();
+    ctx.strokeStyle='#0d111a';ctx.lineWidth=1.15*u;ctx.stroke();
+    const drawHandle=(pt,colHex,colAlpha,stopKey)=>{
+      const v=rgba(colHex,colAlpha??1),ring=contrastInk(v),r=9*u;
+      const isActive=(model.gradDrag?.stop===stopKey)||(editingGradStop===stopKey);
+      if(isActive){
+        ctx.beginPath();ctx.arc(pt.x,pt.y,r+3*u,0,Math.PI*2);
+        ctx.strokeStyle='rgba(24,214,154,.85)';ctx.lineWidth=2*u;ctx.stroke();
+      }
+      ctx.beginPath();ctx.arc(pt.x,pt.y,r,0,Math.PI*2);
+      ctx.fillStyle=omsColorCss(colHex,colAlpha??1);ctx.fill();
+      ctx.beginPath();ctx.arc(pt.x,pt.y,Math.max(1,r-1.25*u),0,Math.PI*2);
+      ctx.strokeStyle=ring;ctx.lineWidth=2.3*u;ctx.stroke();
+      ctx.beginPath();ctx.arc(pt.x,pt.y,r+.5*u,0,Math.PI*2);
+      ctx.strokeStyle='rgba(10,14,22,.78)';ctx.lineWidth=1*u;ctx.stroke();
+    };
+    drawHandle(sPt,g.startColor,g.startAlpha,'start');
+    drawHandle(ePt,g.endColor,g.endAlpha,'end');
+    ctx.restore();
+  }
+  function hitTestGradientHandle(p,rect){
+    const l=activeGradientLayer();if(!l)return null;
+    const q=renderer.layerPolygon?.(l);if(!q||q.length<4)return null;
+    const g=gradient(l),sPt=boxPoint(q,g.start[0],g.start[1]),ePt=boxPoint(q,g.end[0],g.end[1]);
+    const u=renderer.canvas.width/Math.max(1,rect?.width||renderer.canvas.clientWidth||renderer.canvas.width);
+    const hitR=26*u,ds=Math.hypot(p.x-sPt.x,p.y-sPt.y),de=Math.hypot(p.x-ePt.x,p.y-ePt.y);
+    if(Math.min(ds,de)>hitR)return null;
+    return{layer:l,stop:ds<=de?'start':'end',q};
+  }
+  function dragGradientHandle(dragState,p){
+    if(!dragState?.layer||!dragState.q)return;
+    const l=dragState.layer;if(l.locked)return;
+    ensure(l);
+    const uv=boxFraction(dragState.q,p);
+    l.omFill.gradient={...gradient(l),[dragState.stop]:uv};
+    const entry=renderer.textures.get(l.id);if(entry)entry.signature=null;
+    const s=window.omsAMGPU?.states?.get(renderer);
+    if(s){omsAMGPU.clearLayerCache(s);omsAMGPU.clearPrecompCache(s)}
+    timelinePreRender.invalidate('color-fill');
+    editorInvalidation.requestRender('color-fill');
+  }
   function drawSvCanvas(canvas,h){
     if(!canvas)return;
     const dpr=Math.min(window.devicePixelRatio||1,2);
@@ -10068,17 +10146,17 @@ const omsFill=(()=>{
     const tabs=[['none',SVG_MODE_NONE],['solid',SVG_MODE_SOLID],['gradient',SVG_MODE_GRADIENT],['media',SVG_MODE_MEDIA]]
       .map(([key,svg])=>modeBtn(key,svg,m===key,key==='media'&&!mediaLayer(l))).join('');
     let content='';
-    if(m==='solid'){
-      const curHex=hex(v),curPct=Math.round(v[3]*100);
+    const renderColorPickerUI=(val,stopKey=null)=>{
+      const curHex=hex(val),curPct=Math.round(val[3]*100);
       const saved=savedPalette().filter(s=>!commonPalette.some(c=>c.toUpperCase()===s.toUpperCase()));
       let cardBody='';
       if(solidTool==='picker'){
-        const hsv=omsRgbToHsv(v[0]*255,v[1]*255,v[2]*255);
+        const hsv=omsRgbToHsv(val[0]*255,val[1]*255,val[2]*255);
         const h=pickerH!==null?pickerH:hsv.h;
         cardBody=`<div class="omFillInlinePicker">
           <div class="omFillSvBox" data-fill-sv><canvas data-fill-sv-canvas></canvas><i class="omFillSvDot" style="left:${hsv.s*100}%;top:${(1-hsv.v)*100}%"></i></div>
           <div class="omFillHueBar" data-fill-hue><i class="omFillBarThumb" style="top:${clamp(h/360,0,1)*100}%"></i></div>
-          <div class="omFillAlphaBar" data-fill-alpha><div class="omFillAlphaFill" style="background:linear-gradient(180deg,${curHex} 0%,rgba(${Math.round(v[0]*255)},${Math.round(v[1]*255)},${Math.round(v[2]*255)},0) 100%)"></div><i class="omFillBarThumb" style="top:${(1-v[3])*100}%"></i></div>
+          <div class="omFillAlphaBar" data-fill-alpha><div class="omFillAlphaFill" style="background:linear-gradient(180deg,${curHex} 0%,rgba(${Math.round(val[0]*255)},${Math.round(val[1]*255)},${Math.round(val[2]*255)},0) 100%)"></div><i class="omFillBarThumb" style="top:${(1-val[3])*100}%"></i></div>
           <div class="omFillPickerFoot">
             <input type="text" class="omFillHexInput" data-fill-hex value="${curHex}" maxlength="7" spellcheck="false" aria-label="Hex">
             <span class="omFillAlphaOut">${curPct}%</span>
@@ -10090,20 +10168,31 @@ const omsFill=(()=>{
         cardBody=`<div class="omFillPalette">${commonPalette.map(c=>`<button type="button" data-swatch="${c}" title="${c}" aria-label="${c}" class="${c.toUpperCase()===curHex?'selected':''}" style="background:${c}"></button>`).join('')}</div>${savedHtml}`;
       }
       const toolBtn=(action,svg,key,active=false)=>`<button type="button" data-fill="${action}" title="${label(key)}" aria-label="${label(key)}" aria-pressed="${active}" class="${active?'active':''}">${svg}</button>`;
-      content=`<div class="omFillSolid"><div class="omFillColorCard">
-        <div class="omFillColorBar" style="color:${contrastInk(v)}"><div class="omFillColorBarTint" style="background:${barCss(curHex,v[3])}"></div><button type="button" class="omFillBarMain" data-fill="bar-edit" title="${label('picker')}"><b>${curHex}</b><span>(${curPct}%)</span></button><button type="button" class="omFillBarSave" data-fill="save" aria-label="${label('save')}" title="${label('save')}"><span class="omFillBarSaveIcon">${SVG_PLUS}</span></button></div>
+      const stopBack=stopKey?`<button type="button" class="omFillStopBarBack" data-fill="stop-done" title="${label('back')}">${SVG_BACK}<span>${label(stopKey)}</span></button>`:'';
+      return `<div class="omFillSolid"><div class="omFillColorCard">
+        <div class="omFillColorBar ${stopKey?'isStopEdit':''}" style="color:${contrastInk(val)}"><div class="omFillColorBarTint" style="background:${barCss(curHex,val[3])}"></div>${stopBack}<button type="button" class="omFillBarMain" data-fill="bar-edit" title="${label('picker')}"><b>${curHex}</b><span>(${curPct}%)</span></button><button type="button" class="omFillBarSave" data-fill="save" aria-label="${label('save')}" title="${label('save')}"><span class="omFillBarSaveIcon">${SVG_PLUS}</span></button></div>
         ${cardBody}
       </div><div class="omFillTools">${toolBtn('sample',SVG_TOOL_DROPPER,'sample',picking)}${toolBtn('tool:picker',SVG_TOOL_PICKER,'picker',!picking&&solidTool==='picker')}${toolBtn('tool:palette',SVG_TOOL_PALETTE,'palette',!picking&&solidTool==='palette')}</div></div>`;
+    };
+    if(m==='solid'){
+      content=renderColorPickerUI(v,null);
     }else if(m==='gradient'){
-      const angle=Math.round(Math.atan2(g.end[1]-g.start[1],g.end[0]-g.start[0])*180/Math.PI);
-      const isRadial=g.type==='radial';
-      const stopBtn=s=>{const col=String(g[s+'Color']||'#FFFFFF').toUpperCase(),a=clamp(g[s+'Alpha']??1,0,1);return `<button type="button" class="omFillStopBtn" data-fill="stop:${s}"><span class="omFillStopSwatch"><i style="background:${omsColorCss(col,a)}"></i></span><span class="omFillStopMeta"><small>${label(s)}</small><b>${esc(col)} ${Math.round(a*100)}%</b></span></button>`};
-      content=`<div class="omFillGradient">
-        <div class="omFillGradTop"><div class="omFillGradientPreview"><div class="omFillGradLayer" style="background:${gradCss(g)}"></div></div><button type="button" class="omFillSwapBtn" data-fill="swap-grad" title="${esc(tOr('swap','Swap colors'))}" aria-label="${esc(tOr('swap','Swap colors'))}">${SVG_SWAP}</button></div>
-        <div class="omFillStops">${stopBtn('start')}${stopBtn('end')}</div>
-        <div class="omFillSeg"><button type="button" data-fill="grad:linear" aria-pressed="${!isRadial}" class="${!isRadial?'active':''}">${label('linear')}</button><button type="button" data-fill="grad:radial" aria-pressed="${isRadial}" class="${isRadial?'active':''}">${label('radial')}</button></div>
-        ${isRadial?'':`<div class="omFillAngleRow"><span class="omFillAngleLbl">${label('angle')}</span><div class="omFillAngleTrack"><input type="range" min="-180" max="180" step="1" value="${angle}" data-fill-angle aria-label="${label('angle')}"></div><span class="omFillAngleNumWrap"><input type="number" class="omFillAngleNum" min="-180" max="180" step="1" value="${angle}" data-fill-angle-num aria-label="${label('angle')}"></span></div>`}
-      </div>`;
+      if(editingGradStop==='start'||editingGradStop==='end'){
+        content=renderColorPickerUI(activeColorVal(l),editingGradStop);
+      }else{
+        const gType=g.type==='radial'?'radial':g.type==='sweep'?'sweep':'linear';
+        const cStart=omsColorCss(g.startColor,g.startAlpha??1),cEnd=omsColorCss(g.endColor,g.endAlpha??1);
+        const typeBtn=(id,title)=>`<button type="button" data-fill="grad:${id}" title="${esc(title)}" aria-label="${esc(title)}" aria-pressed="${gType===id}" class="${gType===id?'active':''}"><span class="omFillGradIcon ${id}" aria-hidden="true"></span></button>`;
+        content=`<div class="omFillGradient">
+          <div class="omFillGradTypes" role="tablist" aria-label="Tipe gradien">${typeBtn('linear',tOr('linear','Linear'))}${typeBtn('radial',tOr('radial','Radial'))}${typeBtn('sweep',tOr('sweep','Sweep'))}</div>
+          <div class="omFillGradTrackRow">
+            <button type="button" class="omFillGradSwatch" data-fill="stop:start" title="${label('start')}" aria-label="${label('start')}"><i style="background:${cStart}"></i></button>
+            <div class="omFillGradBarWrap" data-fill="swap-grad" title="${esc(tOr('swap','Swap colors'))}"><div class="omFillGradLayer" style="background:${gradBarCss(g)}"></div></div>
+            <button type="button" class="omFillGradSwatch" data-fill="stop:end" title="${label('end')}" aria-label="${label('end')}"><i style="background:${cEnd}"></i></button>
+          </div>
+          <div class="omFillGradSubRow"><span>Seret titik di kanvas</span><button type="button" class="omFillSwapChip" data-fill="swap-grad" title="${esc(tOr('swap','Swap colors'))}">${SVG_SWAP}<span>Tukar</span></button></div>
+        </div>`;
+      }
     }else if(m==='media'){
       const srcName=l.mediaName||l.sourceName||(l.sourceRef?String(l.sourceRef).split(/[\\/]/).at(-1):null)||l.name||'Media';
       content=`<div class="omFillMedia"><button type="button" class="omFillSourceCard" data-fill="replace"><span class="omFillSourceIcon" aria-hidden="true">${SVG_MODE_MEDIA}</span><span class="omFillSourceMeta"><small>${label('source')}</small><b>${esc(srcName)}</b></span><span class="omFillSourceChevron" aria-hidden="true">${SVG_CHEVRON}</span></button><div class="omFillSeg">${['fill','fit','stretch'].map(key=>`<button type="button" data-fill="fit:${key}" aria-pressed="${f===key}" class="${f===key?'active':''}">${label(key)}</button>`).join('')}</div></div>`;
@@ -10129,20 +10218,24 @@ const omsFill=(()=>{
     const root=document.querySelector('#drawer .omFill');if(!root)return;
     for(const b of root.querySelectorAll('[data-fill]'))b.onclick=()=>{
       const [action,val]=b.dataset.fill.split(':');
-      if(action==='back'){ui.openInspectorRoot();return}
+      if(action==='back'){
+        if(mode(l)==='gradient'&&editingGradStop){editingGradStop=null;pickerH=null;refresh(l);renderer.drawOverlay?.();return}
+        clearStopEdit();ui.openInspectorRoot();renderer.drawOverlay?.();return;
+      }
       if(l.locked)return;
-      if(action==='ease'){ui.colorFillReturnToStudio=true;ui.openGraphEditor(fields.find(p=>(l.kf?.[p]?.length||0)>1)||fields[0]);return}
-      if(action==='mode'){picking=false;pickerH=null;checkpoint(l,()=>{l.omFill.mode=val})}
+      if(action==='ease'){clearStopEdit();ui.colorFillReturnToStudio=true;ui.openGraphEditor(fields.find(p=>(l.kf?.[p]?.length||0)>1)||fields[0]);return}
+      if(action==='mode'){picking=false;editingGradStop=null;pickerH=null;checkpoint(l,()=>{l.omFill.mode=val});renderer.drawOverlay?.()}
       else if(action==='tool'){picking=false;solidTool=val==='picker'?'picker':'palette';refresh(l)}
       else if(action==='bar-edit'){picking=false;solidTool=solidTool==='picker'?'palette':'picker';refresh(l)}
-      else if(action==='studio'){picking=false;editColor(l)}
-      else if(action==='picker')editColor(l);
+      else if(action==='studio'){picking=false;editColor(l,mode(l)==='gradient'?editingGradStop:null)}
+      else if(action==='picker')editColor(l,mode(l)==='gradient'?editingGradStop:null);
       else if(action==='palette'){solidTool='palette';refresh(l)}
-      else if(action==='stop')editColor(l,val);
+      else if(action==='stop'){picking=false;pickerH=null;editingGradStop=val==='end'?'end':'start';refresh(l);renderer.drawOverlay?.()}
+      else if(action==='stop-done'){picking=false;pickerH=null;editingGradStop=null;refresh(l);renderer.drawOverlay?.()}
       else if(action==='sample'){
         picking=true;refresh(l);
         omsStartCanvasColorPick(
-          p=>{picking=false;pickerH=null;checkpoint(l,()=>setColor(l,rgba(p.hex,color(l)[3])))},
+          p=>{picking=false;pickerH=null;checkpoint(l,()=>applyActiveColor(l,rgba(p.hex,activeColorVal(l)[3])))},
           ()=>{picking=false;refresh(l)}
         );
       }
@@ -10155,7 +10248,7 @@ const omsFill=(()=>{
         l.omFill.gradient={...g,startColor:g.endColor,endColor:g.startColor,startAlpha:g.endAlpha??1,endAlpha:g.startAlpha??1};
       });
       else if(action==='replace')window.relinkSelectedMedia?.();
-      else if(action==='reset'){pickerH=null;checkpoint(l,()=>{delete l.omFill;fields.forEach(p=>{delete l[p];if(l.kf)delete l.kf[p]})})}
+      else if(action==='reset'){editingGradStop=null;pickerH=null;checkpoint(l,()=>{delete l.omFill;fields.forEach(p=>{delete l[p];if(l.kf)delete l.kf[p]})})}
       else if(action==='key')checkpoint(l,()=>{
         const current=color(l),has=fields.some(p=>model.anim.hasKeyAt(l,p,model.time,.015));
         fields.forEach((p,i)=>{
@@ -10164,15 +10257,16 @@ const omsFill=(()=>{
         });
       });
     };
-    root.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{pickerH=null;checkpoint(l,()=>setColor(l,rgba(b.dataset.swatch,color(l)[3])))});
-    if(mode(l)==='solid'&&solidTool==='picker'){
-      const v0=color(l),hsv0=omsRgbToHsv(v0[0]*255,v0[1]*255,v0[2]*255);
+    const isColorEditorActive=(mode(l)==='solid')||(mode(l)==='gradient'&&!!editingGradStop);
+    root.querySelectorAll('[data-swatch]').forEach(b=>b.onclick=()=>{pickerH=null;checkpoint(l,()=>applyActiveColor(l,rgba(b.dataset.swatch,activeColorVal(l)[3])))});
+    if(isColorEditorActive&&solidTool==='picker'){
+      const v0=activeColorVal(l),hsv0=omsRgbToHsv(v0[0]*255,v0[1]*255,v0[2]*255);
       if(pickerH===null)pickerH=hsv0.h;
       updatePickerVisuals(root,pickerH,hsv0.s,hsv0.v,v0[3]);
       const applyHsv=(h,s,val,a)=>{
         const rgb=omsHsvToRgb(h,s,val);
         const next=[rgb.r/255,rgb.g/255,rgb.b/255,clamp(a,0,1)];
-        ensure(l);setColor(l,next);changed(l);
+        applyActiveColor(l,next);changed(l);
         updateBarVisuals(root,next);
         updatePickerVisuals(root,h,s,val,next[3]);
         updateRailVisuals(root,l);
@@ -10194,7 +10288,7 @@ const omsFill=(()=>{
         const r=svBox.getBoundingClientRect();
         const s=clamp((e.clientX-r.left)/Math.max(1,r.width),0,1);
         const val=clamp(1-(e.clientY-r.top)/Math.max(1,r.height),0,1);
-        const cur=color(l);
+        const cur=activeColorVal(l);
         const h=pickerH!==null?pickerH:omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255).h;
         pickerH=h;
         applyHsv(h,s,val,cur[3]);
@@ -10203,7 +10297,7 @@ const omsFill=(()=>{
       bindDrag(hueBar,e=>{
         const r=hueBar.getBoundingClientRect();
         const h=clamp((e.clientY-r.top)/Math.max(1,r.height),0,1)*359.99;
-        const cur=color(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
+        const cur=activeColorVal(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
         pickerH=h;
         applyHsv(h,hsv.s,hsv.v,cur[3]);
       });
@@ -10211,7 +10305,7 @@ const omsFill=(()=>{
       bindDrag(alphaBar,e=>{
         const r=alphaBar.getBoundingClientRect();
         const a=clamp(1-(e.clientY-r.top)/Math.max(1,r.height),0,1);
-        const cur=color(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
+        const cur=activeColorVal(l),hsv=omsRgbToHsv(cur[0]*255,cur[1]*255,cur[2]*255);
         const h=pickerH!==null?pickerH:hsv.h;
         pickerH=h;
         applyHsv(h,hsv.s,hsv.v,a);
@@ -10222,52 +10316,31 @@ const omsFill=(()=>{
           if(l.locked)return;
           const raw=hexInput.value.trim();
           const normalized=raw.startsWith('#')?raw:'#'+raw;
-          if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(normalized)){hexInput.value=hex(color(l));return}
+          if(!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(normalized)){hexInput.value=hex(activeColorVal(l));return}
           pickerH=null;
-          checkpoint(l,()=>setColor(l,rgba(normalized,color(l)[3])));
+          checkpoint(l,()=>applyActiveColor(l,rgba(normalized,activeColorVal(l)[3])));
         };
         hexInput.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();hexInput.blur()}};
       }
     }
-    const angle=root.querySelector('[data-fill-angle]');
-    const angleNum=root.querySelector('[data-fill-angle-num]');
-    if(angle){
-      let editing=false;
-      const applyAngle=deg=>{
-        if(l.locked)return;
-        const clamped=clamp(Math.round(+deg||0),-180,180);
-        if(!editing){history.push();editing=true;ensure(l)}
-        const a=clamped*Math.PI/180,dx=Math.cos(a)*.5,dy=Math.sin(a)*.5,g=gradient(l);
-        const nextG={...g,start:g.type==='radial'?[.5,.5]:[.5-dx,.5-dy],end:[.5+dx,.5+dy]};
-        l.omFill.gradient=nextG;
-        angle.value=String(clamped);
-        if(angleNum&&document.activeElement!==angleNum)angleNum.value=String(clamped);
-        const layer=root.querySelector('.omFillGradLayer');
-        if(layer)layer.style.background=gradCss(nextG);
-        changed(l);
-      };
-      angle.oninput=()=>applyAngle(angle.value);
-      angle.onchange=()=>{editing=false;refresh(l)};
-      if(angleNum){
-        angleNum.oninput=()=>{if(angleNum.value!==''&&angleNum.value!=='-')applyAngle(angleNum.value)};
-        angleNum.onchange=()=>{editing=false;refresh(l)};
-        angleNum.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();angleNum.blur()}};
+    renderer.drawOverlay?.();
+  }
+  function syncCurrent(l){
+    if(ui.drawerMode!=='color'||!visual(l))return;
+    const root=document.querySelector('#drawer .omFill');if(!root)return;
+    const m=mode(l);
+    if(m==='solid'||(m==='gradient'&&editingGradStop)){
+      const v=activeColorVal(l);
+      updateBarVisuals(root,v);
+      updateRailVisuals(root,l);
+      if(solidTool==='picker'){
+        const hsv=omsRgbToHsv(v[0]*255,v[1]*255,v[2]*255);
+        const h=pickerH!==null?pickerH:hsv.h;
+        updatePickerVisuals(root,h,hsv.s,hsv.v,v[3]);
       }
     }
   }
-  function syncCurrent(l){
-    if(ui.drawerMode!=='color'||!visual(l)||mode(l)!=='solid')return;
-    const root=document.querySelector('#drawer .omFill');if(!root)return;
-    const v=color(l);
-    updateBarVisuals(root,v);
-    updateRailVisuals(root,l);
-    if(solidTool==='picker'){
-      const hsv=omsRgbToHsv(v[0]*255,v[1]*255,v[2]*255);
-      const h=pickerH!==null?pickerH:hsv.h;
-      updatePickerVisuals(root,h,hsv.s,hsv.v,v[3]);
-    }
-  }
-  return {visual,custom,mode,color,gradient,style,signature,alternateMedia,mediaFill,drawMedia,html,bind,refresh,editColor,syncCurrent};
+  return {visual,custom,mode,color,gradient,style,signature,alternateMedia,mediaFill,drawMedia,html,bind,refresh,editColor,syncCurrent,drawGradientHandles,hitTestGradientHandle,dragGradientHandle,clearStopEdit};
 })();
 
 const BLEND_MODE_GROUPS=[
@@ -15560,6 +15633,8 @@ class Renderer{
       if(this.layerSelectionOverlayVisible){
         const unitsPerPixel=overlay.width/(overlay.clientWidth||overlay.width);
         for(const {points,handles} of layerOutlines)omsDrawLayerSelectionOutline(c,points,unitsPerPixel,handles);
+        const primaryOutline=layerOutlines.find(o=>o.handles);
+        if(primaryOutline?.points?.length>=4)omsFill.drawGradientHandles?.(c,unitsPerPixel,primaryOutline.points);
       }
     }
     if(this.exporting||!model.scene3DActive()||!ui?.shouldShowCameraModeNotice?.())return;const c=this.ctx,W=model.project.width,H=model.project.height,editor=!model.cameraView,boxH=editor?78:72;c.save();c.font=`${Math.max(12,H*.012)}px system-ui`;c.fillStyle='rgba(20,24,38,.78)';c.fillRect(12,12,360,boxH);c.fillStyle='#8fa0bc';c.fillText(ui.cameraModeOverlayTitle(),24,34);const cam=this.camera();c.fillStyle='#55e0ba';c.fillText(`FOV ${Math.round(cam.fov||55)}°  ${cameraLensModeValue(cam)==='digital'?'DIGITAL ':' '}ZOOM ${cameraZoomValue(cam).toFixed(2)}×  Z ${Math.round(cam.z||0)}`,24,55);c.fillStyle='#aab4c8';c.fillText(editor?'1 JARI ORBIT • 2 JARI PAN/ZOOM':'CUBIT PREVIEW • KELUAR KE FREE PERSPECTIVE',24,76);c.restore()
@@ -17062,6 +17137,7 @@ class WebGLRenderer{
         omsDrawLayerSelectionOutline(c,this.layerPolygon(layer),unitsPerPixel,primary);
         if(primary&&this.layerUses3D(layer))this.axisOverlay(c,layer);
       }
+      omsFill.drawGradientHandles?.(c,unitsPerPixel);
     }
     if(model.scene3DActive()&&!this.exporting&&ui?.shouldShowCameraModeNotice?.()){const cam=this.camera(),W=this.canvas.width,H=this.canvas.height,editor=!model.cameraView,boxH=82;c.save();const fs=Math.max(10,H*.011);c.font=`700 ${fs}px system-ui`;c.fillStyle='rgba(8,11,17,.78)';c.strokeStyle='rgba(115,226,189,.35)';c.lineWidth=1;c.beginPath();if(c.roundRect)c.roundRect(12,12,Math.min(440,W-24),boxH,9);else c.rect(12,12,Math.min(440,W-24),boxH);c.fill();c.stroke();c.fillStyle='#91a0b8';c.fillText(ui.cameraModeOverlayTitle(),25,35);c.fillStyle='#73e2bd';c.fillText(`${String(cam.projection||'perspective').toUpperCase()}  •  FOV ${Math.round(cam.fov||55)}°  •  ${cameraLensModeValue(cam)==='digital'?'DIGITAL ':''}ZOOM ${cameraZoomValue(cam).toFixed(2)}×  •  Z ${Math.round(cam.z||0)}`,25,57);c.fillStyle='#aab5c9';c.font=`600 ${Math.max(8,fs*.78)}px system-ui`;c.fillText(editor?'1 JARI ORBIT • 2 JARI PAN/ZOOM • ⌾ KEMBALI':'CUBIT PREVIEW • KELUAR KE FREE PERSPECTIVE',25,78);c.restore()}
   }
@@ -27142,7 +27218,7 @@ class UIController{
     }
     this.drawerMode=type;timeline.refreshKeyframeInteractionState?.();
     let html='';if(type==='move')html=this.transformHTML(l);
-    else if(type==='color'&&omsFill.visual(l))html=omsFill.html(l);
+    else if(type==='color'&&omsFill.visual(l)){omsFill.clearStopEdit?.();html=omsFill.html(l);}
     else if(type==='color')html=`<div class="drawerBody propPanel"><div class="colorRow"><input id="fillColor" type="color" value="${l.color||'#ffffff'}"><input id="fillHex" type="text" value="${l.color||'#ffffff'}"></div>${this.row('Stroke','strokeWidth',l.strokeWidth||0,false,'1')}<div class="miniNote">Opacity dan mode komposit kini tersedia di menu Blending & Opacity.</div></div>`;
     else if(type==='blend'){this.blendOpacityReturnToStudio=false;html=this.blendingOpacityHTML(l);}
     else if(type==='effects')html=this.effectStackHTML(l)
@@ -38173,10 +38249,20 @@ const OMSAMComplex={
     return l.amImport?.semanticVersion===192&&l.amImport.animatedSize?[Math.max(2,model.prop(l,'amSizeX')),Math.max(2,model.prop(l,'amSizeY'))]:[Math.max(2,l.w),Math.max(2,l.h)];
   },
   gradient(c,g,w,h){
-    if(g.type!=='radial')return omsAMCanvasGradient(c,g,w,h);
-    const sx=g.start[0]*w,sy=g.start[1]*h,r=Math.max(.0001,Math.hypot((g.end[0]-g.start[0])*w,(g.end[1]-g.start[1])*h)),out=c.createRadialGradient(sx,sy,0,sx,sy,r);
     const a=this.rgba(g.startColor),b=this.rgba(g.endColor);a[3]=g.startAlpha??1;b[3]=g.endAlpha??1;
-    for(let i=0;i<=128;i++){const t=i/128,u=t*t*(3-2*t),alpha=a[3]*(1-u)+b[3]*u;out.addColorStop(t,this.css(a.map((v,j)=>j===3?alpha:alpha?(v*a[3]*(1-u)+b[j]*b[3]*u)/alpha:0)))}return out;
+    const fillStops=(out,smooth=true)=>{
+      for(let i=0;i<=128;i++){const t=i/128,u=smooth?t*t*(3-2*t):t,alpha=a[3]*(1-u)+b[3]*u;out.addColorStop(t,this.css(a.map((v,j)=>j===3?alpha:alpha?(v*a[3]*(1-u)+b[j]*b[3]*u)/alpha:0)))}
+      return out;
+    };
+    if(g.type==='radial'){
+      const sx=g.start[0]*w,sy=g.start[1]*h,r=Math.max(.0001,Math.hypot((g.end[0]-g.start[0])*w,(g.end[1]-g.start[1])*h));
+      return fillStops(c.createRadialGradient(sx,sy,0,sx,sy,r),true);
+    }
+    if(g.type==='sweep'&&typeof c.createConicGradient==='function'){
+      const sx=g.start[0]*w,sy=g.start[1]*h,ang=Math.atan2((g.end[1]-g.start[1])*h,(g.end[0]-g.start[0])*w);
+      return fillStops(c.createConicGradient(ang,sx,sy),false);
+    }
+    return omsAMCanvasGradient(c,g,w,h);
   },
   screenGeometry(s,l,world){
     const m=Mat4.multiply(s.r.layerVP(l),world),q=s.h/(s.engine.scene?.height||model.project.height);
@@ -43150,6 +43236,16 @@ renderer.canvas.addEventListener('pointerdown',e=>{
   const sample=latestPointerSample(e);
   const rect=renderer.canvas.getBoundingClientRect();
   const p=canvasPointFromClient(sample.clientX,sample.clientY,rect);
+  const gradHit=omsFill.hitTestGradientHandle?.(p,rect);
+  if(gradHit){
+    e.preventDefault();
+    e.stopPropagation();
+    history.push();
+    model.gradDrag={layer:gradHit.layer,stop:gradHit.stop,q:gradHit.q,rect,pointerId:e.pointerId};
+    renderer.canvas.setPointerCapture(e.pointerId);
+    omsFill.dragGradientHandle(model.gradDrag,p);
+    return;
+  }
   const l=renderer.hitTest(p.x,p.y);
 
   if(!l){
@@ -43179,6 +43275,12 @@ renderer.canvas.addEventListener('pointerdown',e=>{
 });
 
 renderer.canvas.addEventListener('pointermove',e=>{
+  if(model.gradDrag){
+    const sample=latestPointerSample(e);
+    const p=canvasPointFromClient(sample.clientX,sample.clientY,model.gradDrag.rect);
+    omsFill.dragGradientHandle(model.gradDrag,p);
+    return;
+  }
   const g=model.drag;
   if(!g)return;
 
@@ -43198,6 +43300,12 @@ renderer.canvas.addEventListener('pointermove',e=>{
 });
 
 const finishCanvasDrag=()=>{
+  if(model.gradDrag){
+    model.gradDrag=null;
+    bus.emit('model:changed');
+    renderer.render();
+    return;
+  }
   interaction.flushNow('canvas-layer-drag');
   model.drag=null;
   renderer.endInteraction();
