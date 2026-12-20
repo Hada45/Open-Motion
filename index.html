@@ -25464,8 +25464,8 @@ class UIController{
     if(point){
       const endpoint=state.endpointMode,del=state.selectedIndex>=0&&!endpoint,insert=!del&&!endpoint&&state.navActive&&this.vectorPenNavSegmentCount()>0;
       point.classList.toggle('delete',del);point.classList.toggle('active',!!endpoint||insert);
-      const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-      const minusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>';
+      const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>';
+      const minusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M8.2 12h7.6"/></svg>';
       point.innerHTML=del?minusSvg:plusSvg;
       const tip=del?'Hapus titik terpilih':endpoint?`Konfirmasi titik di ${endpoint==='prepend'?'awal':'akhir'} path`:insert?'Sisipkan titik pada segmen':'Tambah titik baru';
       point.title=tip;
@@ -25473,9 +25473,9 @@ class UIController{
     }
     if(close){close.classList.toggle('active',!!state.closed);const tip=state.closed?'Buka path':'Tutup path';close.title=tip;close.setAttribute('aria-label',tip)}
     if(hint){
-      if(state.endpointMode)hint.innerHTML=`<span><b>${state.endpointMode==='prepend'?'Titik awal':'Titik akhir'}</b> · geser lalu ketuk untuk konfirmasi</span>`;
-      else if(state.selectedIndex>=0)hint.innerHTML=`<span><b>${state.editTarget==='in'?'Handle In':state.editTarget==='out'?'Handle Out':'Anchor'}</b> · geser untuk memindahkan</span>`;
-      else hint.innerHTML='<span>Ketuk untuk tambah titik · geser kanan pilih titik</span>';
+      if(state.endpointMode)hint.innerHTML=`<span>Geser ke sini untuk menempatkan titik ${state.endpointMode==='prepend'?'awal':'akhir'}, lalu ketuk di sini untuk meletakkannya</span>`;
+      else if(state.selectedIndex>=0)hint.innerHTML=`<span>Geser ke sini untuk memindahkan ${state.editTarget==='in'?'handle masuk':state.editTarget==='out'?'handle keluar':'titik terpilih'}</span>`;
+      else hint.innerHTML='<span>Geser ke sini untuk menempatkan point berikutnya, lalu ketuk di sini untuk meletakkannya</span>';
     }
     if(badge){
       if(state.endpointMode)badge.innerHTML=`ADD <b>${state.endpointMode==='prepend'?'START':'END'}</b> · TAP TO CONFIRM`;
@@ -25582,12 +25582,12 @@ class UIController{
   installVectorPenTouchpad(state){
     const editor=$('#editor');if(!editor||!state)return null;
     const dock=document.createElement('section');dock.className='vectorPenTouchpadDock vectorEditPoints';dock.setAttribute('aria-label','Touchpad Pen Tool dan Edit Points');
-    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
-    const closeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17 4.5 9 12 4.5 19.5 9 18 17Z"/><circle cx="12" cy="4.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="6" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="18" cy="17" r="1.4" fill="currentColor" stroke="none"/></svg>';
-    const smoothSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18c0-6.5 3.5-10 8-10s8 3.5 8 10"/><line x1="6" y1="8" x2="18" y2="8"/><circle cx="5" cy="8" r="1.6"/><circle cx="19" cy="8" r="1.6"/><rect x="10.2" y="6.2" width="3.6" height="3.6" rx=".7" fill="currentColor" stroke="none"/></svg>';
-    const symSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4.5" y1="12" x2="19.5" y2="12"/><path d="M7.5 9 4.5 12l3 3M16.5 9l3 3-3 3"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>';
-    const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
-    dock.innerHTML=`<div class="vectorPenLeftRail"><button type="button" class="vectorPenRailBtn" data-vpen-left="back" title="Kembali" aria-label="Kembali">${backSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="close" title="Tutup path" aria-label="Tutup path">${closeSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="smooth" title="Corner / Smooth Bézier" aria-label="Corner atau Smooth Bézier" disabled>${smoothSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="symmetry" title="Simetri handle Bézier" aria-label="Simetri handle Bézier" disabled>${symSvg}</button><button type="button" class="vectorPenRailBtn pointAction" data-vpen-left="point" title="Tambah titik" aria-label="Tambah titik">${plusSvg}</button></div><div id="vectorPenTouchpad" class="vectorPenTouchpad" role="button" tabindex="0" aria-label="Geser untuk edit atau menempatkan titik baru; saat + ujung terpilih, tap sekali untuk mengonfirmasi"><span class="omsVpenCorner tl" aria-hidden="true"></span><span class="omsVpenCorner tr" aria-hidden="true"></span><span class="omsVpenCorner bl" aria-hidden="true"></span><span class="omsVpenCorner br" aria-hidden="true"></span><div class="vectorPenTouchpadHint"><span>Ketuk untuk tambah titik · geser kanan pilih titik</span></div><div class="vectorPenTouchpadFinger" aria-hidden="true"></div></div><div id="vectorPenEditPad" class="vectorPenEditPad" role="application" aria-label="Navigator urutan titik dan segmen; geser seperti halaman"><canvas class="vectorPenEditOverview" aria-hidden="true"></canvas><div class="vectorPenEditPadHint">↕</div></div>`;
+    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const closeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.8"/><circle cx="12" cy="5.2" r="1.85" fill="currentColor" stroke="none"/><circle cx="18.8" cy="12" r="1.85" fill="currentColor" stroke="none"/><circle cx="12" cy="18.8" r="1.85" fill="currentColor" stroke="none"/><circle cx="5.2" cy="12" r="1.85" fill="currentColor" stroke="none"/></svg>';
+    const smoothSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 18c0-5 2.8-8.5 6.5-8.5s6.5 3.5 6.5 8.5"/><line x1="5" y1="9.5" x2="19" y2="9.5"/><circle cx="4.6" cy="9.5" r="1.75" fill="currentColor" stroke="none"/><circle cx="19.4" cy="9.5" r="1.75" fill="currentColor" stroke="none"/><rect x="10.2" y="7.7" width="3.6" height="3.6" rx=".6" fill="currentColor" stroke="none"/></svg>';
+    const symSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4.8" y1="12" x2="19.2" y2="12"/><path d="M7.6 9.2 4.8 12l2.8 2.8M16.4 9.2 19.2 12l-2.8 2.8"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>';
+    const plusSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 8.2v7.6M8.2 12h7.6"/></svg>';
+    dock.innerHTML=`<div class="vectorPenLeftRail"><button type="button" class="vectorPenRailBtn" data-vpen-left="back" title="Kembali" aria-label="Kembali">${backSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="close" title="Tutup path" aria-label="Tutup path">${closeSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="smooth" title="Corner / Smooth Bézier" aria-label="Corner atau Smooth Bézier" disabled>${smoothSvg}</button><button type="button" class="vectorPenRailBtn" data-vpen-left="symmetry" title="Simetri handle Bézier" aria-label="Simetri handle Bézier" disabled>${symSvg}</button><button type="button" class="vectorPenRailBtn pointAction" data-vpen-left="point" title="Tambah titik" aria-label="Tambah titik">${plusSvg}</button></div><div id="vectorPenTouchpad" class="vectorPenTouchpad" role="button" tabindex="0" aria-label="Geser untuk edit atau menempatkan titik baru; saat + ujung terpilih, tap sekali untuk mengonfirmasi"><span class="omsVpenCorner tl" aria-hidden="true"></span><span class="omsVpenCorner tr" aria-hidden="true"></span><span class="omsVpenCorner bl" aria-hidden="true"></span><span class="omsVpenCorner br" aria-hidden="true"></span><div class="vectorPenTouchpadHint"><span>Geser ke sini untuk menempatkan point berikutnya, lalu ketuk di sini untuk meletakkannya</span></div><div class="vectorPenTouchpadFinger" aria-hidden="true"></div></div><div id="vectorPenEditPad" class="vectorPenEditPad" role="application" aria-label="Navigator urutan titik dan segmen; geser seperti halaman"><canvas class="vectorPenEditOverview" aria-hidden="true"></canvas><div class="vectorPenEditPadHint">↕</div></div>`;
     editor.append(dock);state.touchpadDock=dock;state.touchpad=dock.querySelector('#vectorPenTouchpad');state.touchpadFinger=dock.querySelector('.vectorPenTouchpadFinger');state.leftRail=dock.querySelector('.vectorPenLeftRail');state.editPad=dock.querySelector('#vectorPenEditPad');state.editPointer=null;state.editOverview=dock.querySelector('.vectorPenEditOverview');
     const pad=state.touchpad,finger=state.touchpadFinger;if(!pad)return dock;
     let gesture=null;
@@ -26004,39 +26004,51 @@ class UIController{
     const canEase=keys.length>=2;
     const matte=trackMatteSettings(l);
     const modeCat=BLEND_MODE_GROUPS.find(g=>g.modes.some(m=>m[0]===current))?.id||'normal';
-    const validCats=new Set([...BLEND_MODE_GROUPS.map(g=>g.id),'mask']);
-    if(this._blendActiveLayerId!==l.id){
+    if(this._blendActiveLayerId!==l.id||!(this._blendOpenCats instanceof Set)){
       this._blendActiveLayerId=l.id;
-      this._blendActiveCat=(current==='source-over'&&matte.mode!=='none')?'mask':modeCat;
-    }else if(!validCats.has(this._blendActiveCat)){
-      this._blendActiveCat=modeCat;
+      this._blendOpenCats=new Set();
+      if(modeCat!=='normal')this._blendOpenCats.add(modeCat);
+      else if(matte.mode!=='none')this._blendOpenCats.add('mask');
     }
-    const activeCat=this._blendActiveCat;
-    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
+    const openCats=this._blendOpenCats;
+    const backSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>';
     const kfSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 18.5 12 12 20.5 5.5 12Z"/><path d="M9.6 12h4.8"/><path class="omsBoKfPlus" d="M12 9.6v4.8"/></svg>';
-    const easeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M7 17c4.5 0 5.5-10 10-10"/></svg>';
-    const resetSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
-    const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-    const matteOffSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>';
-    const matteInSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".35"/></svg>';
-    const matteOutSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity=".28"/><circle cx="12" cy="12" r="4.5" fill="#10141f"/></svg>';
-    const opacityIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/></svg>';
-    const modeButton=(value,label)=>{
-      const cssMode=value==='source-over'?'normal':value==='lighter'?'screen':value;
-      const isAct=current===value;
-      return `<button type="button" class="blendModeBtn ${isAct?'active':''}" data-blend-mode="${value}" aria-pressed="${isAct}" title="${esc(label)}"><span class="blendModeSwatch"><i></i><i style="mix-blend-mode:${cssMode}"></i></span><span class="blendModeName">${esc(label)}</span><span class="blendModeCheck">${checkSvg}</span></button>`;
+    const easeSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.2" stroke-dasharray="2.4 2.2"/><path d="M7 17c4.5 0 5.5-10 10-10" stroke-width="1.9"/><circle cx="7" cy="17" r="1.4" fill="currentColor" stroke="none"/><circle cx="17" cy="7" r="1.4" fill="currentColor" stroke="none"/></svg>';
+    const resetSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+    const checkSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.6l4.2 4.2L18.5 7.8"/></svg>';
+    const triSvg='<svg viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M3.2 2.2 9.4 6 3.2 9.8Z"/></svg>';
+    const opacityIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="13.8" cy="13.8" r="6.4" stroke-opacity=".75"/><circle cx="9.8" cy="9.8" r="6.4" fill="currentColor" fill-opacity=".35"/><path d="M5.8 7.5 11.5 13.2M7.6 5.3 14.3 12M4.8 10.2 9.6 15" stroke="currentColor" stroke-width="1.15" stroke-opacity=".55"/></svg>';
+    const matteOffSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5 17.5 6.5"/></svg>';
+    const matteInSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="12" cy="12" r="4.5" fill="currentColor" fill-opacity=".35"/></svg>';
+    const matteOutSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor" fill-opacity=".28"/><circle cx="12" cy="12" r="4.5" fill="#10141f"/></svg>';
+    const cssBlendFor=v=>{
+      if(v==='source-over')return 'normal';
+      if(v==='lighter')return 'screen';
+      if(v==='darker-color')return 'darken';
+      if(v==='lighter-color')return 'lighten';
+      return v;
     };
-    const catButtons=BLEND_MODE_GROUPS.map(group=>{
-      const isAct=activeCat===group.id,hasAct=modeCat===group.id;
-      return `<button type="button" class="omsBoCatBtn ${isAct?'active':''} ${hasAct?'has-active':''}" data-bo-cat="${group.id}" role="tab" aria-selected="${isAct}"><span>${esc(group.label)}</span><i class="omsBoCatDot" aria-hidden="true"></i></button>`;
-    }).join('')+`<button type="button" class="omsBoCatBtn ${activeCat==='mask'?'active':''} ${matte.mode!=='none'?'has-active':''} ${matte.mode==='exclude'?'is-exclude':''}" data-bo-cat="mask" role="tab" aria-selected="${activeCat==='mask'}"><span>Mask</span><i class="omsBoCatDot" aria-hidden="true"></i></button>`;
-    const modeGroups=BLEND_MODE_GROUPS.map(group=>`<div class="omsBoModeGroup ${activeCat===group.id?'active':''}" data-bo-panel="${group.id}">${group.modes.map(mode=>modeButton(mode[0],mode[1])).join('')}${group.id==='normal'?'<div class="omsBoNormalHint">Mode standar tanpa pencampuran warna terhadap layer di bawahnya. Opacity tetap dapat diberi keyframe.</div>':''}</div>`).join('');
+    const tileButton=(value,label)=>{
+      const cssMode=cssBlendFor(value);
+      const isAct=current===value;
+      return `<button type="button" class="blendModeBtn omsBoTile ${isAct?'active':''}" data-blend-mode="${value}" aria-pressed="${isAct}" title="${esc(label)}"><span class="omsBoThumb" data-bm="${value}"><span class="omsBoSceneBase"></span><span class="omsBoSceneTop" style="mix-blend-mode:${cssMode}"></span><span class="omsBoTileCheck">${checkSvg}</span></span><span class="omsBoTileLabel">${esc(label)}</span></button>`;
+    };
+    const isNormal=current==='source-over';
+    const normalRow=`<button type="button" class="omsBoNormalRow blendModeBtn ${isNormal?'active':''}" data-bo-cat="normal" data-blend-mode="source-over" aria-pressed="${isNormal}"><span class="omsBoRowTitle">Normal</span><span class="omsBoRowRight"><span class="omsBoRowActiveText">Normal</span><span class="omsBoCheckBadge">${checkSvg}</span></span></button>`;
+    const blendCards=BLEND_MODE_GROUPS.filter(g=>g.id!=='normal').map(group=>{
+      const isOpen=openCats.has(group.id);
+      const hasAct=modeCat===group.id;
+      return `<section class="omsBoAccCard ${isOpen?'open':''} ${hasAct?'has-active':''}" data-bo-cat="${group.id}"><button type="button" class="omsBoAccHead" data-bo-toggle="${group.id}" aria-expanded="${isOpen}"><span class="omsBoAccLeft"><span class="omsBoChevron">${triSvg}</span><span class="omsBoRowTitle">${esc(group.label)}</span></span><span class="omsBoRowRight"><span class="omsBoRowActiveText">${hasAct?esc(blendModeLabel(current)):''}</span><span class="omsBoCheckBadge">${checkSvg}</span></span></button><div class="omsBoAccBody"><div class="omsBoTileGrid">${group.modes.map(m=>tileButton(m[0],m[1])).join('')}</div></div></section>`;
+    }).join('');
     const maskable=model.layers.filter(layer=>layer.id!==l.id&&!['audio','camera','null','group'].includes(layer.type)&&!isTrackMatteSource(layer));
     const sourceIndex=model.layers.indexOf(l);
     const belowCount=maskable.filter(layer=>model.layers.indexOf(layer)>sourceIndex).length;
     const sourceShape=l.type==='shape'?({star:'Bintang',triangle:'Segitiga',ellipse:'Elips',circle:'Lingkaran',line:'Garis',vector:'Vector Path'}[l.shape]||'Persegi'):l.type==='video'?`Video ${Math.round(+l.w||0)}×${Math.round(+l.h||0)}`:l.type==='image'?`Gambar ${Math.round(+l.w||0)}×${Math.round(+l.h||0)}`:l.type==='text'?'Alpha teks':l.type==='mesh'?'Siluet mesh':'Alpha layer';
     const targetRows=maskable.map(layer=>`<label class="blendMaskTarget"><input type="checkbox" data-matte-target="${layer.id}" ${matte.targetIds.includes(layer.id)?'checked':''} ${l.locked?'disabled':''}><span><b>${esc(layer.name)}</b><small>${model.layers.indexOf(layer)>sourceIndex?'Di bawah sumber':'Di atas sumber'} • ${esc(layer.type)}</small></span></label>`).join('')||'<div class="blendMaskEmpty">Belum ada layer yang dapat dijadikan target.</div>';
-    const maskPanel=`<section class="omsBoModeGroup omsBoMaskGroup blendMaskCard ${activeCat==='mask'?'active':''} ${matte.mode==='none'?'inactive':''}" data-bo-panel="mask" id="blendTrackMatte"><div class="omsBoMaskHead"><div><b>Masking Layer</b><small>${esc(sourceShape)} • ${esc(l.name)}</small></div><span class="blendMaskState" id="blendMaskState">${matte.mode==='none'?'Nonaktif':matte.mode==='exclude'?'Exclude':'Mask'}</span></div><div class="blendMaskModes"><button type="button" data-matte-mode="none" class="${matte.mode==='none'?'active':''}" ${l.locked?'disabled':''}>${matteOffSvg}<span>Nonaktif</span></button><button type="button" data-matte-mode="mask" class="${matte.mode==='mask'?'active':''}" ${l.locked?'disabled':''}>${matteInSvg}<span>Mask</span><small>Area dalam</small></button><button type="button" data-matte-mode="exclude" class="${matte.mode==='exclude'?'active':''}" ${l.locked?'disabled':''}>${matteOutSvg}<span>Exclude</span><small>Area luar</small></button></div><div class="blendMaskScopeTitle">Terapkan ke</div><div class="blendMaskScopes"><button type="button" data-matte-scope="below" class="${matte.scope==='below'?'active':''}" ${l.locked?'disabled':''}><span>Semua di bawah</span><small>${belowCount} layer</small></button><button type="button" data-matte-scope="selected" class="${matte.scope==='selected'?'active':''}" ${l.locked?'disabled':''}><span>Layer tertentu</span><small>Pilih target</small></button></div><div class="blendMaskTargets ${matte.scope==='selected'?'':'hidden'}" id="blendMaskTargets">${targetRows}</div><div class="blendMaskNote" id="blendMaskNote">${matte.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':matte.scope==='below'?`Mempengaruhi ${belowCount} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${matte.targetIds.filter(id=>maskable.some(layer=>layer.id===id)).length} layer yang dipilih.`}</div></section>`;
+    const maskOpen=openCats.has('mask');
+    const maskActive=matte.mode!=='none';
+    const maskLabel=matte.mode==='none'?'':matte.mode==='exclude'?'Exclude':'Mask';
+    const maskCard=`<section class="omsBoAccCard omsBoMaskCard blendMaskCard ${maskOpen?'open':''} ${maskActive?'has-active':''} ${matte.mode==='exclude'?'is-exclude':''} ${!maskActive?'inactive':''}" data-bo-cat="mask" id="blendTrackMatte"><button type="button" class="omsBoAccHead" data-bo-toggle="mask" aria-expanded="${maskOpen}"><span class="omsBoAccLeft"><span class="omsBoChevron">${triSvg}</span><span class="omsBoRowTitle">Mask</span></span><span class="omsBoRowRight"><span class="omsBoRowActiveText" id="blendMaskState">${maskLabel}</span><span class="omsBoCheckBadge">${checkSvg}</span></span></button><div class="omsBoAccBody omsBoMaskBody"><div class="omsBoMaskSub">${esc(sourceShape)} • ${esc(l.name)}</div><div class="blendMaskModes"><button type="button" data-matte-mode="none" class="${matte.mode==='none'?'active':''}" ${l.locked?'disabled':''}>${matteOffSvg}<span>Nonaktif</span></button><button type="button" data-matte-mode="mask" class="${matte.mode==='mask'?'active':''}" ${l.locked?'disabled':''}>${matteInSvg}<span>Mask</span><small>Area dalam</small></button><button type="button" data-matte-mode="exclude" class="${matte.mode==='exclude'?'active':''}" ${l.locked?'disabled':''}>${matteOutSvg}<span>Exclude</span><small>Area luar</small></button></div><div class="blendMaskScopeTitle">Terapkan ke</div><div class="blendMaskScopes"><button type="button" data-matte-scope="below" class="${matte.scope==='below'?'active':''}" ${l.locked?'disabled':''}><span>Semua di bawah</span><small>${belowCount} layer</small></button><button type="button" data-matte-scope="selected" class="${matte.scope==='selected'?'active':''}" ${l.locked?'disabled':''}><span>Layer tertentu</span><small>Pilih target</small></button></div><div class="blendMaskTargets ${matte.scope==='selected'?'':'hidden'}" id="blendMaskTargets">${targetRows}</div><div class="blendMaskNote" id="blendMaskNote">${matte.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':matte.scope==='below'?`Mempengaruhi ${belowCount} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${matte.targetIds.filter(id=>maskable.some(layer=>layer.id===id)).length} layer yang dipilih.`}</div></div></section>`;
     return `<div class="drawerBody blendOpacityPanel">
       <nav class="omsBoRail" aria-label="Kontrol Opacity & Blending">
         <button type="button" class="omsBoRailBtn" data-bo-action="back" title="Kembali" aria-label="Kembali">${backSvg}</button>
@@ -26045,21 +26057,12 @@ class UIController{
         <button type="button" class="omsBoRailBtn" data-bo-action="reset" title="Reset Blending & Opacity" aria-label="Reset Blending & Opacity" ${l.locked?'disabled':''}>${resetSvg}</button>
       </nav>
       <div class="omsBoMain">
-        <section class="omsBoOpacityBox ${hasKeys?'has-keys':''}">
-          <div class="omsBoOpRow">
-            <span class="omsBoOpLabel" title="Opacity">${opacityIcon}<i class="omsBoKfDot" aria-hidden="true"></i><span>Opacity</span></span>
-            <div class="omsBoRangeWrap"><input id="blendOpacityRange" type="range" min="0" max="100" step="1" value="${opacity}" style="--bo-pct:${opacity}%" ${l.locked?'disabled':''} aria-label="Opacity layer"></div>
-            <label class="omsBoNumWrap"><input id="blendOpacityNumber" type="number" min="0" max="100" step="1" value="${opacity}" ${l.locked?'disabled':''} aria-label="Nilai opacity"><span>%</span></label>
-          </div>
-          <div class="omsBoSubRow">
-            <div class="blendOpacityPresets">${[0,25,50,75,100].map(value=>`<button type="button" data-opacity-preset="${value}" class="${opacity===value?'active':''}" ${l.locked?'disabled':''}>${value}%</button>`).join('')}</div>
-            <span class="omsBoActiveBadge" id="blendCurrentLabel" title="Mode aktif">${esc(blendModeLabel(current))}</span>
-          </div>
-        </section>
-        <div class="omsBoSplit">
-          <div class="omsBoCatList" role="tablist" aria-label="Kategori blending">${catButtons}</div>
-          <div class="omsBoModePane">${modeGroups}${maskPanel}</div>
+        <div class="omsBoOpRow ${hasKeys?'has-keys':''}">
+          <span class="omsBoOpIcon" title="Opacity">${opacityIcon}<i class="omsBoKfDot" aria-hidden="true"></i></span>
+          <div class="omsBoRangeWrap"><input id="blendOpacityRange" type="range" min="0" max="100" step="1" value="${opacity}" style="--bo-pct:${opacity}%" ${l.locked?'disabled':''} aria-label="Opacity layer"></div>
+          <label class="omsBoNumWrap"><input id="blendOpacityNumber" type="number" min="0" max="100" step="1" value="${opacity}" ${l.locked?'disabled':''} aria-label="Nilai opacity"><span>%</span></label>
         </div>
+        <div class="omsBoAccList" role="region" aria-label="Mode Blending">${normalRow}${blendCards}${maskCard}</div>
       </div>
     </div>`;
   }
@@ -26078,8 +26081,7 @@ class UIController{
     if(range&&!range._boDragging){range.value=percent;range.style.setProperty('--bo-pct',percent+'%');}
     const number=drawer.querySelector('#blendOpacityNumber');
     if(number&&!number._boEditing)number.value=percent;
-    drawer.querySelectorAll('[data-opacity-preset]').forEach(btn=>btn.classList.toggle('active',+btn.dataset.opacityPreset===percent));
-    drawer.querySelector('.omsBoOpacityBox')?.classList.toggle('has-keys',hasKeys);
+    drawer.querySelector('.omsBoOpRow')?.classList.toggle('has-keys',hasKeys);
     const kfBtn=drawer.querySelector('[data-bo-action="kf"]');
     if(kfBtn){
       kfBtn.classList.toggle('has-kf',hasKeys);
@@ -26097,15 +26099,19 @@ class UIController{
       item.classList.toggle('active',active);
       item.setAttribute('aria-pressed',String(active));
     });
-    const label=drawer.querySelector('#blendCurrentLabel');
-    if(label)label.textContent=blendModeLabel(current);
-    drawer.querySelectorAll('[data-bo-cat]').forEach(btn=>{
-      const cat=btn.dataset.boCat;
+    drawer.querySelectorAll('.omsBoAccCard[data-bo-cat]').forEach(card=>{
+      const cat=card.dataset.boCat;
       if(cat==='mask'){
-        btn.classList.toggle('has-active',matte.mode!=='none');
-        btn.classList.toggle('is-exclude',matte.mode==='exclude');
+        const active=matte.mode!=='none';
+        card.classList.toggle('has-active',active);
+        card.classList.toggle('is-exclude',matte.mode==='exclude');
+        const txt=card.querySelector('#blendMaskState');
+        if(txt)txt.textContent=active?(matte.mode==='exclude'?'Exclude':'Mask'):'';
       }else{
-        btn.classList.toggle('has-active',cat===modeCat);
+        const active=cat===modeCat;
+        card.classList.toggle('has-active',active);
+        const txt=card.querySelector('.omsBoRowActiveText');
+        if(txt)txt.textContent=active?blendModeLabel(current):'';
       }
     });
   }
@@ -30028,7 +30034,6 @@ class UIController{
         this.setTransformValue(l,'opacity',percent/100);
         if(range){range.value=percent;range.style.setProperty('--bo-pct',percent+'%');}
         if(number&&!number._boEditing)number.value=percent;
-        $$('[data-opacity-preset]').forEach(button=>button.classList.toggle('active',+button.dataset.opacityPreset===percent));
         editorInvalidation.requestRender('blend-opacity');
       };
       const commitOpacity=()=>{opacityHistoryPending=false;this.syncBlendOpacity(l);timeline.rebuild();renderer.render()};
@@ -30048,7 +30053,6 @@ class UIController{
         number.onchange=()=>{number._boEditing=false;commitOpacity()};
         number.onblur=()=>{number._boEditing=false;opacityHistoryPending=false;this.syncBlendOpacity(l)};
       }
-      $$('[data-opacity-preset]').forEach(button=>button.onclick=()=>{if(l.locked)return;history.push();applyOpacity(button.dataset.opacityPreset);opacityHistoryPending=false;this.syncBlendOpacity(l);timeline.rebuild();renderer.render()});
       drawer?.querySelector('[data-bo-action="back"]')?.addEventListener('click',()=>this.openInspectorRoot());
       drawer?.querySelector('[data-bo-action="kf"]')?.addEventListener('click',()=>{
         if(l.locked)return;
@@ -30079,25 +30083,16 @@ class UIController{
         renderer.render();
         toast('Blending & Opacity direset');
       });
-      const activateCat=cat=>{
-        this._blendActiveCat=cat;
-        $$('[data-bo-cat]').forEach(btn=>{
-          const isAct=btn.dataset.boCat===cat;
-          btn.classList.toggle('active',isAct);
-          btn.setAttribute('aria-selected',String(isAct));
-        });
-        $$('[data-bo-panel]').forEach(panel=>panel.classList.toggle('active',panel.dataset.boPanel===cat));
-      };
-      $$('[data-bo-cat]').forEach(btn=>btn.onclick=()=>{
-        const cat=btn.dataset.boCat;
-        activateCat(cat);
-        if(cat==='normal'&&!l.locked&&normalizeBlendMode(l.blend)!=='source-over'){
-          history.push();
-          l.blend='source-over';
-          this.syncBlendOpacity(l);
-          renderer.render();
-          toast('Blending: Normal');
-        }
+      if(!(this._blendOpenCats instanceof Set))this._blendOpenCats=new Set();
+      $$('[data-bo-toggle]').forEach(btn=>btn.onclick=()=>{
+        const cat=btn.dataset.boToggle;
+        const card=btn.closest('.omsBoAccCard');
+        if(!card)return;
+        const next=!card.classList.contains('open');
+        card.classList.toggle('open',next);
+        btn.setAttribute('aria-expanded',String(next));
+        if(next)this._blendOpenCats.add(cat);
+        else this._blendOpenCats.delete(cat);
       });
       $$('[data-blend-mode]').forEach(button=>button.onclick=()=>{
         if(l.locked)return;
@@ -30114,14 +30109,15 @@ class UIController{
       const refreshMatteUI=()=>{
         const settings=trackMatteSettings(l),sourceIndex=model.layers.indexOf(l),eligible=model.layers.filter(layer=>layer.id!==l.id&&!['audio','camera','null','group'].includes(layer.type)&&!isTrackMatteSource(layer)),validIds=new Set(eligible.map(layer=>layer.id));
         l.trackMatte={...settings,targetIds:settings.targetIds.filter(id=>validIds.has(id))};
-        mattePanel?.classList.toggle('inactive',settings.mode==='none');
+        const active=settings.mode!=='none';
+        mattePanel?.classList.toggle('inactive',!active);
+        mattePanel?.classList.toggle('has-active',active);
+        mattePanel?.classList.toggle('is-exclude',settings.mode==='exclude');
         $$('[data-matte-mode]').forEach(button=>button.classList.toggle('active',button.dataset.matteMode===settings.mode));
         $$('[data-matte-scope]').forEach(button=>button.classList.toggle('active',button.dataset.matteScope===settings.scope));
         matteTargets?.classList.toggle('hidden',settings.scope!=='selected');
-        if(matteState)matteState.textContent=settings.mode==='none'?'Nonaktif':settings.mode==='exclude'?'Exclude':'Mask';
+        if(matteState)matteState.textContent=active?(settings.mode==='exclude'?'Exclude':'Mask'):'';
         if(matteNote){const below=eligible.filter(layer=>model.layers.indexOf(layer)>sourceIndex).length,chosen=settings.targetIds.filter(id=>validIds.has(id)).length;matteNote.textContent=settings.mode==='none'?'Aktifkan Mask atau Exclude untuk menggunakan layer ini sebagai sumber.':settings.scope==='below'?`Mempengaruhi ${below} layer di bawah posisi sumber pada timeline.`:`Mempengaruhi ${chosen} layer yang dipilih.`}
-        const maskCatBtn=drawer?.querySelector('[data-bo-cat="mask"]');
-        if(maskCatBtn){maskCatBtn.classList.toggle('has-active',settings.mode!=='none');maskCatBtn.classList.toggle('is-exclude',settings.mode==='exclude');}
       };
       $$('[data-matte-mode]').forEach(button=>button.onclick=()=>{if(l.locked)return;const mode=TRACK_MATTE_MODES.has(button.dataset.matteMode)?button.dataset.matteMode:'none';if(mode===trackMatteSettings(l).mode)return;history.push();l.trackMatte={...trackMatteSettings(l),mode};refreshMatteUI();this.syncBlendOpacity(l);renderer.render();timeline.rebuild();toast(mode==='none'?'Masking dinonaktifkan':mode==='exclude'?'Exclude aktif':'Mask aktif')});
       $$('[data-matte-scope]').forEach(button=>button.onclick=()=>{if(l.locked)return;const scope=TRACK_MATTE_SCOPES.has(button.dataset.matteScope)?button.dataset.matteScope:'below';if(scope===trackMatteSettings(l).scope)return;history.push();l.trackMatte={...trackMatteSettings(l),scope};refreshMatteUI();renderer.render();timeline.rebuild()});
@@ -70584,241 +70580,239 @@ html.omsMobileLandscapeDesktop #preRenderRecordBtn:not(.amMenuRow){left:35px!imp
     overflow-y:hidden!important;
   }
 }
-/* oms-blend-opacity-v251 — Alight Motion style matching Border & Shadow & Color Fill */
-.drawer.blendOpacityDrawer{height:min(336px,68%);max-height:68%;overflow:hidden}
+/* oms-blend-opacity-v251 — Alight Motion Exact Accordion + Visual Blend Thumbnails */
+.drawer.blendOpacityDrawer{height:min(342px,68%);max-height:68%;overflow:hidden}
 #drawer.blendOpacityDrawer>.drawerHead,.drawer.blendOpacityDrawer .drawerHead{display:none!important}
-.drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171c29;color:#e8edf8}
-.omsBoRail{background:#141824;border-right:1px solid #283044;display:flex;flex-direction:column;align-items:center;padding:6px 4px;gap:6px;min-height:0}
-.omsBoRailBtn{width:100%;aspect-ratio:1;max-width:40px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9aa6be;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
-.omsBoRailBtn:active{transform:scale(.95)}
-.omsBoRailBtn:disabled{opacity:.32;pointer-events:none}
-.omsBoRailBtn svg{width:20px;height:20px;display:block}
-.omsBoRailBtn.has-kf{color:#d8e6f7}
-.omsBoRailBtn.on-kf{background:rgba(24,214,154,.14);border-color:rgba(24,214,154,.45);color:#18d69a}
+.drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{flex:1 1 auto;min-height:0;height:100%;padding:0!important;overflow:hidden!important;display:grid;grid-template-columns:46px minmax(0,1fr);background:#171b27;color:#e8edf8}
+.omsBoRail{background:#141824;border-right:1px solid #202638;display:flex;flex-direction:column;align-items:center;padding:8px 4px;gap:8px;min-height:0}
+.omsBoRailBtn{width:100%;aspect-ratio:1;max-width:38px;border:1px solid transparent;border-radius:9px;background:transparent;color:#aeb7cc;display:grid;place-items:center;padding:0;position:relative;cursor:pointer;touch-action:manipulation;transition:background .14s,border-color .14s,color .14s}
+.omsBoRailBtn:active{transform:scale(.94)}
+.omsBoRailBtn:disabled{opacity:.3;pointer-events:none}
+.omsBoRailBtn svg{width:21px;height:21px;display:block}
+.omsBoRailBtn.has-kf{color:#eef3ff}
+.omsBoRailBtn.on-kf{background:rgba(27,216,154,.14);border-color:rgba(27,216,154,.44);color:#1bd89a}
 .omsBoRailBtn.on-kf .omsBoKfPlus{opacity:0}
-.omsBoRailBtn.ease-active{background:rgba(24,214,154,.12);border-color:rgba(24,214,154,.38);color:#18d69a}
-.omsBoRailBtn[data-bo-action="reset"]{margin-top:auto;color:#8c9ab4}
+.omsBoRailBtn.ease-active{color:#eef3ff}
+.omsBoRailBtn[data-bo-action="reset"]{margin-top:auto;color:#747f98}
 .omsBoRailBtn[data-bo-action="reset"]:hover{color:#e8edf8;background:rgba(255,255,255,.06)}
-.omsBoMain{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:7px 9px 8px;gap:6px}
-.omsBoOpacityBox{background:#10141f;border:1px solid #283044;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;gap:5px;flex:0 0 auto}
-.omsBoOpRow{display:grid;grid-template-columns:auto minmax(0,1fr) 58px;align-items:center;gap:7px}
-.omsBoOpLabel{display:inline-flex;align-items:center;gap:5px;color:#cfd7e8;font-size:11px;font-weight:750;white-space:nowrap}
-.omsBoOpLabel svg{width:15px;height:15px;color:#18d69a;flex-shrink:0}
-.omsBoKfDot{width:5px;height:5px;border-radius:50%;background:#ff6b9d;display:none;flex-shrink:0}
-.omsBoOpacityBox.has-keys .omsBoKfDot{display:inline-block}
-.omsBoRangeWrap{display:flex;align-items:center;height:28px;min-width:0}
-#blendOpacityRange{width:100%;height:5px;border-radius:999px;appearance:none;-webkit-appearance:none;background:linear-gradient(90deg,#18d69a 0 var(--bo-pct,100%),#2b3348 var(--bo-pct,100%) 100%);outline:none;cursor:pointer;margin:0}
-#blendOpacityRange:disabled{opacity:.45;cursor:not-allowed}
-#blendOpacityRange::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#eef4ff;border:2.5px solid #18d69a;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer;transition:transform .1s}
-#blendOpacityRange::-webkit-slider-thumb:active{transform:scale(1.12)}
-#blendOpacityRange::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#eef4ff;border:2.5px solid #18d69a;box-shadow:0 1px 4px rgba(0,0,0,.5);cursor:pointer}
-.omsBoNumWrap{position:relative;display:inline-flex;align-items:center;height:30px;border:1px solid #30394f;border-radius:7px;background:#1c2233;padding:0 17px 0 4px}
-.omsBoNumWrap:focus-within{border-color:#18d69a}
-.omsBoNumWrap span{position:absolute;right:6px;color:#8d9ab2;font-size:10px;font-weight:700;pointer-events:none}
-#blendOpacityNumber{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eef3fb;text-align:right;font:700 11.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;padding:0}
+.omsBoMain{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;padding:8px 10px 8px;gap:8px}
+.omsBoOpRow{flex:0 0 auto;display:grid;grid-template-columns:28px minmax(0,1fr) 62px;align-items:center;gap:10px;padding:2px 0 4px}
+.omsBoOpIcon{position:relative;width:24px;height:24px;display:grid;place-items:center;color:#8690a8}
+.omsBoOpIcon svg{width:22px;height:22px;display:block}
+.omsBoKfDot{position:absolute;top:0;right:0;width:5px;height:5px;border-radius:50%;background:#ff6b9d;display:none}
+.omsBoOpRow.has-keys .omsBoKfDot{display:block}
+.omsBoRangeWrap{display:flex;align-items:center;height:30px;min-width:0}
+#blendOpacityRange{width:100%;height:3px;border-radius:999px;appearance:none;-webkit-appearance:none;background:linear-gradient(90deg,#1bd89a 0 var(--bo-pct,100%),#2a3146 var(--bo-pct,100%) 100%);outline:none;cursor:pointer;margin:0}
+#blendOpacityRange:disabled{opacity:.42;cursor:not-allowed}
+#blendOpacityRange::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#1bd89a;border:0;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:pointer;transition:transform .1s}
+#blendOpacityRange::-webkit-slider-thumb:active{transform:scale(1.15)}
+#blendOpacityRange::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#1bd89a;border:0;box-shadow:0 1px 5px rgba(0,0,0,.45);cursor:pointer}
+.omsBoNumWrap{position:relative;display:inline-flex;align-items:center;height:34px;border:1px solid #1f2536;border-radius:7px;background:#111520;padding:0 18px 0 6px}
+.omsBoNumWrap:focus-within{border-color:#1bd89a}
+.omsBoNumWrap span{position:absolute;right:7px;color:#dbe2f2;font-size:12px;font-weight:500;pointer-events:none}
+#blendOpacityNumber{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#eef3fb;text-align:right;font:500 12.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;appearance:textfield;-moz-appearance:textfield;padding:0}
 #blendOpacityNumber::-webkit-inner-spin-button,#blendOpacityNumber::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
-.omsBoSubRow{display:flex;align-items:center;gap:7px;min-width:0}
-.blendOpacityPresets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:1;min-width:0}
-.blendOpacityPresets button{height:23px;border:1px solid #2d364d;border-radius:6px;background:#181e2d;color:#8f9ab2;font:650 9.5px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer;padding:0;transition:background .12s,border-color .12s,color .12s}
-.blendOpacityPresets button.active{border-color:rgba(24,214,154,.55);background:rgba(24,214,154,.14);color:#8df6d6}
-.blendOpacityPresets button:disabled{opacity:.42;cursor:not-allowed}
-.omsBoActiveBadge{flex:0 0 auto;max-width:110px;height:23px;padding:0 8px;border:1px solid rgba(24,214,154,.35);border-radius:999px;background:#152829;color:#18d69a;font-size:9.5px;font-weight:750;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.omsBoSplit{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:108px minmax(0,1fr);gap:7px;overflow:hidden}
-.omsBoCatList{background:#10141f;border:1px solid #283044;border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.omsBoCatList::-webkit-scrollbar{display:none}
-.omsBoCatBtn{position:relative;flex:0 0 auto;height:32px;border:1px solid transparent;border-radius:7px;background:transparent;color:#9aa6be;font:650 11px/1 ui-sans-serif,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:5px;padding:0 9px;text-align:left;cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s,color .12s}
-.omsBoCatBtn:active{transform:scale(.97)}
-.omsBoCatBtn.active{background:#1e2638;border-color:#33405c;color:#eef3fb}
-.omsBoCatBtn.active:before{content:"";position:absolute;left:2px;top:7px;bottom:7px;width:2.5px;border-radius:2px;background:#18d69a}
-.omsBoCatBtn.has-active{color:#d8f8ee}
-.omsBoCatDot{width:6px;height:6px;border-radius:50%;background:#18d69a;box-shadow:0 0 6px rgba(24,214,154,.7);display:none;flex-shrink:0}
-.omsBoCatBtn.has-active .omsBoCatDot{display:block}
-.omsBoCatBtn.is-exclude.has-active .omsBoCatDot{background:#ff7aa0;box-shadow:0 0 6px rgba(255,122,160,.7)}
-.omsBoModePane{background:#10141f;border:1px solid #283044;border-radius:10px;padding:6px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;min-width:0;min-height:0}
-.omsBoModeGroup{display:none}
-.omsBoModeGroup.active{display:flex;flex-direction:column;gap:5px}
-.blendModeBtn{width:100%;min-height:38px;border:1px solid #2b344b;border-radius:8px;background:#1c2233;color:#d6deee;display:grid;grid-template-columns:34px minmax(0,1fr) 18px;align-items:center;gap:8px;padding:5px 8px;text-align:left;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
-.blendModeBtn:active,.blendModeBtn:focus-visible{border-color:#18d69a;outline:none}
-.blendModeBtn.active{border-color:rgba(24,214,154,.55);background:#172b2e;color:#e8fff9;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
-.blendModeSwatch{isolation:isolate;position:relative;display:block;width:30px;height:20px;flex-shrink:0}
-.blendModeSwatch i{position:absolute;width:18px;height:18px;border-radius:50%;border:1px solid rgba(255,255,255,.32);top:1px}
-.blendModeSwatch i:first-child{left:0;background:linear-gradient(135deg,#705bd6 0 48%,#f0ba55 49% 100%)}
-.blendModeSwatch i:last-child{right:0;background:linear-gradient(135deg,#40d6b6 0 48%,#df557e 49% 100%)}
-.blendModeName{font:650 11.5px/1.2 ui-sans-serif,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.blendModeCheck{display:grid;place-items:center;width:16px;height:16px;color:#18d69a;opacity:0;transition:opacity .12s}
-.blendModeCheck svg{width:14px;height:14px;display:block}
-.blendModeBtn.active .blendModeCheck{opacity:1}
-.omsBoNormalHint{padding:8px 9px;border-radius:8px;background:#161c2a;border:1px dashed #2b354b;color:#8391aa;font-size:10px;line-height:1.45}
-.blendMaskCard{gap:7px;padding:2px}
-.omsBoMaskHead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 2px 0}
-.omsBoMaskHead>div{min-width:0}
-.omsBoMaskHead b{display:block;color:#edf2fb;font-size:11.5px}
-.omsBoMaskHead small{display:block;color:#8490a7;font-size:9px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.blendMaskState{flex:0 0 auto;border:1px solid #38435b;border-radius:999px;padding:3px 8px;color:#9aa6bb;font-size:9px;font-weight:700}
-.blendMaskCard:not(.inactive) .blendMaskState{border-color:rgba(24,214,154,.48);background:#172b2e;color:#8ff0d5}
-.blendMaskModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.blendMaskModes button{min-height:54px;border:1px solid #2e3750;background:#1c2233;color:#9ca8bd;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;cursor:pointer;min-width:0}
+.omsBoAccList{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:7px;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:none}
+.omsBoAccList::-webkit-scrollbar{display:none}
+.omsBoNormalRow,.omsBoAccCard{flex:0 0 auto;width:100%;border-radius:8px;background:#23283a;border:0;overflow:hidden}
+.omsBoNormalRow{min-height:42px;padding:0 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#edf1fa;cursor:pointer;text-align:left;transition:background .12s}
+.omsBoNormalRow:active{background:#292f44}
+.omsBoAccHead{width:100%;min-height:42px;padding:0 13px;border:0;background:transparent;color:#edf1fa;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left}
+.omsBoAccHead:active{background:rgba(255,255,255,.03)}
+.omsBoAccLeft{display:inline-flex;align-items:center;gap:9px;min-width:0}
+.omsBoChevron{width:12px;height:12px;display:grid;place-items:center;color:#7d879f;flex-shrink:0;transition:transform .16s ease}
+.omsBoChevron svg{width:10px;height:10px;display:block}
+.omsBoAccCard.open .omsBoChevron{transform:rotate(90deg);color:#9aa5be}
+.omsBoRowTitle{font:500 13px/1.15 ui-sans-serif,system-ui,sans-serif;color:#edf1fa;white-space:nowrap}
+.omsBoRowRight{display:inline-flex;align-items:center;gap:8px;min-width:0;opacity:0;pointer-events:none;transition:opacity .12s}
+.omsBoNormalRow.active .omsBoRowRight,.omsBoAccCard.has-active:not(.open) .omsBoRowRight{opacity:1}
+.omsBoRowActiveText{font:500 12.5px/1.1 ui-sans-serif,system-ui,sans-serif;color:#1bd89a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.omsBoAccCard.is-exclude .omsBoRowActiveText{color:#ff8fa0}
+.omsBoCheckBadge{width:20px;height:20px;border-radius:50%;background:#1bd89a;color:#151a27;display:grid;place-items:center;flex-shrink:0}
+.omsBoCheckBadge svg{width:12px;height:12px;display:block}
+.omsBoAccCard.is-exclude .omsBoCheckBadge{background:#ff8fa0}
+.omsBoAccBody{display:none;padding:2px 10px 11px}
+.omsBoAccCard.open .omsBoAccBody{display:block}
+.omsBoTileGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 6px}
+.omsBoTile{border:0;background:transparent;padding:0;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;min-width:0;color:#8a94ac;text-align:center}
+.omsBoTile:active{transform:scale(.96)}
+.omsBoThumb{isolation:isolate;position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;border:1.5px solid rgba(255,255,255,.08);background:#1b1f33;display:block;transition:border-color .12s,box-shadow .12s}
+.omsBoTile.active .omsBoThumb{border:2px solid #1bd89a;box-shadow:0 0 0 1px rgba(27,216,154,.25)}
+.omsBoSceneBase,.omsBoSceneTop{position:absolute;inset:0;display:block}
+.omsBoSceneBase{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cdefs%3E%3ClinearGradient id='sky' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0%25' stop-color='%23dbe4f8'/%3E%3Cstop offset='46%25' stop-color='%2399a6d2'/%3E%3Cstop offset='72%25' stop-color='%23595780'/%3E%3Cstop offset='100%25' stop-color='%2323223b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='80' height='80' fill='url(%23sky)'/%3E%3Cpath d='M0 54h10V36h8v18h6V42h7v12h18V39h8v15h6V34h7v20h10v26H0Z' fill='%232d2b46'/%3E%3Cpath d='M24 58V28h7v30M49 58V28h7v30' fill='%231d1b31'/%3E%3Cpath d='M0 44Q14 50 27 30Q40 52 52 30Q66 50 80 44' fill='none' stroke='%2318172b' stroke-width='2.2'/%3E%3Cpath d='M0 57h80v23H0Z' fill='%231b1a30'/%3E%3Cpath d='M28 80 37 57h6l9 23Z' fill='%23434770'/%3E%3Cpath d='M38.5 80 39.5 57h1l1 23Z' fill='%239db7f0' opacity='.85'/%3E%3C/svg%3E") center/cover no-repeat}
+.omsBoSceneTop{background:radial-gradient(circle at 48% 42%,rgba(255,112,158,.92) 0%,rgba(196,90,224,.78) 42%,rgba(74,92,238,.62) 66%,rgba(0,0,0,0) 70%)}
+.omsBoThumb[data-bm="lighter"] .omsBoSceneTop{filter:brightness(1.25) contrast(1.1)}
+.omsBoThumb[data-bm="darker-color"] .omsBoSceneTop{filter:saturate(1.25) contrast(1.2)}
+.omsBoThumb[data-bm="lighter-color"] .omsBoSceneTop{filter:brightness(1.18) saturate(1.18)}
+.omsBoTileCheck{position:absolute;top:3px;right:3px;width:15px;height:15px;border-radius:50%;background:#1bd89a;color:#141824;display:grid;place-items:center;opacity:0;transform:scale(.75);transition:opacity .12s,transform .12s}
+.omsBoTileCheck svg{width:10px;height:10px;display:block}
+.omsBoTile.active .omsBoTileCheck{opacity:1;transform:scale(1)}
+.omsBoTileLabel{font:500 9.5px/1.18 ui-sans-serif,system-ui,sans-serif;color:#8e98b0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.omsBoTile.active .omsBoTileLabel{color:#1bd89a;font-weight:600}
+.omsBoMaskBody{padding:2px 11px 11px}
+.omsBoMaskSub{color:#8691a8;font-size:10px;margin:0 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.blendMaskModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.blendMaskModes button{min-height:52px;border:1px solid #303952;background:#191e2e;color:#9ca8bd;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px;cursor:pointer;min-width:0}
 .blendMaskModes button svg{width:18px;height:18px;display:block}
-.blendMaskModes span{font-size:9.5px;font-weight:700}
-.blendMaskModes small{font-size:7.5px;color:#78859d}
-.blendMaskModes button.active{border-color:rgba(24,214,154,.55);background:#172b2e;color:#9bf3da;box-shadow:inset 0 0 0 1px rgba(24,214,154,.16)}
+.blendMaskModes span{font-size:10px;font-weight:650}
+.blendMaskModes small{font-size:8px;color:#78859d}
+.blendMaskModes button.active{border-color:rgba(27,216,154,.58);background:#172b2e;color:#9bf3da}
 .blendMaskModes button[data-matte-mode=exclude].active{border-color:#e690a8;background:#34202b;color:#ffc0d0}
-.blendMaskScopeTitle{margin:2px 2px 0;color:#8c98ad;font-size:8.5px;font-weight:750;text-transform:uppercase;letter-spacing:.07em}
-.blendMaskScopes{display:grid;grid-template-columns:1fr 1fr;background:#22283a;border:1px solid #30394f;border-radius:8px;overflow:hidden}
-.blendMaskScopes button{min-height:36px;border:0;border-right:1px solid #30394f;background:transparent;color:#a8b3c9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 5px;cursor:pointer;min-width:0}
+.blendMaskScopeTitle{margin:9px 2px 5px;color:#8c98ad;font-size:8.5px;font-weight:750;text-transform:uppercase;letter-spacing:.07em}
+.blendMaskScopes{display:grid;grid-template-columns:1fr 1fr;background:#191e2e;border:1px solid #303952;border-radius:8px;overflow:hidden}
+.blendMaskScopes button{min-height:36px;border:0;border-right:1px solid #303952;background:transparent;color:#a8b3c9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:3px 5px;cursor:pointer;min-width:0}
 .blendMaskScopes button:last-child{border-right:0}
-.blendMaskScopes span{font-size:9.5px;font-weight:700}
-.blendMaskScopes small{font-size:7.5px;color:#7d89a0}
-.blendMaskScopes button.active{background:#2d364d;color:#18d69a}
-.blendMaskTargets{display:grid;gap:4px;max-height:118px;overflow-y:auto;padding-right:2px}
+.blendMaskScopes span{font-size:10px;font-weight:650}
+.blendMaskScopes small{font-size:8px;color:#7d89a0}
+.blendMaskScopes button.active{background:#2b344c;color:#1bd89a}
+.blendMaskTargets{display:grid;gap:4px;max-height:112px;overflow-y:auto;margin-top:6px;padding-right:2px}
 .blendMaskTargets.hidden{display:none}
-.blendMaskTarget{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #2e3750;border-radius:7px;background:#171d2b;cursor:pointer}
-.blendMaskTarget:has(input:checked){border-color:rgba(24,214,154,.5);background:#172b2e}
-.blendMaskTarget input{width:15px;height:15px;accent-color:#18d69a;flex-shrink:0}
+.blendMaskTarget{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid #303952;border-radius:7px;background:#171c2b;cursor:pointer}
+.blendMaskTarget:has(input:checked){border-color:rgba(27,216,154,.5);background:#172b2e}
+.blendMaskTarget input{width:15px;height:15px;accent-color:#1bd89a;flex-shrink:0}
 .blendMaskTarget span{min-width:0}
 .blendMaskTarget b,.blendMaskTarget small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.blendMaskTarget b{font-size:9.5px;color:#dce5f5}
-.blendMaskTarget small{font-size:7.5px;color:#7f8ba1;margin-top:1px}
-.blendMaskEmpty,.blendMaskNote{padding:7px 8px;border-radius:7px;background:#151a27;color:#8290a8;font-size:9px;line-height:1.4}
+.blendMaskTarget b{font-size:10px;color:#dce5f5}
+.blendMaskTarget small{font-size:8px;color:#7f8ba1;margin-top:1px}
+.blendMaskEmpty,.blendMaskNote{margin-top:6px;padding:7px 9px;border-radius:7px;background:#171c2b;color:#8290a8;font-size:9.5px;line-height:1.4}
 .blendMaskCard.inactive .blendMaskScopes,.blendMaskCard.inactive .blendMaskScopeTitle,.blendMaskCard.inactive .blendMaskTargets,.blendMaskCard.inactive .blendMaskNote{opacity:.52}
 @media(max-width:440px){
-  .drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{grid-template-columns:40px minmax(0,1fr)}
-  .omsBoMain{padding:6px 7px 7px;gap:6px}
-  .omsBoOpacityBox{padding:6px 7px}
-  .omsBoOpRow{grid-template-columns:auto minmax(0,1fr) 52px;gap:5px}
-  .omsBoOpLabel{font-size:10px}
-  .omsBoSplit{grid-template-columns:92px minmax(0,1fr);gap:5px}
-  .omsBoCatBtn{height:30px;font-size:10.5px;padding:0 7px}
-  .blendModeBtn{min-height:36px;padding:4px 7px;gap:6px}
-  .blendModeName{font-size:10.5px}
-  .omsBoActiveBadge{max-width:86px;padding:0 6px;font-size:9px}
+  .drawer.blendOpacityDrawer .drawerBody.blendOpacityPanel{grid-template-columns:42px minmax(0,1fr)}
+  .omsBoMain{padding:7px 9px 7px;gap:7px}
+  .omsBoOpRow{grid-template-columns:24px minmax(0,1fr) 56px;gap:8px}
+  .omsBoNormalRow,.omsBoAccHead{min-height:40px;padding:0 11px}
+  .omsBoRowTitle{font-size:12.5px}
+  .omsBoTileGrid{gap:6px 5px}
+  .omsBoTileLabel{font-size:8.8px}
 }
 @media(min-width:900px){
-  .omsBoMain{padding:10px 11px}
-  .omsBoSplit{grid-template-columns:116px minmax(0,1fr)}
+  .omsBoMain{padding:10px 14px;gap:9px}
+  .omsBoTileGrid{grid-template-columns:repeat(5,minmax(0,78px));gap:8px}
 }
 
-/* oms-pen-tool-v253 — Headerless Full-Bleed Pen Tool & Edit Points matching Transform & Studio Rails */
+/* oms-pen-tool-v253 — Alight Motion Exact Flush 3-Column Edit Points (gestures untouched) */
 .vectorPenTouchpadDock.vectorEditPoints{
   position:fixed;z-index:101;
   left:50%!important;right:auto!important;transform:translateX(-50%);
-  width:min(560px,calc(100% - 20px));
-  bottom:max(10px,env(safe-area-inset-bottom))!important;
-  height:212px!important;max-height:212px!important;
+  width:min(580px,100%);
+  bottom:0!important;
+  height:218px!important;max-height:218px!important;
   display:grid!important;
-  grid-template-columns:48px minmax(0,1fr) 68px!important;
+  grid-template-columns:54px minmax(0,1fr) 56px!important;
   grid-template-rows:minmax(0,1fr)!important;
-  background:#171c29!important;
-  border:1px solid #2b3347!important;
-  border-radius:14px!important;
-  box-shadow:0 -10px 32px rgba(0,0,0,.44)!important;
+  background:#181c28!important;
+  border:0!important;
+  border-top:1px solid #0e111a!important;
+  border-radius:0!important;
+  box-shadow:0 -8px 28px rgba(0,0,0,.44)!important;
   overflow:hidden!important;
+  padding:0!important;
+  gap:0!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenLeftRail{
   grid-column:1!important;grid-row:1!important;
-  background:#141824!important;
-  border-right:1px solid #283044!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-between!important;
-  padding:6px 4px!important;gap:4px!important;min-height:0!important;
+  background:#181c28!important;
+  border-right:1px solid #0e111a!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:space-evenly!important;
+  padding:6px 0!important;gap:0!important;min-height:0!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn{
-  width:100%!important;max-width:40px!important;flex:1 1 0!important;max-height:40px!important;min-height:30px!important;
-  border:1px solid transparent!important;border-radius:10px!important;
-  background:transparent!important;color:#9aa6be!important;
+  width:100%!important;max-width:44px!important;height:38px!important;flex:0 0 auto!important;
+  border:0!important;border-radius:8px!important;
+  background:transparent!important;color:#c7cfe2!important;
   display:grid!important;place-items:center!important;padding:0!important;
   font-size:0!important;cursor:pointer;touch-action:manipulation;
-  transition:background .14s,border-color .14s,color .14s,transform .1s!important;
+  transition:color .12s,background .12s,transform .1s!important;
 }
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn svg{width:20px;height:20px;display:block}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:active{transform:scale(.94)}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:disabled{opacity:.28!important;pointer-events:none!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn svg{width:22px;height:22px;display:block}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:active{transform:scale(.92);background:rgba(255,255,255,.06)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn:disabled{opacity:1!important;color:#394054!important;pointer-events:none!important}
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.active{
-  background:rgba(24,214,154,.14)!important;border-color:rgba(24,214,154,.46)!important;color:#18d69a!important;
+  background:transparent!important;border:0!important;color:#1bd89a!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction{
-  background:rgba(24,214,154,.12)!important;border-color:rgba(24,214,154,.38)!important;color:#8ff4d8!important;
+  background:transparent!important;border:0!important;color:#c7cfe2!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction.active{
-  background:rgba(24,214,154,.22)!important;border-color:#18d69a!important;color:#18d69a!important;
+  background:transparent!important;border:0!important;color:#1bd89a!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenRailBtn.pointAction.delete{
-  background:rgba(255,102,124,.14)!important;border-color:rgba(255,102,124,.48)!important;color:#ff8fa0!important;
+  background:transparent!important;border:0!important;color:#ff8fa0!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad{
   grid-column:2!important;grid-row:1!important;
-  margin:8px 6px 8px 8px!important;
-  border:1px solid #283044!important;border-radius:11px!important;
-  background:radial-gradient(circle at 50% 50%,rgba(24,214,154,.07),transparent 42%),radial-gradient(circle,rgba(148,166,198,.16) 1px,transparent 1px),#10141f!important;
-  background-size:auto,18px 18px,auto!important;
-  background-position:center,center,center!important;
+  margin:0!important;
+  border:0!important;border-radius:0!important;
+  background:#222738!important;
+  background-image:none!important;
   position:relative!important;overflow:hidden!important;
-  transition:border-color .14s,box-shadow .14s;
+  transition:background .14s;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad.tracking{
-  border-color:rgba(24,214,154,.55)!important;
-  box-shadow:inset 0 0 0 1px rgba(24,214,154,.18)!important;
+  background:#252b3e!important;
+  box-shadow:none!important;
 }
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:before{background:rgba(24,214,154,.16)!important}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:after{background:rgba(24,214,154,.16)!important}
-.omsVpenCorner{position:absolute;width:11px;height:11px;border-color:rgba(166,184,214,.32);border-style:solid;border-width:0;pointer-events:none;z-index:2;transition:border-color .14s}
-.vectorPenTouchpad.tracking .omsVpenCorner{border-color:rgba(24,214,154,.75)}
-.omsVpenCorner.tl{top:7px;left:7px;border-top-width:1.5px;border-left-width:1.5px;border-top-left-radius:3px}
-.omsVpenCorner.tr{top:7px;right:7px;border-top-width:1.5px;border-right-width:1.5px;border-top-right-radius:3px}
-.omsVpenCorner.bl{bottom:7px;left:7px;border-bottom-width:1.5px;border-left-width:1.5px;border-bottom-left-radius:3px}
-.omsVpenCorner.br{bottom:7px;right:7px;border-bottom-width:1.5px;border-right-width:1.5px;border-bottom-right-radius:3px}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:before,
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:after{display:none!important;content:none!important}
+.omsVpenCorner{position:absolute;width:12px;height:12px;border-color:rgba(176,188,212,.52);border-style:solid;border-width:0;pointer-events:none;z-index:2;transition:border-color .14s}
+.vectorPenTouchpad.tracking .omsVpenCorner{border-color:rgba(27,216,154,.78)}
+.omsVpenCorner.tl{top:10px;left:10px;border-top-width:1.5px;border-left-width:1.5px;border-radius:0}
+.omsVpenCorner.tr{top:10px;right:10px;border-top-width:1.5px;border-right-width:1.5px;border-radius:0}
+.omsVpenCorner.bl{bottom:10px;left:10px;border-bottom-width:1.5px;border-left-width:1.5px;border-radius:0}
+.omsVpenCorner.br{bottom:10px;right:10px;border-bottom-width:1.5px;border-right-width:1.5px;border-radius:0}
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{
-  position:absolute!important;inset:auto!important;top:8px!important;left:50%!important;transform:translateX(-50%)!important;
-  max-width:calc(100% - 28px)!important;padding:4px 10px!important;
-  border-radius:999px!important;border:1px solid #283044!important;
-  background:rgba(20,24,36,.84)!important;backdrop-filter:blur(6px)!important;
-  color:#9aa8c2!important;font-size:9.5px!important;font-weight:600!important;line-height:1.2!important;
-  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
-  display:block!important;z-index:3!important;pointer-events:none!important;
+  position:absolute!important;inset:0!important;top:0!important;left:0!important;transform:none!important;
+  max-width:none!important;padding:18px 24px!important;
+  border-radius:0!important;border:0!important;
+  background:transparent!important;backdrop-filter:none!important;
+  color:#8c96ad!important;font-size:12.5px!important;font-weight:450!important;line-height:1.45!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  display:grid!important;place-items:center!important;text-align:center!important;
+  z-index:3!important;pointer-events:none!important;transition:opacity .14s ease!important;
 }
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint b{display:inline!important;color:#18d69a!important;font-size:inherit!important;margin:0!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint span{max-width:255px}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad.tracking .vectorPenTouchpadHint{opacity:.18!important}
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadFinger{
-  width:22px!important;height:22px!important;border:2px solid rgba(238,244,255,.88)!important;
-  background:rgba(24,214,154,.14)!important;box-shadow:0 0 0 5px rgba(24,214,154,.08)!important;
+  width:22px!important;height:22px!important;border:1.8px solid rgba(27,216,154,.9)!important;
+  background:rgba(27,216,154,.14)!important;box-shadow:0 0 0 6px rgba(27,216,154,.08)!important;
 }
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad:not(.tracking) .vectorPenTouchpadFinger{opacity:0!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad.tracking .vectorPenTouchpadFinger{opacity:1!important}
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad{
   grid-column:3!important;grid-row:1!important;
-  margin:8px 8px 8px 2px!important;
-  border:1px solid #283044!important;border-radius:10px!important;
-  background:#10141f!important;
+  margin:0!important;
+  border:0!important;border-left:1px solid #0e111a!important;border-radius:0!important;
+  background:#181c28!important;
 }
 .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:before{
-  background:linear-gradient(to bottom,rgba(16,20,31,.88) 0,rgba(16,20,31,0) 15%,rgba(16,20,31,0) 85%,rgba(16,20,31,.88) 100%)!important;
+  background:linear-gradient(to bottom,rgba(24,28,40,.92) 0,rgba(24,28,40,0) 16%,rgba(24,28,40,0) 84%,rgba(24,28,40,.92) 100%)!important;
 }
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:after{
-  content:"TITIK"!important;top:6px!important;font-size:7px!important;font-weight:800!important;letter-spacing:.12em!important;color:#78859e!important;z-index:3!important;
-}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.targeting{border-color:rgba(24,214,154,.5)!important}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.handleTarget{border-color:rgba(255,122,160,.52)!important}
-.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPadHint{bottom:5px!important;font-size:10px!important;font-weight:700!important;color:#78859e!important;z-index:3!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad:after{display:none!important;content:none!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.targeting{box-shadow:inset 2px 0 0 rgba(27,216,154,.55)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad.handleTarget{box-shadow:inset 2px 0 0 rgba(255,143,160,.6)!important}
+.vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPadHint{display:none!important}
 .vectorPenSelectionBadge{
   right:10px!important;top:10px!important;padding:5px 10px!important;
-  border-radius:999px!important;border:1px solid rgba(24,214,154,.38)!important;
-  background:rgba(16,20,31,.88)!important;backdrop-filter:blur(8px)!important;
+  border-radius:999px!important;border:1px solid rgba(27,216,154,.36)!important;
+  background:rgba(20,24,36,.88)!important;backdrop-filter:blur(8px)!important;
   font-size:10px!important;font-weight:700!important;color:#c7d3e8!important;
   letter-spacing:.02em!important;box-shadow:0 4px 14px rgba(0,0,0,.32)!important;
 }
-.vectorPenSelectionBadge b{color:#18d69a!important}
+.vectorPenSelectionBadge b{color:#1bd89a!important}
 @media(max-width:899px){
   .vectorPenTouchpadDock.vectorEditPoints{
     left:0!important;right:0!important;bottom:0!important;transform:none!important;width:auto!important;
-    height:clamp(210px,34dvh,272px)!important;max-height:clamp(210px,34dvh,272px)!important;
-    border-radius:14px 14px 0 0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;
-    grid-template-columns:46px minmax(0,1fr) 66px!important;
+    height:clamp(212px,34dvh,276px)!important;max-height:clamp(212px,34dvh,276px)!important;
+    border-radius:0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;
+    grid-template-columns:52px minmax(0,1fr) 54px!important;
     padding-bottom:env(safe-area-inset-bottom,0px)!important;
   }
 }
 @media(max-width:440px){
   .vectorPenTouchpadDock.vectorEditPoints{
-    grid-template-columns:42px minmax(0,1fr) 58px!important;
+    grid-template-columns:48px minmax(0,1fr) 50px!important;
   }
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpad{margin:7px 5px 7px 6px!important}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenEditPad{margin:7px 6px 7px 2px!important}
-  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{font-size:8.5px!important;padding:3px 8px!important}
+  .vectorPenTouchpadDock.vectorEditPoints .vectorPenTouchpadHint{font-size:11.8px!important;padding:14px 18px!important}
 }
 </style>
 
