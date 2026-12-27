@@ -9,6 +9,7 @@ on:
       - 'tools/site_build.py'
       - 'shared/assets/effects/**'
       - 'version.properties'
+      - 'CHANGELOG.md'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

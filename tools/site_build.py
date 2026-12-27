@@ -138,6 +138,25 @@ def load_shortcuts(tag=None):
     return list(groups.values()), everywhere
 
 
+def latest_changes(text):
+    entry = re.split(r"^## ", text, flags=re.M)[1]
+    head, _, body = entry.partition("\n")
+    out = ["## Version " + head.split("]")[0].strip("[ ")]
+    for part in re.split(r"^### ", body, flags=re.M)[1:]:
+        name, _, rest = part.partition("\n")
+        out.append("## " + {"Added": "New", "Changed": "Improvements", "Fixed": "Bug fixes"}.get(name.strip(), name.strip()))
+        items = [line[2:] for line in rest.splitlines() if line.startswith("- ")]
+        labels = [(re.match(r"([^:.]{2,40}): ", item) or [None, None])[1] for item in items]
+        groups = {}
+        for item, label in zip(items, labels):
+            grouped = label and labels.count(label) > 2
+            item = item[len(label) + 2:] if grouped else item
+            groups.setdefault(label if grouped else "", []).append("- " + re.sub(r"^([^.:]{2,70}?) - ", r"**\1** - ", item[0].upper() + item[1:]))
+        for label, lines in sorted(groups.items(), key=lambda g: g[0] != ""):
+            out += (["### " + label] if label else []) + ["\n".join(lines)]
+    return "\n\n".join(out) + "\n"
+
+
 def front(text):
     meta = {}
     if text.startswith("---\n"):
@@ -215,6 +234,8 @@ class Site:
         self.id_logs = {}
         for path in sorted((SITE / "pages").glob("*.md")):
             meta, body = front(path.read_text())
+            if path.stem == "changelog":
+                body = latest_changes((ROOT / "CHANGELOG.md").read_text())
             page = Page(path.stem, meta, body)
             if target == "app" and page.site_only:
                 continue
@@ -687,7 +708,7 @@ class Site:
             '<p class="hero-actions"><a class="btn discord" href="%s"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M 20.317 4.3698 a 19.7913 19.7913 0 0 0 -4.8851 -1.5152 .0741 .0741 0 0 0 -.0785 .0371 c -.211 .3753 -.4447 .8648 -.6083 1.2495 -1.8447 -.2762 -3.68 -.2762 -5.4868 0 -.1636 -.3933 -.4058 -.8742 -.6177 -1.2495 a .077 .077 0 0 0 -.0785 -.037 19.7363 19.7363 0 0 0 -4.8852 1.515 .0699 .0699 0 0 0 -.0321 .0277 C .5334 9.0458 -.319 13.5799 .0992 18.0578 a .0824 .0824 0 0 0 .0312 .0561 c 2.0528 1.5076 4.0413 2.4228 5.9929 3.0294 a .0777 .0777 0 0 0 .0842 -.0276 c .4616 -.6304 .8731 -1.2952 1.226 -1.9942 a .076 .076 0 0 0 -.0416 -.1057 c -.6528 -.2476 -1.2743 -.5495 -1.8722 -.8923 a .077 .077 0 0 1 -.0076 -.1277 c .1258 -.0943 .2517 -.1923 .3718 -.2914 a .0743 .0743 0 0 1 .0776 -.0105 c 3.9278 1.7933 8.18 1.7933 12.0614 0 a .0739 .0739 0 0 1 .0785 .0095 c .1202 .099 .246 .1981 .3728 .2924 a .077 .077 0 0 1 -.0066 .1276 12.2986 12.2986 0 0 1 -1.873 .8914 .0766 .0766 0 0 0 -.0407 .1067 c .3604 .698 .7719 1.3628 1.225 1.9932 a .076 .076 0 0 0 .0842 .0286 c 1.961 -.6067 3.9495 -1.5219 6.0023 -3.0294 a .077 .077 0 0 0 .0313 -.0552 c .5004 -5.177 -.8382 -9.6739 -3.5485 -13.6604 a .061 .061 0 0 0 -.0312 -.0286z M 8.02 15.3312 c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 0 -1.3332 .9555 -2.4189 2.157 -2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332 -.9555 2.4189 -2.1569 2.4189z m 7.9748 0 c -1.1825 0 -2.1569 -1.0857 -2.1569 -2.419 0 -1.3332 .9554 -2.4189 2.1569 -2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332 -.946 2.4189 -2.1568 2.4189Z"/></svg>Join Discord</a></p></section>'
             '<section id="rec" class="rec" aria-live="polite" data-version="%s"><p class="rec-wait">Looking at your phone&hellip;</p>'
             '<noscript><p><strong>Choose the file that matches your Android version.</strong> Android 13 or newer: the first one. Android 8 to 12: the Compatible one. '
-            'Phones with a 32-bit system, often sold as Android Go edition: the Compatible 32-bit one. To find your version open Settings, About phone, Android version.</p></noscript></section>'
+            'Phones with a 32-bit system, often sold as Android Go edition: the Compatible 32-bit one. To find your version open Settings, About phone, Android version.</p><p><a href="changelog.html">Changelog</a></p></noscript></section>'
         ) % (self.inline(page.summary, "download", depth), SHORT["discord"], self.version)
 
     def download_all(self, depth):
@@ -1018,7 +1039,7 @@ def check_text(files):
         text = data.decode()
         lower = text.lower()
         for word in OTHER_EDITORS:
-            if path == "altstore/source.json" and word == "alight" or path in ("roadmap.html", "index.html") and word in ("alight", "capcut") or path.endswith("projects.html") and word == "davinci":
+            if path == "altstore/source.json" and word == "alight" or path in ("roadmap.html", "index.html") and word in ("alight", "capcut") or path.endswith("projects.html") and word == "davinci" or path == "changelog.html":
                 continue
             if word in lower and not path.startswith("effects/thumb"):
                 problems.append("%s: names another editor (%s)" % (path, word))

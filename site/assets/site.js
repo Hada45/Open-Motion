@@ -297,6 +297,7 @@
     box.appendChild(el("h2", { text: heading }));
     kids.slice(0, 1).forEach(function (k) { box.appendChild(k); });
     if (actions.length) box.appendChild(el("div", { "class": "actions" }, actions));
+    box.appendChild(el("p", { "class": "changes" }, [el("a", { href: "changelog", text: "Changelog" })]));
     kids.slice(1).forEach(function (k) { box.appendChild(k); });
   }
 
