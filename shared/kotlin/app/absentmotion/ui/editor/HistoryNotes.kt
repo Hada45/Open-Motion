@@ -61,6 +61,7 @@ import app.absentmotion.editor.HistoryNote
 import app.absentmotion.editor.goTo
 import app.absentmotion.i18n.text
 import app.absentmotion.ui.editor.effects.AiProgressDialog
+import app.absentmotion.ui.editor.effects.AiSmoothDialog
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -103,6 +104,7 @@ private fun SmoothUpdates(state: EditorState) {
             },
             containerColor = Am.Field)
     }
+    AiSmoothDialog(tools, state.scene)
     AiProgressDialog(tools)
 }
 

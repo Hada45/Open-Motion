@@ -117,7 +117,32 @@
      2
     ]
    }
+  },
+  {
+   "id": "twirl",
+   "label": "Rotation",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "hidden": true
+  },
+  {
+   "id": "alight",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "alight": [
+     3
+    ]
+   }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float scale;\nuniform float angle;\nuniform float mirror;\nuniform float fit;\nuniform float crop;\nuniform float2 stretch;\nuniform float2 offset;\nuniform float screenSpace;\nuniform float mask;\nuniform float lineWidth;\nuniform float feather;\nuniform float edgeStyle;\nhalf4 main(float2 coord) {\n    bool onScreen = screenSpace > 0.5;\n    bool al = edgeStyle > 0.5;\n    float2 c = size * 0.5;\n    float2 o = onScreen ? screen.xy + screen.zw * 0.5 : c;\n    if (scale <= 0.0) return half4(0.0);\n    float unit = 0.5 * (onScreen ? screen.w : min(size.x, size.y)) * max(scale, 0.001);\n    float2 st = max(abs(stretch), float2(0.01));\n    float a = radians(angle);\n    float cs = cos(a);\n    float sn = sin(a);\n    float2 p = coord - o;\n    p = float2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y) / (unit * st);\n    float2 r = float2(1.0, al ? 1.73 : 1.7320508);\n    float2 h = r * 0.5;\n    float2 ga = mod(p, r) - h;\n    float2 gb = mod(p - h, r) - h;\n    float2 g = dot(ga, ga) < dot(gb, gb) ? ga : gb;\n    if (mirror > 0.5) {\n        float2 id = p - g;\n        float k = mod(floor(id.x + 0.5) + floor(id.y / r.y * 2.0 + 0.5), 2.0);\n        g.x = mix(g.x, -g.x, k);\n    }\n    float2 aq = abs(g);\n    float dist = max(aq.x, dot(aq, float2(0.5, al ? 0.865 : 0.8660254)));\n    float line;\n    if (al) {\n        float mid = 0.5 + 0.01 * min(feather * 20.0, 1.0) - 0.5 * lineWidth;\n        float hw = mix(0.25, 0.2, clamp(20.0 * feather - 1.0, 0.0, 1.0)) * feather;\n        line = smoothstep(mid - hw - 0.0001, mid + hw, dist);\n    } else {\n        line = 1.0 - smoothstep(max(lineWidth - feather, 0.0), lineWidth, 1.0 - 2.0 * dist);\n    }\n    bool cell = fit > 0.5;\n    g *= cell ? float2(min(size.x, size.y) * max(crop, 0.05)) : unit * st;\n    g = float2(cs * g.x - sn * g.y, sn * g.x + cs * g.y);\n    float2 q = c + g - offset;\n    bool outside = coord.x < 0.0 || coord.y < 0.0 || coord.x > size.x || coord.y > size.y;\n    if (al) q = size - abs(mod(q, 2.0 * size) - size);\n    if ((cell && (q.x < 0.0 || q.y < 0.0 || q.x > size.x || q.y > size.y)) || (mask > 0.5 && outside)) return half4(0.0);\n    half4 color = image.eval(clamp(q, float2(0.5), size - 0.5));\n    if (lineWidth > 0.0) color = color * half(1.0 - line) + half4(0.0, 0.0, 0.0, line);\n    return mask > 0.5 ? color * image.eval(coord).a : color;\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float scale;\nuniform float angle;\nuniform float mirror;\nuniform float fit;\nuniform float crop;\nuniform float2 stretch;\nuniform float2 offset;\nuniform float screenSpace;\nuniform float mask;\nuniform float lineWidth;\nuniform float feather;\nuniform float edgeStyle;\nuniform float twirl;\nuniform float alight;\nhalf4 main(float2 coord) {\n    bool onScreen = screenSpace > 0.5;\n    bool al = edgeStyle > 0.5;\n    float2 c = size * 0.5;\n    float2 o = onScreen ? screen.xy + screen.zw * 0.5 : c;\n    if (scale <= 0.0) return half4(0.0);\n    float side = alight > 0.5 ? size.y : min(size.x, size.y);\n    float unit = 0.5 * (onScreen ? screen.w : side) * max(scale, 0.001);\n    float2 st = max(abs(stretch), float2(0.01));\n    float a = radians(angle);\n    float cs = cos(a);\n    float sn = sin(a);\n    float2 p = coord - o;\n    p = float2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y) / (unit * st);\n    float2 r = float2(1.0, al ? 1.73 : 1.7320508);\n    float2 h = r * 0.5;\n    float2 ga = mod(p, r) - h;\n    float2 gb = mod(p - h, r) - h;\n    float2 g = dot(ga, ga) < dot(gb, gb) ? ga : gb;\n    if (mirror > 0.5) {\n        float2 id = p - g;\n        float k = mod(floor(id.x + 0.5) + floor(id.y / r.y * 2.0 + 0.5), 2.0);\n        g.x = mix(g.x, -g.x, k);\n    }\n    float2 aq = abs(g);\n    float dist = max(aq.x, dot(aq, float2(0.5, al ? 0.865 : 0.8660254)));\n    float line;\n    if (al) {\n        float mid = 0.5 + 0.01 * min(feather * 20.0, 1.0) - 0.5 * lineWidth;\n        float hw = mix(0.25, 0.2, clamp(20.0 * feather - 1.0, 0.0, 1.0)) * feather;\n        line = smoothstep(mid - hw - 0.0001, mid + hw, dist);\n    } else {\n        line = 1.0 - smoothstep(max(lineWidth - feather, 0.0), lineWidth, 1.0 - 2.0 * dist);\n    }\n    bool cell = fit > 0.5;\n    g *= cell ? float2(side * max(crop, 0.05)) : unit * st;\n    g = float2(cs * g.x - sn * g.y, sn * g.x + cs * g.y);\n    if (alight > 0.5) {\n        float b = radians(twirl);\n        g = float2(cos(b) * g.x - sin(b) * g.y, sin(b) * g.x + cos(b) * g.y);\n    }\n    float2 q = c + g - offset;\n    bool outside = coord.x < 0.0 || coord.y < 0.0 || coord.x > size.x || coord.y > size.y;\n    if (al) q = size - abs(mod(q, 2.0 * size) - size);\n    if (alight > 1.5) q = clamp(q, screen.xy + 0.5, screen.xy + screen.zw - 0.5);\n    if ((cell && (q.x < 0.0 || q.y < 0.0 || q.x > size.x || q.y > size.y)) || (mask > 0.5 && outside)) return half4(0.0);\n    half4 color = image.eval(clamp(q, float2(0.5), size - 0.5));\n    if (lineWidth > 0.0) color = color * half(1.0 - line) + half4(0.0, 0.0, 0.0, line);\n    return mask > 0.5 ? color * image.eval(coord).a : color;\n}\n"
 }

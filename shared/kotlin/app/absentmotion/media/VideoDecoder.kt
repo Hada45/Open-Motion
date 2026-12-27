@@ -34,15 +34,21 @@ internal fun decoderNames(format: MediaFormat, anySize: Boolean = false): List<S
     val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
     val width = format.intOr(MediaFormat.KEY_WIDTH, 0)
     val height = format.intOr(MediaFormat.KEY_HEIGHT, 0)
-    val others = list.codecInfos.filter { info ->
+    val fitting = list.codecInfos.filter { info ->
         !info.isEncoder && !info.alias && mime in info.supportedTypes && info.getCapabilitiesForType(mime).let { caps ->
             !caps.isFeatureRequired(MediaCodecInfo.CodecCapabilities.FEATURE_SecurePlayback) &&
                 !caps.isFeatureRequired(MediaCodecInfo.CodecCapabilities.FEATURE_TunneledPlayback) &&
                 (anySize || caps.videoCapabilities?.isSizeSupported(width, height) != false)
         }
-    }.sortedByDescending { it.hardware }.map { it.name }
-    return (listOfNotNull(list.findDecoderForFormat(format)) + others).distinct()
+    }
+    val profile = format.intOr(MediaFormat.KEY_PROFILE, 0)
+    return decoderOrder(list.findDecoderForFormat(format), fitting.filter { it.hardware }.map { it.name }, fitting.filterNot { it.hardware }.map { it.name }) { name ->
+        fitting.first { it.name == name }.getCapabilitiesForType(mime).profileLevels.any { it.profile == profile }
+    }
 }
+
+internal fun decoderOrder(claimed: String?, hardware: List<String>, software: List<String>, knowsProfile: (String) -> Boolean): List<String> =
+    (listOfNotNull(if (claimed in software) hardware.firstOrNull(knowsProfile) else null, claimed) + hardware + software).distinct()
 
 internal fun openDecoder(format: MediaFormat, surface: android.view.Surface?): MediaCodec {
     val mime = format.getString(MediaFormat.KEY_MIME).orEmpty()
@@ -81,12 +87,40 @@ private const val DECODER_WAITS = 10
 private const val DECODER_WAIT_MS = 300L
 private const val BEHIND_BYTES = 32L shl 20
 private const val MOST_BEHIND = 8
+private const val FAR_US = 1_000_000L
+private const val LATE_US = 300_000L
+private const val STEADY_US = 250_000L
+private const val LATE_NS = 80_000_000L
+private const val LATE_RUN = 8
+private val SEAMLESS_MIMES = setOf(MediaFormat.MIMETYPE_VIDEO_AVC, MediaFormat.MIMETYPE_VIDEO_HEVC, MediaFormat.MIMETYPE_VIDEO_VP8, MediaFormat.MIMETYPE_VIDEO_VP9, MediaFormat.MIMETYPE_VIDEO_AV1)
 
 internal fun framesBehind(width: Int, height: Int): Int =
     (BEHIND_BYTES / (width.toLong() * height * 3 / 2).coerceAtLeast(1)).toInt().coerceIn(2, MOST_BEHIND)
 
 internal fun LongArray.keptFrom(wanted: Long, count: Int): Long =
     this[(binarySearch(wanted).let { if (it >= 0) it else -it - 1 } - count).coerceIn(0, lastIndex)]
+
+internal fun LongArray.anyIn(after: Long, upTo: Long): Boolean =
+    getOrNull(binarySearch(upTo).let { if (it >= 0) it else -it - 2 })?.let { it > after } == true
+
+internal enum class Way { On, Join, Seek }
+
+internal fun LongArray.wayTo(wanted: Long, at: Long, queuedTo: Long, joined: Long, late: Boolean, hurried: Boolean, mayFlush: Boolean, joins: () -> Boolean): Way = when {
+    wanted < at || wanted < joined -> Way.Seek
+    late && hurried && joins() -> if (wanted - at > LATE_US && anyIn(queuedTo, wanted)) Way.Join else Way.On
+    wanted - at > FAR_US && (isEmpty() || anyIn(at, wanted)) && (!late || !hurried || mayFlush) -> Way.Seek
+    else -> Way.On
+}
+
+internal fun newestPicture(pts: Long, shown: Long, decodedTo: Long): Boolean = pts > shown && pts == decodedTo
+
+internal fun java.nio.ByteBuffer.startsWithIdr(size: Int): Boolean {
+    for (i in 0 until size - 3) if (get(i) == 0.toByte() && get(i + 1) == 0.toByte() && get(i + 2) == 1.toByte()) when (get(i + 3).toInt() and 31) {
+        5 -> return true
+        1, 2 -> return false
+    }
+    return false
+}
 
 internal fun codecBusy(e: Throwable): Boolean = e is MediaCodec.CodecException &&
     (e.isTransient || e.errorCode == MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE || e.errorCode == MediaCodec.CodecException.ERROR_RECLAIMED)
@@ -109,6 +143,13 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
     private var decodedTo = Long.MIN_VALUE
     private var queued = false
     private var flushable = false
+    private var asked = Long.MIN_VALUE
+    private var askedAt = 0L
+    private var queuedTo = Long.MIN_VALUE
+    private var leading = Long.MIN_VALUE
+    private val syncs: LongArray
+    private var seamless: Boolean? = null
+    private var lateRun = 0
     private var format: MediaFormat
     private var hdr = false
     var colorStandard = 0
@@ -119,6 +160,9 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         private set
     var seeks = 0
         private set
+    var late = false
+        private set
+    val shownPts: Long get() = currentPts
 
     init {
         try {
@@ -127,6 +171,7 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
             readColor(format)
             extractor.selectTrack(track)
             timestamps = VideoSources.timestamps(context, uri)
+            syncs = VideoSources.syncs(context, uri)
             extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val width = format.getInteger(MediaFormat.KEY_WIDTH)
             val height = format.getInteger(MediaFormat.KEY_HEIGHT)
@@ -152,13 +197,18 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
 
     fun wantedPts(timeUs: Long): Long = timestamps.ptsAt(timeUs)
 
-    fun frame(timeUs: Long, exact: Boolean, obsolete: () -> Boolean): DecodedFrame? {
+    fun frame(timeUs: Long, exact: Boolean, hurry: Boolean = false, obsolete: () -> Boolean): DecodedFrame? {
         val wanted = wantedPts(timeUs)
-        if (wanted == currentPts) return current
-        soft?.let { return softFrame(it, wanted, exact, obsolete) }
+        val now = System.nanoTime()
+        val steady = asked != Long.MIN_VALUE && wanted - asked in 0..STEADY_US + (now - askedAt) / 1000 * 8
+        val lateAt = if (hurry && steady) now + LATE_NS else Long.MAX_VALUE
+        asked = wanted
+        askedAt = now
+        if (wanted == currentPts) { late = false; return current }
+        soft?.let { return softFrame(it, wanted, exact, lateAt, obsolete) }
         val decoder = codec ?: return current
         if (behind.any { it.first == wanted }) return takeBehind(wanted, wanted)
-        return systemOrFfamp({ decoded(decoder, wanted, exact, obsolete) }, ::rescued) { softFrame(it, wanted, exact, obsolete) }
+        return systemOrFfamp({ decoded(decoder, wanted, exact, lateAt, obsolete) }, ::rescued) { softFrame(it, wanted, exact, lateAt, obsolete) }
     }
 
     private fun takeBehind(pts: Long, shownAs: Long): DecodedFrame? {
@@ -168,6 +218,7 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         currentPts = shownAs
         positioned = false
         skipped = false
+        late = false
         return image
     }
 
@@ -182,9 +233,13 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         }
     }
 
-    private fun decoded(decoder: MediaCodec, wanted: Long, exact: Boolean, obsolete: () -> Boolean): DecodedFrame? {
-        val at = if (skipped) decodedTo else currentPts
-        if (!positioned || (if (skipped) wanted <= at else wanted < at) || wanted - at > 1_000_000 || outputEnded) reposition(decoder, wanted)
+    private fun decoded(decoder: MediaCodec, wanted: Long, exact: Boolean, lateAt: Long, obsolete: () -> Boolean): DecodedFrame? {
+        val at = if (skipped) decodedTo + 1 else currentPts
+        when (if (!positioned || outputEnded) Way.Seek else syncs.wayTo(wanted, at, queuedTo, leading, late, lateAt != Long.MAX_VALUE, lateRun >= LATE_RUN) { joinsSeamlessly(decoder) }) {
+            Way.Seek -> reposition(decoder, wanted)
+            Way.Join -> skipTo(wanted)
+            Way.On -> Unit
+        }
         val keepFrom = if (wanted < currentPts) timestamps.keptFrom(wanted, behindCount) else Long.MAX_VALUE
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
         var held = -1
@@ -192,14 +247,24 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         try {
             while (!outputEnded && !obsolete() && System.nanoTime() < deadline) {
                 if (!inputEnded) {
+                    while (queuedTo <= leading && extractor.hasSample && extractor.sampleTime < leading) extractor.advance()
                     val index = decoder.dequeueInputBuffer(0)
                     if (index >= 0) {
-                        val size = extractor.readSampleData(decoder.getInputBuffer(index)!!, 0)
+                        val buffer = decoder.getInputBuffer(index)!!
+                        val size = extractor.readSampleData(buffer, 0)
+                        val time = extractor.sampleTime
+                        if (size > 0 && time == leading && format.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_VIDEO_AVC && !buffer.startsWithIdr(size)) {
+                            seamless = false
+                            held = -1
+                            reposition(decoder, wanted)
+                            continue
+                        }
                         if (size < 0) {
                             decoder.queueInputBuffer(index, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                             inputEnded = true
                         } else {
-                            decoder.queueInputBuffer(index, 0, size, extractor.sampleTime, 0)
+                            queuedTo = maxOf(queuedTo, time)
+                            decoder.queueInputBuffer(index, 0, size, time, 0)
                             extractor.advance()
                         }
                         queued = true
@@ -221,10 +286,15 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
                     if (held >= 0) decoder.releaseOutputBuffer(held, false)
                     held = -1
                     if (info.presentationTimeUs >= keepFrom) keepBehind(decoder, index, info.presentationTimeUs)
-                    else { held = index; heldPts = info.presentationTimeUs }
+                    else if (newestPicture(info.presentationTimeUs, currentPts, decodedTo) && System.nanoTime() >= lateAt) {
+                        late = true
+                        lateRun++
+                        return show(decoder, index, info.presentationTimeUs, wanted, exact)
+                    } else { held = index; heldPts = info.presentationTimeUs }
                 } else {
                     if (held >= 0) decoder.releaseOutputBuffer(held, false)
                     held = -1
+                    late = false
                     return show(decoder, index, info.presentationTimeUs, wanted, exact)
                 }
             }
@@ -261,7 +331,16 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         extractor.seekTo(wanted, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         inputEnded = false; outputEnded = false; queued = false; positioned = true; skipped = false
         decodedTo = extractor.sampleTime - 1
+        queuedTo = decodedTo; leading = Long.MIN_VALUE; lateRun = 0
         seeks++
+    }
+
+    private fun joinsSeamlessly(decoder: MediaCodec): Boolean = seamless ?: (format.getString(MediaFormat.KEY_MIME) in SEAMLESS_MIMES &&
+        decoder.codecInfo.getCapabilitiesForType(format.getString(MediaFormat.KEY_MIME)!!).isFeatureSupported(MediaCodecInfo.CodecCapabilities.FEATURE_AdaptivePlayback)).also { seamless = it }
+
+    private fun skipTo(wanted: Long) {
+        extractor.seekTo(wanted, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+        leading = extractor.sampleTime
     }
 
     private fun show(decoder: MediaCodec, index: Int, pts: Long, wanted: Long, exact: Boolean): DecodedFrame? {
@@ -280,14 +359,21 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
         return image
     }
 
-    private fun softFrame(source: DesktopFrameInput, wanted: Long, exact: Boolean, obsolete: () -> Boolean): DecodedFrame? {
+    private fun softFrame(source: DesktopFrameInput, wanted: Long, exact: Boolean, lateAt: Long, obsolete: () -> Boolean): DecodedFrame? {
         var made: DecodedFrame? = null
-        kotlinx.coroutines.runBlocking(StopReading(obsolete)) { source.read(listOf(wanted)) { _, yuv -> made = ffamp!!.softFrame(yuv, wanted, source.colorStandard, source.fullRange) } }
+        var shown = wanted
+        kotlinx.coroutines.runBlocking(StopReading(lateAt, obsolete)) {
+            source.read(listOf(wanted)) { pts, yuv ->
+                made = ffamp!!.softFrame(yuv, pts, source.colorStandard, source.fullRange)
+                shown = pts
+            }
+        }
         val image = made ?: return if (exact || obsolete()) null else current
-        if (currentPts == Long.MIN_VALUE || wanted < currentPts || wanted - currentPts > 1_000_000) seeks++
+        if (currentPts == Long.MIN_VALUE || wanted < currentPts || wanted - currentPts > FAR_US) seeks++
         current?.close()
         current = image
-        currentPts = wanted
+        currentPts = shown
+        late = shown != wanted
         return image
     }
 

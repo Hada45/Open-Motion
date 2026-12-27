@@ -12,9 +12,9 @@ class GifSummary(val width: Int, val height: Int, val delaysMs: IntArray, val tr
     val durationMs: Long get() = delaysMs.sumOf { it.toLong() }
 }
 
-const val GIF_MAX_PIXELS = 2048 * 2048
+const val GIF_MAX_PIXELS = 4096 * 4096
 const val GIF_MAX_FRAMES = 3000
-const val GIF_MAX_WORK = 600_000_000L
+const val GIF_MAX_WORK = 12_000_000_000L
 
 fun gifDelayMs(centiseconds: Int): Int = if (centiseconds <= 1) 100 else centiseconds * 10
 
@@ -51,8 +51,8 @@ class GifDecoder(stream: InputStream) {
         global = if (packed and 0x80 != 0) palette(2 shl (packed and 7)) else null
     }
 
-    fun read(frame: (IntArray, Int) -> Unit): Int {
-        canvas = IntArray(width * height)
+    fun read(solid: Boolean = false, frame: (IntArray, Int) -> Unit): Int {
+        if (!solid) canvas = IntArray(width * height)
         var count = 0
         var delay = 0
         var dispose = 0
@@ -83,6 +83,17 @@ class GifDecoder(stream: InputStream) {
                     val local = if (packed and 0x80 != 0) palette(2 shl (packed and 7)) else null
                     val colours = local ?: global ?: IntArray(256) { 0xFF000000.toInt() or (it * 0x010101) }
                     if (w.toLong() * h > GIF_MAX_PIXELS) throw GifError(GifProblem.TooLarge)
+                    if (solid) {
+                        if (count == 0 && (left > 0 || top > 0 || left + w < width || top + h < height || transparentIndex >= 0 || colours.size < 256 || dispose == 3) || dispose == 2) return 0
+                        byte()
+                        skipBlocks()
+                        if (++count > GIF_MAX_FRAMES) throw GifError(GifProblem.TooLarge)
+                        frame(canvas, gifDelayMs(delay))
+                        delay = 0
+                        dispose = 0
+                        transparentIndex = -1
+                        continue
+                    }
                     if (pixels.size < w * h) pixels = ByteArray(w * h)
                     lzw(pixels, w * h)
                     if (dispose == 3) saved = canvas.copyOf()
@@ -113,12 +124,10 @@ class GifDecoder(stream: InputStream) {
             if (y in 0 until height) {
                 val from = line * w
                 val to = y * width
-                for (x in 0 until w) {
-                    val cx = left + x
-                    if (cx !in 0 until width) continue
+                for (x in maxOf(0, -left) until minOf(w, width - left)) {
                     val index = pixels[from + x].toInt() and 255
                     if (index == transparentIndex || index >= colours.size) continue
-                    canvas[to + cx] = colours[index]
+                    canvas[to + left + x] = colours[index]
                 }
             }
             row += step
@@ -262,20 +271,23 @@ fun summarizeGif(check: () -> Unit = {}, open: () -> InputStream): GifSummary {
     var width = 0
     var height = 0
     var total = 0L
-    try {
-        open().use { stream ->
+    fun scan(solid: Boolean): Int {
+        delays.clear()
+        total = 0L
+        return open().use { stream ->
             val decoder = GifDecoder(stream)
             width = decoder.width
             height = decoder.height
-            decoder.read { canvas, delay ->
+            decoder.read(solid) { canvas, delay ->
                 check()
                 delays += delay
                 total += delay
                 if (delays.size.toLong() * width * height > GIF_MAX_WORK || total > GIF_MAX_MS) throw GifError(GifProblem.TooLarge)
-                if (!transparent) transparent = canvas.any { it ushr 24 != 255 }
+                if (!solid && !transparent) transparent = canvas.any { it ushr 24 != 255 }
             }
         }
-    } catch (e: GifError) { throw e } catch (_: EOFException) { if (delays.isEmpty()) throw GifError(GifProblem.Damaged) }
+    }
+    try { if (scan(true) == 0) scan(false) } catch (e: GifError) { throw e } catch (_: EOFException) { if (delays.isEmpty()) throw GifError(GifProblem.Damaged) }
     return GifSummary(width, height, delays.toIntArray(), transparent)
 }
 

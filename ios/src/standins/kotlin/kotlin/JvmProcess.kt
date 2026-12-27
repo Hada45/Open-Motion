@@ -3,7 +3,7 @@ package kotlin
 import java.io.InputStream
 import java.io.OutputStream
 
-abstract class Process {
+@kotlin.native.ObjCName("JavaProcess") abstract class Process {
     abstract val inputStream: InputStream
     abstract val errorStream: InputStream
     abstract val outputStream: OutputStream

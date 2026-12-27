@@ -52,6 +52,21 @@ class PhysicsColliderAdapterTest {
         assertNull(physicsBody(scene(p.withTransform("scale", 2f, 1f), c), c, 0, 29))
     }
 
+    @Test fun textFallsOnALockedLayerToo() {
+        fun landed(lock: String?): List<Float> {
+            val ground = layer(2, ".rect", 150f, 120f).let { it.copy(node = it.node.with("lock", lock)) }
+            fun prop(name: String, type: String, value: String) = XmlNode("property", mapOf("name" to name, "type" to type, "value" to value))
+            val effect = XmlNode("effect", mapOf("id" to "absent.textphysics"), listOf(prop("colliderMode", "float", "1"), prop("colliderLayer", "string", "2")))
+            val text = Layer(XmlNode("text", mapOf("id" to "1", "startTime" to "0", "endTime" to "999"), listOf(effect))).withTransform("location", 150f, 40f, 0f)
+            var out = FloatArray(0)
+            PhysicsTextCache().apply(scene(ground, text), 900, { _, _ -> null }, { _, _ -> floatArrayOf(0f, -5f, -5f, 5f, 5f) }, { _, v -> v?.let { out = it }; true })
+            return out.toList()
+        }
+        val open = landed(null)
+        assertTrue(open.isNotEmpty())
+        assertEquals(open, landed("all"))
+    }
+
     @Test fun detailedNativePresetsKeepConcaveSilhouettesAndFallbackWhenMissing() {
         val old = ShapeOutlines.native
         try {

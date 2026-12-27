@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,8 +71,13 @@ import app.absentmotion.editor.map
 import app.absentmotion.model.Pt
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
+import app.absentmotion.model.orbits
+import app.absentmotion.model.spot
+import app.absentmotion.model.withSpot
+import app.absentmotion.editor.steered
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.rememberHaptic
+import app.absentmotion.ui.editor.TransformTargets
 import app.absentmotion.ui.theme.Am
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -83,7 +89,6 @@ import kotlin.math.sin
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.HoldName
-import app.absentmotion.ui.editor.TransformTargets
 
 internal enum class MovePadGroup { Position, Rotation }
 
@@ -159,19 +164,16 @@ internal fun MoveTransformPanel(
 
 @Composable
 private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?, moveTurn: Turn? = null, movePad: MovePadState = MovePadState(), onMovePad: (MovePadState) -> Unit = {}) {
-    val at = layer.location
+    val at = layer.spot
+    val sign = if (layer.orbits) "\u00BA" else ""
     var depth by remember(layer.id) { mutableStateOf(false) }
-    val deep by rememberUpdatedState(depth)
     val canTilt = layer.kind != "camera" || state.scene.depthOrder
-    val padNow by rememberUpdatedState(movePad)
-    val turnNow by rememberUpdatedState(moveTurn)
-    val canTiltNow by rememberUpdatedState(canTilt)
     fun openKeypad(active: Int) {
-        val fields = listOf(KeypadField("X", at[0]), KeypadField("Y", at[1]), KeypadField("Z", at[2]))
-        state.keypad = KeypadRequest(fields, active) { v -> state.editSelected { it.withTransform("location", v[0], v[1], v[2]) } }
+        val fields = listOf(KeypadField("X", at[0], sign), KeypadField("Y", at[1], sign), KeypadField("Z", at[2]))
+        state.keypad = KeypadRequest(fields, active) { v -> state.editSelected { it.withSpot(v[0], v[1], v[2]) } }
     }
     fun openRotKeypad(active: Int) {
-        val t = turnNow ?: return
+        val t = moveTurn ?: return
         val rot = t.values(layer)
         if (canTilt) {
             val fields = listOf(KeypadField("ROT X", rot[0], "\u00B0"), KeypadField("ROT Y", rot[1], "\u00B0"), KeypadField("ROT Z", rot[2], "\u00B0"))
@@ -182,89 +184,20 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
             }
         }
     }
-    var others by remember { mutableStateOf(emptyList<SnapOther>()) }
-    LaunchedEffect(layer.id, state.scene.node) {
-        snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs ->
-            if (timeMs == null) return@collectLatest
-            kotlinx.coroutines.delay(120)
-            val active = state.scene.layers.filter { it.id != layer.id && it.kind != "audio" && it.activeAt(state.sampleMs) }
-            val bounds = state.engine.layerBounds(active.map { it.id }.toLongArray(), timeMs)
-            others = active.mapIndexed { i, o ->
-                val at = state.scene.place(o, state.sampleMs)
-                SnapOther(at.x, at.y, bounds.getOrNull(i))
-            }
-        }
-    }
-    var box by remember { mutableStateOf<FloatArray?>(null) }
-    LaunchedEffect(layer.node) { snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs -> if (timeMs != null) box = state.engine.layerBounds(layer.id, timeMs) } }
-    val start by rememberUpdatedState { state.scene.snapAxesFor(layer, state.sampleMs, box, others) }
-    val now by rememberUpdatedState(layer)
     val tick = rememberHaptic(state)
-    DisposableEffect(Unit) { onDispose { state.snapGuides = emptyList() } }
-    val timing = remember { LongArray(2) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    val pad = remember(state) { MoveDrag(state, layer, tick) { rulerTip(context) } }
+    SideEffect {
+        pad.now = layer
+        pad.padNow = movePad
+        pad.turnNow = moveTurn
+        pad.canTiltNow = canTilt
+        pad.deep = depth
+    }
+    FollowSnaps(state, layer, pad)
     Box(
-        Modifier.fillMaxSize().holdAndDoubleTap(timing, FlipSlop, onFlip.takeIf { moveTurn == null || (movePad.group == MovePadGroup.Position && movePad.x && movePad.y) }).then(app.absentmotion.platform.dragPastEdge()).pointerInput(state) {
-            var axes = SnapAxis(emptyList()) to SnapAxis(emptyList())
-            var origin = now.location
-            var rotOrigin = FloatArray(3)
-            var travel = Offset.Zero
-            var shown = Offset.Zero
-            var scale = 1f
-            fun done() { state.snapGuides = emptyList(); state.endGesture(); rulerTip(context) }
-            detectDragGestures(
-                onDragStart = {
-                    scale = 0f
-                    origin = now.location
-                    rotOrigin = turnNow?.values(now) ?: FloatArray(3)
-                    travel = Offset.Zero
-                    shown = Offset.Zero
-                    val posXY = if (turnNow == null) !deep else (padNow.group == MovePadGroup.Position && (padNow.x || padNow.y))
-                    axes = if (state.playing || !posXY) SnapAxis(emptyList()) to SnapAxis(emptyList()) else start()
-                    state.snapGuides = if (state.playing || !posXY) emptyList() else {
-                        val useX = turnNow == null || padNow.x
-                        val useY = turnNow == null || padNow.y
-                        (if (useX) axes.first.guidesAt(0f) else emptyList()) + (if (useY) axes.second.guidesAt(0f) else emptyList())
-                    }
-                },
-                onDragEnd = ::done, onDragCancel = ::done,
-            ) { change, drag ->
-                change.consume()
-                if (scale == 0f) scale = if (timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)) FINE_FACTOR else 1f
-                val activeTurn = turnNow
-                if (activeTurn != null && padNow.group == MovePadGroup.Rotation) {
-                    travel += drag / density * scale
-                    val delta = movePadRotationDelta(padNow, travel.x, travel.y, canTiltNow)
-                    val next = floatArrayOf(rotOrigin[0] + delta[0], rotOrigin[1] + delta[1], rotOrigin[2] + delta[2])
-                    state.editSelected(key = "move-rot") { l -> activeTurn.withValues(l, next) }
-                    return@detectDragGestures
-                }
-                if (if (activeTurn == null) deep else padNow.z) {
-                    travel += drag / density * scale
-                    state.editSelected(key = "move-z") { l -> l.withTransform("location", origin[0], origin[1], origin[2] - travel.y) }
-                    return@detectDragGestures
-                }
-                val useX = activeTurn == null || padNow.x
-                val useY = activeTurn == null || padNow.y
-                travel += drag / density * scale
-                val dx = if (useX) travel.x else 0f
-                val dy = if (useY) travel.y else 0f
-                val snapped = if (state.playing) Offset(dx, dy) else Offset(if (useX) axes.first.map(dx) else 0f, if (useY) axes.second.map(dy) else 0f)
-                val step = snapped - shown
-                shown = snapped
-                val guides = if (state.playing) emptyList() else (if (useX && step.x == 0f) axes.first.guidesAt(snapped.x) else emptyList()) +
-                    (if (useY && step.y == 0f) axes.second.guidesAt(snapped.y) else emptyList())
-                if (guides.any { it !in state.snapGuides }) tick(HapticFeedbackType.SegmentTick)
-                state.snapGuides = if (state.playing) emptyList() else guides
-                if (step != Offset.Zero) state.editSelected(key = "move") { l ->
-                    l.withTransform(
-                        "location",
-                        if (useX) origin[0] + snapped.x else l.location[0],
-                        if (useY) origin[1] + snapped.y else l.location[1],
-                        l.location[2],
-                    )
-                }
-            }
+        Modifier.fillMaxSize().holdAndDoubleTap(pad.timing, FlipSlop, onFlip.takeIf { moveTurn == null || (movePad.group == MovePadGroup.Position && movePad.x && movePad.y) }).then(app.absentmotion.platform.dragPastEdge()).pointerInput(state) {
+            with(pad) { drags() }
         },
     ) {
         TrackpadCorners()
@@ -295,8 +228,8 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
             Column(Modifier.align(Alignment.TopCenter).padding(top = 17.px)) {
                 Row {
                     Row(Modifier.width(354.px).height(70.px).clip(PanelShape).background(Am.Field)) {
-                        ValueCell(formatFixed(at[0], 2), if (depth) Am.OnDark else Am.Accent, Modifier.weight(1f), "X", { depth = false }) { depth = false; openKeypad(0) }
-                        ValueCell(formatFixed(at[1], 2), if (depth) Am.OnDark else Am.Accent, Modifier.weight(1f), "Y", { depth = false }) { depth = false; openKeypad(1) }
+                        ValueCell(formatFixed(at[0], 2) + sign, if (depth) Am.OnDark else Am.Accent, Modifier.weight(1f), "X", { depth = false }) { depth = false; openKeypad(0) }
+                        ValueCell(formatFixed(at[1], 2) + sign, if (depth) Am.OnDark else Am.Accent, Modifier.weight(1f), "Y", { depth = false }) { depth = false; openKeypad(1) }
                     }
                     Spacer(Modifier.width(20.px))
                     NumberBox(formatFixed(at[2], 2), if (depth) Am.Accent else Am.OnDark, Modifier.width(177.px).height(70.px), fontSize = 10.5f, onSelect = { depth = true }) { depth = true; openKeypad(2) }
@@ -316,8 +249,8 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
             Column(Modifier.align(Alignment.TopCenter).padding(top = 14.px)) {
                 Row {
                     Row(Modifier.width(354.px).height(64.px).clip(PanelShape).background(Am.Field)) {
-                        ValueCell(formatFixed(at[0], 2), if (movePad.group == MovePadGroup.Position && movePad.x) Am.Accent else Am.OnDark, Modifier.weight(1f), "X", { onMovePad(toggleMovePadAxis(movePad, MovePadGroup.Position, 0)) }) { onMovePad(MovePadState(MovePadGroup.Position, true, false, false)); openKeypad(0) }
-                        ValueCell(formatFixed(at[1], 2), if (movePad.group == MovePadGroup.Position && movePad.y) Am.Accent else Am.OnDark, Modifier.weight(1f), "Y", { onMovePad(toggleMovePadAxis(movePad, MovePadGroup.Position, 1)) }) { onMovePad(MovePadState(MovePadGroup.Position, false, true, false)); openKeypad(1) }
+                        ValueCell(formatFixed(at[0], 2) + sign, if (movePad.group == MovePadGroup.Position && movePad.x) Am.Accent else Am.OnDark, Modifier.weight(1f), "X", { onMovePad(toggleMovePadAxis(movePad, MovePadGroup.Position, 0)) }) { onMovePad(MovePadState(MovePadGroup.Position, true, false, false)); openKeypad(0) }
+                        ValueCell(formatFixed(at[1], 2) + sign, if (movePad.group == MovePadGroup.Position && movePad.y) Am.Accent else Am.OnDark, Modifier.weight(1f), "Y", { onMovePad(toggleMovePadAxis(movePad, MovePadGroup.Position, 1)) }) { onMovePad(MovePadState(MovePadGroup.Position, false, true, false)); openKeypad(1) }
                     }
                     Spacer(Modifier.width(20.px))
                     NumberBox(formatFixed(at[2], 2), if (movePad.group == MovePadGroup.Position && movePad.z) Am.Accent else Am.OnDark, Modifier.width(177.px).height(64.px), fontSize = 10.5f, onSelect = { onMovePad(toggleMovePadAxis(movePad, MovePadGroup.Position, 2)) }) { onMovePad(MovePadState(MovePadGroup.Position, false, false, true)); openKeypad(2) }
@@ -351,32 +284,8 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
 @Composable
 private fun MovePadGuide(guide: MovePadAxisGuide) {
     if (guide == MovePadAxisGuide.None) return
-    val color = Am.Accent.copy(alpha = 0.75f)
     val modifier = if (guide == MovePadAxisGuide.Horizontal) Modifier.width(104.dp).height(16.dp) else Modifier.width(16.dp).height(44.dp)
-    Canvas(modifier) {
-        val stroke = 1.75.dp.toPx()
-        val arrow = 5.dp.toPx()
-        val pad = stroke
-        if (guide == MovePadAxisGuide.Horizontal) {
-            val y = size.height / 2f
-            val left = pad
-            val right = size.width - pad
-            drawLine(color, Offset(left, y), Offset(right, y), stroke, StrokeCap.Round)
-            drawLine(color, Offset(left, y), Offset(left + arrow, y - arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(left, y), Offset(left + arrow, y + arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(right, y), Offset(right - arrow, y - arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(right, y), Offset(right - arrow, y + arrow), stroke, StrokeCap.Round)
-        } else {
-            val x = size.width / 2f
-            val top = pad
-            val bottom = size.height - pad
-            drawLine(color, Offset(x, top), Offset(x, bottom), stroke, StrokeCap.Round)
-            drawLine(color, Offset(x, top), Offset(x - arrow, top + arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(x, top), Offset(x + arrow, top + arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(x, bottom), Offset(x - arrow, bottom - arrow), stroke, StrokeCap.Round)
-            drawLine(color, Offset(x, bottom), Offset(x + arrow, bottom - arrow), stroke, StrokeCap.Round)
-        }
-    }
+    Canvas(modifier) { drawMovePadGuide(guide) }
 }
 
 @Composable
@@ -415,6 +324,9 @@ internal fun Scene.previewSnapAxes(layer: Layer, timeMs: Int, from: SnapScene, t
     val world = place(layer, timeMs)
     return snapAxes(width.toFloat(), height.toFloat(), floatArrayOf(world.x, world.y), from.mine, from.others, 1f, 1f, threshold)
 }
+
+internal fun Scene.spaceSnapAxes(at: FloatArray, from: SnapScene, threshold: Float): Pair<SnapAxis, SnapAxis> =
+    snapAxes(width.toFloat(), height.toFloat(), at, null, from.others.map { SnapOther(it.x, it.y, null) }, 1f, 1f, threshold)
 
 internal fun snapAxes(width: Float, height: Float, at: FloatArray, mine: FloatArray?, others: List<SnapOther>, sx: Float, sy: Float, threshold: Float = 25f): Pair<SnapAxis, SnapAxis> {
     val xs = arrayListOf(Snap((width / 2 - at[0]) / sx, SnapGuide(true, width / 2, true)))
@@ -467,15 +379,7 @@ internal class SnapAxis(snaps: List<Snap>, private val threshold: Float = 25f) {
 
 @Composable
 internal fun TrackpadCorners() {
-    Canvas(Modifier.fillMaxSize()) {
-        val far = 718.5f
-        val near = 24.5f
-        val bottom = 537.5f
-        corner(near, near, 1f, 1f)
-        corner(far, near, -1f, 1f)
-        corner(near, bottom, 1f, -1f)
-        corner(far, bottom, -1f, -1f)
-    }
+    Canvas(Modifier.fillMaxSize()) { drawTrackpadCorners() }
 }
 
 private fun DrawScope.corner(xPx: Float, yPx: Float, dx: Float, dy: Float) {
@@ -508,60 +412,10 @@ private fun RotationTab(state: EditorState, layer: Layer) {
     val context = androidx.compose.ui.platform.LocalContext.current
     Box(
         Modifier.fillMaxSize().holdAndDoubleTap(timing) { state.editSelected { it.withRotation(0f) } }.pointerInput(state) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val centre = Offset(size.width / 2f, size.height / 2f)
-                var last = dialAngle(down.position - centre)
-                var fine: Boolean? = null
-                var rawAngle = nowLayer.rotation
-                var appliedAngle = rawAngle
-                var lastStop = snapDialStop(rawAngle)
-                drag(down.id) { change ->
-                    if (fine == null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                        fine = timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
-                    }
-                    val now = dialAngle(change.position - centre)
-                    var delta = now - last
-                    if (delta > 180f) delta -= 360f else if (delta < -180f) delta += 360f
-                    last = now
-                    change.consume()
-                    if (fine == true) delta *= FINE_FACTOR
-                    if (delta != 0f) {
-                        rawAngle += delta
-                        val targetAngle = if (fine == true) rawAngle else snapDialAngle(rawAngle)
-                        val stop = if (fine == true) null else snapDialStop(rawAngle)
-                        if (stop != null && stop != lastStop) tick(HapticFeedbackType.SegmentTick)
-                        lastStop = stop
-                        val step = targetAngle - appliedAngle
-                        if (step != 0f) {
-                            appliedAngle = targetAngle
-                            state.editSelected(key = "rotate") { l -> l.withRotation(l.rotation + step) }
-                        }
-                    }
-                }
-                state.endGesture()
-                if (fine != null) rulerTip(context)
-            }
+            dialGestures(state, { nowLayer }, timing, snaps = true, tick) { rulerTip(context) }
         },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val centre = Offset(size.width / 2f, size.height / 2f)
-            val radius = 227.px.toPx()
-            val strokeWidth = 16.px.toPx()
-            drawCircle(Am.Well, radius, centre, style = Stroke(strokeWidth))
-            val sweep = if (abs(angle) >= 360f) 360f else -(angle % 360f)
-            if (sweep != 0f) {
-                drawArc(
-                    PanelGreen, startAngle = 0f, sweepAngle = sweep, useCenter = false,
-                    topLeft = centre - Offset(radius, radius), size = Size(radius * 2, radius * 2),
-                    style = Stroke(strokeWidth, cap = StrokeCap.Round),
-                )
-            }
-            val radians = Math.toRadians(angle.toDouble())
-            val knob = centre + Offset((radius * cos(radians)).toFloat(), (-radius * sin(radians)).toFloat())
-            drawCircle(Color.Black.copy(alpha = 0.25f), 49.px.toPx(), knob + Offset(0f, 2.px.toPx()))
-            drawCircle(Am.OnDark, 49.px.toPx(), knob)
-        }
+        Canvas(Modifier.fillMaxSize()) { drawDial(angle, thick = true) }
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.height(48.px), contentAlignment = Alignment.BottomCenter) {
                 if (turns != 0) {
@@ -594,43 +448,14 @@ private fun RotationTab(state: EditorState, layer: Layer) {
 private fun LegacyRotationTab(state: EditorState, layer: Layer) {
     val angle = layer.rotation
     val timing = remember { LongArray(2) }
+    val nowLayer by rememberUpdatedState(layer)
     val context = androidx.compose.ui.platform.LocalContext.current
     Box(
         Modifier.fillMaxSize().holdAndDoubleTap(timing) { state.editSelected { it.withRotation(0f) } }.pointerInput(state) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val centre = Offset(size.width / 2f, size.height / 2f)
-                var last = dialAngle(down.position - centre)
-                var fine: Boolean? = null
-                drag(down.id) { change ->
-                    if (fine == null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) fine = timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
-                    val now = dialAngle(change.position - centre)
-                    var delta = now - last
-                    if (delta > 180f) delta -= 360f else if (delta < -180f) delta += 360f
-                    last = now
-                    change.consume()
-                    if (fine == true) delta *= FINE_FACTOR
-                    if (delta != 0f) state.editSelected(key = "rotate") { l -> l.withRotation(l.rotation + delta) }
-                }
-                state.endGesture()
-                if (fine != null) rulerTip(context)
-            }
+            dialGestures(state, { nowLayer }, timing, snaps = false, {}) { rulerTip(context) }
         },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val centre = Offset(size.width / 2f, size.height / 2f)
-            val radius = 227.px.toPx()
-            drawCircle(Am.Well, radius, centre, style = Stroke(7.px.toPx()))
-            val sweep = if (abs(angle) >= 360f) 360f else -(angle % 360f)
-            if (sweep != 0f) drawArc(
-                PanelGreen, startAngle = 0f, sweepAngle = sweep, useCenter = false,
-                topLeft = centre - Offset(radius, radius), size = Size(radius * 2, radius * 2), style = Stroke(6.px.toPx()),
-            )
-            val radians = Math.toRadians(angle.toDouble())
-            val knob = centre + Offset((radius * cos(radians)).toFloat(), (-radius * sin(radians)).toFloat())
-            drawCircle(Color.Black.copy(alpha = 0.25f), 49.px.toPx(), knob + Offset(0f, 2.px.toPx()))
-            drawCircle(Am.OnDark, 49.px.toPx(), knob)
-        }
+        Canvas(Modifier.fillMaxSize()) { drawDial(angle, thick = false) }
         Box(
             Modifier.align(Alignment.Center).height(140.px).widthIn(min = 267.px).clip(PanelShape).background(Am.Field).typeOnDoubleTap {
                 state.keypad = KeypadRequest(listOf(KeypadField(ROTATION_LABEL, angle, "\u00B0")), 0) { v ->
@@ -706,7 +531,7 @@ internal fun typedScale(scale: FloatArray, x: Boolean, value: Float, linked: Boo
 }
 
 @Composable
-private fun layerBox(state: EditorState, layer: Layer): Pair<BoxAt?, Pair<Float, Float>?> {
+internal fun layerBox(state: EditorState, layer: Layer): Pair<BoxAt?, Pair<Float, Float>?> {
     var measured by remember(layer.id) { mutableStateOf<BoxAt?>(null) }
     LaunchedEffect(layer.id, layer.node) {
         snapshotFlow { state.sampleMs.takeUnless { state.playing } }.collectLatest { sampleMs ->
@@ -720,26 +545,31 @@ private fun layerBox(state: EditorState, layer: Layer): Pair<BoxAt?, Pair<Float,
 
 @Composable
 internal fun TransformSummary(state: EditorState, layer: Layer, modifier: Modifier) {
-    val at = layer.location
     val (measured, box) = if (layer.kind == "camera") null to null else layerBox(state, layer)
-    val size = when {
-        layer.kind == "camera" -> null
-        boxless(layer.kind, measured?.sides) -> "X ${percentText(layer.scale[0])}   Y ${percentText(layer.scale[1])}"
-        else -> box?.let { "W ${formatFixed(it.first, 1)}   H ${formatFixed(it.second, 1)}" }
-    }
-    val rows = listOfNotNull(
-        R.string.a11y_tab_move to "X ${formatFixed(at[0], 2)}   Y ${formatFixed(at[1], 2)}   Z ${formatFixed(at[2], 2)}",
-        R.string.a11y_tab_rotate to formatFixed(layer.rotation, 1) + "º",
-        size?.let { R.string.panel_size to it },
-        R.string.a11y_tab_skew to "X ${formatFixed(layer.skew[0], 1)}º   Y ${formatFixed(layer.skew[1], 1)}º",
-        if (layer.kind == "camera") null else R.string.a11y_tab_pivot to "X ${formatFixed(layer.pivot[0], 2)}   Y ${formatFixed(layer.pivot[1], 2)}",
-    )
+    val rows = transformSummary(layer, measured?.sides, box?.first, box?.second)
     Column(modifier.clipToBounds().padding(horizontal = 16.dp, vertical = 10.dp)) {
         for ((label, value) in rows) Row(Modifier.fillMaxWidth().height(26.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(label), color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1)
             Text(value, Modifier.weight(1f), color = Am.OnDark, fontSize = 13.sp, maxLines = 1, softWrap = false, textAlign = androidx.compose.ui.text.style.TextAlign.End)
         }
     }
+}
+
+internal fun transformSummary(layer: Layer, sides: Sides?, width: Float?, height: Float?): List<Pair<Int, String>> {
+    val at = layer.location
+    val size = when {
+        layer.kind == "camera" -> null
+        boxless(layer.kind, sides) -> "X ${percentText(layer.scale[0])}   Y ${percentText(layer.scale[1])}"
+        width != null && height != null -> "W ${formatFixed(width, 1)}   H ${formatFixed(height, 1)}"
+        else -> null
+    }
+    return listOfNotNull(
+        R.string.a11y_tab_move to "X ${formatFixed(at[0], 2)}   Y ${formatFixed(at[1], 2)}   Z ${formatFixed(at[2], 2)}",
+        R.string.a11y_tab_rotate to formatFixed(layer.rotation, 1) + "º",
+        size?.let { R.string.panel_size to it },
+        R.string.a11y_tab_skew to "X ${formatFixed(layer.skew[0], 1)}º   Y ${formatFixed(layer.skew[1], 1)}º",
+        if (layer.kind == "camera") null else R.string.a11y_tab_pivot to "X ${formatFixed(layer.pivot[0], 2)}   Y ${formatFixed(layer.pivot[1], 2)}",
+    )
 }
 
 @Composable
@@ -756,15 +586,8 @@ private fun SizeTab(state: EditorState, layer: Layer) {
         val first = isWidth != upright
         l.withTransform("scale", if (first || linked) s[0] * factor else s[0], if (!first || linked) s[1] * factor else s[1])
     }
-    val drag = remember { floatArrayOf(1f, 1f, 0f) }
-    fun resize(isWidth: Boolean, key: Any) = state.editSelected(key) { l ->
-        val first = isWidth != upright
-        val ref = if (linked) maxOf(abs(drag[0]), abs(drag[1])) else abs(drag[if (first) 0 else 1])
-        val factor = RulerMath.scale(ref, drag[2]) / ref.coerceAtLeast(1e-4f)
-        val fromZero = if (ref < 1e-4f) (drag[2] * 0.01f).coerceAtLeast(0f) else null
-        val s = l.scale
-        l.withTransform("scale", if (first || linked) fromZero ?: (drag[0] * factor) else s[0], if (!first || linked) fromZero ?: (drag[1] * factor) else s[1])
-    }
+    val drag = remember { SizeRuler() }
+    fun resize(isWidth: Boolean, key: Any) = state.editSelected(key) { drag.resized(it, isWidth != upright, linked) }
     val widthLabel = stringResource(R.string.transform_width).takeUnless { percent } ?: "X"
     val heightLabel = stringResource(R.string.transform_height).takeUnless { percent } ?: "Y"
     fun openKeypad(isWidth: Boolean) {
@@ -806,7 +629,7 @@ private fun SizeTab(state: EditorState, layer: Layer) {
             key(linked, which) {
                 RulerSpinner(
                     colour(which),
-                    onDrag = { dx -> drag[2] += dx; resize(which == 0, "size-$which") },
+                    onDrag = { dx -> drag.travel += dx; resize(which == 0, "size-$which") },
                     onEnd = { state.endGesture() },
                     modifier = when {
                         linked -> Modifier.padding(top = 160.px).fillMaxWidth().height(378.px)
@@ -815,8 +638,7 @@ private fun SizeTab(state: EditorState, layer: Layer) {
                     },
                     onStart = {
                         active = which
-                        state.selected?.scale?.let { drag[0] = it[0]; drag[1] = it[1] }
-                        drag[2] = 0f
+                        drag.begin(state.selected)
                     },
                     onReset = {
                         state.editSelected { l ->
@@ -947,20 +769,9 @@ internal fun pivotFrame(matrix: FloatArray, quad: FloatArray?): PivotFrame {
 @Composable
 private fun PivotTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?) {
     val at = layer.pivot
-    var frame by remember { mutableStateOf<PivotFrame?>(null) }
-    LaunchedEffect(layer.id, layer.node) {
-        snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs ->
-            if (timeMs == null) return@collectLatest
-            val m = state.engine.layerMatrix(layer.id, timeMs)
-            frame = m?.let { pivotFrame(it, state.engine.layerQuad(layer.id, timeMs)) }
-        }
-    }
+    val frame = pivotHandle(state, layer)
     val now by rememberUpdatedState(layer)
     val seen by rememberUpdatedState(frame)
-    SideEffect {
-        state.layerPoints = if (!layer.activeAt(state.sampleMs)) null else LayerPoints(listOf(Pt(at[0], at[1])), 0, pivot = true) { _, p -> state.setPivot(p.x, p.y, "pivot-drag") }
-    }
-    DisposableEffect(Unit) { onDispose { state.layerPoints = null } }
     fun openKeypad(active: Int) {
         val fields = listOf(KeypadField("X", at[0], min = -PIVOT_LIMIT, max = PIVOT_LIMIT), KeypadField("Y", at[1], min = -PIVOT_LIMIT, max = PIVOT_LIMIT))
         state.keypad = KeypadRequest(fields, active) { v -> state.setPivot(v[0], v[1]) }
@@ -969,24 +780,7 @@ private fun PivotTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?) {
     val timing = remember { LongArray(2) }
     Box(
         Modifier.fillMaxSize().holdAndDoubleTap(timing, FlipSlop, onFlip).then(app.absentmotion.platform.dragPastEdge()).pointerInput(state) {
-            var origin = Pt(0f, 0f)
-            var travel = Offset.Zero
-            var scale = 1f
-            fun done() { state.endGesture(); rulerTip(context) }
-            detectDragGestures(
-                onDragStart = {
-                    scale = 0f
-                    origin = now.pivot.let { Pt(it[0], it[1]) }
-                    travel = Offset.Zero
-                },
-                onDragEnd = ::done, onDragCancel = ::done,
-            ) { change, drag ->
-                change.consume()
-                if (scale == 0f) scale = if (timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)) FINE_FACTOR else 1f
-                travel += drag / density * scale
-                val local = seen?.local(origin, Pt(travel.x, travel.y)) ?: return@detectDragGestures
-                state.setPivot(origin.x + local.x, origin.y + local.y, "pivot-pad")
-            }
+            pivotGestures(state, { now }, { seen }, timing) { rulerTip(context) }
         },
     ) {
         TrackpadCorners()
@@ -1029,7 +823,25 @@ private fun PivotTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?) {
     }
 }
 
-private val PivotCells = listOf(
+@Composable
+internal fun pivotHandle(state: EditorState, layer: Layer): PivotFrame? {
+    val at = layer.pivot
+    var frame by remember { mutableStateOf<PivotFrame?>(null) }
+    LaunchedEffect(layer.id, layer.node) {
+        snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs ->
+            if (timeMs == null) return@collectLatest
+            val m = state.engine.layerMatrix(layer.id, timeMs)
+            frame = m?.let { pivotFrame(it, state.engine.layerQuad(layer.id, timeMs)) }
+        }
+    }
+    SideEffect {
+        state.layerPoints = if (!layer.activeAt(state.sampleMs)) null else LayerPoints(listOf(Pt(at[0], at[1])), 0, pivot = true) { _, p -> state.setPivot(p.x, p.y, "pivot-drag") }
+    }
+    DisposableEffect(Unit) { onDispose { state.layerPoints = null } }
+    return frame
+}
+
+internal val PivotCells = listOf(
     R.string.a11y_pivot_top_left, R.string.a11y_pivot_top, R.string.a11y_pivot_top_right,
     R.string.a11y_pivot_left, R.string.a11y_pivot_center, R.string.a11y_pivot_right,
     R.string.a11y_pivot_bottom_left, R.string.a11y_pivot_bottom, R.string.a11y_pivot_bottom_right,
@@ -1093,4 +905,238 @@ private fun TrackpadHint(text: String, modifier: Modifier) {
         text, modifier.padding(horizontal = 8.dp), color = PanelCaption, maxLines = 2, textAlign = TextAlign.Center, lineHeight = 17.sp,
         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 15.sp, 0.5.sp),
     )
+}
+
+internal class MoveDrag(val state: EditorState, layer: Layer, private val tick: (HapticFeedbackType) -> Unit, val timing: LongArray = LongArray(2), private val ended: () -> Unit) {
+    var now by mutableStateOf(layer)
+    var padNow by mutableStateOf(MovePadState())
+    var turnNow by mutableStateOf<Turn?>(null)
+    var canTiltNow by mutableStateOf(true)
+    var deep by mutableStateOf(false)
+    var box: FloatArray? = null
+    var others = emptyList<SnapOther>()
+
+    private fun start() = state.scene.snapAxesFor(now, state.sampleMs, box, others)
+
+    suspend fun PointerInputScope.drags() {
+        var axes = SnapAxis(emptyList()) to SnapAxis(emptyList())
+        var origin = now.spot
+        var from = now
+        var free = false
+        var rotOrigin = FloatArray(3)
+        var travel = Offset.Zero
+        var shown = Offset.Zero
+        var scale = 1f
+        fun done() { state.snapGuides = emptyList(); state.endGesture(); ended() }
+        detectDragGestures(
+            onDragStart = {
+                scale = 0f
+                from = now
+                origin = now.spot
+                free = now.orbits || state.settings.moveOwnAxes
+                rotOrigin = turnNow?.values(now) ?: FloatArray(3)
+                travel = Offset.Zero
+                shown = Offset.Zero
+                val posXY = !free && if (turnNow == null) !deep else (padNow.group == MovePadGroup.Position && (padNow.x || padNow.y))
+                axes = if (state.playing || !posXY) SnapAxis(emptyList()) to SnapAxis(emptyList()) else start()
+                state.snapGuides = if (state.playing || !posXY) emptyList() else {
+                    val useX = turnNow == null || padNow.x
+                    val useY = turnNow == null || padNow.y
+                    (if (useX) axes.first.guidesAt(0f) else emptyList()) + (if (useY) axes.second.guidesAt(0f) else emptyList())
+                }
+            },
+            onDragEnd = ::done, onDragCancel = ::done,
+        ) { change, drag ->
+            change.consume()
+            if (scale == 0f) scale = if (timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)) FINE_FACTOR else 1f
+            val activeTurn = turnNow
+            if (activeTurn != null && padNow.group == MovePadGroup.Rotation) {
+                travel += drag / density * scale
+                val delta = movePadRotationDelta(padNow, travel.x, travel.y, canTiltNow)
+                val next = floatArrayOf(rotOrigin[0] + delta[0], rotOrigin[1] + delta[1], rotOrigin[2] + delta[2])
+                state.editSelected(key = "move-rot") { l -> activeTurn.withValues(l, next) }
+                return@detectDragGestures
+            }
+            if (if (activeTurn == null) deep else padNow.z) {
+                travel += drag / density * scale
+                val next = state.scene.steered(from, origin, 0f, 0f, -travel.y, free)
+                state.editSelected(key = "move-z") { l -> l.withSpot(next[0], next[1], next[2]) }
+                return@detectDragGestures
+            }
+            val useX = activeTurn == null || padNow.x
+            val useY = activeTurn == null || padNow.y
+            travel += drag / density * scale
+            val dx = if (useX) travel.x else 0f
+            val dy = if (useY) travel.y else 0f
+            if (free) {
+                val next = state.scene.steered(from, origin, dx, dy, 0f, true)
+                state.editSelected(key = "move") { l -> l.withSpot(next[0], next[1], next[2]) }
+                return@detectDragGestures
+            }
+            val snapped = if (state.playing) Offset(dx, dy) else Offset(if (useX) axes.first.map(dx) else 0f, if (useY) axes.second.map(dy) else 0f)
+            val step = snapped - shown
+            shown = snapped
+            val guides = if (state.playing) emptyList() else (if (useX && step.x == 0f) axes.first.guidesAt(snapped.x) else emptyList()) +
+                (if (useY && step.y == 0f) axes.second.guidesAt(snapped.y) else emptyList())
+            if (guides.any { it !in state.snapGuides }) tick(HapticFeedbackType.SegmentTick)
+            state.snapGuides = if (state.playing) emptyList() else guides
+            if (step != Offset.Zero) state.editSelected(key = "move") { l ->
+                l.withTransform(
+                    "location",
+                    if (useX) origin[0] + snapped.x else l.location[0],
+                    if (useY) origin[1] + snapped.y else l.location[1],
+                    l.location[2],
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FollowSnaps(state: EditorState, layer: Layer, pad: MoveDrag) {
+    LaunchedEffect(layer.id, state.scene.node) {
+        snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs ->
+            if (timeMs == null) return@collectLatest
+            kotlinx.coroutines.delay(120)
+            val active = state.scene.layers.filter { it.id != layer.id && it.kind != "audio" && it.activeAt(state.sampleMs) }
+            val bounds = state.engine.layerBounds(active.map { it.id }.toLongArray(), timeMs)
+            pad.others = active.mapIndexed { i, o ->
+                val at = state.scene.place(o, state.sampleMs)
+                SnapOther(at.x, at.y, bounds.getOrNull(i))
+            }
+        }
+    }
+    LaunchedEffect(layer.node) { snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs -> if (timeMs != null) pad.box = state.engine.layerBounds(layer.id, timeMs) } }
+    DisposableEffect(Unit) { onDispose { state.snapGuides = emptyList() } }
+}
+
+internal fun DrawScope.drawMovePadGuide(guide: MovePadAxisGuide) {
+    val color = Am.Accent.copy(alpha = 0.75f)
+    val stroke = 1.75.dp.toPx()
+    val arrow = 5.dp.toPx()
+    val pad = stroke
+    if (guide == MovePadAxisGuide.Horizontal) {
+        val y = size.height / 2f
+        val left = pad
+        val right = size.width - pad
+        drawLine(color, Offset(left, y), Offset(right, y), stroke, StrokeCap.Round)
+        drawLine(color, Offset(left, y), Offset(left + arrow, y - arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(left, y), Offset(left + arrow, y + arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(right, y), Offset(right - arrow, y - arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(right, y), Offset(right - arrow, y + arrow), stroke, StrokeCap.Round)
+    } else {
+        val x = size.width / 2f
+        val top = pad
+        val bottom = size.height - pad
+        drawLine(color, Offset(x, top), Offset(x, bottom), stroke, StrokeCap.Round)
+        drawLine(color, Offset(x, top), Offset(x - arrow, top + arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(x, top), Offset(x + arrow, top + arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(x, bottom), Offset(x - arrow, bottom - arrow), stroke, StrokeCap.Round)
+        drawLine(color, Offset(x, bottom), Offset(x + arrow, bottom - arrow), stroke, StrokeCap.Round)
+    }
+}
+
+internal fun DrawScope.drawTrackpadCorners() {
+    val far = 718.5f
+    val near = 24.5f
+    val bottom = 537.5f
+    corner(near, near, 1f, 1f)
+    corner(far, near, -1f, 1f)
+    corner(near, bottom, 1f, -1f)
+    corner(far, bottom, -1f, -1f)
+}
+
+internal suspend fun PointerInputScope.dialGestures(state: EditorState, layer: () -> Layer, timing: LongArray, snaps: Boolean, tick: (HapticFeedbackType) -> Unit, ended: () -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val centre = Offset(size.width / 2f, size.height / 2f)
+        var last = dialAngle(down.position - centre)
+        var fine: Boolean? = null
+        var rawAngle = layer().rotation
+        var appliedAngle = rawAngle
+        var lastStop = snapDialStop(rawAngle)
+        drag(down.id) { change ->
+            if (fine == null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                fine = timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
+            }
+            val now = dialAngle(change.position - centre)
+            var delta = now - last
+            if (delta > 180f) delta -= 360f else if (delta < -180f) delta += 360f
+            last = now
+            change.consume()
+            if (fine == true) delta *= FINE_FACTOR
+            if (delta != 0f) {
+                rawAngle += delta
+                val targetAngle = if (fine == true || !snaps) rawAngle else snapDialAngle(rawAngle)
+                val stop = if (fine == true || !snaps) null else snapDialStop(rawAngle)
+                if (stop != null && stop != lastStop) tick(HapticFeedbackType.SegmentTick)
+                lastStop = stop
+                val step = targetAngle - appliedAngle
+                if (step != 0f) {
+                    appliedAngle = targetAngle
+                    state.editSelected(key = "rotate") { l -> l.withRotation(l.rotation + step) }
+                }
+            }
+        }
+        state.endGesture()
+        if (fine != null) ended()
+    }
+}
+
+internal fun DrawScope.drawDial(angle: Float, thick: Boolean) {
+    val centre = Offset(size.width / 2f, size.height / 2f)
+    val radius = 227.px.toPx()
+    drawCircle(Am.Well, radius, centre, style = Stroke((if (thick) 16 else 7).px.toPx()))
+    val sweep = if (abs(angle) >= 360f) 360f else -(angle % 360f)
+    if (sweep != 0f) {
+        drawArc(
+            PanelGreen, startAngle = 0f, sweepAngle = sweep, useCenter = false,
+            topLeft = centre - Offset(radius, radius), size = Size(radius * 2, radius * 2),
+            style = if (thick) Stroke(16.px.toPx(), cap = StrokeCap.Round) else Stroke(6.px.toPx()),
+        )
+    }
+    val radians = Math.toRadians(angle.toDouble())
+    val knob = centre + Offset((radius * cos(radians)).toFloat(), (-radius * sin(radians)).toFloat())
+    drawCircle(Color.Black.copy(alpha = 0.25f), 49.px.toPx(), knob + Offset(0f, 2.px.toPx()))
+    drawCircle(Am.OnDark, 49.px.toPx(), knob)
+}
+
+internal suspend fun PointerInputScope.pivotGestures(state: EditorState, layer: () -> Layer, frame: () -> PivotFrame?, timing: LongArray, ended: () -> Unit) {
+    var origin = Pt(0f, 0f)
+    var travel = Offset.Zero
+    var scale = 1f
+    fun done() { state.endGesture(); ended() }
+    detectDragGestures(
+        onDragStart = {
+            scale = 0f
+            origin = layer().pivot.let { Pt(it[0], it[1]) }
+            travel = Offset.Zero
+        },
+        onDragEnd = ::done, onDragCancel = ::done,
+    ) { change, drag ->
+        change.consume()
+        if (scale == 0f) scale = if (timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)) FINE_FACTOR else 1f
+        travel += drag / density * scale
+        val local = frame()?.local(origin, Pt(travel.x, travel.y)) ?: return@detectDragGestures
+        state.setPivot(origin.x + local.x, origin.y + local.y, "pivot-pad")
+    }
+}
+
+internal class SizeRuler {
+    private var x = 1f
+    private var y = 1f
+    var travel = 0f
+
+    fun begin(layer: Layer?) {
+        layer?.scale?.let { x = it[0]; y = it[1] }
+        travel = 0f
+    }
+
+    fun resized(layer: Layer, first: Boolean, linked: Boolean): Layer {
+        val ref = if (linked) maxOf(abs(x), abs(y)) else abs(if (first) x else y)
+        val factor = RulerMath.scale(ref, travel) / ref.coerceAtLeast(1e-4f)
+        val fromZero = if (ref < 1e-4f) (travel * 0.01f).coerceAtLeast(0f) else null
+        val s = layer.scale
+        return layer.withTransform("scale", if (first || linked) fromZero ?: (x * factor) else s[0], if (!first || linked) fromZero ?: (y * factor) else s[1])
+    }
 }

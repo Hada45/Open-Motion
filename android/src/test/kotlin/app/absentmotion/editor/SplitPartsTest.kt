@@ -97,6 +97,22 @@ class SplitPartsTest {
         assertTrue(SplitLayers.points(1024f, 768f, 2).all { (x, y) -> x in 0f..1024f && y in 0f..768f })
     }
 
+    @Test fun outlinesAndSpecksJoinTheNearestPartAndSeeThroughAreasNeverBecomeAPart() {
+        val inner = candidate(0.9f) { x, y -> x in 20..49 && y in 20..79 }
+        val outer = candidate(0.9f) { x, y -> x in 52..90 && y in 20..79 }
+        val plan = SplitLayers.plan(listOf(inner, outer), 100, 100)
+        assertTrue(plan.background)
+        assertEquals(-1, plan.labels[5 * SplitLayers.LOW + 5])
+        for (y in 25..75) for (x in 50..51) assertTrue(plan.labels[y * SplitLayers.LOW + x] >= 0)
+        val clear = BooleanArray(SplitLayers.LOW * SplitLayers.LOW) { it % SplitLayers.LOW !in 20..90 || it / SplitLayers.LOW !in 20..79 }
+        val empty = candidate(0.99f) { x, _ -> x < 20 }
+        val cut = SplitLayers.plan(listOf(inner, outer, empty), 100, 100, clear = clear)
+        assertEquals(listOf(inner, outer), cut.parts)
+        assertFalse(cut.background)
+        val open = IntArray(SplitLayers.LOW * SplitLayers.LOW) { if (it % SplitLayers.LOW in 0..20 && it / SplitLayers.LOW in 40..60) -1 else 0 }
+        assertEquals(listOf(10 to 50), SplitLayers.gaps(open, BooleanArray(open.size), 100, 100))
+    }
+
     @Test fun overviewMarksKeptPartsAndGreysDroppedOnesWhileTappingPicksThePart() {
         val w = 12
         val h = 12

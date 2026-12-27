@@ -22,7 +22,7 @@ val GifRates = listOf(10, 15, 24)
 
 data class ExtractChoice(val mp3: Boolean = false, val kbps: Int = FALLBACK_SOUND_KBPS)
 
-data class AudioJob(val mp3: Boolean, val kbps: Int, val copy: Boolean) {
+data class AudioJob(val mp3: Boolean, val kbps: Int, val copy: Boolean, val track: Int = -1) {
     val extension: String get() = if (mp3) "mp3" else "m4a"
     val mime: String get() = if (mp3) "audio/mpeg" else "audio/mp4"
 }
@@ -33,6 +33,14 @@ fun planAudio(src: CompressSource, choice: ExtractChoice): AudioJob {
     if (choice.kbps <= 0 && canCopySound(src, choice)) return AudioJob(false, src.audioKbps.takeIf { it > 0 } ?: FALLBACK_SOUND_KBPS, true)
     return AudioJob(choice.mp3, choice.kbps.takeIf { it > 0 } ?: FALLBACK_SOUND_KBPS, false)
 }
+
+fun CompressSource.withTrack(track: SoundTrack): CompressSource = CompressSource(video, bytes, width, height, fps, durationUs, true, track.aac, track.kbps)
+
+fun canCopySound(src: CompressSource, choice: ExtractChoice, tracks: List<SoundTrack>): Boolean =
+    if (tracks.isEmpty()) canCopySound(src, choice) else tracks.any { canCopySound(src.withTrack(it), choice) }
+
+fun planTracks(src: CompressSource, choice: ExtractChoice, tracks: List<SoundTrack>): List<AudioJob> =
+    if (!src.audio) emptyList() else if (tracks.isEmpty()) listOf(planAudio(src, choice)) else tracks.map { planAudio(src.withTrack(it), choice).copy(track = it.index) }
 
 fun estimateAudio(job: AudioJob, durationUs: Long): Long = (job.kbps * 125.0 * durationUs.coerceAtLeast(0) / 1_000_000).toLong() + 4_096
 
@@ -140,8 +148,8 @@ fun gifSize(width: Int, height: Int, turn: Int, side: Int): Pair<Int, Int> {
 
 fun planGif(src: CompressSource, turn: Int, choice: GifChoice, range: TrimRange): GifJob {
     val (w, h) = gifSize(src.width, src.height, turn, choice.side)
-    val fps = min(choice.fps, src.fps.roundToInt().coerceAtLeast(1))
     val span = min(range.lengthUs, MAX_GIF_US).coerceAtLeast(1)
+    val fps = minOf(choice.fps, src.fps.roundToInt().coerceAtLeast(1), (MAX_GIF_FRAMES * 1_000_000L / span).coerceIn(1, 1000).toInt())
     val frames = ((span * fps + 999_999) / 1_000_000).toInt().coerceIn(1, MAX_GIF_FRAMES)
     return GifJob(w, h, fps, choice.loop, TrimRange(range.startUs, range.startUs + span), frames)
 }

@@ -39,11 +39,19 @@ typedef struct {
     Block head;
     size_t used;
     size_t limit;
+    size_t churn;
+    Run* run;
 } Heap;
+
+static int overdue(Run* run);
 
 static void* heap_malloc(void* opaque, size_t size) {
     Heap* heap = opaque;
     if (size > heap->limit || heap->used + size > heap->limit) return NULL;
+    if ((heap->churn += size + 64) > (1 << 20)) {
+        heap->churn = 0;
+        if (heap->run && overdue(heap->run)) return NULL;
+    }
     Block* b = malloc(sizeof(Block) + size);
     if (!b) return NULL;
     b->size = size;
@@ -139,22 +147,27 @@ static void host_print(void* opaque, const char* text, size_t length) {
     if (run->host->print) run->host->print(run->host->opaque, text, length);
 }
 
+static int overdue(Run* run) {
+    if (run->why != WHY_NONE) return 1;
+    if (host_stopped(run)) run->why = WHY_STOPPED;
+    else if (now_ms() > run->deadline) run->why = WHY_TIME;
+    return run->why != WHY_NONE;
+}
+
 static int interrupt(JSContext* ctx, void* opaque) {
     (void)ctx;
     Run* run = opaque;
     if (run->why != WHY_NONE) return 1;
     if (--run->ticks_total <= 0 || run->wasm_fuel <= 0) run->why = WHY_TOTAL;
     else if (--run->ticks_left <= 0) run->why = WHY_TICKS;
-    else if (host_stopped(run)) run->why = WHY_STOPPED;
-    else if (now_ms() > run->deadline) run->why = WHY_TIME;
-    return run->why != WHY_NONE;
+    return overdue(run);
 }
 
 static JSValue call_host(JSContext* ctx, JSValueConst self, int argc, JSValueConst* argv, int magic) {
     (void)self;
     Run* run = JS_GetContextOpaque(ctx);
     if (magic < 0 || magic >= run->count || !run->host->call) return JS_ThrowInternalError(ctx, "unknown call");
-    if (run->why == WHY_NONE && --run->ticks_total <= 0) run->why = WHY_TOTAL;
+    if (run->why == WHY_NONE && (run->ticks_total -= 10) <= 0) run->why = WHY_TOTAL;
     if (run->why != WHY_NONE) return JS_ThrowInternalError(ctx, "interrupted");
     JSValue list = JS_NewArray(ctx);
     if (JS_IsException(list)) return list;
@@ -394,8 +407,8 @@ char* tool_run(const ToolRequest* request, size_t* out) {
     run.host = request->host;
     run.names = request->calls;
     run.count = request->call_count;
-    run.ticks_between = limit[TOOL_LIMIT_TICKS_BETWEEN_CALLS];
-    run.ticks_total = limit[TOOL_LIMIT_TICKS_TOTAL];
+    run.ticks_between = limit[TOOL_LIMIT_TICKS_BETWEEN_CALLS] * 10;
+    run.ticks_total = limit[TOOL_LIMIT_TICKS_TOTAL] * 10;
     run.ms_between = limit[TOOL_LIMIT_MS_BETWEEN_CALLS];
     run.wasm_fuel = limit[TOOL_LIMIT_WASM_FUEL];
     run.wasm_modules = (int)limit[TOOL_LIMIT_WASM_MODULES];
@@ -431,6 +444,7 @@ char* tool_run(const ToolRequest* request, size_t* out) {
     JS_SetMaxStackSize(rt, (size_t)limit[TOOL_LIMIT_STACK]);
     JS_SetInterruptHandler(rt, interrupt, &run);
     restart_clock(&run);
+    heap.run = &run;
     size_t size = 0;
     JSContext* broken = NULL;
     bytecode = compile(rt, code, request->source_length, &size, &broken);

@@ -29,13 +29,13 @@ open class ReentrantLock(fair: Boolean = false) : Lock {
     val isLocked: Boolean get() = holds > 0
     fun newCondition(): Condition = Condition(this)
 
-    internal fun releaseAll(): Int {
+    fun releaseAll(): Int {
         val count = holds
         repeat(count) { unlock() }
         return count
     }
 
-    internal fun relock(count: Int) = repeat(count) { lock() }
+    fun relock(count: Int) = repeat(count) { lock() }
 }
 
 class Condition internal constructor(private val owner: ReentrantLock) {

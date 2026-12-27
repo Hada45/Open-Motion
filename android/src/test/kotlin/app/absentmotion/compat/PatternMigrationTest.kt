@@ -33,9 +33,25 @@ class PatternMigrationTest {
         assertEquals("0.000000", catalog.find("absent.tiles")!!.params.single { it.id == "sizing" }.default)
     }
 
+    @Test fun bothOldOscillatesTurnTheirAngle() {
+        assertEquals(10f, migrate("oscillate", "angle" to "80").number("angle"), 1e-4f)
+        assertEquals(10f, migrate("oscillate2", "angle" to "80").number("angle"), 1e-4f)
+        assertEquals(80f, migrate("oscillate3", "angle" to "80").number("angle"), 1e-4f)
+        assertEquals(1f, migrate("oscillate3", "angle" to "80").number("style"), 0f)
+    }
+
+    @Test fun alightsOscillatePhaseCountsWholeTurns() {
+        for (version in listOf("oscillate2", "oscillate3")) assertEquals(version, 0.5f, migrate(version, "phase" to "0.25").number("phase"), 1e-6f)
+    }
+
+    @Test fun theOldWipesFeatherIsAShareOfTheWipe() {
+        val d = migrate("wipe", "start" to "25", "end" to "75", "feather" to "50")
+        assertEquals(listOf(0.25f, 0.75f, 50f, 0f), listOf("start", "end", "softness", "feather").map { d.number(it) })
+    }
+
     @Test fun stripesKeepAlightsCountWidthAndPhase() {
         val d = migrate("stripes")
-        assertEquals(6f, d.number("count"), 1e-6f)
+        assertEquals(10f, d.number("count"), 1e-6f)
         assertEquals(null, d.value("phase"))
         assertEquals(1f, d.number("style"), 0f)
         val v = migrate("stripes", "amount" to "57.5", "width" to "0.625", "smoothing" to "0.1325", "phase" to "250")
@@ -72,7 +88,7 @@ class PatternMigrationTest {
         for (id in listOf("grid", "grid2")) {
             val d = migrate(id)
             assertEquals(0.1f, d.number("spacing"), 1e-6f)
-            assertEquals(0.05f, d.number("width"), 1e-6f)
+            assertEquals(0.005f, d.number("width"), 1e-6f)
             assertEquals("#ff2d1ef6", d.value("color"))
             assertEquals(1f, d.number("origin"), 1e-6f)
             assertEquals(1f, d.number("style"), 1e-6f)
@@ -101,7 +117,7 @@ class PatternMigrationTest {
         assertEquals("1.000000,3.250000", migrate("tilerotate", "stretch" to "3.25").value("stretch"))
         assertEquals("3.250000,1.000000", migrate("tileshift", "stretch" to "3.25").value("stretch"))
         for (id in listOf("tileshift", "tileshift2")) {
-            assertEquals(id, 1.5f, migrate(id).number("strength"), 1e-5f)
+            assertEquals(id, 0.3f, migrate(id).number("strength"), 1e-5f)
             assertEquals(id, 0.975f, migrate(id, "strength" to "0.325").number("strength"), 1e-5f)
         }
         for (key in listOf("absent.tilerotate", "absent.tileshift", "absent.pixelate")) {
@@ -176,10 +192,21 @@ class PatternMigrationTest {
         assertEquals(7.25f, v.number("waves"), 1e-5f)
     }
 
+    @Test fun tilesGrowByFourPixelsOfThePictureTheyAreDrawnIn() {
+        val tile = """<effect id="com.alightcreative.effects.tile"/><property name="size" type="vec2" value="100,100"/>"""
+        val scene = Scene.parse("""<scene title="p" width="1000" height="2000" fps="30" totalTime="1000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect">$tile</shape>
+            <embedScene id="2" startTime="0" endTime="1000"><transform><scale><kf t="0" v="0,0"/><kf t="1" v="0.5,0.5"/></scale></transform>
+            <scene width="800" height="400"><shape id="3" startTime="0" endTime="1000" fillType="color" s=".rect">$tile</shape></scene></embedScene></scene>""")
+        val layers = migration.migrate(scene).scene.node.children
+        fun growth(layers: List<XmlNode>) = layers.single { it.name == "shape" }.children.single { it.name == "effect" }.value("growth")
+        assertEquals("0.004000,0.002000", growth(layers))
+        assertEquals("a group at half size", "0.010000,0.020000", growth(layers.single { it.name == "embedScene" }.children.single { it.name == "scene" }.children))
+    }
+
     @Test fun dotsTakeAlightsCellsPerLayerHeightAndRadiusPerCell() {
         for (id in listOf("dots", "dots2")) {
             val v = migrate(id, "scale" to "25.75", "radius" to "0.65")
-            assertEquals(id, 25.75f, v.number("zoom"), 1e-5f)
+            assertEquals(id, if (id == "dots") 25.75f else 14.4f / 25.75f, v.number("zoom"), 1e-5f)
             assertEquals(id, 0.65f, v.number("dotRadius"), 1e-5f)
         }
     }

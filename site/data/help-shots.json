@@ -7,31 +7,37 @@
    "section": "",
    "block": 1,
    "alt": {
-    "en": "The home screen: menu (1), Changelog (2), search (3), Projects and Assets (4), a project card (5), the card menu button (6) and New project (7).",
-    "ar": "الشاشة الرئيسية: القائمة (1)، سجل التغييرات (2)، البحث (3)، المشاريع والأصول (4)، بطاقة مشروع (5)، زر قائمة البطاقة (6) ومشروع جديد (7).",
-    "bn": "হোম স্ক্রিন: মেনু (1), চেঞ্জলগ (2), সার্চ (3), প্রজেক্ট ও অ্যাসেট (4), একটি প্রজেক্ট কার্ড (5), কার্ড মেনু বোতাম (6) এবং নতুন প্রজেক্ট (7)।",
-    "es": "La pantalla de inicio: el menú (1), Novedades (2), la búsqueda (3), Proyectos y Recursos (4), una tarjeta de proyecto (5), el botón del menú de la tarjeta (6) y Nuevo proyecto (7).",
-    "fa": "صفحه اصلی: منو (1)، تغییرات (2)، جستجو (3)، پروژه‌ها و دارایی‌ها (4)، یک کارت پروژه (5)، دکمه منوی کارت (6) و پروژه جدید (7).",
-    "fil": "Ang home screen: menu (1), Talaan ng mga pagbabago (2), search (3), Mga proyekto at Mga asset (4), isang project card (5), ang card menu button (6) at Bagong proyekto (7).",
-    "hi": "होम स्क्रीन: मेन्यू (1), चेंजलॉग (2), खोज (3), प्रोजेक्ट और एसेट (4), एक प्रोजेक्ट कार्ड (5), कार्ड मेन्यू बटन (6) और नया प्रोजेक्ट (7)।",
-    "id": "Layar beranda: menu (1), Log perubahan (2), pencarian (3), Proyek dan Aset (4), sebuah kartu proyek (5), tombol menu kartu (6), dan Proyek baru (7).",
-    "ms": "Skrin utama: menu (1), Log perubahan (2), carian (3), Projek dan Aset (4), satu kad projek (5), butang menu kad (6) dan Projek baharu (7).",
-    "pt-BR": "A tela inicial: o menu (1), Novidades (2), a pesquisa (3), Projetos e Recursos (4), um cartão de projeto (5), o botão de menu do cartão (6) e Novo projeto (7).",
-    "ru": "Главный экран: меню (1), Список изменений (2), поиск (3), Проекты и Ресурсы (4), карточка проекта (5), кнопка меню карточки (6) и Новый проект (7).",
-    "th": "หน้าจอหลัก: เมนู (1), บันทึกการอัปเดต (2), ค้นหา (3), โปรเจกต์ และ แอสเซท (4), การ์ดโปรเจกต์ (5), ปุ่มเมนูการ์ด (6) และ โปรเจกต์ใหม่ (7)",
-    "tr": "Ana ekran: menü (1), Sürüm notları (2), arama (3), Projeler ve Varlıklar (4), bir proje kartı (5), kart menüsü düğmesi (6) ve Yeni proje (7).",
-    "vi": "Màn hình chính: menu (1), Nhật ký thay đổi (2), tìm kiếm (3), Dự án và Tài nguyên (4), một thẻ dự án (5), nút menu thẻ (6) và Dự án mới (7).",
-    "es-ES": "La pantalla de inicio: el menú (1), Registro de cambios (2), la búsqueda (3), Proyectos y Recursos (4), una tarjeta de proyecto (5), el botón del menú de la tarjeta (6) y Nuevo proyecto (7).",
-    "ur": "ہوم اسکرین: مینو (1)، چینج لاگ (2)، تلاش (3)، پروجیکٹس اور ایسیٹس (4)، ایک پروجیکٹ کارڈ (5)، کارڈ مینو بٹن (6) اور نیا پروجیکٹ (7)۔",
-    "ja": "ホーム画面：メニュー(1)、変更履歴(2)、検索(3)、プロジェクトとアセット(4)、プロジェクトカード(5)、カードメニューボタン(6)、新規プロジェクト(7)です。",
-    "ko": "홈 화면: 메뉴 (1), 변경 사항 (2), 검색 (3), 프로젝트 및 에셋 (4), 프로젝트 카드 (5), 카드 메뉴 버튼 (6), 새 프로젝트 (7).",
-    "zh-TW": "主畫面：選單 (1)、更新紀錄 (2)、搜尋 (3)、專案與素材 (4)、專案卡片 (5)、卡片選單按鈕 (6)、新增專案 (7)。",
-    "zh-CN": "主屏幕：菜单 (1)、更新日志 (2)、搜索 (3)、项目和素材 (4)、项目卡片 (5)、卡片菜单按钮 (6)、新建项目 (7)。",
-    "fr": "L’écran d’accueil : menu (1), Notes de version (2), recherche (3), Projets et Ressources (4), une carte de projet (5), le bouton de menu de la carte (6) et Nouveau projet (7).",
-    "de": "Der Startbildschirm: Menü (1), Änderungsprotokoll (2), Suche (3), Projekte und Assets (4), eine Projektkarte (5), die Menüschaltfläche der Karte (6) und Neues Projekt (7).",
-    "it": "La schermata iniziale: menu (1), Novità (2), ricerca (3), Progetti e Risorse (4), una scheda progetto (5), il pulsante del menu della scheda (6) e Nuovo progetto (7).",
-    "pl": "Ekran główny: menu (1), Lista zmian (2), wyszukiwanie (3), Projekty i Zasoby (4), karta projektu (5), przycisk menu karty (6) i Nowy projekt (7).",
-    "uk": "Головний екран: меню (1), Список змін (2), пошук (3), Проєкти й Ресурси (4), картка проєкту (5), кнопка меню картки (6) і Новий проєкт (7)."
+    "en": "The home screen: menu (1), Changelog (2), Advanced settings (3), search (4), Projects, Assets and Presets (5), the two import buttons (6), a project card (7), the card menu button (8) and New project (9).",
+    "ar": "الشاشة الرئيسية: القائمة (1)، سجل التغييرات (2)، إعدادات متقدمة (3)، البحث (4)، المشاريع والأصول وإعدادات مسبقة (5)، زرّا الاستيراد (6)، بطاقة مشروع (7)، زر قائمة البطاقة (8) ومشروع جديد (9).",
+    "bn": "হোম স্ক্রিন: মেনু (1), চেঞ্জলগ (2), উন্নত সেটিংস (3), সার্চ (4), প্রজেক্ট, অ্যাসেট ও প্রিসেট (5), দুটি ইমপোর্ট বোতাম (6), একটি প্রজেক্ট কার্ড (7), কার্ড মেনু বোতাম (8) এবং নতুন প্রজেক্ট (9)।",
+    "es": "La pantalla de inicio: el menú (1), Novedades (2), Ajustes avanzados (3), la búsqueda (4), Proyectos, Recursos y Preajustes (5), los dos botones de importación (6), una tarjeta de proyecto (7), el botón del menú de la tarjeta (8) y Nuevo proyecto (9).",
+    "fa": "صفحه اصلی: منو (1)، تغییرات (2)، تنظیمات پیشرفته (3)، جستجو (4)، پروژه‌ها، دارایی‌ها و پریست‌ها (5)، دو دکمه وارد کردن (6)، یک کارت پروژه (7)، دکمه منوی کارت (8) و پروژه جدید (9).",
+    "fil": "Ang home screen: menu (1), Talaan ng mga pagbabago (2), Mga advanced setting (3), search (4), Mga proyekto, Mga asset at Mga preset (5), ang dalawang button ng pag-import (6), isang project card (7), ang card menu button (8) at Bagong proyekto (9).",
+    "hi": "होम स्क्रीन: मेन्यू (1), चेंजलॉग (2), एडवांस्ड सेटिंग्स (3), खोज (4), प्रोजेक्ट, एसेट और प्रीसेट (5), इम्पोर्ट के दो बटन (6), एक प्रोजेक्ट कार्ड (7), कार्ड मेन्यू बटन (8) और नया प्रोजेक्ट (9)।",
+    "id": "Layar beranda: menu (1), Log perubahan (2), Pengaturan Lanjutan (3), pencarian (4), Proyek, Aset, dan Preset (5), dua tombol impor (6), sebuah kartu proyek (7), tombol menu kartu (8), dan Proyek baru (9).",
+    "ms": "Skrin utama: menu (1), Log perubahan (2), Tetapan lanjutan (3), carian (4), Projek, Aset dan Pratetap (5), dua butang import (6), satu kad projek (7), butang menu kad (8) dan Projek baharu (9).",
+    "pt-BR": "A tela inicial: o menu (1), Novidades (2), Configurações avançadas (3), a pesquisa (4), Projetos, Recursos e Predefinições (5), os dois botões de importação (6), um cartão de projeto (7), o botão de menu do cartão (8) e Novo projeto (9).",
+    "ru": "Главный экран: меню (1), Список изменений (2), Дополнительные настройки (3), поиск (4), Проекты, Ресурсы и Пресеты (5), две кнопки импорта (6), карточка проекта (7), кнопка меню карточки (8) и Новый проект (9).",
+    "th": "หน้าจอหลัก: เมนู (1), บันทึกการอัปเดต (2), การตั้งค่าขั้นสูง (3), ค้นหา (4), โปรเจกต์ แอสเซท และพรีเซ็ต (5), ปุ่มนำเข้าสองปุ่ม (6), การ์ดโปรเจกต์ (7), ปุ่มเมนูของการ์ด (8) และโปรเจกต์ใหม่ (9)",
+    "tr": "Ana ekran: menü (1), Sürüm notları (2), Gelişmiş ayarlar (3), arama (4), Projeler, Varlıklar ve Ön ayarlar (5), iki içe aktarma düğmesi (6), bir proje kartı (7), kart menüsü düğmesi (8) ve Yeni proje (9).",
+    "vi": "Màn hình chính: menu (1), Nhật ký thay đổi (2), Cài đặt nâng cao (3), tìm kiếm (4), Dự án, Tài nguyên và Preset (5), hai nút nhập (6), một thẻ dự án (7), nút menu thẻ (8) và Dự án mới (9).",
+    "es-ES": "La pantalla de inicio: el menú (1), Registro de cambios (2), Ajustes avanzados (3), la búsqueda (4), Proyectos, Recursos y Preajustes (5), los dos botones de importación (6), una tarjeta de proyecto (7), el botón del menú de la tarjeta (8) y Nuevo proyecto (9).",
+    "ur": "ہوم اسکرین: مینو (1)، چینج لاگ (2)، ایڈوانسڈ سیٹنگز (3)، تلاش (4)، پروجیکٹس، ایسیٹس اور پریسیٹس (5)، امپورٹ کے دو بٹن (6)، ایک پروجیکٹ کارڈ (7)، کارڈ مینو بٹن (8) اور نیا پروجیکٹ (9)۔",
+    "ja": "ホーム画面：メニュー(1)、変更履歴(2)、詳細設定(3)、検索(4)、プロジェクト・アセット・プリセット(5)、2つの読み込みボタン(6)、プロジェクトカード(7)、カードメニューボタン(8)、新規プロジェクト(9)です。",
+    "ko": "홈 화면: 메뉴 (1), 변경 사항 (2), 고급 설정 (3), 검색 (4), 프로젝트, 에셋 및 프리셋 (5), 가져오기 버튼 두 개 (6), 프로젝트 카드 (7), 카드 메뉴 버튼 (8), 새 프로젝트 (9).",
+    "zh-TW": "主畫面：選單 (1)、更新紀錄 (2)、進階設定 (3)、搜尋 (4)、專案、素材與預設集 (5)、兩個匯入按鈕 (6)、專案卡片 (7)、卡片選單按鈕 (8)、新增專案 (9)。",
+    "zh-CN": "主屏幕：菜单 (1)、更新日志 (2)、高级设置 (3)、搜索 (4)、项目、素材和预设 (5)、两个导入按钮 (6)、项目卡片 (7)、卡片菜单按钮 (8)、新建项目 (9)。",
+    "fr": "L’écran d’accueil : menu (1), Notes de version (2), Paramètres avancés (3), recherche (4), Projets, Ressources et Préréglages (5), les deux boutons d’importation (6), une carte de projet (7), le bouton de menu de la carte (8) et Nouveau projet (9).",
+    "de": "Der Startbildschirm: Menü (1), Änderungsprotokoll (2), Erweiterte Einstellungen (3), Suche (4), Projekte, Assets und Voreinstellungen (5), die zwei Importschaltflächen (6), eine Projektkarte (7), die Menüschaltfläche der Karte (8) und Neues Projekt (9).",
+    "it": "La schermata iniziale: menu (1), Novità (2), Impostazioni avanzate (3), ricerca (4), Progetti, Risorse e Preset (5), i due pulsanti di importazione (6), una scheda progetto (7), il pulsante del menu della scheda (8) e Nuovo progetto (9).",
+    "pl": "Ekran główny: menu (1), Lista zmian (2), Ustawienia zaawansowane (3), wyszukiwanie (4), Projekty, Zasoby i Presety (5), dwa przyciski importu (6), karta projektu (7), przycisk menu karty (8) i Nowy projekt (9).",
+    "uk": "Головний екран: меню (1), Список змін (2), Додаткові налаштування (3), пошук (4), Проєкти, Ресурси й Пресети (5), дві кнопки імпорту (6), картка проєкту (7), кнопка меню картки (8) і Новий проєкт (9).",
+    "en-GB": "The home screen: menu (1), Changelog (2), Advanced settings (3), search (4), Projects, Assets and Presets (5), the two import buttons (6), a project card (7), the card menu button (8) and New project (9).",
+    "nl": "Het startscherm: menu (1), Wijzigingen (2), Geavanceerde instellingen (3), zoeken (4), Projecten, Assets en Voorinstellingen (5), de twee importknoppen (6), een projectkaart (7), de knop voor het kaartmenu (8) en Nieuw project (9).",
+    "pt-PT": "O ecrã inicial: menu (1), Alterações (2), Definições avançadas (3), pesquisa (4), Projetos, Recursos e Predefinições (5), os dois botões de importação (6), um cartão de projeto (7), o botão de menu do cartão (8) e Novo projeto (9).",
+    "ro": "Ecranul principal: meniul (1), Jurnal de modificări (2), Setări avansate (3), căutarea (4), Proiecte, Resurse și Presetări (5), cele două butoane de import (6), un card de proiect (7), butonul de meniu al cardului (8) și Proiect nou (9).",
+    "ta": "முகப்புத் திரை: மெனு (1), மாற்றப் பட்டியல் (2), மேம்பட்ட அமைப்புகள் (3), தேடல் (4), ப்ராஜெக்ட், அசெட், ப்ரீசெட்கள் (5), இரண்டு இம்போர்ட் பட்டன்கள் (6), ஒரு ப்ராஜெக்ட் கார்டு (7), கார்டு மெனு பட்டன் (8), புது ப்ராஜெக்ட் (9).",
+    "te": "హోమ్ స్క్రీన్: మెనూ (1), మార్పుల జాబితా (2), అడ్వాన్స్‌డ్ సెట్టింగ్‌లు (3), సెర్చ్ (4), ప్రాజెక్ట్‌లు, అసెట్‌లు, ప్రీసెట్‌లు (5), రెండు ఇంపోర్ట్ బటన్‌లు (6), ప్రాజెక్ట్ కార్డ్ (7), కార్డ్ మెనూ బటన్ (8), కొత్తది (9)."
    },
    "start": {
     "scene": "demo",
@@ -57,7 +63,18 @@
       261
      ],
      "n": 1,
-     "badge": "br",
+     "badge": "b",
+     "pad": 0
+    },
+    {
+     "box": [
+      139,
+      146,
+      254,
+      261
+     ],
+     "n": 2,
+     "badge": "b",
      "pad": 0
     },
     {
@@ -67,7 +84,7 @@
       941,
       261
      ],
-     "n": 2,
+     "n": 3,
      "badge": "b",
      "pad": 0
     },
@@ -78,41 +95,47 @@
       1072,
       261
      ],
-     "n": 3,
+     "n": 4,
      "badge": "b",
      "pad": 0
     },
     {
-     "union": [
-      {
-       "text": "Projects",
-       "region": [
-        0,
-        300,
-        1080,
-        500
-       ]
-      },
-      "Assets"
+     "box": [
+      42,
+      331,
+      839,
+      457
      ],
-     "n": 4,
-     "badge": "tl"
+     "n": 5,
+     "badge": "bl",
+     "pad": 0
+    },
+    {
+     "box": [
+      42,
+      627,
+      1038,
+      765
+     ],
+     "n": 6,
+     "badge": "tl",
+     "pad": 0
     },
     {
      "select": "Mountain Lake",
-     "n": 5,
+     "n": 7,
      "badge": "tl"
     },
     {
      "select": "More",
      "exact": true,
      "pad": 8,
-     "n": 6,
+     "n": 8,
      "badge": "bl"
     },
     {
      "select": "New project",
-     "n": 7,
+     "n": 9,
      "badge": "tl"
     }
    ],
@@ -129,69 +152,85 @@
    "section": "The card menu",
    "block": 2,
    "alt": {
-    "en": "The card menu button (1) opens the card menu (2): Export, Duplicate, Collect media into project, Version history and Delete.",
-    "ar": "يفتح زر قائمة البطاقة (1) قائمة البطاقة (2): تصدير، تكرار، تجميع الوسائط في المشروع، سجل النسخ وحذف.",
-    "bn": "কার্ড মেনু বোতাম (1) কার্ড মেনু (2) খোলে: এক্সপোর্ট, ডুপ্লিকেট, মিডিয়া প্রজেক্টে সংগ্রহ করুন, ভার্সন হিস্ট্রি এবং মুছুন।",
-    "es": "El botón del menú de la tarjeta (1) abre el menú de la tarjeta (2): Exportar, Duplicar, Recopilar medios en el proyecto, Historial de versiones y Eliminar.",
-    "fa": "دکمه منوی کارت (1) منوی کارت (2) را باز می‌کند: خروجی، تکثیر، جمع‌آوری رسانه‌ها در پروژه، تاریخچه نسخه‌ها و حذف.",
-    "fil": "Binubuksan ng card menu button (1) ang card menu (2): I-export, I-duplicate, Ipunin ang media sa proyekto, Kasaysayan ng bersyon at Burahin.",
-    "hi": "कार्ड मेन्यू बटन (1) कार्ड मेन्यू (2) खोलता है: एक्सपोर्ट, डुप्लिकेट करें, मीडिया प्रोजेक्ट में इकट्ठा करें, वर्ज़न हिस्ट्री और हटाएँ।",
-    "id": "Tombol menu kartu (1) membuka menu kartu (2): Ekspor, Duplikat, Kumpulkan media ke proyek, Riwayat versi, dan Hapus.",
-    "ms": "Butang menu kad (1) membuka menu kad (2): Eksport, Gandakan, Kumpul media ke dalam projek, Sejarah versi dan Padam.",
-    "pt-BR": "O botão de menu do cartão (1) abre o menu do cartão (2): Exportar, Duplicar, Reunir mídia no projeto, Histórico de versões e Excluir.",
-    "ru": "Кнопка меню карточки (1) открывает меню карточки (2): Экспорт, Дублировать, Собрать медиа в проект, История версий и Удалить.",
-    "th": "ปุ่มเมนูการ์ด (1) เปิดเมนูการ์ด (2): ส่งออก, ทำสำเนา, เก็บสื่อไว้ในโปรเจกต์, ประวัติเวอร์ชัน และ ลบ",
-    "tr": "Kart menüsü düğmesi (1) kart menüsünü (2) açar: Dışa aktar, Çoğalt, Medyayı projeye topla, Sürüm geçmişi ve Sil.",
-    "vi": "Nút menu thẻ (1) mở menu thẻ (2): Xuất, Nhân bản, Thu thập phương tiện vào dự án, Lịch sử phiên bản và Xóa.",
-    "es-ES": "El botón de menú de la tarjeta (1) abre el menú de la tarjeta (2): Exportar, Duplicar, Recopilar medios en el proyecto, Historial de versiones y Eliminar.",
-    "ur": "کارڈ مینو بٹن (1) کارڈ مینو (2) کھولتا ہے: ایکسپورٹ، ڈپلیکیٹ، پروجیکٹ میں میڈیا جمع کریں، ورژن ہسٹری اور حذف کریں۔",
-    "ja": "カードメニューボタン(1)をタップするとカードメニュー(2)が開きます。書き出し、複製、メディアをプロジェクトにまとめる、バージョン履歴、削除があります。",
-    "ko": "카드 메뉴 버튼 (1)을 누르면 카드 메뉴 (2)가 열립니다: 내보내기, 복제, 미디어를 프로젝트에 모으기, 버전 기록, 삭제.",
-    "zh-TW": "卡片選單按鈕 (1) 會開啟卡片選單 (2)：匯出、複製、將媒體收集至專案、版本紀錄、刪除。",
-    "zh-CN": "卡片菜单按钮 (1) 会打开卡片菜单 (2)：导出、创建副本、将媒体收集到项目、版本历史、删除。",
-    "fr": "Le bouton de menu de la carte (1) ouvre le menu de la carte (2) : Exporter, Dupliquer, Rassembler les médias dans le projet, Historique des versions et Supprimer.",
-    "de": "Die Menüschaltfläche der Karte (1) öffnet das Kartenmenü (2): Exportieren, Duplizieren, Medien im Projekt sammeln, Versionsverlauf und Löschen.",
-    "it": "Il pulsante del menu della scheda (1) apre il menu della scheda (2): Esporta, Duplica, Raccogli i media nel progetto, Cronologia versioni ed Elimina.",
-    "pl": "Przycisk menu karty (1) otwiera menu karty (2): Eksportuj, Duplikuj, Zbierz multimedia w projekcie, Historia wersji i Usuń.",
-    "uk": "Кнопка меню картки (1) відкриває меню картки (2): Експорт, Дублювати, Зібрати медіа в проєкт, Історія версій і Видалити."
+    "en": "The card menu button (1) opens the card menu (2): Export, Duplicate, Collect media into project, Version history, Send to another device, Delete, Select, Pin to top and Move to folder.",
+    "ar": "يفتح زر قائمة البطاقة (1) قائمة البطاقة (2): تصدير، تكرار، تجميع الوسائط في المشروع، سجل النسخ، إرسال إلى جهاز آخر، حذف، تحديد، تثبيت في الأعلى ونقل إلى مجلد.",
+    "bn": "কার্ড মেনু বোতাম (1) কার্ড মেনু (2) খোলে: এক্সপোর্ট, ডুপ্লিকেট, মিডিয়া প্রজেক্টে সংগ্রহ করুন, ভার্সন হিস্ট্রি, অন্য ডিভাইসে পাঠান, মুছুন, বাছাই, উপরে পিন করুন এবং ফোল্ডারে সরান।",
+    "es": "El botón del menú de la tarjeta (1) abre el menú de la tarjeta (2): Exportar, Duplicar, Recopilar medios en el proyecto, Historial de versiones, Enviar a otro dispositivo, Eliminar, Elegir, Fijar arriba y Mover a carpeta.",
+    "fa": "دکمه منوی کارت (1) منوی کارت (2) را باز می‌کند: خروجی، تکثیر، جمع‌آوری رسانه‌ها در پروژه، تاریخچه نسخه‌ها، ارسال به دستگاه دیگر، حذف، انتخاب، سنجاق در بالا و انتقال به پوشه.",
+    "fil": "Binubuksan ng card menu button (1) ang card menu (2): I-export, I-duplicate, Ipunin ang media sa proyekto, Kasaysayan ng bersyon, Ipadala sa ibang device, Burahin, Pumili, I-pin sa itaas at Ilipat sa folder.",
+    "hi": "कार्ड मेन्यू बटन (1) कार्ड मेन्यू (2) खोलता है: एक्सपोर्ट, डुप्लिकेट करें, मीडिया प्रोजेक्ट में इकट्ठा करें, वर्ज़न हिस्ट्री, दूसरे डिवाइस पर भेजें, हटाएँ, चुनें, ऊपर पिन करें और फ़ोल्डर में ले जाएँ।",
+    "id": "Tombol menu kartu (1) membuka menu kartu (2): Ekspor, Duplikat, Kumpulkan media ke proyek, Riwayat versi, Kirim ke perangkat lain, Hapus, Pilih, Sematkan di atas, dan Pindahkan ke folder.",
+    "ms": "Butang menu kad (1) membuka menu kad (2): Eksport, Gandakan, Kumpul media ke dalam projek, Sejarah versi, Hantar ke peranti lain, Padam, Pilih, Pin di atas dan Alih ke folder.",
+    "pt-BR": "O botão de menu do cartão (1) abre o menu do cartão (2): Exportar, Duplicar, Reunir mídia no projeto, Histórico de versões, Enviar para outro aparelho, Excluir, Selecionar, Fixar no topo e Mover para pasta.",
+    "ru": "Кнопка меню карточки (1) открывает меню карточки (2): Экспорт, Дублировать, Собрать медиа в проект, История версий, Отправить на другое устройство, Удалить, Выбрать, Закрепить вверху и Переместить в папку.",
+    "th": "ปุ่มเมนูการ์ด (1) เปิดเมนูการ์ด (2): ส่งออก, ทำสำเนา, เก็บสื่อไว้ในโปรเจกต์, ประวัติเวอร์ชัน, ส่งไปยังอุปกรณ์อื่น, ลบ, เลือก, ปักหมุดไว้บนสุด และ ย้ายไปโฟลเดอร์",
+    "tr": "Kart menüsü düğmesi (1) kart menüsünü (2) açar: Dışa aktar, Çoğalt, Medyayı projeye topla, Sürüm geçmişi, Başka bir cihaza gönder, Sil, Seç, Üste sabitle ve Klasöre taşı.",
+    "vi": "Nút menu thẻ (1) mở menu thẻ (2): Xuất, Nhân bản, Thu thập phương tiện vào dự án, Lịch sử phiên bản, Gửi sang thiết bị khác, Xóa, Chọn, Ghim lên đầu và Chuyển vào thư mục.",
+    "es-ES": "El botón de menú de la tarjeta (1) abre el menú de la tarjeta (2): Exportar, Duplicar, Recopilar medios en el proyecto, Historial de versiones, Enviar a otro dispositivo, Eliminar, Elegir, Fijar arriba y Mover a carpeta.",
+    "ur": "کارڈ مینو بٹن (1) کارڈ مینو (2) کھولتا ہے: ایکسپورٹ، ڈپلیکیٹ، پروجیکٹ میں میڈیا جمع کریں، ورژن ہسٹری، دوسرے آلے پر بھیجیں، حذف کریں، منتخب کریں، اوپر پن کریں اور فولڈر میں منتقل کریں۔",
+    "ja": "カードメニューボタン(1)をタップするとカードメニュー(2)が開きます。書き出し、複製、メディアをプロジェクトにまとめる、バージョン履歴、別のデバイスに送信、削除、選択、上部に固定、フォルダに移動があります。",
+    "ko": "카드 메뉴 버튼 (1)을 누르면 카드 메뉴 (2)가 열립니다: 내보내기, 복제, 미디어를 프로젝트에 모으기, 버전 기록, 다른 기기로 보내기, 삭제, 선택, 맨 위에 고정, 폴더로 이동.",
+    "zh-TW": "卡片選單按鈕 (1) 會開啟卡片選單 (2)：匯出、複製、將媒體收集至專案、版本紀錄、傳送到其他裝置、刪除、選取、置頂、移到資料夾。",
+    "zh-CN": "卡片菜单按钮 (1) 会打开卡片菜单 (2)：导出、创建副本、将媒体收集到项目、版本历史、发送到其他设备、删除、选择、置顶、移到文件夹。",
+    "fr": "Le bouton de menu de la carte (1) ouvre le menu de la carte (2) : Exporter, Dupliquer, Rassembler les médias dans le projet, Historique des versions, Envoyer à un autre appareil, Supprimer, Choisir, Épingler en haut et Déplacer vers dossier.",
+    "de": "Die Menüschaltfläche der Karte (1) öffnet das Kartenmenü (2): Exportieren, Duplizieren, Medien im Projekt sammeln, Versionsverlauf, An ein anderes Gerät senden, Löschen, Auswählen, Oben anheften und In Ordner verschieben.",
+    "it": "Il pulsante del menu della scheda (1) apre il menu della scheda (2): Esporta, Duplica, Raccogli i media nel progetto, Cronologia versioni, Invia a un altro dispositivo, Elimina, Seleziona, Fissa in alto ed Sposta in una cartella.",
+    "pl": "Przycisk menu karty (1) otwiera menu karty (2): Eksportuj, Duplikuj, Zbierz multimedia w projekcie, Historia wersji, Wyślij na inne urządzenie, Usuń, Zaznacz, Przypnij na górze i Przenieś do folderu.",
+    "uk": "Кнопка меню картки (1) відкриває меню картки (2): Експорт, Дублювати, Зібрати медіа в проєкт, Історія версій, Надіслати на інший пристрій, Видалити, Вибрати, Закріпити нагорі і Перемістити до папки.",
+    "en-GB": "The card menu button (1) opens the card menu (2): Export, Duplicate, Collect media into project, Version history, Send to another device, Delete, Select, Pin to top and Move to folder.",
+    "nl": "De knop voor het kaartmenu (1) opent het kaartmenu (2): Exporteren, Dupliceren, Media in project verzamelen, Versiegeschiedenis, Naar ander apparaat sturen, Verwijderen, Selecteren, Vastzetten boven en Naar map verplaatsen.",
+    "pt-PT": "O botão de menu do cartão (1) abre o menu do cartão (2): Exportar, Duplicar, Reunir multimédia no projeto, Histórico de versões, Enviar para outro dispositivo, Eliminar, Selecionar, Fixar no topo e Mover para pasta.",
+    "ro": "Butonul de meniu al cardului (1) deschide meniul (2): Exportă, Duplică, Adună media în proiect, Istoric versiuni, Trimite pe alt dispozitiv, Șterge, Selectează, Fixează sus și Mută în dosar.",
+    "ta": "கார்டு மெனு பட்டன் (1) கார்டு மெனுவைத் (2) திறக்கும்: எக்ஸ்போர்ட், டூப்ளிகேட், மீடியாவை ப்ராஜெக்டில் திரட்டு, பதிப்பு வரலாறு, வேறு சாதனத்துக்கு அனுப்பு, நீக்கு, தேர்ந்தெடு, மேலே பின் செய், ஃபோல்டருக்கு நகர்த்து.",
+    "te": "కార్డ్ మెనూ బటన్ (1) కార్డ్ మెనూ (2) తెరుస్తుంది: ఎక్స్‌పోర్ట్, డూప్లికేట్, మీడియాను ప్రాజెక్ట్‌లో చేర్చు, వెర్షన్ హిస్టరీ, మరో పరికరానికి పంపు, తొలగించు, ఎంచుకో, పైన పిన్ చేయి, ఫోల్డర్‌కు తరలించు."
    },
    "start": "home",
    "steps": [
     {
+     "swipe": [
+      540,
+      1700,
+      540,
+      1530
+     ],
+     "ms": 1500
+    },
+    {
      "tap": "More"
     },
     {
-     "expect": "Version history"
+     "expect": "Move to folder"
     }
    ],
    "highlight": [
     {
      "box": [
       944,
-      815,
+      823,
       1007,
-      878
+      886
      ],
-     "pad": 14,
      "n": 1,
-     "badge": "bl"
+     "badge": "bl",
+     "pad": 14
     },
     {
      "box": [
       329,
-      993,
+      1001,
       1038,
-      1623
+      2135
      ],
      "n": 2,
-     "badge": "tl"
+     "badge": "tl",
+     "pad": 0
     }
    ],
    "crop": [
     0,
-    700,
+    770,
     1080,
-    1700
+    2180
    ]
   },
   {
@@ -205,18 +244,18 @@
     "bn": "নতুন প্রজেক্ট শিট: প্রজেক্ট বা অ্যাসেট (1), নাম (2), আকৃতি (3), রেজোলিউশন (4), ফ্রেম রেট (5), ব্যাকগ্রাউন্ড (6) এবং প্রজেক্ট তৈরি করুন (7)।",
     "es": "La hoja de nuevo proyecto: Proyecto o Recurso (1), el nombre (2), la forma (3), Resolución (4), Velocidad de fotogramas (5), Fondo (6) y Crear proyecto (7).",
     "fa": "برگه پروژه جدید: پروژه یا دارایی (1)، نام (2)، شکل (3)، رزولوشن (4)، نرخ فریم (5)، پس‌زمینه (6) و ساخت پروژه (7).",
-    "fil": "Ang new project sheet: Proyekto o Asset (1), ang pangalan (2), ang hugis (3), Resolusyon (4), Frame rate (5), Background (6) at Gumawa ng proyekto (7).",
+    "fil": "Ang sheet ng bagong proyekto: PROJECT o Asset (1), ang pangalan (2), ang hugis (3), Resolusyon (4), Frame rate (5), Background (6) at Gumawa ng proyekto (7).",
     "hi": "नया प्रोजेक्ट शीट: प्रोजेक्ट या एसेट (1), नाम (2), शेप (3), रेज़ोल्यूशन (4), फ़्रेम रेट (5), बैकग्राउंड (6) और प्रोजेक्ट बनाएँ (7)।",
-    "id": "Lembar proyek baru: Proyek atau Aset (1), nama (2), bentuk (3), Resolusi (4), Frame rate (5), Latar belakang (6), dan Buat proyek (7).",
+    "id": "Sheet proyek baru: Proyek atau Aset (1), nama (2), bentuk (3), Resolusi (4), Frame rate (5), Latar belakang (6), dan Buat proyek (7).",
     "ms": "Helaian projek baharu: Projek atau Aset (1), nama (2), bentuk (3), Resolusi (4), Kadar bingkai (5), Latar belakang (6) dan Cipta projek (7).",
     "pt-BR": "A folha de novo projeto: PROJETO ou RECURSO (1), o nome (2), a forma (3), Resolução (4), Taxa de quadros (5), Fundo (6) e CRIAR PROJETO (7).",
     "ru": "Панель нового проекта: Проект или Ресурс (1), имя (2), форма (3), Разрешение (4), Частота кадров (5), Фон (6) и Создать проект (7).",
-    "th": "แผ่นโปรเจกต์ใหม่: โปรเจกต์ หรือ แอสเซท (1), ชื่อ (2), รูปร่าง (3), ความละเอียด (4), เฟรมเรต (5), พื้นหลัง (6) และ สร้างโปรเจกต์ (7)",
+    "th": "แผ่นโปรเจกต์ใหม่: โปรเจกต์หรือแอสเซท (1), ชื่อ (2), รูปทรง (3), ความละเอียด (4), เฟรมเรต (5), พื้นหลัง (6) และสร้างโปรเจกต์ (7)",
     "tr": "Yeni proje sayfası: PROJE veya VARLIK (1), ad (2), şekil (3), Çözünürlük (4), Kare hızı (5), Arka plan (6) ve PROJE OLUŞTUR (7).",
     "vi": "Bảng dự án mới: DỰ ÁN hoặc TÀI NGUYÊN (1), tên (2), hình dạng (3), Độ phân giải (4), Tốc độ khung hình (5), Nền (6) và TẠO DỰ ÁN (7).",
     "es-ES": "La hoja de nuevo proyecto: PROYECTO o RECURSO (1), el nombre (2), la forma (3), Resolución (4), Velocidad de fotogramas (5), Fondo (6) y CREAR PROYECTO (7).",
     "ur": "نیا پروجیکٹ شیٹ: پروجیکٹ یا ایسیٹ (1)، نام (2)، شکل (3)، ریزولوشن (4)، فریم ریٹ (5)، بیک گراؤنڈ (6) اور پروجیکٹ بنائیں (7)۔",
-    "ja": "新規プロジェクトシート：プロジェクトまたはアセット(1)、名前(2)、形状(3)、解像度(4)、フレームレート(5)、背景(6)、プロジェクトを作成(7)です。",
+    "ja": "新規プロジェクトのシート：プロジェクトまたはアセット（1）、名前（2）、図形（3）、解像度（4）、フレームレート（5）、背景（6）、プロジェクトを作成（7）。",
     "ko": "새 프로젝트 시트: 프로젝트 또는 에셋 (1), 이름 (2), 도형 (3), 해상도 (4), 프레임 레이트 (5), 배경 (6), 프로젝트 만들기 (7).",
     "zh-TW": "新增專案面板：專案或素材 (1)、名稱 (2)、形狀 (3)、解析度 (4)、影格速率 (5)、背景 (6)、建立專案 (7)。",
     "zh-CN": "新建项目面板：项目或素材 (1)、名称 (2)、形状 (3)、分辨率 (4)、帧率 (5)、背景 (6)、创建项目 (7)。",
@@ -224,7 +263,13 @@
     "de": "Das Blatt für neue Projekte: PROJEKT oder ASSET (1), der Name (2), die Form (3), Auflösung (4), Bildrate (5), Hintergrund (6) und Projekt erstellen (7).",
     "it": "Il foglio del nuovo progetto: PROGETTO o RISORSA (1), il nome (2), la forma (3), Risoluzione (4), Frequenza fotogrammi (5), Sfondo (6) e CREA PROGETTO (7).",
     "pl": "Arkusz nowego projektu: PROJEKT lub ZASÓB (1), nazwa (2), kształt (3), Rozdzielczość (4), Liczba klatek na sekundę (5), Tło (6) i UTWÓRZ PROJEKT (7).",
-    "uk": "Вікно нового проєкту: ПРОЄКТ або РЕСУРС (1), назва (2), фігура (3), Роздільна здатність (4), Частота кадрів (5), Фон (6) і СТВОРИТИ ПРОЄКТ (7)."
+    "uk": "Вікно нового проєкту: ПРОЄКТ або РЕСУРС (1), назва (2), фігура (3), Роздільна здатність (4), Частота кадрів (5), Фон (6) і СТВОРИТИ ПРОЄКТ (7).",
+    "en-GB": "The new project sheet: PROJECT or ASSET (1), the name (2), the shape (3), Resolution (4), Frame Rate (5), Background (6) and CREATE PROJECT (7).",
+    "nl": "Het venster Nieuw project: PROJECT of ASSET (1), de naam (2), de vorm (3), Resolutie (4), Framesnelheid (5), Achtergrond (6) en PROJECT MAKEN (7).",
+    "pt-PT": "O painel de novo projeto: PROJETO ou RECURSO (1), o nome (2), a forma (3), Resolução (4), Velocidade de fotogramas (5), Fundo (6) e CRIAR PROJETO (7).",
+    "ro": "Foaia de proiect nou: PROIECT sau RESURSĂ (1), numele (2), forma (3), Rezoluție (4), Rată de cadre (5), Fundal (6) și CREEAZĂ PROIECT (7).",
+    "ta": "புதிய ப்ராஜெக்ட் ஷீட்: ப்ராஜெக்ட் அல்லது அசெட் (1), பெயர் (2), வடிவம் (3), ரெசல்யூஷன் (4), ஃப்ரேம் ரேட் (5), பேக்ரவுண்ட் (6), ப்ராஜெக்ட் உருவாக்கு (7).",
+    "te": "కొత్త ప్రాజెక్ట్ షీట్: ప్రాజెక్ట్ లేదా అసెట్ (1), పేరు (2), ఆకారం (3), రిజల్యూషన్ (4), ఫ్రేమ్ రేట్ (5), బ్యాక్‌గ్రౌండ్ (6), ప్రాజెక్ట్ చేయి (7)."
    },
    "start": "home",
    "steps": [
@@ -341,7 +386,13 @@
     "de": "Tippe auf dem Startbildschirm auf die runde Schaltfläche + (1), um ein Projekt zu starten.",
     "it": "Nella schermata iniziale, tocca il pulsante rotondo + (1) per iniziare un progetto.",
     "pl": "Na ekranie głównym dotknij okrągłego przycisku + (1), aby rozpocząć projekt.",
-    "uk": "На головному екрані торкніться круглої кнопки + (1), щоб почати проєкт."
+    "uk": "На головному екрані торкніться круглої кнопки + (1), щоб почати проєкт.",
+    "en-GB": "On the home screen, tap the round + button (1) to start a project.",
+    "nl": "Tik op het startscherm op de ronde knop + (1) om een project te beginnen.",
+    "pt-PT": "No ecrã inicial, toque no botão redondo + (1) para começar um projeto.",
+    "ro": "Pe ecranul principal, atinge butonul rotund + (1) ca să începi un proiect.",
+    "ta": "முகப்புத் திரையில், ப்ராஜெக்ட் தொடங்க வட்டமான + பட்டனைத் (1) தட்டுங்கள்.",
+    "te": "ప్రాజెక్ట్ మొదలుపెట్టడానికి హోమ్ స్క్రీన్‌లో గుండ్రని + బటన్ (1) ట్యాప్ చేయండి."
    },
    "start": "home",
    "highlight": [
@@ -388,7 +439,13 @@
     "de": "Tippe im Editor auf die runde Schaltfläche + (1), um eine Form, ein Foto oder Text hinzuzufügen.",
     "it": "Nell’editor, tocca il pulsante rotondo + (1) per aggiungere una forma, una foto o del testo.",
     "pl": "W edytorze dotknij okrągłego przycisku + (1), aby dodać kształt, zdjęcie lub tekst.",
-    "uk": "У редакторі торкніться круглої кнопки + (1), щоб додати фігуру, фото або текст."
+    "uk": "У редакторі торкніться круглої кнопки + (1), щоб додати фігуру, фото або текст.",
+    "en-GB": "In the editor, tap the round + button (1) to add a shape, a photo or text.",
+    "nl": "Tik in de editor op de ronde knop + (1) om een vorm, foto of tekst toe te voegen.",
+    "pt-PT": "No editor, toque no botão redondo + (1) para acrescentar uma forma, uma fotografia ou texto.",
+    "ro": "În editor, atinge butonul rotund + (1) ca să adaugi o formă, o fotografie sau un text.",
+    "ta": "எடிட்டரில், ஷேப், புகைப்படம் அல்லது டெக்ஸ்ட் சேர்க்க வட்டமான + பட்டனைத் (1) தட்டுங்கள்.",
+    "te": "షేప్, ఫోటో లేదా టెక్స్ట్ జోడించడానికి ఎడిటర్‌లో గుండ్రని + బటన్ (1) ట్యాప్ చేయండి."
    },
    "start": {
     "scene": "demo",
@@ -440,7 +497,13 @@
     "de": "Tippe oben in der Leiste auf das Teilen-Symbol (1) und dann auf Exportieren.",
     "it": "Tocca l’icona di condivisione nella barra superiore (1), poi Esporta.",
     "pl": "Dotknij ikony udostępniania na górnym pasku (1), a potem Eksportuj.",
-    "uk": "Торкніться значка поширення у верхній панелі (1), а потім Експорт."
+    "uk": "Торкніться значка поширення у верхній панелі (1), а потім Експорт.",
+    "en-GB": "Tap the share icon in the top bar (1), then Export.",
+    "nl": "Tik op het deelicoon in de bovenbalk (1) en daarna op Exporteren.",
+    "pt-PT": "Toque no ícone de partilha na barra de cima (1) e depois em Exportar.",
+    "ro": "Atinge pictograma de distribuire din bara de sus (1), apoi Exportă.",
+    "ta": "மேல் பட்டையில் பகிர் ஐகானைத் (1) தட்டி, பிறகு எக்ஸ்போர்ட் என்பதைத் தட்டுங்கள்.",
+    "te": "పై బార్‌లోని షేర్ ఐకాన్ (1), తర్వాత ఎక్స్‌పోర్ట్ ట్యాప్ చేయండి."
    },
    "start": {
     "scene": "demo",
@@ -492,7 +555,13 @@
     "de": "Die vier Teile des Editors: die obere Leiste (1), die Vorschau (2), die Wiedergabeleiste (3) und die Zeitleiste mit ihren Werkzeugen (4).",
     "it": "Le quattro parti dell’editor: la barra superiore (1), l’anteprima (2), la barra di riproduzione (3) e la timeline con i suoi strumenti (4).",
     "pl": "Cztery części edytora: górny pasek (1), podgląd (2), pasek odtwarzania (3) i oś czasu z narzędziami (4).",
-    "uk": "Чотири частини редактора: верхня панель (1), попередній перегляд (2), панель відтворення (3) і таймлайн з інструментами (4)."
+    "uk": "Чотири частини редактора: верхня панель (1), попередній перегляд (2), панель відтворення (3) і таймлайн з інструментами (4).",
+    "en-GB": "The four parts of the editor: the top bar (1), the preview (2), the play bar (3) and the timeline with its tools (4).",
+    "nl": "De vier delen van de editor: de bovenbalk (1), het voorbeeld (2), de afspeelbalk (3) en de tijdlijn met zijn tools (4).",
+    "pt-PT": "As quatro partes do editor: a barra de cima (1), a pré-visualização (2), a barra de reprodução (3) e a linha temporal com as suas ferramentas (4).",
+    "ro": "Cele patru părți ale editorului: bara de sus (1), previzualizarea (2), bara de redare (3) și cronologia cu uneltele ei (4).",
+    "ta": "எடிட்டரின் நான்கு பாகங்கள்: மேல் பட்டை (1), ப்ரீவியூ (2), ப்ளே பட்டை (3), டூல்களுடன் டைம்லைன் (4).",
+    "te": "ఎడిటర్ నాలుగు భాగాలు: పై బార్ (1), ప్రివ్యూ (2), ప్లే బార్ (3), టూల్స్‌తో టైమ్‌లైన్ (4)."
    },
    "start": {
     "scene": "demo",
@@ -600,7 +669,13 @@
     "de": "Die obere Leiste bei ausgewählter Ebene: Zurück (1), der Ebenenname (2), die Schaltfläche für die übergeordnete Ebene (3), Ebene löschen (4) und Ebenenmenü (5).",
     "it": "La barra superiore con un livello selezionato: Indietro (1), il nome del livello (2), il pulsante genitore (3), Elimina livello (4) e Menu livello (5).",
     "pl": "Górny pasek przy zaznaczonej warstwie: Wstecz (1), nazwa warstwy (2), przycisk warstwy nadrzędnej (3), Usuń warstwę (4) i Menu warstwy (5).",
-    "uk": "Верхня панель із вибраним шаром: Назад (1), назва шару (2), кнопка батьківського шару (3), Видалити шар (4) і Меню шару (5)."
+    "uk": "Верхня панель із вибраним шаром: Назад (1), назва шару (2), кнопка батьківського шару (3), Видалити шар (4) і Меню шару (5).",
+    "en-GB": "The top bar with a layer selected: Back (1), the layer name (2), the parent button (3), Delete layer (4) and Layer menu (5).",
+    "nl": "De bovenbalk met een geselecteerde laag: Terug (1), de laagnaam (2), de knop bovenliggende laag (3), Laag verwijderen (4) en Laagmenu (5).",
+    "pt-PT": "A barra de cima com uma camada selecionada: Voltar (1), o nome da camada (2), o botão da camada-mãe (3), Eliminar camada (4) e Menu da camada (5).",
+    "ro": "Bara de sus cu un strat selectat: Back (1), numele stratului (2), butonul de părinte (3), Șterge stratul (4) și Meniu strat (5).",
+    "ta": "லேயர் தேர்வானபோது மேல் பட்டை: பின்செல் (1), லேயர் பெயர் (2), parent பட்டன் (3), லேயர் நீக்கு (4), லேயர் மெனு (5).",
+    "te": "లేయర్ ఎంచుకున్నప్పుడు పై బార్: వెనక్కి (1), లేయర్ పేరు (2), పేరెంట్ బటన్ (3), లేయర్ తొలగించు (4), లేయర్ మెనూ (5)."
    },
    "start": {
     "scene": "demo",
@@ -696,7 +771,13 @@
     "de": "Projekteinstellungen: die Form (1), Auflösung (2), Bildrate (3), Hintergrund (4) und Frühere Versionen (5).",
     "it": "Impostazioni progetto: la forma (1), Risoluzione (2), Frequenza fotogrammi (3), Sfondo (4) e Versioni precedenti (5).",
     "pl": "Ustawienia projektu: kształt (1), Rozdzielczość (2), Liczba klatek na sekundę (3), Tło (4) i Wcześniejsze wersje (5).",
-    "uk": "Налаштування проєкту: фігура (1), Роздільна здатність (2), Частота кадрів (3), Фон (4) і Попередні версії (5)."
+    "uk": "Налаштування проєкту: фігура (1), Роздільна здатність (2), Частота кадрів (3), Фон (4) і Попередні версії (5).",
+    "en-GB": "Project settings: the shape (1), Resolution (2), Frame Rate (3), Background (4) and Earlier versions (5).",
+    "nl": "Projectinstellingen: de vorm (1), Resolutie (2), Framesnelheid (3), Achtergrond (4) en Eerdere versies (5).",
+    "pt-PT": "Definições do projeto: a forma (1), Resolução (2), Velocidade de fotogramas (3), Fundo (4) e Versões anteriores (5).",
+    "ro": "Setările proiectului: forma (1), Rezoluție (2), Rată de cadre (3), Fundal (4) și Versiuni anterioare (5).",
+    "ta": "ப்ராஜெக்ட் அமைப்புகள்: வடிவம் (1), ரெசல்யூஷன் (2), ஃப்ரேம் ரேட் (3), பேக்ரவுண்ட் (4), முந்தைய பதிப்புகள் (5).",
+    "te": "ప్రాజెక్ట్ సెట్టింగ్‌లు: ఆకారం (1), రిజల్యూషన్ (2), ఫ్రేమ్ రేట్ (3), బ్యాక్‌గ్రౌండ్ (4), పాత వెర్షన్‌లు (5)."
    },
    "start": {
     "scene": "demo",
@@ -804,7 +885,13 @@
     "de": "Die Vorschauleiste: Pixelvorschau (1), Raster (2), Ausgewählte Ebenen solo schalten (3), Kameraansicht (4), die Vorschauqualität (5), der Unschärfemodus (6) und der Zoom (7).",
     "it": "La barra dell’anteprima: Anteprima pixel (1), Griglia (2), Isola i livelli selezionati (3), Vista camera (4), la qualità dell’anteprima (5), la modalità sfocatura (6) e lo zoom (7).",
     "pl": "Pasek podglądu: Podgląd pikseli (1), Siatka (2), Wyświetl tylko zaznaczone warstwy (3), Widok kamery (4), jakość podglądu (5), tryb rozmycia (6) i powiększenie (7).",
-    "uk": "Смуга перегляду: Піксельний перегляд (1), Сітка (2), Соло для вибраних шарів (3), Вид з камери (4), якість перегляду (5), режим розмиття (6) і масштаб (7)."
+    "uk": "Смуга перегляду: Піксельний перегляд (1), Сітка (2), Соло для вибраних шарів (3), Вид з камери (4), якість перегляду (5), режим розмиття (6) і масштаб (7).",
+    "en-GB": "The preview strip: Pixel preview (1), Grid (2), Solo the selected layers (3), Camera View (4), the preview quality (5), the blur mode (6) and zoom (7).",
+    "nl": "De voorbeeldstrook: Pixelvoorbeeld (1), Raster (2), Geselecteerde lagen solo (3), Cameraweergave (4), de voorbeeldkwaliteit (5), de vervagingsmodus (6) en zoom (7).",
+    "pt-PT": "A faixa de pré-visualização: Pré-visualização de píxeis (1), Grelha (2), Só as camadas selecionadas (3), Vista da câmara (4), a qualidade da pré-visualização (5), o modo de desfoque (6) e o zoom (7).",
+    "ro": "Banda de previzualizare: Previzualizare pixeli (1), Grilă (2), Solo straturile selectate (3), Vedere cameră (4), calitatea previzualizării (5), modul de estompare (6) și zoom (7).",
+    "ta": "ப்ரீவியூ ஸ்ட்ரிப்: பிக்சல் ப்ரீவியூ (1), கிரிட் (2), தேர்ந்த லேயர் மட்டும் காட்டு (3), கேமரா பார்வை (4), ப்ரீவியூ தரம் (5), பிளர் மோட் (6), ஜூம் (7).",
+    "te": "ప్రివ్యూ పట్టీ: పిక్సెల్ ప్రివ్యూ (1), గ్రిడ్ (2), ఎంచుకున్న లేయర్‌లు సోలో (3), కెమెరా వ్యూ (4), ప్రివ్యూ క్వాలిటీ (5), బ్లర్ మోడ్ (6), జూమ్ (7)."
    },
    "start": {
     "scene": "demo",
@@ -944,7 +1031,13 @@
     "de": "Die Wiedergabeleiste: Rückgängig (1), Wiederholen (2), Zurückspringen (3), Abspielen (4), Vorwärtsspringen (5), Kopieren und einfügen (6) und Vorschaumodus (7).",
     "it": "La barra di riproduzione: Annulla (1), Ripeti (2), Vai indietro (3), Riproduci (4), Vai avanti (5), Copia e incolla (6) e Modalità anteprima (7).",
     "pl": "Pasek odtwarzania: Cofnij (1), Ponów (2), Przeskocz wstecz (3), Odtwórz (4), Przeskocz dalej (5), Kopiuj i wklej (6) i Tryb podglądu (7).",
-    "uk": "Панель відтворення: Скасувати (1), Повторити (2), Перемотати назад (3), Відтворити (4), Перемотати вперед (5), Копіювати й вставити (6) і Режим перегляду (7)."
+    "uk": "Панель відтворення: Скасувати (1), Повторити (2), Перемотати назад (3), Відтворити (4), Перемотати вперед (5), Копіювати й вставити (6) і Режим перегляду (7).",
+    "en-GB": "The play bar: Undo (1), Redo (2), Skip back (3), Play (4), Skip forward (5), Copy and paste (6) and Preview mode (7).",
+    "nl": "De afspeelbalk: Ongedaan maken (1), Opnieuw (2), Terugspringen (3), Afspelen (4), Vooruitspringen (5), Kopiëren en plakken (6) en Voorbeeldmodus (7).",
+    "pt-PT": "A barra de reprodução: Anular (1), Refazer (2), Saltar para trás (3), Reproduzir (4), Saltar para a frente (5), Copiar e colar (6) e Modo de pré-visualização (7).",
+    "ro": "Bara de redare: Undo (1), Refă (2), Sari înapoi (3), Redă (4), Sari înainte (5), Copiază și lipește (6) și Mod previzualizare (7).",
+    "ta": "ப்ளே பட்டை: அன்டூ (1), ரீடூ (2), பின் தாவு (3), பிளே (4), முன் தாவு (5), காப்பி, ஒட்டு (6), ப்ரீவியூ மோட் (7).",
+    "te": "ప్లే బార్: అన్‌డూ (1), రీడూ (2), వెనక్కి స్కిప్ (3), ప్లే (4), ముందుకు స్కిప్ (5), కాపీ, పేస్ట్ (6), ప్రివ్యూ మోడ్ (7)."
    },
    "start": {
     "scene": "demo",
@@ -1012,7 +1105,7 @@
    "id": "timeline-rows",
    "page": "timeline",
    "section": "Reading the timeline",
-   "block": 1,
+   "block": 2,
    "alt": {
     "en": "The timeline: the playhead and the time (1), the ruler (2), the eye of a layer (3), the layer bars (4) and a keyframe diamond (5).",
     "ar": "الخط الزمني: رأس التشغيل والوقت (1)، المسطرة (2)، عين طبقة (3)، أشرطة الطبقات (4) ومعيّن إطار مفتاحي (5).",
@@ -1038,7 +1131,13 @@
     "de": "Die Zeitleiste: der Abspielkopf und die Zeit (1), das Lineal (2), das Auge einer Ebene (3), die Ebenenbalken (4) und eine Keyframe-Raute (5).",
     "it": "La timeline: l’indicatore di riproduzione e il tempo (1), il righello (2), l’occhio di un livello (3), le barre dei livelli (4) e un rombo di keyframe (5).",
     "pl": "Oś czasu: głowica odtwarzania i czas (1), linijka (2), oko warstwy (3), paski warstw (4) i romb klatki kluczowej (5).",
-    "uk": "Таймлайн: курсор відтворення й час (1), лінійка (2), око шару (3), смуги шарів (4) і ромб ключового кадру (5)."
+    "uk": "Таймлайн: курсор відтворення й час (1), лінійка (2), око шару (3), смуги шарів (4) і ромб ключового кадру (5).",
+    "en-GB": "The timeline: the playhead and the time (1), the ruler (2), the eye of a layer (3), the layer bars (4) and a keyframe diamond (5).",
+    "nl": "De tijdlijn: de afspeelkop en de tijd (1), de liniaal (2), het oog van een laag (3), de laagbalken (4) en een keyframe-ruitje (5).",
+    "pt-PT": "A linha temporal: o cursor de reprodução e o tempo (1), a régua (2), o olho de uma camada (3), as barras das camadas (4) e um losango de fotograma-chave (5).",
+    "ro": "Cronologia: cursorul de redare și timpul (1), rigla (2), ochiul unui strat (3), barele straturilor (4) și un romb de cadru cheie (5).",
+    "ta": "டைம்லைன்: பிளேஹெட், நேரம் (1), ரூலர் (2), லேயரின் கண் (3), லேயர் பட்டைகள் (4), ஒரு கீஃப்ரேம் வைரம் (5).",
+    "te": "టైమ్‌లైన్: ప్లేహెడ్, సమయం (1), రూలర్ (2), లేయర్ కన్ను (3), లేయర్ బార్‌లు (4), కీఫ్రేమ్ డైమండ్ (5)."
    },
    "start": {
     "scene": "demo",
@@ -1150,7 +1249,13 @@
     "de": "In einem Bedienfeld: die Keyframe-Schaltfläche (1), eine Keyframe-Raute auf dem Ebenenbalken (2) und Easing (3).",
     "it": "In un pannello: il pulsante keyframe (1), un rombo di keyframe sulla barra del livello (2) ed Easing (3).",
     "pl": "W panelu: przycisk klatki kluczowej (1), romb klatki kluczowej na pasku warstwy (2) i Wygładzanie (3).",
-    "uk": "На панелі: кнопка ключового кадру (1), ромб ключового кадру на смузі шару (2) і Згладжування (3)."
+    "uk": "На панелі: кнопка ключового кадру (1), ромб ключового кадру на смузі шару (2) і Згладжування (3).",
+    "en-GB": "In a panel: the keyframe button (1), a keyframe diamond on the layer bar (2) and Easing (3).",
+    "nl": "In een paneel: de keyframeknop (1), een keyframe-ruitje op de laagbalk (2) en Easing (3).",
+    "pt-PT": "Num painel: o botão de fotograma-chave (1), um losango de fotograma-chave na barra da camada (2) e Suavização (3).",
+    "ro": "Într-un panou: butonul de cadru cheie (1), un romb de cadru cheie pe bara stratului (2) și atenuarea (3).",
+    "ta": "ஒரு பேனலில்: கீஃப்ரேம் பட்டன் (1), லேயர் பட்டையில் ஒரு கீஃப்ரேம் வைரம் (2), ஈஸிங் (3).",
+    "te": "ప్యానెల్‌లో: కీఫ్రేమ్ బటన్ (1), లేయర్ బార్‌పై కీఫ్రేమ్ డైమండ్ (2), ఈజింగ్ (3)."
    },
    "start": {
     "scene": "demo",
@@ -1232,7 +1337,13 @@
     "de": "Das Easing-Diagramm: die Kurvengriffe (1), die vorgefertigten Kurven (2), die Kurventypen (3), Kurve umkehren (4) und Mehr (5).",
     "it": "Il grafico dell’easing: le maniglie della curva (1), le curve già pronte (2), i tipi di curva (3), Inverti la curva (4) e Altro (5).",
     "pl": "Wykres wygładzania: uchwyty krzywej (1), gotowe krzywe (2), rodzaje krzywych (3), Odwróć krzywą (4) i Więcej (5).",
-    "uk": "Графік згладжування: маркери кривої (1), готові криві (2), види кривих (3), Обернути криву (4) і Більше (5)."
+    "uk": "Графік згладжування: маркери кривої (1), готові криві (2), види кривих (3), Обернути криву (4) і Більше (5).",
+    "en-GB": "The easing graph: the curve handles (1), the ready-made curves (2), the kinds of curve (3), Reverse the curve (4) and More (5).",
+    "nl": "De easinggrafiek: de grepen van de curve (1), de kant-en-klare curves (2), de soorten curves (3), Curve omkeren (4) en Meer (5).",
+    "pt-PT": "O gráfico de suavização: as pegas da curva (1), as curvas prontas (2), os tipos de curva (3), Inverter a curva (4) e Mais (5).",
+    "ro": "Graficul de atenuare: mânerele curbei (1), curbele gata făcute (2), tipurile de curbă (3), Inversează curba (4) și Mai mult (5).",
+    "ta": "ஈஸிங் கிராஃப்: கர்வ் பிடிகள் (1), தயார் கர்வ்கள் (2), கர்வ் வகைகள் (3), வளைவைத் திருப்பு (4), மேலும் (5).",
+    "te": "ఈజింగ్ గ్రాఫ్: కర్వ్ హ్యాండిల్స్ (1), రెడీమేడ్ కర్వ్‌లు (2), కర్వ్ రకాలు (3), కర్వ్ తిప్పు (4), మరిన్ని (5)."
    },
    "start": {
     "scene": "demo",
@@ -1338,7 +1449,13 @@
     "de": "Das Menü Hinzufügen: die fünf Tabs (1) und die vier Schnellschaltflächen (2).",
     "it": "Il menu Aggiungi: le cinque schede (1) e i quattro pulsanti rapidi (2).",
     "pl": "Menu Dodaj: pięć kart (1) i cztery szybkie przyciski (2).",
-    "uk": "Меню Додати: п'ять вкладок (1) і чотири швидкі кнопки (2)."
+    "uk": "Меню Додати: п'ять вкладок (1) і чотири швидкі кнопки (2).",
+    "en-GB": "The Add menu: the five tabs (1) and the four quick buttons (2).",
+    "nl": "Het menu Toevoegen: de vijf tabbladen (1) en de vier snelknoppen (2).",
+    "pt-PT": "O menu Adicionar: os cinco separadores (1) e os quatro botões rápidos (2).",
+    "ro": "Meniul de adăugare: cele cinci file (1) și cele patru butoane rapide (2).",
+    "ta": "சேர் மெனு: ஐந்து டேப்கள் (1), நான்கு விரைவுப் பட்டன்கள் (2).",
+    "te": "జోడించు మెనూ: ఐదు ట్యాబ్‌లు (1), నాలుగు క్విక్ బటన్‌లు (2)."
    },
    "start": {
     "scene": "demo",
@@ -1413,7 +1530,13 @@
     "de": "Die Effektliste: Reihenfolge ändern (1), Sichtbarkeit (2), Mehr (3) und Effekt hinzufügen (4).",
     "it": "L’elenco degli effetti: Riordina (1), Visibilità (2), Altro (3) e Aggiungi effetto (4).",
     "pl": "Lista efektów: Zmień kolejność (1), Widoczność (2), Więcej (3) i Dodaj efekt (4).",
-    "uk": "Список ефектів: Змінити порядок (1), Видимість (2), Більше (3) і Додати ефект (4)."
+    "uk": "Список ефектів: Змінити порядок (1), Видимість (2), Більше (3) і Додати ефект (4).",
+    "en-GB": "The effect list: Reorder (1), Visibility (2), More (3) and Add Effect (4).",
+    "nl": "De effectenlijst: Volgorde wijzigen (1), Zichtbaarheid (2), Meer (3) en Effect toevoegen (4).",
+    "pt-PT": "A lista de efeitos: Reordenar (1), Visibilidade (2), Mais (3) e Adicionar efeito (4).",
+    "ro": "Lista de efecte: Reorder (1), Vizibilitate (2), Mai mult (3) și Adaugă efect (4).",
+    "ta": "எஃபெக்ட் பட்டியல்: வரிசை மாற்று (1), தெரிவுநிலை (2), மேலும் (3), எஃபெக்ட் சேர் (4).",
+    "te": "ఎఫెక్ట్ జాబితా: క్రమం మార్చు (1), కనిపింపు (2), మరిన్ని (3), ఎఫెక్ట్ జోడించు (4)."
    },
    "start": {
     "scene": "demo",
@@ -1503,7 +1626,13 @@
     "de": "Ein geöffneter Effekt: seine Kopfzeile (1) und eine Einstellung mit Lineal und Wert (2).",
     "it": "Un effetto aperto: la sua intestazione (1) e un’impostazione con il suo righello e il valore (2).",
     "pl": "Otwarty efekt: jego nagłówek (1) oraz ustawienie z linijką i wartością (2).",
-    "uk": "Відкритий ефект: його заголовок (1) і параметр із лінійкою та значенням (2)."
+    "uk": "Відкритий ефект: його заголовок (1) і параметр із лінійкою та значенням (2).",
+    "en-GB": "An open effect: its header (1) and a setting with its ruler and value (2).",
+    "nl": "Een geopend effect: de kop (1) en een instelling met liniaal en waarde (2).",
+    "pt-PT": "Um efeito aberto: o cabeçalho (1) e uma definição com a sua régua e o valor (2).",
+    "ro": "Un efect deschis: antetul (1) și o setare cu rigla și valoarea ei (2).",
+    "ta": "திறந்த ஒரு எஃபெக்ட்: அதன் தலைப்பு (1), ரூலரும் மதிப்பும் உள்ள ஒரு அமைப்பு (2).",
+    "te": "తెరిచిన ఎఫెక్ట్: దాని హెడర్ (1), రూలర్, విలువ ఉన్న ఒక సెట్టింగ్ (2)."
    },
    "start": {
     "scene": "demo",
@@ -1584,7 +1713,13 @@
     "de": "Der Texteditor: Ausrichtung (1), die Schriftart (2), die Größe (3), die Farbe (4) und Fertig (5).",
     "it": "L’editor di testo: Allineamento (1), il font (2), la dimensione (3), il colore (4) e Fine (5).",
     "pl": "Edytor tekstu: Wyrównanie (1), czcionka (2), rozmiar (3), kolor (4) i Gotowe (5).",
-    "uk": "Редактор тексту: Вирівнювання (1), шрифт (2), розмір (3), колір (4) і Готово (5)."
+    "uk": "Редактор тексту: Вирівнювання (1), шрифт (2), розмір (3), колір (4) і Готово (5).",
+    "en-GB": "The text editor: Alignment (1), the font (2), the size (3), the colour (4) and Done (5).",
+    "nl": "De teksteditor: Uitlijning (1), het lettertype (2), de grootte (3), de kleur (4) en Klaar (5).",
+    "pt-PT": "O editor de texto: Alinhamento (1), o tipo de letra (2), o tamanho (3), a cor (4) e Concluído (5).",
+    "ro": "Editorul de text: Alignment (1), fontul (2), mărimea (3), culoarea (4) și Gata (5).",
+    "ta": "டெக்ஸ்ட் எடிட்டர்: சீரமைப்பு (1), ஃபான்ட் (2), அளவு (3), கலர் (4), முடிந்தது (5).",
+    "te": "టెక్స్ట్ ఎడిటర్: అలైన్‌మెంట్ (1), ఫాంట్ (2), సైజ్ (3), రంగు (4), పూర్తి (5)."
    },
    "start": {
     "scene": "demo",
@@ -1684,7 +1819,13 @@
     "de": "Das Bedienfeld Transformieren: die Tabs (1), das Trackpad (2) und die Felder X, Y und Z (3).",
     "it": "Il pannello Trasforma: le schede (1), il trackpad (2) e le caselle X, Y e Z (3).",
     "pl": "Panel Przekształcenie: karty (1), gładzik (2) oraz pola X, Y i Z (3).",
-    "uk": "Панель Трансформація: вкладки (1), трекпад (2) і поля X, Y та Z (3)."
+    "uk": "Панель Трансформація: вкладки (1), трекпад (2) і поля X, Y та Z (3).",
+    "en-GB": "The Transform panel: the tabs (1), the trackpad (2) and the X, Y and Z boxes (3).",
+    "nl": "Het paneel Transformeren: de tabbladen (1), het trackpad (2) en de vakken X, Y en Z (3).",
+    "pt-PT": "O painel Transformar: os separadores (1), o painel tátil (2) e as caixas X, Y e Z (3).",
+    "ro": "Panoul Transformare: filele (1), trackpadul (2) și casetele X, Y și Z (3).",
+    "ta": "டிரான்ஸ்ஃபார்ம் பேனல்: டேப்கள் (1), டிராக்பேட் (2), X, Y, Z பெட்டிகள் (3).",
+    "te": "ట్రాన్స్‌ఫామ్ ప్యానెల్: ట్యాబ్‌లు (1), ట్రాక్‌ప్యాడ్ (2), X, Y, Z బాక్స్‌లు (3)."
    },
    "start": {
     "scene": "demo",
@@ -1773,7 +1914,13 @@
     "de": "Füllung & Farbe: die Tabs (1), die Farbleiste (2), die Farbfelder (3) und Pipette, Farbregler und Vollständige Farbauswahl (4).",
     "it": "Riempimento e colore: le schede (1), la barra dei colori (2), i campioni (3) e Contagocce, Cursori colore e Selettore colore completo (4).",
     "pl": "Wypełnienie i kolor: karty (1), pasek kolorów (2), próbki (3) oraz Pipeta, Suwaki koloru i Pełny wybór koloru (4).",
-    "uk": "Заливка й колір: вкладки (1), смуга кольорів (2), зразки (3) і Піпетка, Повзунки кольору та Повний вибір кольору (4)."
+    "uk": "Заливка й колір: вкладки (1), смуга кольорів (2), зразки (3) і Піпетка, Повзунки кольору та Повний вибір кольору (4).",
+    "en-GB": "Fill & Colour: the tabs (1), the colour bar (2), the swatches (3) and Eyedropper, Colour sliders and Full colour picker (4).",
+    "nl": "Vulling en kleur: de tabbladen (1), de kleurbalk (2), de kleurstalen (3) en Pipet, Kleurschuifregelaars en Volledige kleurkiezer (4).",
+    "pt-PT": "Cor e preenchimento: os separadores (1), a barra de cor (2), as amostras (3) e Conta-gotas, Controlos de cor e Seletor de cores completo (4).",
+    "ro": "Umplere și culoare: filele (1), bara de culoare (2), mostrele (3) și Pipetă, Glisoare de culoare și Selector complet culoare (4).",
+    "ta": "ஃபில், கலர்: டேப்கள் (1), கலர் பட்டை (2), கலர் கட்டங்கள் (3), ஐட்ராப்பர், கலர் ஸ்லைடர், முழு கலர் பிக்கர் (4).",
+    "te": "ఫిల్ & రంగు: ట్యాబ్‌లు (1), కలర్ బార్ (2), స్వాచ్‌లు (3), ఐడ్రాపర్, రంగు స్లైడర్‌లు, ఫుల్ కలర్ పికర్ (4)."
    },
    "start": {
     "scene": "demo",
@@ -1873,7 +2020,13 @@
     "de": "Die Schaltfläche für das Ebenenmenü (1) öffnet das Ebenenmenü (2).",
     "it": "Il pulsante del menu livello (1) apre il menu livello (2).",
     "pl": "Przycisk menu warstwy (1) otwiera menu warstwy (2).",
-    "uk": "Кнопка меню шару (1) відкриває меню шару (2)."
+    "uk": "Кнопка меню шару (1) відкриває меню шару (2).",
+    "en-GB": "The layer menu button (1) opens the layer menu (2).",
+    "nl": "De knop Laagmenu (1) opent het laagmenu (2).",
+    "pt-PT": "O botão do menu da camada (1) abre o menu da camada (2).",
+    "ro": "Butonul de meniu al stratului (1) deschide meniul stratului (2).",
+    "ta": "லேயர் மெனு பட்டன் (1) லேயர் மெனுவைத் (2) திறக்கும்.",
+    "te": "లేయర్ మెనూ బటన్ (1) లేయర్ మెనూ (2) తెరుస్తుంది."
    },
    "start": {
     "scene": "demo",
@@ -1951,7 +2104,13 @@
     "de": "Die Schaltfläche zum Kopieren und Einfügen (1) öffnet dieses Menü (2).",
     "it": "Il pulsante copia e incolla (1) apre questo menu (2).",
     "pl": "Przycisk kopiowania i wklejania (1) otwiera to menu (2).",
-    "uk": "Кнопка копіювання й вставлення (1) відкриває це меню (2)."
+    "uk": "Кнопка копіювання й вставлення (1) відкриває це меню (2).",
+    "en-GB": "The copy and paste button (1) opens this menu (2).",
+    "nl": "De knop Kopiëren en plakken (1) opent dit menu (2).",
+    "pt-PT": "O botão de copiar e colar (1) abre este menu (2).",
+    "ro": "Butonul de copiere și lipire (1) deschide acest meniu (2).",
+    "ta": "காப்பி-பேஸ்ட் பட்டன் (1) இந்த மெனுவைத் (2) திறக்கும்.",
+    "te": "కాపీ-పేస్ట్ బటన్ (1) ఈ మెనూ (2) తెరుస్తుంది."
    },
    "start": {
     "scene": "demo",
@@ -2029,7 +2188,13 @@
     "de": "Die runde Schaltfläche Animieren (1) unten rechts in der Vorschau.",
     "it": "Il pulsante rotondo Anima (1) in basso a destra nell’anteprima.",
     "pl": "Okrągły przycisk Animuj (1) w prawym dolnym rogu podglądu.",
-    "uk": "Кругла кнопка Анімувати (1) унизу праворуч від попереднього перегляду."
+    "uk": "Кругла кнопка Анімувати (1) унизу праворуч від попереднього перегляду.",
+    "en-GB": "The round Animate button (1) at the bottom right of the preview.",
+    "nl": "De ronde knop Animeren (1) rechtsonder in het voorbeeld.",
+    "pt-PT": "O botão redondo Animar (1) no canto inferior direito da pré-visualização.",
+    "ro": "Butonul rotund Animează (1) din dreapta jos a previzualizării.",
+    "ta": "ப்ரீவியூவின் கீழ் வலதுபுறம் உள்ள வட்ட அனிமேட் பட்டன் (1).",
+    "te": "ప్రివ్యూ కింద కుడివైపు గుండ్రని యానిమేట్ బటన్ (1)."
    },
    "start": {
     "scene": "demo",
@@ -2089,7 +2254,13 @@
     "de": "Das Animationsblatt: Einblenden, Ausblenden und Schleife (1), die Animationen (2) und Dauer (3).",
     "it": "Il foglio delle animazioni: Ingresso, Uscita e Loop (1), le animazioni (2) e Durata (3).",
     "pl": "Arkusz animacji: Wejście, Wyjście i Zapętl (1), animacje (2) i Czas trwania (3).",
-    "uk": "Вікно анімацій: Поява, Зникнення й Повтор (1), анімації (2) і Тривалість (3)."
+    "uk": "Вікно анімацій: Поява, Зникнення й Повтор (1), анімації (2) і Тривалість (3).",
+    "en-GB": "The animations sheet: In, Out and Loop (1), the animations (2) and Duration (3).",
+    "nl": "Het venster Animaties: In, Uit en Lus (1), de animaties (2) en Duur (3).",
+    "pt-PT": "O painel de animações: Entrada, Saída e Repetição (1), as animações (2) e Duração (3).",
+    "ro": "Foaia de animații: Intrare, Ieșire și Buclă (1), animațiile (2) și Durată (3).",
+    "ta": "அனிமேஷன் ஷீட்: இன், அவுட், லூப் (1), அனிமேஷன்கள் (2), கால அளவு (3).",
+    "te": "యానిమేషన్‌ల షీట్: ఇన్, అవుట్, లూప్ (1), యానిమేషన్‌లు (2), వ్యవధి (3)."
    },
    "start": {
     "scene": "demo",
@@ -2178,7 +2349,13 @@
     "de": "Das Lautstärke-Bedienfeld: Audioeffekte (1), der Lautstärkeregler (2), sein Wert (3) und die Keyframe-Schaltfläche (4).",
     "it": "Il pannello del volume: Effetti audio (1), il cursore del volume (2), il suo valore (3) e il pulsante keyframe (4).",
     "pl": "Panel głośności: Efekty dźwiękowe (1), suwak głośności (2), jego wartość (3) i przycisk klatki kluczowej (4).",
-    "uk": "Панель гучності: Аудіоефекти (1), повзунок гучності (2), його значення (3) і кнопка ключового кадру (4)."
+    "uk": "Панель гучності: Аудіоефекти (1), повзунок гучності (2), його значення (3) і кнопка ключового кадру (4).",
+    "en-GB": "The volume panel: Audio Effects (1), the volume slider (2), its value (3) and the keyframe button (4).",
+    "nl": "Het volumepaneel: Audio-effecten (1), de volumeschuifregelaar (2), de waarde (3) en de keyframeknop (4).",
+    "pt-PT": "O painel de volume: Efeitos de áudio (1), o controlo do volume (2), o seu valor (3) e o botão de fotograma-chave (4).",
+    "ro": "Panoul de volum: Efecte audio (1), glisorul de volum (2), valoarea lui (3) și butonul de cadru cheie (4).",
+    "ta": "வால்யூம் பேனல்: ஆடியோ எஃபெக்ட் (1), வால்யூம் ஸ்லைடர் (2), அதன் மதிப்பு (3), கீஃப்ரேம் பட்டன் (4).",
+    "te": "వాల్యూమ్ ప్యానెల్: ఆడియో ఎఫెక్ట్‌లు (1), వాల్యూమ్ స్లైడర్ (2), దాని విలువ (3), కీఫ్రేమ్ బటన్ (4)."
    },
    "start": {
     "scene": "demo",
@@ -2266,7 +2443,13 @@
     "de": "Audioeffekte: die Voreinstellungs-Chips (1), Umgehen (2) und Reihenfolge ändern (3) für jeden Effekt, alle umgehen (4) und Alle löschen (5).",
     "it": "Effetti audio: i chip dei preset (1), Escludi (2) e Riordina (3) per ogni effetto, escludi tutto (4) ed Elimina tutto (5).",
     "pl": "Efekty dźwiękowe: chipy presetów (1), Pomiń (2) i Zmień kolejność (3) dla każdego efektu, pomiń wszystkie (4) i Usuń wszystko (5).",
-    "uk": "Аудіоефекти: пресети (1), Обхід (2) і Змінити порядок (3) для кожного ефекту, обхід усіх (4) і Видалити все (5)."
+    "uk": "Аудіоефекти: пресети (1), Обхід (2) і Змінити порядок (3) для кожного ефекту, обхід усіх (4) і Видалити все (5).",
+    "en-GB": "Audio effects: the preset chips (1), Bypass (2) and Reorder (3) for each effect, bypass all (4) and Delete all (5).",
+    "nl": "Audio-effecten: de voorinstellingschips (1), Bypass (2) en Volgorde wijzigen (3) bij elk effect, alles op Bypass (4) en Alles verwijderen (5).",
+    "pt-PT": "Efeitos de áudio: os botões de predefinição (1), Ignorar (2) e Reordenar (3) em cada efeito, ignorar todos (4) e Eliminar todos (5).",
+    "ro": "Efecte audio: etichetele de presetări (1), Ocolește (2) și Reordonează (3) la fiecare efect, ocolirea tuturor (4) și Șterge tot (5).",
+    "ta": "ஆடியோ எஃபெக்ட்கள்: ப்ரீசெட் சிப்கள் (1), ஒவ்வொரு எஃபெக்ட்டுக்கும் பைபாஸ் (2), வரிசை மாற்று (3), எல்லாவற்றையும் பைபாஸ் (4), எல்லாம் நீக்கு (5).",
+    "te": "ఆడియో ఎఫెక్ట్‌లు: ప్రీసెట్ చిప్‌లు (1), ప్రతి ఎఫెక్ట్‌కు బైపాస్ (2), క్రమం మార్చు (3), అన్నీ బైపాస్ (4), అన్నీ తొలగించు (5)."
    },
    "start": {
     "scene": "demo",
@@ -2381,7 +2564,13 @@
     "de": "Das Blatt Automatische Untertitel: Quelle (1), das Beispiel (2), Sprache (3), Wörter pro Untertitel (4), das Sprachmodell (5), Darstellung (6) und Erstellen (7).",
     "it": "Il foglio Sottotitoli automatici: Origine (1), l’esempio (2), Lingua (3), Parole per sottotitolo (4), il modello vocale (5), Aspetto (6) e Genera (7).",
     "pl": "Arkusz Automatyczne napisy: Źródło (1), próbka (2), Język (3), Słów na napis (4), model mowy (5), Wygląd (6) i Generuj (7).",
-    "uk": "Вікно Автосубтитри: Джерело (1), зразок (2), Мова (3), Слів у субтитрі (4), модель мовлення (5), Вигляд (6) і Створити (7)."
+    "uk": "Вікно Автосубтитри: Джерело (1), зразок (2), Мова (3), Слів у субтитрі (4), модель мовлення (5), Вигляд (6) і Створити (7).",
+    "en-GB": "The Auto Captions sheet: Source (1), the sample (2), Language (3), Words per caption (4), the speech model (5), Appearance (6) and Generate (7).",
+    "nl": "Het venster Automatische ondertitels: Bron (1), de voorbeeldondertitel (2), Taal (3), Woorden per ondertitel (4), het spraakmodel (5), Weergave (6) en Genereren (7).",
+    "pt-PT": "O painel Legendas automáticas: Origem (1), a amostra (2), Idioma (3), Palavras por legenda (4), o modelo de voz (5), Aspeto (6) e Gerar (7).",
+    "ro": "Foaia Subtitrări automate: Source (1), exemplul (2), Limbă (3), Cuvinte pe subtitrare (4), modelul de voce (5), Appearance (6) și Generează (7).",
+    "ta": "ஆட்டோ கேப்ஷன் ஷீட்: மூலம் (1), மாதிரி (2), மொழி (3), கேப்ஷனுக்குச் சொற்கள் (4), பேச்சு மாடல் (5), Appearance (6), உருவாக்கு (7).",
+    "te": "ఆటో క్యాప్షన్‌లు షీట్: సోర్స్ (1), నమూనా (2), భాష (3), క్యాప్షన్‌కు పదాలు (4), స్పీచ్ మోడల్ (5), Appearance (6), చేయి (7)."
    },
    "start": {
     "scene": "demo",
@@ -2509,7 +2698,13 @@
     "de": "Der Bildschirm Projekt exportieren: die Infozeilen (1), die Karte Video (2), ihr Optionspfeil (3), der Schalter Vorlage (4) und die Schaltfläche Exportieren (5).",
     "it": "La schermata Esporta progetto: le righe di informazioni (1), la scheda Video (2), la sua freccia delle opzioni (3), l’interruttore Modello (4) e il pulsante Esporta (5).",
     "pl": "Ekran Eksportuj projekt: wiersze informacji (1), karta Wideo (2), jej strzałka opcji (3), przełącznik Szablon (4) i przycisk Eksportuj (5).",
-    "uk": "Екран Експорт проєкту: рядки інформації (1), картка Відео (2), стрілка її параметрів (3), перемикач Шаблон (4) і кнопка Експорт (5)."
+    "uk": "Екран Експорт проєкту: рядки інформації (1), картка Відео (2), стрілка її параметрів (3), перемикач Шаблон (4) і кнопка Експорт (5).",
+    "en-GB": "The Export Project screen: the information lines (1), the Video card (2), its options arrow (3), the Template switch (4) and the Export button (5).",
+    "nl": "Het scherm Project exporteren: de informatieregels (1), de kaart Video (2), de pijl voor de opties (3), de schakelaar Sjabloon (4) en de knop Exporteren (5).",
+    "pt-PT": "O ecrã Exportar projeto: as linhas de informação (1), o cartão Vídeo (2), a seta das opções (3), o interruptor Modelo (4) e o botão Exportar (5).",
+    "ro": "Ecranul Exportă proiectul: rândurile de informații (1), cardul Video (2), săgeata cu opțiuni (3), comutatorul Șablon (4) și butonul Exportă (5).",
+    "ta": "ப்ராஜெக்ட் எக்ஸ்போர்ட் திரை: தகவல் வரிகள் (1), வீடியோ கார்டு (2), அதன் தெரிவு அம்புக்குறி (3), டெம்ப்ளேட் ஸ்விட்ச் (4), எக்ஸ்போர்ட் பட்டன் (5).",
+    "te": "ప్రాజెక్ట్ ఎక్స్‌పోర్ట్ స్క్రీన్: సమాచార లైన్‌లు (1), వీడియో కార్డ్ (2), దాని ఆప్షన్‌ల బాణం (3), టెంప్లేట్ స్విచ్ (4), ఎక్స్‌పోర్ట్ బటన్ (5)."
    },
    "start": {
     "scene": "demo",
@@ -2612,7 +2807,13 @@
     "de": "Versionsverlauf: Jede Version hat eine Miniaturansicht, eine Uhrzeit und eine Größe (1) sowie eine Schaltfläche Wiederherstellen (2).",
     "it": "Cronologia versioni: ogni versione ha una miniatura, un orario e una dimensione (1), e un pulsante Ripristina (2).",
     "pl": "Historia wersji: każda wersja ma miniaturę, godzinę i rozmiar (1) oraz przycisk Przywróć (2).",
-    "uk": "Історія версій: кожна версія має мініатюру, час і розмір (1), а також кнопку Відновити (2)."
+    "uk": "Історія версій: кожна версія має мініатюру, час і розмір (1), а також кнопку Відновити (2).",
+    "en-GB": "Version history: each version has a thumbnail, a time and a size (1), and a Restore button (2).",
+    "nl": "Versiegeschiedenis: elke versie heeft een miniatuur, een tijd en een grootte (1), en een knop Herstellen (2).",
+    "pt-PT": "Histórico de versões: cada versão tem uma miniatura, uma hora e um tamanho (1) e um botão Restaurar (2).",
+    "ro": "Istoricul versiunilor: fiecare versiune are o miniatură, o oră și o mărime (1) și un buton Restaurează (2).",
+    "ta": "பதிப்பு வரலாறு: ஒவ்வொரு பதிப்பிலும் தம்ப்நெயில், நேரம், அளவு (1), மீட்டெடு பட்டன் (2).",
+    "te": "వెర్షన్ హిస్టరీ: ప్రతి వెర్షన్‌కు థంబ్‌నెయిల్, సమయం, సైజ్ (1), పునరుద్ధరించు బటన్ (2)."
    },
    "start": "home",
    "steps": [
@@ -2695,7 +2896,13 @@
     "de": "Wähle im Ebenenmenü Unter „Meine Assets“ speichern (1).",
     "it": "Nel menu livello, scegli Salva in Le mie risorse (1).",
     "pl": "W menu warstwy wybierz Zapisz w Moich zasobach (1).",
-    "uk": "У меню шару виберіть Зберегти в «Мої ресурси» (1)."
+    "uk": "У меню шару виберіть Зберегти в «Мої ресурси» (1).",
+    "en-GB": "In the layer menu, choose Save to My Assets (1).",
+    "nl": "Kies in het laagmenu Opslaan in Mijn assets (1).",
+    "pt-PT": "No menu da camada, escolha Guardar nos meus recursos (1).",
+    "ro": "În meniul stratului, alege Salvează în Resursele mele (1).",
+    "ta": "லேயர் மெனுவில் என் அசெட்டில் சேமி (1) தேர்ந்தெடுங்கள்.",
+    "te": "లేయర్ మెనూలో, నా అసెట్‌లలో సేవ్ ఎంచుకోండి (1)."
    },
    "start": {
     "scene": "demo",
@@ -2757,7 +2964,13 @@
     "de": "Wähle im Menü zum Kopieren und Einfügen Voreinstellung speichern (1).",
     "it": "Nel menu copia e incolla, scegli Salva preset (1).",
     "pl": "W menu kopiowania i wklejania wybierz Zapisz preset (1).",
-    "uk": "У меню копіювання й вставлення виберіть Зберегти пресет (1)."
+    "uk": "У меню копіювання й вставлення виберіть Зберегти пресет (1).",
+    "en-GB": "In the copy and paste menu, choose Save Preset (1).",
+    "nl": "Kies in het menu Kopiëren en plakken Voorinstelling opslaan (1).",
+    "pt-PT": "No menu de copiar e colar, escolha Guardar predefinição (1).",
+    "ro": "În meniul de copiere și lipire, alege Salvează presetarea (1).",
+    "ta": "நகலெடு, ஒட்டு மெனுவில் ப்ரீசெட் சேமி (1) தேர்ந்தெடுங்கள்.",
+    "te": "కాపీ, పేస్ట్ మెనూలో, ప్రీసెట్ సేవ్ ఎంచుకోండి (1)."
    },
    "start": {
     "scene": "demo",
@@ -2795,31 +3008,37 @@
    "section": "",
    "block": 1,
    "alt": {
-    "en": "The Settings drawer: the card with the version and the update buttons (1), the four groups (2) and the rows below them (3).",
-    "ar": "درج الإعدادات: البطاقة التي تعرض الإصدار وأزرار التحديث (1)، والمجموعات الأربع (2) والصفوف الموجودة أسفلها (3).",
-    "bn": "সেটিংস ড্রয়ার: ভার্সন ও আপডেট বোতামসহ কার্ড (1), চারটি গ্রুপ (2) এবং তাদের নিচের সারিগুলো (3)।",
-    "es": "El panel de Ajustes: la tarjeta con la versión y los botones de actualización (1), los cuatro grupos (2) y las filas debajo de ellos (3).",
-    "fa": "کشوی تنظیمات: کارتی با نسخه و دکمه‌های به‌روزرسانی (1)، چهار گروه (2) و ردیف‌های زیر آن‌ها (3).",
-    "fil": "Ang Settings drawer: ang card na may version at mga button ng update (1), ang apat na grupo (2) at ang mga row sa ilalim ng mga ito (3).",
-    "hi": "सेटिंग्स ड्रॉअर: वर्शन और अपडेट बटन वाला कार्ड (1), चार ग्रुप (2) और उनके नीचे की पंक्तियाँ (3)।",
-    "id": "Drawer Pengaturan: kartu berisi versi dan tombol pembaruan (1), empat grup (2), dan baris di bawahnya (3).",
-    "ms": "Laci Tetapan: kad dengan versi dan butang kemas kini (1), empat kumpulan (2) dan baris di bawahnya (3).",
-    "pt-BR": "A gaveta de Configurações: o cartão com a versão e os botões de atualização (1), os quatro grupos (2) e as linhas abaixo deles (3).",
-    "ru": "Панель настроек: карточка с версией и кнопками обновления (1), четыре группы (2) и строки под ними (3).",
-    "th": "ลิ้นชักการตั้งค่า: การ์ดที่แสดงเวอร์ชันและปุ่มอัปเดต (1), สี่กลุ่ม (2) และแถวด้านล่างกลุ่มเหล่านี้ (3)",
-    "tr": "Ayarlar çekmecesi: sürümü ve güncelleme düğmelerini içeren kart (1), dört grup (2) ve altlarındaki satırlar (3).",
-    "vi": "Ngăn kéo Cài đặt: thẻ có phiên bản và các nút cập nhật (1), bốn nhóm (2) và các hàng bên dưới chúng (3).",
-    "es-ES": "El panel de Ajustes: la tarjeta con la versión y los botones de actualización (1), los cuatro grupos (2) y las filas debajo de ellos (3).",
-    "ur": "سیٹنگز ڈراور: ورژن اور اپ ڈیٹ بٹنوں والا کارڈ (1)، چار گروپس (2) اور ان کے نیچے قطاریں (3)۔",
-    "ja": "設定ドロワー：バージョンとアップデートのボタンがあるカード(1)、4つのグループ(2)、その下の行(3)です。",
-    "ko": "설정 서랍: 버전과 업데이트 버튼이 있는 카드 (1), 그룹 네 개 (2), 그 아래의 항목 (3).",
-    "zh-TW": "設定抽屜：顯示版本與更新按鈕的卡片 (1)、四個群組 (2) 與其下的各個項目 (3)。",
-    "zh-CN": "设置抽屉：显示版本和更新按钮的卡片 (1)、四个分组 (2) 及其下方的各项 (3)。",
-    "fr": "Le tiroir Paramètres : la carte avec la version et les boutons de mise à jour (1), les quatre groupes (2) et les lignes en dessous (3).",
-    "de": "Die Schublade Einstellungen: die Karte mit der Version und den Update-Schaltflächen (1), die vier Gruppen (2) und die Zeilen darunter (3).",
-    "it": "Il pannello Impostazioni: la scheda con la versione e i pulsanti di aggiornamento (1), i quattro gruppi (2) e le righe sotto di essi (3).",
-    "pl": "Szuflada Ustawienia: karta z wersją i przyciskami aktualizacji (1), cztery grupy (2) i wiersze pod nimi (3).",
-    "uk": "Панель Налаштування: картка з версією та кнопками оновлення (1), чотири групи (2) і рядки під ними (3)."
+    "en": "The Settings drawer: the card with the version and the update buttons (1), Advanced settings (2), Select your theme (3) and the rows below them (4).",
+    "ar": "درج الإعدادات: البطاقة التي تعرض الإصدار وأزرار التحديث (1)، وإعدادات متقدمة (2)، واختر المظهر (3) والصفوف الموجودة أسفلها (4).",
+    "bn": "সেটিংস ড্রয়ার: ভার্সন ও আপডেট বোতামসহ কার্ড (1), উন্নত সেটিংস (2), আপনার থিম বেছে নিন (3) এবং তাদের নিচের সারিগুলো (4)।",
+    "es": "El panel de Ajustes: la tarjeta con la versión y los botones de actualización (1), Ajustes avanzados (2), Selecciona tu tema (3) y las filas debajo de ellos (4).",
+    "fa": "کشوی تنظیمات: کارتی با نسخه و دکمه‌های به‌روزرسانی (1)، تنظیمات پیشرفته (2)، پوسته خود را انتخاب کنید (3) و ردیف‌های زیر آن‌ها (4).",
+    "fil": "Ang Settings drawer: ang card na may version at mga button ng update (1), Mga advanced setting (2), Piliin ang iyong tema (3) at ang mga row sa ilalim ng mga ito (4).",
+    "hi": "सेटिंग्स ड्रॉअर: वर्शन और अपडेट बटन वाला कार्ड (1), एडवांस्ड सेटिंग्स (2), अपनी थीम चुनें (3) और उनके नीचे की पंक्तियाँ (4)।",
+    "id": "Drawer Pengaturan: kartu berisi versi dan tombol pembaruan (1), Pengaturan Lanjutan (2), Pilih tema Anda (3), dan baris di bawahnya (4).",
+    "ms": "Laci Tetapan: kad dengan versi dan butang kemas kini (1), Tetapan lanjutan (2), Pilih tema anda (3) dan baris di bawahnya (4).",
+    "pt-BR": "A gaveta de Configurações: o cartão com a versão e os botões de atualização (1), Configurações avançadas (2), Selecione seu tema (3) e as linhas abaixo deles (4).",
+    "ru": "Панель настроек: карточка с версией и кнопками обновления (1), Дополнительные настройки (2), Выберите тему (3) и строки под ними (4).",
+    "th": "ลิ้นชักการตั้งค่า: การ์ดที่แสดงเวอร์ชันและปุ่มอัปเดต (1), การตั้งค่าขั้นสูง (2), เลือกธีมของคุณ (3) และแถวที่อยู่ด้านล่าง (4)",
+    "tr": "Ayarlar çekmecesi: sürümü ve güncelleme düğmelerini gösteren kart (1), Gelişmiş ayarlar (2), Temanızı seçin (3) ve bunların altındaki satırlar (4).",
+    "vi": "Ngăn kéo Cài đặt: thẻ có phiên bản và các nút cập nhật (1), Cài đặt nâng cao (2), Chọn giao diện của bạn (3) và các hàng bên dưới (4).",
+    "es-ES": "El panel de Ajustes: la tarjeta con la versión y los botones de actualización (1), Ajustes avanzados (2), Selecciona tu tema (3) y las filas debajo de ellos (4).",
+    "ur": "سیٹنگز ڈراور: ورژن اور اپ ڈیٹ بٹنوں والا کارڈ (1)، ایڈوانسڈ سیٹنگز (2)، اپنی تھیم منتخب کریں (3) اور ان کے نیچے قطاریں (4)۔",
+    "ja": "設定ドロワー：バージョンとアップデートのボタンがあるカード(1)、詳細設定(2)、テーマを選択(3)、その下の行(4)です。",
+    "ko": "설정 서랍: 버전과 업데이트 버튼이 있는 카드 (1), 고급 설정 (2), 테마 선택 (3), 그 아래의 항목 (4).",
+    "zh-TW": "設定抽屜：顯示版本與更新按鈕的卡片 (1)、進階設定 (2)、選擇主題 (3) 與其下的各個項目 (4)。",
+    "zh-CN": "设置抽屉：显示版本和更新按钮的卡片 (1)、高级设置 (2)、选择主题 (3) 及其下方的各项 (4)。",
+    "fr": "Le tiroir Paramètres : la carte avec la version et les boutons de mise à jour (1), Paramètres avancés (2), Choisissez votre thème (3) et les lignes en dessous (4).",
+    "de": "Die Schublade Einstellungen: die Karte mit der Version und den Update-Schaltflächen (1), Erweiterte Einstellungen (2), Design auswählen (3) und die Zeilen darunter (4).",
+    "it": "Il pannello Impostazioni: la scheda con la versione e i pulsanti di aggiornamento (1), Impostazioni avanzate (2), Scegli il tema (3) e le righe sotto di essi (4).",
+    "pl": "Szuflada Ustawienia: karta z wersją i przyciskami aktualizacji (1), Ustawienia zaawansowane (2), Wybierz motyw (3) i wiersze pod nimi (4).",
+    "uk": "Панель Налаштування: картка з версією та кнопками оновлення (1), Додаткові налаштування (2), Виберіть тему (3) і рядки під ними (4).",
+    "en-GB": "The Settings drawer: the card with the version and the update buttons (1), Advanced settings (2), Select your theme (3) and the rows below them (4).",
+    "nl": "Het zijmenu Instellingen: de kaart met de versie en de updateknoppen (1), Geavanceerde instellingen (2), Kies je thema (3) en de rijen eronder (4).",
+    "pt-PT": "O painel Definições: o cartão com a versão e os botões de atualização (1), Definições avançadas (2), Escolha o tema (3) e as linhas por baixo deles (4).",
+    "ro": "Sertarul Setări: cardul cu versiunea și butoanele de actualizare (1), Setări avansate (2), Alege tema (3) și rândurile de sub ele (4).",
+    "ta": "அமைப்புகள் பக்க மெனு: பதிப்பும் அப்டேட் பட்டன்களும் உள்ள கார்டு (1), மேம்பட்ட அமைப்புகள் (2), தீம் தேர்வு (3), அவற்றின் கீழே உள்ள வரிசைகள் (4).",
+    "te": "సెట్టింగ్‌ల డ్రాయర్: వెర్షన్, అప్‌డేట్ బటన్‌లు ఉన్న కార్డ్ (1), అడ్వాన్స్‌డ్ సెట్టింగ్‌లు (2), మీ థీమ్ ఎంచుకోండి (3), వాటి కింది వరుసలు (4)."
    },
    "start": "home",
    "steps": [
@@ -2827,7 +3046,7 @@
      "tap": "Settings"
     },
     {
-     "expect": "Start the tutorial"
+     "expect": "Crash logs"
     }
    ],
    "highlight": [
@@ -2847,7 +3066,7 @@
       16,
       569,
       719,
-      1111
+      685
      ],
      "n": 2,
      "badge": "tl",
@@ -2856,11 +3075,22 @@
     {
      "box": [
       16,
-      1137,
+      712,
       719,
-      2013
+      902
      ],
      "n": 3,
+     "badge": "tl",
+     "pad": 0
+    },
+    {
+     "box": [
+      16,
+      928,
+      719,
+      1805
+     ],
+     "n": 4,
      "badge": "tl",
      "pad": 0
     }
@@ -2869,7 +3099,7 @@
     0,
     128,
     735,
-    2039
+    1830
    ]
   },
   {
@@ -2878,36 +3108,45 @@
    "section": "Editor",
    "block": 1,
    "alt": {
-    "en": "The Editor group: Theme (1), New Layer Length (2), Vibration (3), the switch for the transition button (4) and Emoji Style (5).",
-    "ar": "مجموعة المحرر: المظهر (1)، طول الطبقة الجديدة (2)، الاهتزاز (3)، مفتاح زر الانتقال (4) ونمط الإيموجي (5).",
-    "bn": "এডিটর গ্রুপ: থিম (1), নতুন লেয়ারের দৈর্ঘ্য (2), ভাইব্রেশন (3), ট্রানজিশন বোতামের সুইচ (4) এবং ইমোজি স্টাইল (5)।",
-    "es": "El grupo Editor: Tema (1), Duración de capa nueva (2), Vibración (3), el interruptor del botón de transición (4) y Estilo de emoji (5).",
-    "fa": "گروه ویرایشگر: پوسته (1)، مدت لایه جدید (2)، لرزش (3)، کلید دکمه انتقال (4) و سبک ایموجی (5).",
-    "fil": "Ang grupong Editor: Tema (1), Tagal ng bagong layer (2), Vibration (3), ang switch para sa transition button (4) at Estilo ng emoji (5).",
-    "hi": "एडिटर ग्रुप: थीम (1), नई लेयर की लंबाई (2), वाइब्रेशन (3), ट्रांज़िशन बटन का स्विच (4) और इमोजी स्टाइल (5)।",
-    "id": "Grup Editor: Tema (1), Durasi lapisan baru (2), Getaran (3), sakelar untuk tombol transisi (4), dan Gaya Emoji (5).",
-    "ms": "Kumpulan Editor: Tema (1), Panjang lapisan baharu (2), Getaran (3), suis untuk butang peralihan (4) dan Gaya Emoji (5).",
-    "pt-BR": "O grupo Editor: Tema (1), Duração da nova camada (2), Vibração (3), o interruptor do botão de transição (4) e Estilo de emoji (5).",
-    "ru": "Группа «Редактор»: Тема (1), Длительность нового слоя (2), Вибрация (3), переключатель кнопки перехода (4) и Стиль эмодзи (5).",
-    "th": "กลุ่ม ตัวแก้ไข: ธีม (1), ความยาวของเลเยอร์ใหม่ (2), การสั่น (3), สวิตช์ของปุ่มทรานซิชัน (4) และ สไตล์อีโมจิ (5)",
-    "tr": "Editör grubu: Tema (1), Yeni katman uzunluğu (2), Titreşim (3), geçiş düğmesinin anahtarı (4) ve Emoji stili (5).",
-    "vi": "Nhóm Trình chỉnh sửa: Giao diện (1), Độ dài lớp mới (2), Rung (3), công tắc cho nút chuyển cảnh (4) và Kiểu emoji (5).",
-    "es-ES": "El grupo Editor: Tema (1), Duración de las capas nuevas (2), Vibración (3), el interruptor del botón de transición (4) y Estilo de emojis (5).",
-    "ur": "ایڈیٹر گروپ: تھیم (1)، نئی لیئر کی لمبائی (2)، وائبریشن (3)، ٹرانزیشن بٹن کا سوئچ (4) اور ایموجی اسٹائل (5)۔",
-    "ja": "エディターグループ：テーマ(1)、新規レイヤーの長さ(2)、振動(3)、トランジションボタンのスイッチ(4)、絵文字スタイル(5)です。",
-    "ko": "편집기 그룹: 테마 (1), 새 레이어 길이 (2), 진동 (3), 전환 버튼 스위치 (4), 이모지 스타일 (5).",
-    "zh-TW": "編輯器群組：主題 (1)、新圖層時長 (2)、震動 (3)、轉場按鈕的開關 (4)、表情符號樣式 (5)。",
-    "zh-CN": "编辑器分组：主题 (1)、新图层时长 (2)、振动 (3)、转场按钮的开关 (4)、表情符号样式 (5)。",
-    "fr": "Le groupe Éditeur : Thème (1), Durée des nouveaux calques (2), Vibration (3), l’interrupteur du bouton de transition (4) et Style des émojis (5).",
-    "de": "Die Gruppe Editor: Design (1), Länge neuer Ebenen (2), Vibration (3), der Schalter für die Übergangsschaltfläche (4) und Emoji-Stil (5).",
-    "it": "Il gruppo Editor: Tema (1), Durata dei nuovi livelli (2), Vibrazione (3), l’interruttore del pulsante di transizione (4) e Stile emoji (5).",
-    "pl": "Grupa Edytor: Motyw (1), Długość nowej warstwy (2), Wibracje (3), przełącznik przycisku przejścia (4) i Styl emoji (5).",
-    "uk": "Група Редактор: Тема (1), Тривалість нового шару (2), Вібрація (3), перемикач кнопки переходу (4) і Стиль емодзі (5)."
+    "en": "The Editor group: New Layer Length (1), Vibration (2), the switch for the transition button (3) and Emoji Style (4).",
+    "ar": "مجموعة المحرر: طول الطبقة الجديدة (1)، الاهتزاز (2)، مفتاح زر الانتقال (3) ونمط الإيموجي (4).",
+    "bn": "এডিটর গ্রুপ: নতুন লেয়ারের দৈর্ঘ্য (1), ভাইব্রেশন (2), ট্রানজিশন বোতামের সুইচ (3) এবং ইমোজি স্টাইল (4)।",
+    "es": "El grupo Editor: Duración de capa nueva (1), Vibración (2), el interruptor del botón de transición (3) y Estilo de emoji (4).",
+    "fa": "گروه ویرایشگر: مدت لایه جدید (1)، لرزش (2)، کلید دکمه انتقال (3) و سبک ایموجی (4).",
+    "fil": "Ang grupong Editor: Tagal ng bagong layer (1), Vibration (2), ang switch para sa transition button (3) at Estilo ng emoji (4).",
+    "hi": "एडिटर ग्रुप: नई लेयर की लंबाई (1), वाइब्रेशन (2), ट्रांज़िशन बटन का स्विच (3) और इमोजी स्टाइल (4)।",
+    "id": "Grup Editor: Durasi lapisan baru (1), Getaran (2), sakelar untuk tombol transisi (3), dan Gaya Emoji (4).",
+    "ms": "Kumpulan Editor: Panjang lapisan baharu (1), Getaran (2), suis untuk butang peralihan (3) dan Gaya Emoji (4).",
+    "pt-BR": "O grupo Editor: Duração da nova camada (1), Vibração (2), o interruptor do botão de transição (3) e Estilo de emoji (4).",
+    "ru": "Группа «Редактор»: Длительность нового слоя (1), Вибрация (2), переключатель кнопки перехода (3) и Стиль эмодзи (4).",
+    "th": "กลุ่ม ตัวแก้ไข: ความยาวของเลเยอร์ใหม่ (1), การสั่น (2), สวิตช์ของปุ่มทรานซิชัน (3) และ สไตล์อีโมจิ (4)",
+    "tr": "Editör grubu: Yeni katman uzunluğu (1), Titreşim (2), geçiş düğmesinin anahtarı (3) ve Emoji stili (4).",
+    "vi": "Nhóm Trình chỉnh sửa: Độ dài lớp mới (1), Rung (2), công tắc cho nút chuyển cảnh (3) và Kiểu emoji (4).",
+    "es-ES": "El grupo Editor: Duración de las capas nuevas (1), Vibración (2), el interruptor del botón de transición (3) y Estilo de emojis (4).",
+    "ur": "ایڈیٹر گروپ: نئی لیئر کی لمبائی (1)، وائبریشن (2)، ٹرانزیشن بٹن کا سوئچ (3) اور ایموجی اسٹائل (4)۔",
+    "ja": "エディターグループ：新規レイヤーの長さ(1)、振動(2)、トランジションボタンのスイッチ(3)、絵文字スタイル(4)です。",
+    "ko": "편집기 그룹: 새 레이어 길이 (1), 진동 (2), 전환 버튼 스위치 (3), 이모지 스타일 (4).",
+    "zh-TW": "編輯器群組：新圖層時長 (1)、震動 (2)、轉場按鈕的開關 (3)、表情符號樣式 (4)。",
+    "zh-CN": "编辑器分组：新图层时长 (1)、振动 (2)、转场按钮的开关 (3)、表情符号样式 (4)。",
+    "fr": "Le groupe Éditeur : Durée des nouveaux calques (1), Vibration (2), l’interrupteur du bouton de transition (3) et Style des émojis (4).",
+    "de": "Die Gruppe Editor: Länge neuer Ebenen (1), Vibration (2), der Schalter für die Übergangsschaltfläche (3) und Emoji-Stil (4).",
+    "it": "Il gruppo Editor: Durata dei nuovi livelli (1), Vibrazione (2), l’interruttore del pulsante di transizione (3) e Stile emoji (4).",
+    "pl": "Grupa Edytor: Długość nowej warstwy (1), Wibracje (2), przełącznik przycisku przejścia (3) i Styl emoji (4).",
+    "uk": "Група Редактор: Тривалість нового шару (1), Вібрація (2), перемикач кнопки переходу (3) і Стиль емодзі (4).",
+    "en-GB": "The Editor group: New Layer Length (1), Vibration (2), the switch for the transition button (3) and Emoji Style (4).",
+    "nl": "De groep Editor: Lengte nieuwe laag (1), Trillen (2), de schakelaar voor de overgangsknop (3) en Emojistijl (4).",
+    "pt-PT": "O grupo Editor: Duração da nova camada (1), Vibração (2), o interruptor do botão de transição (3) e Estilo de emoji (4).",
+    "ro": "Grupul Editor: Durata straturilor noi (1), Vibrație (2), comutatorul pentru butonul de tranziție (3) și Stil emoji (4).",
+    "ta": "எடிட்டர் பிரிவு: புதிய லேயர் நீளம் (1), அதிர்வு (2), டிரான்சிஷன் பட்டனுக்கான ஸ்விட்ச் (3), எமோஜி ஸ்டைல் (4).",
+    "te": "ఎడిటర్ గ్రూప్: కొత్త లేయర్ నిడివి (1), వైబ్రేషన్ (2), ట్రాన్సిషన్ బటన్ స్విచ్ (3), ఎమోజీ శైలి (4)."
    },
    "start": "home",
    "steps": [
     {
      "tap": "Settings"
+    },
+    {
+     "tap": "Advanced settings"
     },
     {
      "tap": "Editor"
@@ -2919,10 +3158,10 @@
    "highlight": [
     {
      "box": [
-      24,
-      690,
-      700,
-      804
+      42,
+      478,
+      1038,
+      601
      ],
      "n": 1,
      "badge": "tl",
@@ -2930,10 +3169,10 @@
     },
     {
      "box": [
-      24,
-      808,
-      700,
-      916
+      42,
+      892,
+      1038,
+      1025
      ],
      "n": 2,
      "badge": "tl",
@@ -2941,10 +3180,10 @@
     },
     {
      "box": [
-      16,
-      920,
-      719,
-      1036
+      42,
+      1172,
+      1038,
+      1305
      ],
      "n": 3,
      "badge": "tl",
@@ -2952,32 +3191,21 @@
     },
     {
      "box": [
-      16,
-      1036,
-      719,
-      1152
+      45,
+      1499,
+      1035,
+      1749
      ],
      "n": 4,
-     "badge": "tl",
-     "pad": 0
-    },
-    {
-     "box": [
-      24,
-      1170,
-      700,
-      1358
-     ],
-     "n": 5,
      "badge": "tl",
      "pad": 0
     }
    ],
    "crop": [
     0,
-    543,
-    735,
-    1482
+    128,
+    1080,
+    1790
    ]
   },
   {
@@ -3078,7 +3306,13 @@
     "de": "Mehrere Ebenen ausgewählt: die obere Leiste (1), die markierten Ebenen (2) und die untere Leiste mit den Zeitbefehlen (3).",
     "it": "Più livelli selezionati: la barra superiore (1), i livelli spuntati (2) e la barra inferiore con i comandi di tempo (3).",
     "pl": "Zaznaczono kilka warstw: górny pasek (1), zaznaczone warstwy (2) i dolny pasek z poleceniami czasu (3).",
-    "uk": "Вибрано кілька шарів: верхня панель (1), позначені шари (2) і нижня панель із командами часу (3)."
+    "uk": "Вибрано кілька шарів: верхня панель (1), позначені шари (2) і нижня панель із командами часу (3).",
+    "en-GB": "Several layers selected: the top bar (1), the checked layers (2) and the bottom bar with the timing commands (3).",
+    "nl": "Meerdere lagen geselecteerd: de bovenbalk (1), de aangevinkte lagen (2) en de balk onderaan met de timingopdrachten (3).",
+    "pt-PT": "Várias camadas selecionadas: a barra superior (1), as camadas assinaladas (2) e a barra inferior com os comandos de tempo (3).",
+    "ro": "Mai multe straturi selectate: bara de sus (1), straturile bifate (2) și bara de jos cu comenzile de sincronizare (3).",
+    "ta": "பல லேயர்கள் தேர்ந்தெடுக்கப்பட்ட நிலை: மேல் பார் (1), டிக் செய்த லேயர்கள் (2), நேரக் கட்டளைகள் உள்ள கீழ் பார் (3).",
+    "te": "చాలా లేయర్‌లు ఎంచుకున్నప్పుడు: పై బార్ (1), టిక్ చేసిన లేయర్‌లు (2), టైమింగ్ కమాండ్‌లు ఉన్న కింది బార్ (3)."
    }
   },
   {
@@ -3167,7 +3401,13 @@
     "de": "Der Tab Medien: Alle anzeigen (1), die Albumliste (2), Kamera (3) und Suchen (4).",
     "it": "La scheda Media: Mostra tutto (1), l’elenco degli album (2), Camera (3) e Cerca (4).",
     "pl": "Karta Multimedia: Zobacz wszystkie (1), lista albumów (2), Kamera (3) i Szukaj (4).",
-    "uk": "Вкладка Медіа: Показати все (1), список альбомів (2), Камера (3) і Пошук (4)."
+    "uk": "Вкладка Медіа: Показати все (1), список альбомів (2), Камера (3) і Пошук (4).",
+    "en-GB": "The Media tab: View All (1), the album list (2), Camera (3) and Search (4).",
+    "nl": "Het tabblad Media: Alles bekijken (1), de albumlijst (2), Camera (3) en Zoeken (4).",
+    "pt-PT": "O separador Multimédia: Ver tudo (1), a lista de álbuns (2), Câmara (3) e Pesquisar (4).",
+    "ro": "Fila Media: Vezi tot (1), lista de albume (2), Cameră (3) și Caută (4).",
+    "ta": "மீடியா டேப்: எல்லாம் காண்க (1), ஆல்பம் பட்டியல் (2), கேமரா (3), தேடு (4).",
+    "te": "మీడియా ట్యాబ్: అన్నీ చూడు (1), ఆల్బమ్ లిస్ట్ (2), కెమెరా (3), వెతుకు (4)."
    }
   },
   {
@@ -3234,14 +3474,20 @@
     "de": "Der Tab Objekt / Asset: Kamera, Nullobjekt, Leere Gruppe, Asset / Projekt, SVG importieren und 3D-Modell (1).",
     "it": "La scheda Oggetto / Risorsa: Camera, Oggetto nullo, Gruppo vuoto, Risorsa / Progetto, Importa SVG e Modello 3D (1).",
     "pl": "Karta Obiekt / zasób: Kamera, Obiekt zerowy, Pusta grupa, Zasób / projekt, Importuj SVG i Model 3D (1).",
-    "uk": "Вкладка Об'єкт / ресурс: Камера, Нуль, Порожня група, Ресурс / проєкт, Імпортувати SVG і 3D-модель (1)."
+    "uk": "Вкладка Об'єкт / ресурс: Камера, Нуль, Порожня група, Ресурс / проєкт, Імпортувати SVG і 3D-модель (1).",
+    "en-GB": "The Object / Asset tab: Camera, Null, Empty Group, Asset / Project, Import SVG and 3D Model (1).",
+    "nl": "Het tabblad Object / asset: Camera, Null, Lege groep, Asset / project, SVG importeren en 3D-model (1).",
+    "pt-PT": "O separador Objeto / Recurso: Câmara, Nulo, Grupo vazio, Recurso / Projeto, Importar SVG e Modelo 3D (1).",
+    "ro": "Fila Obiect / Resursă: Cameră, Obiect nul, Grup gol, Resursă / Proiect, Importă SVG și Model 3D (1).",
+    "ta": "ஆப்ஜெக்ட் / அசெட் டேப்: கேமரா, நல், காலி குரூப், அசெட் / ப்ராஜெக்ட், SVG இம்போர்ட், 3D மாடல் (1).",
+    "te": "ఆబ్జెక్ట్ / అసెట్ ట్యాబ్: కెమెరా, నల్, ఖాళీ గ్రూప్, అసెట్ / ప్రాజెక్ట్, SVG ఇంపోర్ట్, 3D మోడల్ (1)."
    }
   },
   {
    "id": "media-layer-menu",
    "page": "media",
    "section": "Add photos and videos",
-   "block": 4,
+   "block": 5,
    "start": {
     "scene": "video",
     "frame": 30
@@ -3312,7 +3558,13 @@
     "de": "Das Ebenenmenü eines Videos: An Leinwand anpassen, Leinwand füllen und Auf Leinwand strecken (1) sowie Medieninfo (2).",
     "it": "Il menu livello di un video: Adatta alla tela, Riempi la tela ed Estendi alla tela (1), e Info media (2).",
     "pl": "Menu warstwy wideo: Dopasuj do obszaru roboczego, Wypełnij obszar roboczy i Rozciągnij do obszaru roboczego (1) oraz Informacje o multimediach (2).",
-    "uk": "Меню шару відео: Вписати в полотно, Заповнити полотно й Розтягнути на полотно (1), а також Інформація про медіа (2)."
+    "uk": "Меню шару відео: Вписати в полотно, Заповнити полотно й Розтягнути на полотно (1), а також Інформація про медіа (2).",
+    "en-GB": "The layer menu of a video: Fit to Canvas, Fill the Canvas and Stretch to Canvas (1), and Media Info (2).",
+    "nl": "Het laagmenu van een video: Aan canvas aanpassen, Canvas vullen en Uitrekken tot canvas (1), en Media-info (2).",
+    "pt-PT": "O menu da camada de um vídeo: Ajustar à área, Preencher a área e Esticar até à área (1), e Informações multimédia (2).",
+    "ro": "Meniul de strat al unui video: Potrivește în pânză, Umple pânza și Întinde pe pânză (1), și Informații media (2).",
+    "ta": "ஒரு வீடியோவின் லேயர் மெனு: கேன்வாஸில் பொருத்து, கேன்வாஸை நிரப்பு, கேன்வாஸுக்கு நீட்டு (1), மீடியா தகவல் (2).",
+    "te": "వీడియో లేయర్ మెనూ: కాన్వాస్‌కు ఫిట్, కాన్వాస్ నింపు, కాన్వాస్‌కు స్ట్రెచ్ (1), మీడియా సమాచారం (2)."
    }
   },
   {
@@ -3445,7 +3697,13 @@
     "de": "Der Punkteditor: Pfad öffnen (1), Punkt zuspitzen (2), Punkt löschen (3), das Trackpad (4), die Konturpfeile (5) und die Punkteliste (6).",
     "it": "L’editor dei punti: Apri il tracciato (1), Rendi il punto angolare (2), Elimina punto (3), il trackpad (4), le frecce del contorno (5) e l’elenco dei punti (6).",
     "pl": "Edytor punktów: Otwórz ścieżkę (1), Wyostrz punkt (2), Usuń punkt (3), gładzik (4), strzałki konturu (5) i lista punktów (6).",
-    "uk": "Редактор точок: Розімкнути контур (1), Зробити точку гострою (2), Видалити точку (3), трекпад (4), стрілки контуру (5) і список точок (6)."
+    "uk": "Редактор точок: Розімкнути контур (1), Зробити точку гострою (2), Видалити точку (3), трекпад (4), стрілки контуру (5) і список точок (6).",
+    "en-GB": "The point editor: Open the path (1), Make the point sharp (2), Delete point (3), the trackpad (4), the contour arrows (5) and the list of points (6).",
+    "nl": "De puntenbewerker: Pad openen (1), Punt scherp maken (2), Punt verwijderen (3), het trackpad (4), de contourpijlen (5) en de lijst met punten (6).",
+    "pt-PT": "O editor de pontos: Abrir o caminho (1), Tornar o ponto um canto (2), Eliminar ponto (3), o painel tátil (4), as setas de contorno (5) e a lista de pontos (6).",
+    "ro": "Editorul de puncte: Deschide traseul (1), Ascute punctul (2), Șterge punctul (3), trackpadul (4), săgețile de contur (5) și lista de puncte (6).",
+    "ta": "பாயிண்ட் எடிட்டர்: பாதையைத் திற (1), புள்ளியைக் கூராக்கு (2), புள்ளி நீக்கு (3), டிராக்பேட் (4), கன்டூர் அம்புக்குறிகள் (5), புள்ளிகளின் பட்டியல் (6).",
+    "te": "పాయింట్ ఎడిటర్: పాత్ తెరువు (1), పాయింట్ పదును చేయి (2), పాయింట్ తొలగించు (3), ట్రాక్‌ప్యాడ్ (4), కాంటూర్ బాణాలు (5), పాయింట్‌ల జాబితా (6)."
    }
   },
   {
@@ -3563,7 +3821,13 @@
     "de": "Der Zeicheneditor: die vier Werkzeuge (1), der Größenregler (2) und die Farbauswahl (3).",
     "it": "L’editor di disegno: i quattro strumenti (1), il cursore della dimensione (2) e il selettore colore (3).",
     "pl": "Edytor rysowania: cztery narzędzia (1), suwak rozmiaru (2) i wybór koloru (3).",
-    "uk": "Редактор малювання: чотири інструменти (1), повзунок розміру (2) і вибір кольору (3)."
+    "uk": "Редактор малювання: чотири інструменти (1), повзунок розміру (2) і вибір кольору (3).",
+    "en-GB": "The drawing editor: the four tools (1), the size slider (2) and the colour picker (3).",
+    "nl": "De tekeneditor: de vier tools (1), de schuifregelaar voor de grootte (2) en de kleurkiezer (3).",
+    "pt-PT": "O editor de desenho: as quatro ferramentas (1), o controlo do tamanho (2) e o seletor de cor (3).",
+    "ro": "Editorul de desen: cele patru unelte (1), glisorul de mărime (2) și selectorul de culoare (3).",
+    "ta": "வரைதல் எடிட்டர்: நான்கு டூல்கள் (1), அளவு ஸ்லைடர் (2), கலர் பிக்கர் (3).",
+    "te": "డ్రాయింగ్ ఎడిటర్: నాలుగు టూల్స్ (1), సైజ్ స్లైడర్ (2), కలర్ పికర్ (3)."
    }
   },
   {
@@ -3669,7 +3933,13 @@
     "de": "Kameraoptionen: die Tabs (1), der Sichtkegel (2), Perspektive und Orthografisch (3), Blickwinkel und Zoom (4).",
     "it": "Opzioni camera: le schede (1), il cono di visuale (2), Prospettiva e Ortografica (3), Angolo di visuale e Zoom (4).",
     "pl": "Opcje kamery: karty (1), stożek widzenia (2), Perspektywa i Rzut ortograficzny (3), Kąt widzenia i Powiększenie (4).",
-    "uk": "Параметри камери: вкладки (1), конус огляду (2), Перспектива й Ортографічна (3), Кут огляду та Масштаб (4)."
+    "uk": "Параметри камери: вкладки (1), конус огляду (2), Перспектива й Ортографічна (3), Кут огляду та Масштаб (4).",
+    "en-GB": "Camera Options: the tabs (1), the view cone (2), Perspective and Orthographic (3), View Angle and Zoom (4).",
+    "nl": "Camera-opties: de tabbladen (1), de kijkkegel (2), Perspectief en Orthografisch (3), Kijkhoek en Zoom (4).",
+    "pt-PT": "Opções de câmara: os separadores (1), o cone de visão (2), Perspetiva e Ortográfica (3), Ângulo de visão e Zoom (4).",
+    "ro": "Opțiuni cameră: filele (1), conul de vedere (2), Perspectivă și Ortografică (3), Unghi de vedere și Zoom (4).",
+    "ta": "கேமரா விருப்பம்: டேப்கள் (1), பார்வைக் கூம்பு (2), பெர்ஸ்பெக்டிவ், ஆர்த்தோகிராஃபிக் (3), பார்வைக் கோணம், ஜூம் (4).",
+    "te": "కెమెరా ఆప్షన్‌లు: ట్యాబ్‌లు (1), వ్యూ కోన్ (2), పర్‌స్పెక్టివ్, ఆర్థోగ్రాఫిక్ (3), వ్యూ యాంగిల్, జూమ్ (4)."
    }
   },
   {
@@ -3753,7 +4023,13 @@
     "de": "Kamerabewegungen: die sechs Bewegungen (1) und Dauer (2).",
     "it": "Movimenti camera: i sei movimenti (1) e Durata (2).",
     "pl": "Ruchy kamery: sześć ruchów (1) i Czas trwania (2).",
-    "uk": "Рухи камери: шість рухів (1) і Тривалість (2)."
+    "uk": "Рухи камери: шість рухів (1) і Тривалість (2).",
+    "en-GB": "Camera Moves: the six moves (1) and Duration (2).",
+    "nl": "Camerabewegingen: de zes bewegingen (1) en Duur (2).",
+    "pt-PT": "Movimentos de câmara: os seis movimentos (1) e Duração (2).",
+    "ro": "Mișcări de cameră: cele șase mișcări (1) și Durată (2).",
+    "ta": "கேமரா மூவ்கள்: ஆறு அசைவுகள் (1), கால அளவு (2).",
+    "te": "కెమెరా మూవ్‌లు: ఆరు కదలికలు (1), వ్యవధి (2)."
    }
   },
   {
@@ -3786,7 +4062,13 @@
     "de": "Die Schaltfläche Übergang (1) über der Schaltfläche Ebene hinzufügen (2), wenn der Abspielkopf am Schnitt zwischen zwei Clips steht.",
     "it": "Il pulsante Transizione (1) sopra il pulsante Aggiungi livello (2), quando l’indicatore di riproduzione è sul taglio tra due clip.",
     "pl": "Przycisk Przejście (1) nad przyciskiem Dodaj warstwę (2), gdy głowica odtwarzania jest na cięciu między dwoma klipami.",
-    "uk": "Кнопка Перехід (1) над кнопкою Додати шар (2), коли курсор відтворення стоїть на стику двох кліпів."
+    "uk": "Кнопка Перехід (1) над кнопкою Додати шар (2), коли курсор відтворення стоїть на стику двох кліпів.",
+    "en-GB": "The Transition button (1) above the Add layer button (2), where the playhead is at the cut between two clips.",
+    "nl": "De knop Overgang (1) boven de knop Laag toevoegen (2), als de afspeelkop op de knip tussen twee clips staat.",
+    "pt-PT": "O botão Transição (1) acima do botão Adicionar camada (2), com o cursor de reprodução no corte entre dois clipes.",
+    "ro": "Butonul Tranziție (1) deasupra butonului de adăugare strat (2), când cursorul de redare e la tăietura dintre două clipuri.",
+    "ta": "பிளேஹெட் இரண்டு கிளிப்களுக்கு இடையே உள்ள கட்டில் இருக்கும்போது, லேயர் சேர் பட்டனுக்கு (2) மேலே டிரான்சிஷன் பட்டன் (1).",
+    "te": "ప్లేహెడ్ రెండు క్లిప్‌ల మధ్య కట్ దగ్గర ఉన్నప్పుడు, లేయర్ జోడించు బటన్ (2) పైన ట్రాన్సిషన్ బటన్ (1)."
    },
    "start": {
     "scene": "clips",
@@ -3904,7 +4186,13 @@
     "de": "Das Übergangsblatt: die beiden Clips (1), die Übergänge (2) und Dauer (3).",
     "it": "Il foglio delle transizioni: le due clip (1), le transizioni (2) e Durata (3).",
     "pl": "Arkusz przejścia: dwa klipy (1), przejścia (2) i Czas trwania (3).",
-    "uk": "Вікно переходу: два кліпи (1), переходи (2) і Тривалість (3)."
+    "uk": "Вікно переходу: два кліпи (1), переходи (2) і Тривалість (3).",
+    "en-GB": "The transition sheet: the two clips (1), the transitions (2) and Duration (3).",
+    "nl": "Het venster Overgang: de twee clips (1), de overgangen (2) en Duur (3).",
+    "pt-PT": "O painel de transição: os dois clipes (1), as transições (2) e Duração (3).",
+    "ro": "Foaia de tranziție: cele două clipuri (1), tranzițiile (2) și Durată (3).",
+    "ta": "டிரான்சிஷன் ஷீட்: இரண்டு கிளிப்கள் (1), டிரான்சிஷன்கள் (2), கால அளவு (3).",
+    "te": "ట్రాన్సిషన్ షీట్: రెండు క్లిప్‌లు (1), ట్రాన్సిషన్‌లు (2), వ్యవధి (3)."
    }
   },
   {
@@ -4017,21 +4305,21 @@
    "alt": {
     "en": "Track Motion: the box on the detail (1), Track (2), Direction (3), Apply to (4) and the track button (5).",
     "ar": "تتبع الحركة: المربع على التفصيل (1)، تتبع (2)، الاتجاه (3)، تطبيق على (4) وزر التتبع (5).",
-    "bn": "মোশন ট্র্যাক করুন: বিবরণের উপর বক্স (1), ট্র্যাক (2), দিক (3), প্রয়োগের লক্ষ্য (4) এবং ট্র্যাক বাটন (5)।",
+    "bn": "মোশন ট্র্যাক করুন: বিবরণের উপর বক্স (1), ট্র্যাকিং (2), দিক (3), প্রয়োগের লক্ষ্য (4) এবং ট্র্যাকিং বাটন (5)।",
     "es": "Seguir movimiento: el recuadro sobre el detalle (1), Seguimiento (2), Dirección (3), Aplicar a (4) y el botón de seguimiento (5).",
     "fa": "ردیابی حرکت: کادر روی جزئیات (1)، ردیابی (2)، جهت (3)، اعمال به (4) و دکمه ردیابی (5).",
     "fil": "I-track ang motion: ang kahon sa detalye (1), Track (2), Direksyon (3), Ilapat sa (4) at ang track button (5).",
-    "hi": "मोशन ट्रैक करें: विवरण पर बॉक्स (1), ट्रैक (2), दिशा (3), इस पर लागू करें (4) और ट्रैक बटन (5)।",
+    "hi": "मोशन ट्रैक करें: विवरण पर बॉक्स (1), ट्रैकिंग (2), दिशा (3), इस पर लागू करें (4) और ट्रैकिंग बटन (5)।",
     "id": "Lacak gerak: kotak pada detail (1), Lacak (2), Arah (3), Terapkan ke (4), dan tombol lacak (5).",
     "ms": "Jejak Gerakan: kotak pada butiran (1), Jejak (2), Arah (3), Guna pada (4) dan butang jejak (5).",
     "pt-BR": "Rastrear movimento: a caixa sobre o detalhe (1), Rastrear (2), Direção (3), Aplicar a (4) e o botão de rastreamento (5).",
     "ru": "Отслеживание движения: рамка на детали (1), Отслеживание (2), Направление (3), Применить к (4) и кнопка отслеживания (5).",
-    "th": "ติดตามการเคลื่อนไหว: กล่องบนรายละเอียด (1), แทร็ก (2), ทิศทาง (3), ใช้กับ (4) และปุ่มติดตาม (5)",
+    "th": "ติดตามการเคลื่อนไหว: กล่องบนรายละเอียด (1), ติดตาม (2), ทิศทาง (3), ใช้กับ (4) และปุ่มติดตาม (5)",
     "tr": "Hareketi takip et: ayrıntının üzerindeki kutu (1), Takip (2), Yön (3), Şuna uygula (4) ve takip düğmesi (5).",
     "vi": "Theo dõi chuyển động: ô vuông trên chi tiết (1), Theo dõi (2), Hướng (3), Áp dụng cho (4) và nút theo dõi (5).",
     "es-ES": "Seguimiento de movimiento: la casilla del detalle (1), Seguimiento (2), Dirección (3), Aplicar a (4) y el botón de seguimiento (5).",
-    "ur": "موشن ٹریک: ڈیٹیل پر باکس (1)، ٹریک (2)، سمت (3)، لاگو کریں (4) اور ٹریک بٹن (5)۔",
-    "ja": "モーショントラッキング：ディテール上のボックス(1)、トラック(2)、方向(3)、適用先(4)、トラックボタン(5)です。",
+    "ur": "موشن ٹریک: ڈیٹیل پر باکس (1)، ٹریکنگ (2)، سمت (3)، لاگو کریں (4) اور ٹریکنگ بٹن (5)۔",
+    "ja": "モーショントラッキング：ディテール上のボックス(1)、追跡(2)、方向(3)、適用先(4)、追跡ボタン(5)です。",
     "ko": "모션 트래킹: 대상에 맞춘 상자 (1), 트랙 (2), 방향 (3), 적용 대상 (4), 트랙 버튼 (5).",
     "zh-TW": "動態追蹤：框住細節的方框 (1)、追蹤 (2)、方向 (3)、套用至 (4)、追蹤按鈕 (5)。",
     "zh-CN": "运动跟踪：框住细节的方框 (1)、跟踪 (2)、方向 (3)、应用于 (4)、跟踪按钮 (5)。",
@@ -4039,7 +4327,13 @@
     "de": "Bewegung verfolgen: der Rahmen auf dem Detail (1), Verfolgen (2), Richtung (3), Anwenden auf (4) und die Verfolgen-Schaltfläche (5).",
     "it": "Traccia movimento: il riquadro sul dettaglio (1), Traccia (2), Direzione (3), Applica a (4) e il pulsante di tracciamento (5).",
     "pl": "Śledzenie ruchu: ramka na szczególe (1), Śledź (2), Kierunek (3), Zastosuj do (4) i przycisk śledzenia (5).",
-    "uk": "Відстеження руху: рамка на деталі (1), Відстежувати (2), Напрямок (3), Застосувати до (4) і кнопка відстеження (5)."
+    "uk": "Відстеження руху: рамка на деталі (1), Відстежувати (2), Напрямок (3), Застосувати до (4) і кнопка відстеження (5).",
+    "en-GB": "Track Motion: the box on the detail (1), Track (2), Direction (3), Apply to (4) and the track button (5).",
+    "nl": "Beweging tracken: het kader op het detail (1), Volgen (2), Richting (3), Toepassen op (4) en de trackknop (5).",
+    "pt-PT": "Seguir movimento: a caixa no pormenor (1), Seguir (2), Direção (3), Aplicar a (4) e o botão de seguimento (5).",
+    "ro": "Urmărire mișcare: caseta de pe detaliu (1), Urmărește (2), Direcție (3), Aplică la (4) și butonul de urmărire (5).",
+    "ta": "மோஷன் டிராக்: விவரத்தின் மேல் பெட்டி (1), டிராக்கிங் (2), திசை (3), இதற்கு (4), டிராக்கிங் பட்டன் (5).",
+    "te": "మోషన్ ట్రాకింగ్: వివరంపై బాక్స్ (1), ట్రాకింగ్ (2), దిశ (3), దీనికి అప్లై (4), ట్రాకింగ్ బటన్ (5)."
    }
   },
   {
@@ -4125,7 +4419,13 @@
     "de": "Die Gruppe Sicherung: Alle Projekte sichern (1), Aus Sicherung wiederherstellen (2) und wöchentliche automatische Sicherung (nur Projekte) (3).",
     "it": "Il gruppo Backup: Esegui il backup di tutti i progetti (1), Ripristina da backup (2) e il backup automatico settimanale (solo progetti) (3).",
     "pl": "Grupa Kopia zapasowa: Utwórz kopię zapasową wszystkich projektów (1), Przywróć z kopii zapasowej (2) i cotygodniowa automatyczna kopia zapasowa (tylko projekty) (3).",
-    "uk": "Група Резервне копіювання: Створити копію всіх проєктів (1), Відновити з резервної копії (2) і Щотижнева автоматична копія (лише проєкти) (3)."
+    "uk": "Група Резервне копіювання: Створити копію всіх проєктів (1), Відновити з резервної копії (2) і Щотижнева автоматична копія (лише проєкти) (3).",
+    "en-GB": "The Backup group: Back up all projects (1), Restore from backup (2) and Weekly automatic backup (projects only) (3).",
+    "nl": "De groep Back-up: Back-up van alle projecten maken (1), Herstellen vanuit back-up (2) en Wekelijkse automatische back-up (alleen projecten) (3).",
+    "pt-PT": "O grupo Cópia de segurança: Copiar todos os projetos (1), Restaurar de uma cópia (2) e Cópia automática semanal (apenas projetos) (3).",
+    "ro": "Grupul Copie de rezervă: Fă copie la toate proiectele (1), Restaurează din copie (2) și Weekly automatic backup (projects only) (3).",
+    "ta": "பேக்கப் பிரிவு: எல்லா ப்ராஜெக்டும் பேக்கப் எடு (1), பேக்கப்பிலிருந்து மீட்டெடு (2), Weekly automatic backup (projects only) (3).",
+    "te": "బ్యాకప్ గ్రూప్: అన్ని ప్రాజెక్ట్‌ల బ్యాకప్ (1), బ్యాకప్ నుండి పునరుద్ధరించు (2), Weekly automatic backup (projects only) (3)."
    }
   },
   {
@@ -4220,7 +4520,13 @@
     "de": "Videooptionen: Exportauflösung (1), Format (2) und Codec (3).",
     "it": "Opzioni video: Risoluzione di esportazione (1), Formato (2) e Codec (3).",
     "pl": "Opcje wideo: Rozdzielczość eksportu (1), Format (2) i Kodek (3).",
-    "uk": "Параметри відео: Роздільна здатність експорту (1), Формат (2) і Кодек (3)."
+    "uk": "Параметри відео: Роздільна здатність експорту (1), Формат (2) і Кодек (3).",
+    "en-GB": "Video options: Export Resolution (1), Format (2) and Codec (3).",
+    "nl": "Video-opties: Exportresolutie (1), Formaat (2) en Codec (3).",
+    "pt-PT": "Opções de vídeo: Resolução de exportação (1), Formato (2) e Codec (3).",
+    "ro": "Opțiunile video: Rezoluție de export (1), Format (2) și Codec (3).",
+    "ta": "வீடியோ தெரிவுகள்: எக்ஸ்போர்ட் ரெசல்யூஷன் (1), ஃபார்மேட் (2), கோடெக் (3).",
+    "te": "వీడియో ఆప్షన్‌లు: ఎక్స్‌పోర్ట్ రిజల్యూషన్ (1), ఫార్మాట్ (2), కోడెక్ (3)."
    }
   },
   {
@@ -4330,7 +4636,13 @@
     "de": "Weitere Videooptionen: Bewegungsunschärfe (1), Qualität (2) und Audio (3).",
     "it": "Altre opzioni video: Sfocatura di movimento (1), Qualità (2) e Audio (3).",
     "pl": "Więcej opcji wideo: Rozmycie ruchu (1), Jakość (2) i Dźwięk (3).",
-    "uk": "Додаткові параметри відео: Розмиття в русі (1), Якість (2) і Аудіо (3)."
+    "uk": "Додаткові параметри відео: Розмиття в русі (1), Якість (2) і Аудіо (3).",
+    "en-GB": "More video options: Motion Blur (1), Quality (2) and Audio (3).",
+    "nl": "Meer video-opties: Bewegingsonscherpte (1), Kwaliteit (2) en Audio (3).",
+    "pt-PT": "Mais opções de vídeo: Desfoque de movimento (1), Qualidade (2) e Áudio (3).",
+    "ro": "Mai multe opțiuni video: Estompare de mișcare (1), Calitate (2) și Audio (3).",
+    "ta": "இன்னும் வீடியோ தெரிவுகள்: மோஷன் பிளர் (1), தரம் (2), ஆடியோ (3).",
+    "te": "మరిన్ని వీడియో ఆప్షన్‌లు: మోషన్ బ్లర్ (1), క్వాలిటీ (2), ఆడియో (3)."
    }
   },
   {
@@ -4409,7 +4721,13 @@
     "de": "Die Karte Langsamer Export (1) mit ihrer Schaltfläche Trotzdem fortfahren (2).",
     "it": "La scheda Esportazione lenta (1) con il suo pulsante Continua comunque (2).",
     "pl": "Karta Powolny eksport (1) z przyciskiem Kontynuuj mimo to (2).",
-    "uk": "Картка Повільний експорт (1) із кнопкою Все одно продовжити (2)."
+    "uk": "Картка Повільний експорт (1) із кнопкою Все одно продовжити (2).",
+    "en-GB": "The Slow export card (1) with its Continue anyway button (2).",
+    "nl": "De kaart Trage export (1) met de knop Toch doorgaan (2).",
+    "pt-PT": "O cartão Exportação lenta (1) com o botão Continuar mesmo assim (2).",
+    "ro": "Cardul Export lent (1) cu butonul Continuă oricum (2).",
+    "ta": "மெதுவான எக்ஸ்போர்ட் கார்டு (1), அதன் இருந்தும் தொடர் பட்டன் (2).",
+    "te": "నెమ్మది ఎక్స్‌పోర్ట్ కార్డ్ (1), దాని అయినా కొనసాగు బటన్‌తో (2)."
    }
   },
   {
@@ -4442,7 +4760,13 @@
     "de": "Das Werkzeugraster einer ausgewählten Ebene: die kleinen Schaltflächen (1), die großen Werkzeugschaltflächen (2) und die Seitenpunkte (3).",
     "it": "La griglia degli strumenti di un livello selezionato: i pulsanti piccoli (1), i pulsanti grandi degli strumenti (2) e i punti delle pagine (3).",
     "pl": "Siatka narzędzi zaznaczonej warstwy: małe przyciski (1), duże przyciski narzędzi (2) i kropki stron (3).",
-    "uk": "Сітка інструментів вибраного шару: малі кнопки (1), великі кнопки інструментів (2) і крапки сторінок (3)."
+    "uk": "Сітка інструментів вибраного шару: малі кнопки (1), великі кнопки інструментів (2) і крапки сторінок (3).",
+    "en-GB": "The tool grid of a selected layer: the small buttons (1), the large tool buttons (2) and the page dots (3).",
+    "nl": "Het toolraster van een geselecteerde laag: de kleine knoppen (1), de grote toolknoppen (2) en de paginapuntjes (3).",
+    "pt-PT": "A grelha de ferramentas de uma camada selecionada: os botões pequenos (1), os botões grandes das ferramentas (2) e os pontos das páginas (3).",
+    "ro": "Grila de unelte a unui strat selectat: butoanele mici (1), butoanele mari de unelte (2) și punctele de pagină (3).",
+    "ta": "தேர்வான லேயரின் டூல் கட்டம்: சிறு பட்டன்கள் (1), பெரிய டூல் பட்டன்கள் (2), பக்கப் புள்ளிகள் (3).",
+    "te": "ఎంచుకున్న లేయర్ టూల్ గ్రిడ్: చిన్న బటన్‌లు (1), పెద్ద టూల్ బటన్‌లు (2), పేజీ చుక్కలు (3)."
    },
    "start": {
     "scene": "demo",
@@ -4529,7 +4853,13 @@
     "de": "Die zweite Seite des Werkzeugrasters eines Videos: Zuschneiden (1), KI (2), Automatische Untertitel (3) und Umkehren (4).",
     "it": "La seconda pagina della griglia degli strumenti di un video: Ritaglia (1), IA (2), Sottotitoli automatici (3) e Inverti (4).",
     "pl": "Druga strona siatki narzędzi wideo: Kadruj (1), AI (2), Automatyczne napisy (3) i Odwróć (4).",
-    "uk": "Друга сторінка сітки інструментів відео: Обрізати (1), AI (2), Автосубтитри (3) і Реверс (4)."
+    "uk": "Друга сторінка сітки інструментів відео: Обрізати (1), AI (2), Автосубтитри (3) і Реверс (4).",
+    "en-GB": "The second page of a video's tool grid: Crop (1), AI (2), Auto Captions (3) and Reverse (4).",
+    "nl": "De tweede pagina van het toolraster van een video: Uitsnijden (1), AI (2), Automatische ondertitels (3) en Omkeren (4).",
+    "pt-PT": "A segunda página da grelha de ferramentas de um vídeo: Recortar (1), IA (2), Legendas automáticas (3) e Inverter (4).",
+    "ro": "A doua pagină a grilei de unelte pentru un videoclip: Crop (1), AI (2), Subtitrări automate (3) și Inversează (4).",
+    "ta": "வீடியோவின் டூல் கட்டத்தின் இரண்டாம் பக்கம்: கிராப் (1), AI (2), ஆட்டோ கேப்ஷன் (3), ரிவர்ஸ் (4).",
+    "te": "వీడియో టూల్ గ్రిడ్ రెండో పేజీ: క్రాప్ (1), AI (2), ఆటో క్యాప్షన్‌లు (3), రివర్స్ (4)."
    },
    "start": {
     "scene": "video",
@@ -4616,7 +4946,13 @@
     "de": "Das Bedienfeld Zuschneiden: der Zuschneiderahmen auf dem Bild (1), die Seitenverhältnis-Schaltflächen (2), die vier Seiten (3) sowie Zurücksetzen und Fertig (4).",
     "it": "Il pannello Ritaglia: la cornice di ritaglio sull’immagine (1), i pulsanti delle proporzioni (2), i quattro lati (3) e Ripristina e Fine (4).",
     "pl": "Panel Kadruj: ramka kadrowania na obrazie (1), przyciski proporcji (2), cztery boki (3) oraz Resetuj i Gotowe (4).",
-    "uk": "Панель Обрізати: рамка обрізання на зображенні (1), кнопки співвідношення сторін (2), чотири сторони (3) і Скинути та Готово (4)."
+    "uk": "Панель Обрізати: рамка обрізання на зображенні (1), кнопки співвідношення сторін (2), чотири сторони (3) і Скинути та Готово (4).",
+    "en-GB": "The Crop panel: the crop frame on the picture (1), the aspect buttons (2), the four sides (3) and Reset and Done (4).",
+    "nl": "Het paneel Uitsnijden: het uitsnijkader op de afbeelding (1), de knoppen voor de beeldverhouding (2), de vier zijden (3) en Resetten en Klaar (4).",
+    "pt-PT": "O painel Recortar: a moldura de recorte sobre a imagem (1), os botões de proporção (2), os quatro lados (3) e Repor e Concluído (4).",
+    "ro": "Panoul Decupare: cadrul de decupare pe imagine (1), butoanele de format (2), cele patru laturi (3) și Resetează și Gata (4).",
+    "ta": "கிராப் பேனல்: படத்தின் மேல் கிராப் சட்டம் (1), விகிதப் பட்டன்கள் (2), நான்கு பக்கங்கள் (3), ரீசெட், முடிந்தது (4).",
+    "te": "క్రాప్ ప్యానెల్: చిత్రంపై క్రాప్ ఫ్రేమ్ (1), ఆస్పెక్ట్ బటన్‌లు (2), నాలుగు వైపులు (3), రీసెట్, పూర్తి (4)."
    },
    "start": {
     "scene": "demo",
@@ -4726,7 +5062,13 @@
     "de": "Die erste Reihe des Werkzeugrasters: die fünf kleinen Schaltflächen (1).",
     "it": "La prima riga della griglia degli strumenti: i cinque pulsanti piccoli (1).",
     "pl": "Pierwszy rząd siatki narzędzi: pięć małych przycisków (1).",
-    "uk": "Перший рядок сітки інструментів: п'ять малих кнопок (1)."
+    "uk": "Перший рядок сітки інструментів: п'ять малих кнопок (1).",
+    "en-GB": "The first row of the tool grid: the five small buttons (1).",
+    "nl": "De eerste rij van het toolraster: de vijf kleine knoppen (1).",
+    "pt-PT": "A primeira linha da grelha de ferramentas: os cinco botões pequenos (1).",
+    "ro": "Primul rând al grilei de unelte: cele cinci butoane mici (1).",
+    "ta": "டூல் கட்டத்தின் முதல் வரிசை: ஐந்து சிறு பட்டன்கள் (1).",
+    "te": "టూల్ గ్రిడ్ మొదటి వరుస: ఐదు చిన్న బటన్‌లు (1)."
    },
    "start": {
     "scene": "video",
@@ -4791,7 +5133,13 @@
     "de": "Das Bedienfeld Zeitsteuerung, Tab Normal: die Tabs (1), die Schaltflächen, die den Anfang oder das Ende festlegen (2), das Lineal mit der Geschwindigkeit (3) sowie Glätten, Umkehren und Standbild (4).",
     "it": "Il pannello Rimappatura temporale, scheda Normale: le schede (1), i pulsanti che impostano l’inizio o la fine (2), il righello con la velocità (3) e Rendi fluido, Inverti e Blocca fotogramma (4).",
     "pl": "Panel Zmiana tempa, karta Zwykły: karty (1), przyciski ustawiające początek lub koniec (2), linijka z prędkością (3) oraz Wygładź, Odwróć i Zatrzymaj klatkę (4).",
-    "uk": "Панель Ремапінг часу, вкладка Звичайні: вкладки (1), кнопки, що задають початок або кінець (2), лінійка зі швидкістю (3) і Згладити, Реверс та Стоп-кадр (4)."
+    "uk": "Панель Ремапінг часу, вкладка Звичайні: вкладки (1), кнопки, що задають початок або кінець (2), лінійка зі швидкістю (3) і Згладити, Реверс та Стоп-кадр (4).",
+    "en-GB": "The Time Remapping panel, Normal tab: the tabs (1), the buttons that set the start or the end (2), the ruler with the speed (3) and Smooth, Reverse and Freeze Frame (4).",
+    "nl": "Het paneel Tijdremap, tabblad Normaal: de tabbladen (1), de knoppen die het begin of het einde instellen (2), de liniaal met de snelheid (3) en Vloeiend, Omkeren en Beeld bevriezen (4).",
+    "pt-PT": "O painel Reajuste de tempo, separador Normal: os separadores (1), os botões que definem o início ou o fim (2), a régua com a velocidade (3) e Suavizar, Inverter e Fotograma fixo (4).",
+    "ro": "Panoul Remapare timp, fila Normal: filele (1), butoanele care pun începutul sau sfârșitul (2), rigla cu viteza (3) și Netezește, Inversează și Cadru înghețat (4).",
+    "ta": "டைம் ரீமேப்பிங் பேனல், நார்மல் டேப்: டேப்கள் (1), தொடக்கம் அல்லது முடிவை அமைக்கும் பட்டன்கள் (2), ஸ்பீடுடன் ரூலர் (3), ஸ்மூத், ரிவர்ஸ், ஃப்ரீஸ் ஃப்ரேம் (4).",
+    "te": "టైమ్ రీమ్యాపింగ్ ప్యానెల్, నార్మల్ ట్యాబ్: ట్యాబ్‌లు (1), ప్రారంభం లేదా ముగింపు పెట్టే బటన్‌లు (2), స్పీడ్‌తో రూలర్ (3), స్మూత్, రివర్స్, ఫ్రీజ్ ఫ్రేమ్ (4)."
    },
    "start": {
     "scene": "video",
@@ -4910,7 +5258,13 @@
     "de": "Der Tab Kurve: die Tabs (1), die Kurvenkacheln (2) und der Hinweis darunter (3).",
     "it": "La scheda Curva: le schede (1), i riquadri delle curve (2) e il suggerimento sotto di essi (3).",
     "pl": "Karta Krzywa: karty (1), kafelki krzywych (2) i podpowiedź pod nimi (3).",
-    "uk": "Вкладка Крива: вкладки (1), плитки кривих (2) і підказка під ними (3)."
+    "uk": "Вкладка Крива: вкладки (1), плитки кривих (2) і підказка під ними (3).",
+    "en-GB": "The Curve tab: the tabs (1), the curve tiles (2) and the hint under them (3).",
+    "nl": "Het tabblad Curve: de tabbladen (1), de curvetegels (2) en de tip eronder (3).",
+    "pt-PT": "O separador Curva: os separadores (1), os mosaicos das curvas (2) e a indicação por baixo (3).",
+    "ro": "Fila Curbă: filele (1), dalele de curbe (2) și indiciul de sub ele (3).",
+    "ta": "கர்வ் டேப்: டேப்கள் (1), கர்வ் டைல்கள் (2), அவற்றின் கீழே உள்ள குறிப்பு (3).",
+    "te": "కర్వ్ ట్యాబ్: ట్యాబ్‌లు (1), కర్వ్ టైల్స్ (2), వాటి కింది హింట్ (3)."
    },
    "start": {
     "scene": "video",
@@ -5006,7 +5360,13 @@
     "de": "Der Geschwindigkeitskurven-Editor: die obere Leiste mit dem Namen, der Länge und Zurücksetzen (1), die Kurve (2) sowie die Geschwindigkeit, Punkt hinzufügen und Glätten (3).",
     "it": "L’editor della curva di velocità: la barra superiore con il nome, la durata e Ripristina (1), la curva (2) e la velocità, Aggiungi punto e Rendi fluido (3).",
     "pl": "Edytor krzywej prędkości: górny pasek z nazwą, długością i Resetuj (1), krzywa (2) oraz prędkość, Dodaj punkt i Wygładź (3).",
-    "uk": "Редактор кривої швидкості: верхня панель з назвою, довжиною та кнопкою Скинути (1), крива (2) і швидкість, Додати точку та Згладити (3)."
+    "uk": "Редактор кривої швидкості: верхня панель з назвою, довжиною та кнопкою Скинути (1), крива (2) і швидкість, Додати точку та Згладити (3).",
+    "en-GB": "The speed curve editor: the top bar with the name, the length and Reset (1), the curve (2) and the speed, Add point and Smooth (3).",
+    "nl": "De editor voor de snelheidscurve: de bovenbalk met de naam, de lengte en Resetten (1), de curve (2) en de snelheid, Punt toevoegen en Vloeiend (3).",
+    "pt-PT": "O editor da curva de velocidade: a barra superior com o nome, a duração e Repor (1), a curva (2) e a velocidade, Adicionar ponto e Suavizar (3).",
+    "ro": "Editorul curbei de viteză: bara de sus cu numele, lungimea și Resetează (1), curba (2) și viteza, Adaugă punct și Netezește (3).",
+    "ta": "ஸ்பீட் கர்வ் எடிட்டர்: பெயர், நீளம், ரீசெட் உள்ள மேல் பார் (1), கர்வ் (2), ஸ்பீட், புள்ளி சேர், ஸ்மூத் (3).",
+    "te": "స్పీడ్ కర్వ్ ఎడిటర్: పేరు, పొడవు, రీసెట్ ఉన్న పై బార్ (1), కర్వ్ (2), స్పీడ్, పాయింట్ జోడించు, స్మూత్ (3)."
    },
    "start": {
     "scene": "video",
@@ -5108,7 +5468,13 @@
     "de": "Umkehren in Arbeit: das Feld mit der verbleibenden Zeit und Abbrechen (1).",
     "it": "Inverti al lavoro: il riquadro con il tempo rimasto e Annulla (1).",
     "pl": "Odwracanie w toku: ramka z pozostałym czasem i Anuluj (1).",
-    "uk": "Реверс у роботі: вікно із часом, що залишився, і кнопкою Скасувати (1)."
+    "uk": "Реверс у роботі: вікно із часом, що залишився, і кнопкою Скасувати (1).",
+    "en-GB": "Reverse at work: the box with the time that is left and Cancel (1).",
+    "nl": "Omkeren bezig: het venster met de resterende tijd en Annuleren (1).",
+    "pt-PT": "A inversão em curso: a caixa com o tempo restante e Cancelar (1).",
+    "ro": "Reverse în lucru: caseta cu timpul rămas și Anulează (1).",
+    "ta": "ரிவர்ஸ் வேலை செய்யும்போது: மீதி நேரமும் ரத்துசெய்-ம் உள்ள பெட்டி (1).",
+    "te": "రివర్స్ పనిచేస్తున్నప్పుడు: మిగిలిన సమయం, రద్దు ఉన్న బాక్స్ (1)."
    },
    "start": {
     "scene": "long",
@@ -5185,7 +5551,13 @@
     "de": "Das Blatt Glätten: die Methode und die Stufe (1), Bewegungsunschärfe (2) und Starten (3).",
     "it": "Il foglio Rendi fluido: il metodo e il livello (1), Sfocatura di movimento (2) e Avvia (3).",
     "pl": "Arkusz Wygładź: metoda i poziom (1), Rozmycie ruchu (2) i Rozpocznij (3).",
-    "uk": "Вікно Згладити: метод і рівень (1), Розмиття в русі (2) і Почати (3)."
+    "uk": "Вікно Згладити: метод і рівень (1), Розмиття в русі (2) і Почати (3).",
+    "en-GB": "The Smooth sheet: the method and the level (1), Motion Blur (2) and Start (3).",
+    "nl": "Het venster Vloeiend: de methode en het niveau (1), Bewegingsonscherpte (2) en Starten (3).",
+    "pt-PT": "O painel Suavizar: o método e o nível (1), Desfoque de movimento (2) e Iniciar (3).",
+    "ro": "Foaia Netezește: metoda și nivelul (1), Estompare de mișcare (2) și Început (3).",
+    "ta": "ஸ்மூத் ஷீட்: முறையும் நிலையும் (1), மோஷன் பிளர் (2), தொடக்கம் (3).",
+    "te": "స్మూత్ షీట్: పద్ధతి, స్థాయి (1), మోషన్ బ్లర్ (2), మొదలు (3)."
    },
    "start": {
     "scene": "video",
@@ -5276,31 +5648,37 @@
    "section": "Tools",
    "block": 1,
    "alt": {
-    "en": "The Tools page: Compress (1) and Video Downloader (2), and the Tools button of the bottom bar (3).",
-    "ar": "صفحة الأدوات: ضغط (1)، منزّل الفيديو (2)، وزر الأدوات في الشريط السفلي (3).",
-    "bn": "টুলস পেজ: কম্প্রেস (1) ও ভিডিও ডাউনলোডার (2), আর নিচের বারের বোতাম টুলস (3)।",
-    "es": "La página de herramientas: Comprimir (1), Descargador de videos (2) y el botón Herramientas de la barra inferior (3).",
-    "fa": "صفحه ابزارها: فشرده‌سازی (1)، دانلود ویدیو (2) و دکمه ابزارها در نوار پایین (3).",
-    "fil": "Ang page ng mga tool: I-compress (1) at Downloader ng bidyo (2), at ang button na Mga tool sa bottom bar (3).",
-    "hi": "टूल्स पेज: कंप्रेस (1) और वीडियो डाउनलोडर (2), और नीचे के बार का बटन टूल्स (3)।",
-    "id": "Halaman Alat: Kompres (1) dan Pengunduh Video (2), serta tombol Alat di bilah bawah (3).",
-    "ms": "Halaman Alat: Mampatkan (1) dan Pemuat turun video (2), serta butang Alat pada bar bawah (3).",
-    "pt-BR": "A página de ferramentas: Comprimir (1), Baixar vídeos (2) e o botão Ferramentas da barra inferior (3).",
-    "ru": "Страница «Инструменты»: Сжатие (1) и Загрузчик видео (2), а также кнопка Инструменты на нижней панели (3).",
-    "th": "หน้าเครื่องมือ: บีบอัด (1) และ ดาวน์โหลดวิดีโอ (2) รวมถึงปุ่ม เครื่องมือ ของแถบด้านล่าง (3)",
-    "tr": "Araçlar sayfası: Sıkıştır (1), Video indirici (2) ve alt çubuktaki Araçlar düğmesi (3).",
-    "vi": "Trang Công cụ: Nén (1) và Tải video (2), cùng nút Công cụ của thanh dưới cùng (3).",
-    "es-ES": "La página de herramientas: Comprimir (1), Descargador de vídeo (2) y el botón Herramientas de la barra inferior (3).",
-    "ur": "ٹولز کا صفحہ: کمپریس (1)، ویڈیو ڈاؤن لوڈر (2) اور نچلے بار کا ٹولز بٹن (3)۔",
-    "ja": "ツールページ：圧縮(1)、動画ダウンローダー(2)、下部バーのボタン ツール(3)です。",
-    "ko": "도구 페이지: 압축 (1)과 동영상 다운로더 (2), 하단 바의 도구 버튼 (3).",
-    "zh-TW": "工具頁面：壓縮 (1) 與影片下載器 (2)，以及底部列的工具按鈕 (3)。",
-    "zh-CN": "工具页面：压缩 (1) 和视频下载器 (2)，以及底部栏的工具按钮 (3)。",
-    "fr": "La page Outils : Compresser (1) et Téléchargeur de vidéos (2), et le bouton Outils de la barre du bas (3).",
-    "de": "Die Seite Werkzeuge: Komprimieren (1) und Video-Downloader (2) sowie die Schaltfläche Werkzeuge in der unteren Leiste (3).",
-    "it": "La pagina Strumenti: Comprimi (1) e Scarica video (2), e il pulsante Strumenti della barra inferiore (3).",
-    "pl": "Strona Narzędzia: Kompresuj (1) i Pobieranie wideo (2) oraz przycisk Narzędzia na dolnym pasku (3).",
-    "uk": "Сторінка Інструменти: Стиснення (1) і Завантажувач відео (2), а також кнопка Інструменти на нижній панелі (3)."
+    "en": "The Tools page: the Customize tools button (1), the tool cards (2) and the Tools button of the bottom bar (3).",
+    "ar": "صفحة الأدوات: زر تخصيص الأدوات (1)، بطاقات الأدوات (2)، وزر الأدوات في الشريط السفلي (3).",
+    "bn": "টুলস পেজ: টুলস কাস্টমাইজ করুন বোতাম (1), টুলের কার্ডগুলো (2), আর নিচের বারের বোতাম টুলস (3)।",
+    "es": "La página de herramientas: el botón Personalizar herramientas (1), las tarjetas de las herramientas (2) y el botón Herramientas de la barra inferior (3).",
+    "fa": "صفحه ابزارها: دکمه سفارشی‌سازی ابزارها (1)، کارت‌های ابزارها (2) و دکمه ابزارها در نوار پایین (3).",
+    "fil": "Ang page ng mga tool: ang button na I-customize ang mga tool (1), ang mga card ng tool (2), at ang button na Mga tool sa bottom bar (3).",
+    "hi": "टूल्स पेज: टूल्स कस्टमाइज़ करें बटन (1), टूल कार्ड (2), और नीचे के बार का बटन टूल्स (3)।",
+    "id": "Halaman Alat: tombol Sesuaikan alat (1), kartu-kartu alat (2), serta tombol Alat di bilah bawah (3).",
+    "ms": "Halaman Alat: butang Sesuaikan alat (1), kad-kad alat (2), serta butang Alat pada bar bawah (3).",
+    "pt-BR": "A página de ferramentas: o botão Personalizar ferramentas (1), os cartões das ferramentas (2) e o botão Ferramentas da barra inferior (3).",
+    "ru": "Страница «Инструменты»: кнопка «Настроить инструменты» (1), карточки инструментов (2) и кнопка Инструменты на нижней панели (3).",
+    "th": "หน้าเครื่องมือ: ปุ่มปรับแต่งเครื่องมือ (1), การ์ดเครื่องมือ (2) และปุ่มเครื่องมือในแถบด้านล่าง (3)",
+    "tr": "Araçlar sayfası: Araçları özelleştir düğmesi (1), araç kartları (2) ve alt çubuktaki Araçlar düğmesi (3).",
+    "vi": "Trang Công cụ: nút Tùy chỉnh công cụ (1), các thẻ công cụ (2) và nút Công cụ trên thanh dưới cùng (3).",
+    "es-ES": "La página de herramientas: el botón Personalizar herramientas (1), las tarjetas de las herramientas (2) y el botón Herramientas de la barra inferior (3).",
+    "ur": "ٹولز کا صفحہ: ٹولز حسبِ منشا بنائیں بٹن (1)، ٹول کارڈز (2) اور نچلے بار کا ٹولز بٹن (3)۔",
+    "ja": "ツールページ：ツールをカスタマイズボタン(1)、ツールのカード(2)、下部バーのボタン ツール(3)です。",
+    "ko": "도구 페이지: 도구 사용자 설정 버튼 (1), 도구 카드 (2), 하단 바의 도구 버튼 (3).",
+    "zh-TW": "工具頁面：自訂工具按鈕 (1)、各工具卡片 (2)，以及底部列的工具按鈕 (3)。",
+    "zh-CN": "工具页面：自定义工具按钮 (1)、各工具卡片 (2)，以及底部栏的工具按钮 (3)。",
+    "fr": "La page Outils : le bouton Personnaliser les outils (1), les cartes des outils (2) et le bouton Outils de la barre du bas (3).",
+    "de": "Die Seite Werkzeuge: die Schaltfläche Werkzeuge anpassen (1), die Werkzeugkarten (2) sowie die Schaltfläche Werkzeuge in der unteren Leiste (3).",
+    "it": "La pagina Strumenti: il pulsante Personalizza strumenti (1), le schede degli strumenti (2) e il pulsante Strumenti della barra inferiore (3).",
+    "pl": "Strona Narzędzia: przycisk Dostosuj narzędzia (1), karty narzędzi (2) oraz przycisk Narzędzia na dolnym pasku (3).",
+    "uk": "Сторінка Інструменти: кнопка Налаштувати інструменти (1), картки інструментів (2), а також кнопка Інструменти на нижній панелі (3).",
+    "en-GB": "The Tools page: the Customise tools button (1), the tool cards (2) and the Tools button of the bottom bar (3).",
+    "nl": "De pagina Tools: de knop Tools aanpassen (1), de kaarten van de tools (2) en de knop Tools in de onderbalk (3).",
+    "pt-PT": "A página Ferramentas: o botão Personalizar (1), os cartões das ferramentas (2) e o botão Ferramentas da barra de baixo (3).",
+    "ro": "Pagina Unelte: butonul Personalizează uneltele (1), cardurile uneltelor (2) și butonul Unelte din bara de jos (3).",
+    "ta": "டூல்ஸ் பக்கம்: டூல்கள் தனிப்பயன் பட்டன் (1), டூல் கார்டுகள் (2), கீழ்ப் பட்டையின் டூல்ஸ் பட்டன் (3).",
+    "te": "టూల్స్ పేజీ: టూల్స్ మార్చు బటన్ (1), టూల్ కార్డ్‌లు (2), కింది బార్‌లోని టూల్స్ బటన్ (3)."
    },
    "start": "home",
    "steps": [
@@ -5322,21 +5700,21 @@
    "highlight": [
     {
      "box": [
-      42,
-      341,
-      1038,
-      614
+      957,
+      146,
+      1072,
+      261
      ],
      "n": 1,
-     "badge": "tl",
+     "badge": "bl",
      "pad": 0
     },
     {
      "box": [
       42,
-      1561,
+      341,
       1038,
-      1834
+      2140
      ],
      "n": 2,
      "badge": "tl",
@@ -5392,7 +5770,13 @@
     "de": "Komprimieren mit ausgewähltem Video: die Datei (1), die Optionen unter Wie stark komprimieren? (2) und die erwartete Größe mit der Schaltfläche Komprimieren (3).",
     "it": "Comprimi con un video scelto: il file (1), le opzioni sotto Quanto comprimere? (2) e la dimensione prevista, con il pulsante Comprimi (3).",
     "pl": "Kompresuj z wybranym wideo: plik (1), opcje pod Jak mocno skompresować? (2) oraz oczekiwany rozmiar z przyciskiem Kompresuj (3).",
-    "uk": "Стиснення з вибраним відео: файл (1), варіанти під заголовком Наскільки стиснути? (2) і очікуваний розмір із кнопкою Стиснення (3)."
+    "uk": "Стиснення з вибраним відео: файл (1), варіанти під заголовком Наскільки стиснути? (2) і очікуваний розмір із кнопкою Стиснення (3).",
+    "en-GB": "Compress with a video chosen: the file (1), the choices under How small? (2) and the size to expect, with the Compress button (3).",
+    "nl": "Comprimeren met een gekozen video: het bestand (1), de keuzes onder Hoe klein? (2) en de verwachte grootte, met de knop Comprimeren (3).",
+    "pt-PT": "Comprimir com um vídeo escolhido: o ficheiro (1), as escolhas em How small? (2) e o tamanho a esperar, com o botão Comprimir (3).",
+    "ro": "Comprimare cu un videoclip ales: fișierul (1), opțiunile de la How small? (2) și mărimea la care să te aștepți, cu butonul Comprimare (3).",
+    "ta": "வீடியோ தேர்ந்தெடுத்த கம்ப்ரஸ்: ஃபைல் (1), How small? என்பதன் கீழுள்ள தேர்வுகள் (2), எதிர்பார்க்கும் அளவும் கம்ப்ரஸ் பட்டனும் (3).",
+    "te": "వీడియో ఎంచుకున్న కంప్రెస్: ఫైల్ (1), How small? కింది ఎంపికలు (2), రాబోయే సైజ్, కంప్రెస్ బటన్ (3)."
    },
    "start": "home",
    "steps": [
@@ -5498,7 +5882,13 @@
     "de": "Das Ergebnis von Komprimieren: Danach und Davor (1), die Vorschau mit ihrer Schaltfläche Vollbild (2), die Größen (3) sowie In Galerie speichern und Teilen (4).",
     "it": "Il risultato di Comprimi: Dopo e Prima (1), l’anteprima con il suo pulsante Schermo intero (2), le dimensioni (3), e Salva nella galleria e Condividi (4).",
     "pl": "Wynik kompresji: Po i Przed (1), podgląd z przyciskiem Pełny ekran (2), rozmiary (3) oraz Zapisz w galerii i Udostępnij (4).",
-    "uk": "Результат Стиснення: Після та До (1), попередній перегляд із кнопкою На весь екран (2), розміри (3), а також Зберегти в галерею й Поділитися (4)."
+    "uk": "Результат Стиснення: Після та До (1), попередній перегляд із кнопкою На весь екран (2), розміри (3), а також Зберегти в галерею й Поділитися (4).",
+    "en-GB": "The result of Compress: After and Before (1), the preview with its Full screen button (2), the sizes (3), and Save to gallery and Share (4).",
+    "nl": "Het resultaat van Comprimeren: Na en Voor (1), het voorbeeld met de knop Volledig scherm (2), de groottes (3), en Opslaan in galerij en Delen (4).",
+    "pt-PT": "O resultado de Comprimir: Depois e Antes (1), a pré-visualização com o botão Ecrã inteiro (2), os tamanhos (3) e Guardar na galeria e Partilhar (4).",
+    "ro": "Rezultatul de la Comprimare: După și Înainte (1), previzualizarea cu butonul Ecran complet (2), mărimile (3) și Salvează în galerie și Distribuie (4).",
+    "ta": "கம்ப்ரஸ்-இன் விளைவு: பின், முன் (1), முழுத்திரை பட்டனுடன் ப்ரீவியூ (2), அளவுகள் (3), கேலரியில் சேமி, பகிர் (4).",
+    "te": "కంప్రెస్ ఫలితం: తర్వాత, ముందు (1), ఫుల్ స్క్రీన్ బటన్ ఉన్న ప్రివ్యూ (2), సైజ్‌లు (3), గ్యాలరీలో సేవ్, షేర్ (4)."
    },
    "start": "home",
    "steps": [
@@ -5638,7 +6028,13 @@
     "de": "Die Vollbildansicht des Ergebnisses: Danach und Davor (1), die Schließen-Schaltfläche (2) und das Video (3).",
     "it": "La vista a schermo intero del risultato: Dopo e Prima (1), il pulsante di chiusura (2) e il video (3).",
     "pl": "Widok wyniku na pełnym ekranie: Po i Przed (1), przycisk zamykania (2) i wideo (3).",
-    "uk": "Повноекранний перегляд результату: Після та До (1), кнопка закриття (2) і відео (3)."
+    "uk": "Повноекранний перегляд результату: Після та До (1), кнопка закриття (2) і відео (3).",
+    "en-GB": "The full-screen view of the result: After and Before (1), the close button (2) and the video (3).",
+    "nl": "Het resultaat op volledig scherm: Na en Voor (1), de sluitknop (2) en de video (3).",
+    "pt-PT": "A vista do resultado em ecrã inteiro: Depois e Antes (1), o botão de fechar (2) e o vídeo (3).",
+    "ro": "Rezultatul pe tot ecranul: După și Înainte (1), butonul de închidere (2) și videoclipul (3).",
+    "ta": "விளைவின் முழுத்திரைக் காட்சி: பின், முன் (1), மூடும் பட்டன் (2), வீடியோ (3).",
+    "te": "ఫలితం ఫుల్-స్క్రీన్ వ్యూ: తర్వాత, ముందు (1), మూసే బటన్ (2), వీడియో (3)."
    },
    "start": "home",
    "steps": [
@@ -5775,7 +6171,13 @@
     "de": "Der Video-Downloader vor der Installation des Add-ons: die Karte, die danach fragt (1).",
     "it": "Scarica video prima dell’installazione del componente aggiuntivo: la scheda che lo richiede (1).",
     "pl": "Pobieranie wideo przed zainstalowaniem dodatku: karta z prośbą o jego instalację (1).",
-    "uk": "Завантажувач відео до встановлення додатка: картка із запитом на його встановлення (1)."
+    "uk": "Завантажувач відео до встановлення додатка: картка із запитом на його встановлення (1).",
+    "en-GB": "The Video Downloader before the add-on is installed: the card that asks for it (1).",
+    "nl": "De Videodownloader voordat de add-on is geïnstalleerd: de kaart die erom vraagt (1).",
+    "pt-PT": "O ecrã Transferir vídeos antes de instalar o suplemento: o cartão que o pede (1).",
+    "ro": "Descărcare video înainte de instalarea modulului: cardul care îl cere (1).",
+    "ta": "ஆட்-ஆன் நிறுவும் முன் வீடியோ டவுன்லோடர்: அதைக் கேட்கும் கார்டு (1).",
+    "te": "యాడ్-ఆన్ ఇన్‌స్టాల్ కాకముందు వీడియో డౌన్‌లోడర్: దాన్ని అడిగే కార్డ్ (1)."
    },
    "start": "home",
    "steps": [
@@ -5868,7 +6270,13 @@
     "de": "Ein geprüfter Link: das Linkfeld (1), der Titel und das Bild des Videos (2), was gespeichert werden soll (3), die Qualität (4) und Herunterladen (5).",
     "it": "Un link controllato: il campo del link (1), il titolo e l’immagine del video (2), cosa salvare (3), la qualità (4) e Scarica (5).",
     "pl": "Sprawdzony link: pole linku (1), tytuł i obraz wideo (2), co zapisać (3), jakość (4) i Pobierz (5).",
-    "uk": "Перевірене посилання: поле посилання (1), назва й зображення відео (2), що зберегти (3), якість (4) і Завантажити (5)."
+    "uk": "Перевірене посилання: поле посилання (1), назва й зображення відео (2), що зберегти (3), якість (4) і Завантажити (5).",
+    "en-GB": "A checked link: the link field (1), the title and picture of the video (2), what to save (3), the quality (4) and Download (5).",
+    "nl": "Een gecontroleerde link: het linkveld (1), de titel en afbeelding van de video (2), wat je wilt opslaan (3), de kwaliteit (4) en Downloaden (5).",
+    "pt-PT": "Uma ligação verificada: o campo da ligação (1), o título e a imagem do vídeo (2), o que guardar (3), a qualidade (4) e Transferir (5).",
+    "ro": "Un link verificat: câmpul de link (1), titlul și imaginea videoclipului (2), ce se salvează (3), calitatea (4) și Descarcă (5).",
+    "ta": "சரிபார்த்த இணைப்பு: இணைப்புப் புலம் (1), வீடியோவின் தலைப்பும் படமும் (2), எதைச் சேமிப்பது (3), தரம் (4), பதிவிறக்கு (5).",
+    "te": "చెక్ చేసిన లింక్: లింక్ ఫీల్డ్ (1), వీడియో టైటిల్, చిత్రం (2), ఏది సేవ్ చేయాలి (3), క్వాలిటీ (4), డౌన్‌లోడ్ (5)."
    },
    "start": "home",
    "steps": [
@@ -6012,7 +6420,13 @@
     "de": "Nach dem Download: der Ort, an dem die Datei gespeichert wurde (1), sowie Neues Projekt und Komprimieren (2).",
     "it": "Dopo il download: il posto in cui è stato salvato il file (1), e Nuovo progetto e Comprimi (2).",
     "pl": "Po pobraniu: miejsce zapisania pliku (1) oraz Nowy projekt i Kompresuj (2).",
-    "uk": "Після завантаження: місце збереження файлу (1), а також Новий проєкт і Стиснення (2)."
+    "uk": "Після завантаження: місце збереження файлу (1), а також Новий проєкт і Стиснення (2).",
+    "en-GB": "After the download: the place where the file was saved (1), and New project and Compress (2).",
+    "nl": "Na het downloaden: de plek waar het bestand is opgeslagen (1), en Nieuw project en Comprimeren (2).",
+    "pt-PT": "Depois da transferência: o sítio onde o ficheiro foi guardado (1) e Novo projeto e Comprimir (2).",
+    "ro": "După descărcare: locul unde a fost salvat fișierul (1) și Proiect nou și Comprimare (2).",
+    "ta": "பதிவிறக்கத்துக்குப் பிறகு: ஃபைல் சேமித்த இடம் (1), புது ப்ராஜெக்ட், கம்ப்ரஸ் (2).",
+    "te": "డౌన్‌లోడ్ తర్వాత: ఫైల్ సేవ్ అయిన చోటు (1), కొత్తది, కంప్రెస్ (2)."
    },
    "start": "home",
    "steps": [
@@ -6137,7 +6551,13 @@
     "de": "Die ans Ende gescrollte Übergangsliste mit den neueren Übergängen Leuchten (1), Wirbel (2), Verpixeln (3) und Rauschblende (4).",
     "it": "L’elenco delle transizioni scorso fino alla fine, con le transizioni più recenti Bagliore (1), Vortice (2), Effetto pixel (3) e Dissolvenza con disturbo (4).",
     "pl": "Lista przejść przewinięta do końca, z nowszymi przejściami Poświata (1), Wir (2), Pikselizacja (3) i Rozpuszczanie szumem (4).",
-    "uk": "Список переходів, прокручений до кінця, з новими переходами Сяйво (1), Вихор (2), Пікселізація (3) і Розчинення шумом (4)."
+    "uk": "Список переходів, прокручений до кінця, з новими переходами Сяйво (1), Вихор (2), Пікселізація (3) і Розчинення шумом (4).",
+    "en-GB": "The transition list scrolled to the end, with the newer transitions Glow (1), Swirl (2), Pixelate (3) and Noise dissolve (4).",
+    "nl": "De lijst met overgangen tot het eind gescrold, met de nieuwere overgangen Gloed (1), Draaikolk (2), Pixeleren (3) en Overvloeien met ruis (4).",
+    "pt-PT": "A lista de transições deslocada até ao fim, com as transições mais recentes Brilho (1), Redemoinho (2), Pixelizar (3) e Dissolução com ruído (4).",
+    "ro": "Lista de tranziții derulată la final, cu tranzițiile mai noi Sclipire (1), Vârtej (2), Pixelare (3) și Fondu granulat (4).",
+    "ta": "இறுதி வரை ஸ்க்ரோல் செய்த டிரான்சிஷன் பட்டியல், புதிய டிரான்சிஷன்களான குளோ (1), ஸ்வர்ல் (2), பிக்சலேட் (3), நாய்ஸ் டிசால்வ் (4).",
+    "te": "చివరి వరకు స్క్రోల్ చేసిన ట్రాన్సిషన్ జాబితా, కొత్త ట్రాన్సిషన్‌లు గ్లో (1), స్విర్ల్ (2), పిక్సలేట్ (3), నాయిస్ డిజాల్వ్ (4)తో."
    },
    "start": {
     "scene": "clips",
@@ -6230,129 +6650,42 @@
    "phase": 2
   },
   {
-   "id": "lm-multi-effects",
-   "page": "layer-menus",
-   "section": "Selecting several layers",
-   "block": 5,
-   "alt": {
-    "en": "The Effects button of the bottom bar (1) opens a menu with Add an effect to all and Paste All Effects (2).",
-    "ar": "زر التأثيرات في الشريط السفلي (1) يفتح قائمة فيها إضافة تأثير إلى الكل، لصق كل التأثيرات (2).",
-    "bn": "নিচের বারের বোতাম ইফেক্ট (1) একটি মেনু খোলে: সবকিছুতে ইফেক্ট যোগ করুন ও সব ইফেক্ট পেস্ট করুন (2)।",
-    "es": "El botón Efectos de la barra inferior (1) abre un menú con Agregar un efecto a todas y Pegar todos los efectos (2).",
-    "fa": "دکمه افکت‌ها در نوار پایین (1) منویی باز می‌کند با افزودن افکت به همه و جای‌گذاری همه افکت‌ها (2).",
-    "fil": "Ang button na Mga epekto sa bottom bar (1) ay nagbubukas ng menu na may Magdagdag ng epekto sa lahat at I-paste lahat ng epekto (2).",
-    "hi": "नीचे के बार का बटन इफ़ेक्ट्स (1) एक मेन्यू खोलता है: सभी में इफ़ेक्ट जोड़ें और सभी इफ़ेक्ट पेस्ट करें (2)।",
-    "id": "Tombol Efek di bilah bawah (1) membuka menu berisi Tambahkan efek ke semua dan Tempel semua efek (2).",
-    "ms": "Butang Kesan pada bar bawah (1) membuka menu dengan Tambah kesan pada semua dan Tampal Semua Kesan (2).",
-    "pt-BR": "O botão Efeitos da barra inferior (1) abre um menu com Adicionar um efeito a todos e Colar todos os efeitos (2).",
-    "ru": "Кнопка Эффекты на нижней панели (1) открывает меню: Добавить эффект ко всем и Вставить все эффекты (2).",
-    "th": "ปุ่ม เอฟเฟกต์ ของแถบด้านล่าง (1) เปิดเมนูที่มี เพิ่มเอฟเฟกต์ให้ทั้งหมด และ วางเอฟเฟกต์ทั้งหมด (2)",
-    "tr": "Alt çubuktaki Efektler düğmesi (1), Tümüne efekt ekle ve Tüm efektleri yapıştır bulunan bir menü açar (2).",
-    "vi": "Nút Hiệu ứng của thanh dưới cùng (1) mở một menu có Thêm hiệu ứng cho tất cả và Dán tất cả hiệu ứng (2).",
-    "es-ES": "El botón Efectos de la barra inferior (1) abre un menú con Añadir un efecto a todas y Pegar todos los efectos (2).",
-    "ur": "نچلے بار کا ایفیکٹس بٹن (1) ایک مینو کھولتا ہے جس میں سب میں ایفیکٹ شامل کریں اور تمام ایفیکٹس پیسٹ کریں ہیں (2)۔",
-    "ja": "下部バーのボタン エフェクト(1)でメニューが開き、すべてにエフェクトを追加、すべてのエフェクトを貼り付け(2)があります。",
-    "ko": "하단 바의 이펙트 버튼 (1)을 누르면 이펙트 추가와 모든 이펙트 붙여넣기가 있는 메뉴 (2)가 열립니다.",
-    "zh-TW": "底部列的特效按鈕 (1) 會開啟選單，內有新增特效與貼上所有特效 (2)。",
-    "zh-CN": "底部栏的特效按钮 (1) 会打开菜单，其中有添加特效和粘贴所有特效 (2)。",
-    "fr": "Le bouton Effets de la barre du bas (1) ouvre un menu avec Ajouter un effet à tous et Coller tous les effets (2).",
-    "de": "Die Schaltfläche Effekte in der unteren Leiste (1) öffnet ein Menü mit Effekt hinzufügen für alle und Alle Effekte einfügen (2).",
-    "it": "Il pulsante Effetti della barra inferiore (1) apre un menu con Aggiungi un effetto a tutti e Incolla tutti gli effetti (2).",
-    "pl": "Przycisk Efekty na dolnym pasku (1) otwiera menu z opcjami Dodaj efekt do wszystkich i Wklej wszystkie efekty (2).",
-    "uk": "Кнопка Ефекти на нижній панелі (1) відкриває меню з пунктами Додайте ефект усім і Вставити всі ефекти (2)."
-   },
-   "start": {
-    "scene": "demo",
-    "frame": 45
-   },
-   "steps": [
-    {
-     "tap": "Copy and paste"
-    },
-    {
-     "tap": "Select All Layers"
-    },
-    {
-     "expect": "Group"
-    },
-    {
-     "tap": {
-      "desc": "Effects",
-      "region": [
-       0,
-       2150,
-       200,
-       2337
-      ]
-     }
-    },
-    {
-     "wait": 1
-    }
-   ],
-   "highlight": [
-    {
-     "box": [
-      40,
-      2220,
-      150,
-      2325
-     ],
-     "n": 1,
-     "badge": "r",
-     "pad": 0
-    },
-    {
-     "box": [
-      0,
-      2010,
-      660,
-      2240
-     ],
-     "n": 2,
-     "badge": "tl",
-     "pad": 0
-    }
-   ],
-   "crop": [
-    0,
-    1479,
-    1080,
-    2337
-   ],
-   "phase": 2
-  },
-  {
    "id": "lm-multi-more",
    "page": "layer-menus",
    "section": "Selecting several layers",
    "block": 5,
    "alt": {
-    "en": "The More actions button of the bottom bar (1) opens a menu with the paste commands and Remove audio from all (2).",
-    "ar": "زر مزيد من الإجراءات في الشريط السفلي (1) يفتح قائمة فيها أوامر اللصق، إزالة الصوت من الكل (2).",
-    "bn": "নিচের বারের বোতাম আরও অ্যাকশন (1) একটি মেনু খোলে: পেস্টের কমান্ড ও সবকিছু থেকে অডিও সরান (2)।",
-    "es": "El botón Más acciones de la barra inferior (1) abre un menú con los comandos de pegado y la opción Quitar el audio a todas (2).",
-    "fa": "دکمه اقدامات بیشتر در نوار پایین (1) منویی باز می‌کند با فرمان‌های چسباندن و حذف صدا از همه (2).",
-    "fil": "Ang button na Higit pang aksyon sa bottom bar (1) ay nagbubukas ng menu na may mga paste command at ang opsyon na Alisin ang audio sa lahat (2).",
-    "hi": "नीचे के बार का बटन अधिक क्रियाएं (1) एक मेन्यू खोलता है: पेस्ट कमांड और सभी से ऑडियो हटाएं (2)।",
-    "id": "Tombol Tindakan lainnya di bilah bawah (1) membuka menu berisi perintah tempel dan Hapus audio dari semua (2).",
-    "ms": "Butang Tindakan lain pada bar bawah (1) membuka menu dengan arahan tampal dan Buang audio daripada semua (2).",
-    "pt-BR": "O botão Mais ações da barra inferior (1) abre um menu com os comandos de colar e a opção Remover áudio de todos (2).",
-    "ru": "Кнопка Ещё действия на нижней панели (1) открывает меню: команды вставки и Удалить аудио у всех (2).",
-    "th": "ปุ่ม ตัวเลือกเพิ่มเติม ของแถบด้านล่าง (1) เปิดเมนูที่มีคำสั่งวางและ ลบเสียงออกจากทั้งหมด (2)",
-    "tr": "Alt çubuktaki Diğer işlemler düğmesi (1), yapıştırma komutlarının ve Tümünün sesini kaldır seçeneğinin olduğu bir menü açar (2).",
-    "vi": "Nút Thao tác khác của thanh dưới cùng (1) mở một menu có các lệnh dán và Gỡ âm thanh khỏi tất cả (2).",
-    "es-ES": "El botón Más acciones de la barra inferior (1) abre un menú con los comandos de pegado y la opción Quitar el audio a todas (2).",
-    "ur": "نچلے بار کا مزید ایکشنز بٹن (1) ایک مینو کھولتا ہے جس میں پیسٹ کمانڈز اور سب سے آڈیو ہٹائیں ہیں (2)۔",
-    "ja": "下部バーのボタン その他の操作(1)でメニューが開き、貼り付けコマンド、すべてから音声を削除(2)があります。",
-    "ko": "하단 바의 더 많은 작업 버튼 (1)을 누르면 붙여넣기 명령과 모두에서 오디오 제거가 있는 메뉴 (2)가 열립니다.",
-    "zh-TW": "底部列的更多操作按鈕 (1) 會開啟選單，內有貼上指令與移除全部音訊 (2)。",
-    "zh-CN": "底部栏的更多操作按钮 (1) 会打开菜单，其中有粘贴指令和移除全部音频 (2)。",
-    "fr": "Le bouton Plus d’actions de la barre du bas (1) ouvre un menu avec les commandes de collage et Retirer l’audio de tous (2).",
-    "de": "Die Schaltfläche Weitere Aktionen in der unteren Leiste (1) öffnet ein Menü mit den Einfügebefehlen und Audio aus allen entfernen (2).",
-    "it": "Il pulsante Altre azioni della barra inferiore (1) apre un menu con i comandi di incolla e Rimuovi audio da tutti (2).",
-    "pl": "Przycisk Więcej działań na dolnym pasku (1) otwiera menu z poleceniami wklejania i Usuń dźwięk ze wszystkich (2).",
-    "uk": "Кнопка Інші дії на нижній панелі (1) відкриває меню з командами вставлення й пунктом Прибрати аудіо з усіх (2)."
+    "en": "The More actions button of the bottom bar (1) opens this menu (2).",
+    "ar": "زر مزيد من الإجراءات في الشريط السفلي (1) يفتح هذه القائمة (2).",
+    "bn": "নিচের বারের আরও অ্যাকশন বাটন (1) এই মেনু (2) খোলে।",
+    "es": "El botón Más acciones de la barra inferior (1) abre este menú (2).",
+    "fa": "دکمهٔ اقدامات بیشتر در نوار پایین (1) این منو (2) را باز می‌کند.",
+    "fil": "Binubuksan ng button na Higit pang aksyon sa bottom bar (1) ang menu na ito (2).",
+    "hi": "नीचे की पट्टी का अधिक क्रियाएं बटन (1) यह मेन्यू (2) खोलता है।",
+    "id": "Tombol Tindakan lainnya di bilah bawah (1) membuka menu ini (2).",
+    "ms": "Butang Tindakan lain pada bar bawah (1) membuka menu ini (2).",
+    "pt-BR": "O botão Mais ações da barra inferior (1) abre este menu (2).",
+    "ru": "Кнопка Ещё действия на нижней панели (1) открывает это меню (2).",
+    "th": "ปุ่ม ตัวเลือกเพิ่มเติม ของแถบล่าง (1) เปิดเมนูนี้ (2)",
+    "tr": "Alt çubuğun Diğer işlemler düğmesi (1) bu menüyü (2) açar.",
+    "vi": "Nút Thao tác khác ở thanh dưới cùng (1) mở menu này (2).",
+    "es-ES": "El botón Más acciones de la barra inferior (1) abre este menú (2).",
+    "ur": "نیچے والی بار کا مزید ایکشنز بٹن (1) یہ مینو (2) کھولتا ہے۔",
+    "ja": "下部バーのその他の操作ボタン(1)で、このメニュー(2)が開きます。",
+    "ko": "아래 막대의 더 많은 작업 버튼(1)을 누르면 이 메뉴(2)가 열립니다.",
+    "zh-TW": "底部列的更多操作按鈕(1)會開啟此選單(2)。",
+    "zh-CN": "底部栏的更多操作按钮(1)打开此菜单(2)。",
+    "fr": "Le bouton Plus d’actions de la barre du bas (1) ouvre ce menu (2).",
+    "de": "Der Button Weitere Aktionen der unteren Leiste (1) öffnet dieses Menü (2).",
+    "it": "Il pulsante Altre azioni della barra in basso (1) apre questo menu (2).",
+    "pl": "Przycisk Więcej działań dolnego paska (1) otwiera to menu (2).",
+    "uk": "Кнопка Інші дії на нижній панелі (1) відкриває це меню (2).",
+    "en-GB": "The More actions button of the bottom bar (1) opens this menu (2).",
+    "nl": "De knop Meer acties van de onderste balk (1) opent dit menu (2).",
+    "pt-PT": "O botão Mais ações da barra inferior (1) abre este menu (2).",
+    "ro": "Butonul Alte acțiuni din bara de jos (1) deschide acest meniu (2).",
+    "ta": "கீழ்ப் பட்டையின் மேலும் செயல் பட்டன் (1) இந்த மெனுவைத் (2) திறக்கும்.",
+    "te": "కింది బార్‌లోని మరిన్ని బటన్ (1) ఈ మెనూను (2) తెరుస్తుంది."
    },
    "start": {
     "scene": "demo",
@@ -6380,9 +6713,9 @@
    "highlight": [
     {
      "box": [
-      182,
+      12,
       2220,
-      292,
+      124,
       2325
      ],
      "n": 1,
@@ -6392,7 +6725,7 @@
     {
      "box": [
       0,
-      1700,
+      1394,
       660,
       2232
      ],
@@ -6403,7 +6736,7 @@
    ],
    "crop": [
     0,
-    1479,
+    1290,
     1080,
     2337
    ],
@@ -6439,7 +6772,13 @@
     "de": "Die Effektbibliothek: die Suche (1), die empfohlenen Effekte (2), zuletzt verwendete und favorisierte Effekte (3) und die Kategorien (4).",
     "it": "La Libreria effetti: la ricerca (1), gli effetti consigliati (2), gli effetti recenti e preferiti (3) e le categorie (4).",
     "pl": "Biblioteka efektów: wyszukiwanie (1), polecane efekty (2), ostatnie i ulubione efekty (3) oraz kategorie (4).",
-    "uk": "Бібліотека ефектів: пошук (1), рекомендовані ефекти (2), нещодавні й улюблені ефекти (3) та категорії (4)."
+    "uk": "Бібліотека ефектів: пошук (1), рекомендовані ефекти (2), нещодавні й улюблені ефекти (3) та категорії (4).",
+    "en-GB": "The Effects Library: search (1), the recommended effects (2), recent and favourite effects (3) and the categories (4).",
+    "nl": "De Effectenbibliotheek: zoeken (1), de aanbevolen effecten (2), recente en favoriete effecten (3) en de categorieën (4).",
+    "pt-PT": "A biblioteca de efeitos: pesquisa (1), os efeitos recomendados (2), os efeitos recentes e favoritos (3) e as categorias (4).",
+    "ro": "Bibliotecă de efecte: căutarea (1), efectele recomandate (2), efectele recente și favorite (3) și categoriile (4).",
+    "ta": "எஃபெக்ட் லைப்ரரி: தேடல் (1), பரிந்துரைத்த எஃபெக்ட்கள் (2), சமீபத்திய, பிடித்த எஃபெக்ட்கள் (3), வகைகள் (4).",
+    "te": "ఎఫెక్ట్స్ లైబ్రరీ: సెర్చ్ (1), సిఫార్సు ఎఫెక్ట్‌లు (2), ఇటీవలి, ఫేవరెట్ ఎఫెక్ట్‌లు (3), కేటగిరీలు (4)."
    },
    "start": {
     "scene": "demo",
@@ -6542,7 +6881,13 @@
     "de": "Die Dither-Auswahl: Jedes Muster hat ein kleines Beispielbild (1).",
     "it": "Il selettore del dithering: ogni motivo ha una piccola immagine di esempio (1).",
     "pl": "Wybór ditheringu: każdy wzór ma małe zdjęcie próbki (1).",
-    "uk": "Вибір дизерингу: кожен візерунок має невеликий зразок-зображення (1)."
+    "uk": "Вибір дизерингу: кожен візерунок має невеликий зразок-зображення (1).",
+    "en-GB": "The Dither picker: every pattern has a small sample picture (1).",
+    "nl": "De kiezer voor Dithering: elk patroon heeft een klein voorbeeldplaatje (1).",
+    "pt-PT": "O seletor de pontilhado: cada padrão tem uma pequena imagem de amostra (1).",
+    "ro": "Selectorul Dithering: fiecare model are o mică imagine exemplu (1).",
+    "ta": "டிதர் பிக்கர்: ஒவ்வொரு பேட்டர்னுக்கும் ஒரு சிறு மாதிரிப் படம் உள்ளது (1).",
+    "te": "డిథర్ పికర్: ప్రతి ప్యాటర్న్‌కు చిన్న నమూనా ఫోటో ఉంటుంది (1)."
    },
    "start": {
     "scene": "demo",
@@ -6624,7 +6969,13 @@
     "de": "Der Effekt Partikel: der Schnee in der Vorschau (1) und seine ersten Einstellungen (2).",
     "it": "L’effetto Particelle: la neve nell’anteprima (1) e le sue prime impostazioni (2).",
     "pl": "Efekt Cząsteczki: śnieg w podglądzie (1) i jego pierwsze ustawienia (2).",
-    "uk": "Ефект Частинки: сніг у попередньому перегляді (1) і його перші параметри (2)."
+    "uk": "Ефект Частинки: сніг у попередньому перегляді (1) і його перші параметри (2).",
+    "en-GB": "The Particles effect: the snow in the preview (1) and its first settings (2).",
+    "nl": "Het effect Deeltjes: de sneeuw in het voorbeeld (1) en de eerste instellingen (2).",
+    "pt-PT": "O efeito Partículas: a neve na pré-visualização (1) e as primeiras definições (2).",
+    "ro": "Efectul Particule: zăpada din previzualizare (1) și primele setări (2).",
+    "ta": "பார்ட்டிக்கிள்ஸ் எஃபெக்ட்: ப்ரீவியூவில் பனி (1), அதன் முதல் அமைப்புகள் (2).",
+    "te": "పార్టికల్స్ ఎఫెక్ట్: ప్రివ్యూలో మంచు (1), దాని మొదటి సెట్టింగ్‌లు (2)."
    },
    "start": {
     "scene": "demo",
@@ -6712,7 +7063,13 @@
     "de": "Eine Audioebene auf der Zeitleiste und ihre Werkzeuge: Voreinstellungen, Effekte und KI (1).",
     "it": "Un livello audio sulla timeline e i suoi strumenti: Preset, Effetti e IA (1).",
     "pl": "Warstwa dźwiękowa na osi czasu i jej narzędzia: Presety, Efekty i AI (1).",
-    "uk": "Аудіошар на таймлайні та його інструменти: Пресети, Ефекти й AI (1)."
+    "uk": "Аудіошар на таймлайні та його інструменти: Пресети, Ефекти й AI (1).",
+    "en-GB": "An audio layer on the timeline and its tools: Presets, Effects and AI (1).",
+    "nl": "Een audiolaag op de tijdlijn met zijn tools: Voorinstellingen, Effecten en AI (1).",
+    "pt-PT": "Uma camada de áudio na linha temporal e as suas ferramentas: Predefinições, Efeitos e IA (1).",
+    "ro": "Un strat audio pe cronologie și uneltele lui: Presetări, Efecte și AI (1).",
+    "ta": "டைம்லைனில் ஒரு ஆடியோ லேயரும் அதன் டூல்களும்: ப்ரீசெட்கள், எஃபெக்ட், AI (1).",
+    "te": "టైమ్‌లైన్‌లో ఆడియో లేయర్, దాని టూల్స్: ప్రీసెట్‌లు, ఎఫెక్ట్‌లు, AI (1)."
    },
    "start": {
     "scene": "demo",
@@ -6777,7 +7134,13 @@
     "de": "Zeit strecken (1) im Menü Weitere Aktionen öffnet ein Blatt, in dem du wählst, wie lang die Clips werden (2), und dann auf Anwenden tippst (3).",
     "it": "Ridimensiona durata (1) nel menu Altre azioni apre un foglio in cui scegli quanto diventano lunghe le clip (2) e tocchi Applica (3).",
     "pl": "Rozciągnij czas (1) w menu Więcej działań otwiera arkusz, w którym wybierasz, jak długie mają być klipy (2), i dotykasz Zastosuj (3).",
-    "uk": "Розтягнути час (1) у меню Інші дії відкриває вікно, де ви вибираєте нову тривалість кліпів (2) і торкаєтеся Застосувати (3)."
+    "uk": "Розтягнути час (1) у меню Інші дії відкриває вікно, де ви вибираєте нову тривалість кліпів (2) і торкаєтеся Застосувати (3).",
+    "en-GB": "Stretch Timing (1) in the More actions menu opens a sheet where you pick how long the clips become (2) and tap Apply (3).",
+    "nl": "Timing uitrekken (1) in het menu Meer acties opent een venster waarin je kiest hoe lang de clips worden (2) en op Toepassen tikt (3).",
+    "pt-PT": "Esticar tempos (1), no menu Mais ações, abre um painel onde se escolhe a nova duração dos clipes (2) e se toca em Aplicar (3).",
+    "ro": "Întinde durata (1) din meniul Alte acțiuni deschide o foaie în care alegi cât de lungi devin clipurile (2) și atingi Aplică (3).",
+    "ta": "மேலும் செயல் மெனுவில் உள்ள நேரத்தை நீட்டு (1) ஒரு ஷீட்டைத் திறக்கும்; அதில் கிளிப்கள் எவ்வளவு நீளமாக வேண்டும் என்று தேர்ந்தெடுத்து (2) பயன்படுத்து தட்டுங்கள் (3).",
+    "te": "మరిన్ని మెనూలోని టైమింగ్ స్ట్రెచ్ (1) ఒక షీట్ తెరుస్తుంది; అందులో క్లిప్‌లు ఎంత పొడవు కావాలో ఎంచుకుని (2) అప్లై ట్యాప్ చేస్తారు (3)."
    }
   },
   {
@@ -6810,7 +7173,13 @@
     "de": "Eine beschnittene Ebene: Ihr Pfeil (1) zeigt nach unten auf die Ebene, an der sie beschnitten wird (2).",
     "it": "Un livello ritagliato: la sua freccia (1) punta verso il basso, al livello a cui è ritagliato (2).",
     "pl": "Warstwa z maską przycinającą: jej strzałka (1) wskazuje w dół na warstwę, do której jest przycięta (2).",
-    "uk": "Обрізаний шар: його стрілка (1) вказує вниз на шар, до якого його обрізано (2)."
+    "uk": "Обрізаний шар: його стрілка (1) вказує вниз на шар, до якого його обрізано (2).",
+    "en-GB": "A clipped layer: its arrow (1) points down to the layer it is clipped to (2).",
+    "nl": "Een uitgeknipte laag: het pijltje (1) wijst omlaag naar de laag waarop hij is uitgeknipt (2).",
+    "pt-PT": "Uma camada recortada: a seta (1) aponta para a camada pela qual está recortada (2).",
+    "ro": "Un strat decupat: săgeata lui (1) arată în jos, spre stratul după care e decupat (2).",
+    "ta": "கிளிப் செய்த லேயர்: அதன் அம்புக்குறி (1) அது கிளிப் ஆன லேயரை (2) நோக்கிக் கீழே காட்டுகிறது.",
+    "te": "క్లిప్ అయిన లేయర్: దాని బాణం (1) అది క్లిప్ అయిన లేయర్ వైపు కిందికి చూపిస్తుంది (2)."
    }
   },
   {
@@ -6843,7 +7212,13 @@
     "de": "Innen in einer Gruppe: Das Zahnrad (1) öffnet die Gruppeneinstellungen mit Zeit ändern (2).",
     "it": "All’interno di un gruppo: l’ingranaggio (1) apre le impostazioni del gruppo con Modifica tempi (2).",
     "pl": "Wewnątrz grupy: koło zębate (1) otwiera ustawienia grupy z opcją Zmiana czasu (2).",
-    "uk": "Всередині групи: шестерня (1) відкриває налаштування групи із пунктом Зміна часу (2)."
+    "uk": "Всередині групи: шестерня (1) відкриває налаштування групи із пунктом Зміна часу (2).",
+    "en-GB": "Inside a group: the gear (1) opens the group settings with Re-timing (2).",
+    "nl": "In een groep: het tandwiel (1) opent de groepsinstellingen met Timing aanpassen (2).",
+    "pt-PT": "Dentro de um grupo: a roda dentada (1) abre as definições do grupo com Reajustar tempo (2).",
+    "ro": "În interiorul unui grup: roata dințată (1) deschide setările grupului, cu Retemporizare (2).",
+    "ta": "குரூப்புக்குள்: கியர் (1) ரீ-டைமிங் (2) உள்ள குரூப் அமைப்புகளைத் திறக்கும்.",
+    "te": "గ్రూప్ లోపల: గేర్ (1) రీ-టైమింగ్ (2) ఉన్న గ్రూప్ సెట్టింగ్‌లు తెరుస్తుంది."
    }
   },
   {
@@ -6876,7 +7251,13 @@
     "de": "Wische in einer Kategorie (1) nach links oder rechts (2), um zur nächsten oder vorherigen Kategorie zu wechseln.",
     "it": "All’interno di una categoria (1), scorri a sinistra o a destra (2) per passare alla categoria successiva o precedente.",
     "pl": "Wewnątrz kategorii (1) przesuń palcem w lewo lub w prawo (2), aby przejść do następnej lub poprzedniej kategorii.",
-    "uk": "Всередині категорії (1) проведіть пальцем ліворуч або праворуч (2), щоб перейти до наступної чи попередньої категорії."
+    "uk": "Всередині категорії (1) проведіть пальцем ліворуч або праворуч (2), щоб перейти до наступної чи попередньої категорії.",
+    "en-GB": "Inside a category (1), swipe left or right (2) to go to the next or previous category.",
+    "nl": "In een categorie (1) veeg je naar links of rechts (2) om naar de volgende of vorige categorie te gaan.",
+    "pt-PT": "Dentro de uma categoria (1), deslize para a esquerda ou direita (2) para passar à categoria seguinte ou anterior.",
+    "ro": "Într-o categorie (1), glisează la stânga sau la dreapta (2) ca să treci la categoria următoare sau anterioară.",
+    "ta": "ஒரு வகைக்குள் (1), அடுத்த அல்லது முந்தைய வகைக்குச் செல்ல இடது அல்லது வலது ஸ்வைப் செய்யுங்கள் (2).",
+    "te": "కేటగిరీ లోపల (1), తర్వాతి లేదా మునుపటి కేటగిరీకి వెళ్లడానికి ఎడమకు లేదా కుడికి స్వైప్ చేయండి (2)."
    },
    "start": {
     "scene": "demo",
@@ -6962,7 +7343,13 @@
     "de": "Wenn du einen Effekt nach links wischst (1), erscheint der Papierkorb (2); lass los, um ihn zu löschen.",
     "it": "Scorrendo un effetto verso sinistra (1) appare il cestino (2); rilascia per eliminarlo.",
     "pl": "Przesunięcie efektu w lewo (1) pokazuje kosz (2); puść, aby go usunąć.",
-    "uk": "Якщо провести ефект ліворуч (1), з'явиться кошик (2); відпустіть, щоб видалити його."
+    "uk": "Якщо провести ефект ліворуч (1), з'явиться кошик (2); відпустіть, щоб видалити його.",
+    "en-GB": "Swiping an effect to the left (1) shows the bin (2); let go to delete it.",
+    "nl": "Veeg je een effect naar links (1), dan verschijnt de prullenbak (2); laat los om het te verwijderen.",
+    "pt-PT": "Ao deslizar um efeito para a esquerda (1) aparece o caixote do lixo (2); largue para o eliminar.",
+    "ro": "Când glisezi un efect la stânga (1) apare coșul (2); dă drumul ca să-l ștergi.",
+    "ta": "ஒரு எஃபெக்ட்டை இடதுபுறம் ஸ்வைப் செய்தால் (1) குப்பைத்தொட்டி தெரியும் (2); நீக்க விரலை எடுங்கள்.",
+    "te": "ఎఫెక్ట్‌ను ఎడమకు స్వైప్ చేస్తే (1) చెత్తబుట్ట కనిపిస్తుంది (2); తొలగించడానికి వదలండి."
    }
   }
  ]

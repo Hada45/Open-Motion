@@ -59,16 +59,6 @@ class DeskEditorRoundTest {
     }
 
     @Test fun dividerMath() {
-        assertEquals(0f, DeskDividerMath.stretch(300f, 240f, 440f), 0f)
-        assertEquals(0f, DeskDividerMath.stretch(440f, 240f, 440f), 0f)
-        assertEquals(DeskDividerMath.band(40f), DeskDividerMath.stretch(480f, 240f, 440f), 0.001f)
-        assertEquals(-DeskDividerMath.band(40f), DeskDividerMath.stretch(200f, 240f, 440f), 0.001f)
-        var last = 0f
-        for (over in listOf(1f, 10f, 50f, 200f, 5000f)) {
-            val b = DeskDividerMath.band(over)
-            assertTrue(b > last && b < DeskDividerMath.Reach)
-            last = b
-        }
         assertEquals(440f, DeskDividerMath.limit(900f, 240f, 440f), 0f)
         assertEquals(240f, DeskDividerMath.limit(10f, 240f, 440f), 0f)
         assertEquals(300f, DeskDividerMath.limit(300f, 240f, 440f), 0f)

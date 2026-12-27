@@ -38,6 +38,7 @@ KEY_ALIASES = {"DirectionLeft": "Left", "DirectionRight": "Right", "DirectionUp"
 MOUSE = {"Click": "click", "Scroll": "scroll", "Drag": "drag"}
 STRING_FOLDERS = {"id": "in"}
 RTL = {"ar", "fa", "ur"}
+PARTIAL = {"en-GB"}
 REPO = "https://github.com/Comett1225/AbsentMotion"
 SITE_URL = "https://absentmotion.com/"
 LINUX_ARM64_VERSION = "5.4.1"
@@ -867,6 +868,8 @@ class Site:
         self.files["data/devices.json"] = (SITE / "data/devices.json").read_bytes()
         for extra in sorted((SITE / "secret-56-update-early").glob("*")):
             self.files["secret-56-update-early/" + extra.name] = extra.read_bytes()
+        for extra in sorted((SITE / "altstore").glob("*")):
+            self.files["altstore/" + extra.name] = extra.read_bytes()
 
     def add_app_assets(self):
         self.files["assets/site.css"] = (SITE / "assets/site.css").read_bytes()
@@ -1015,7 +1018,7 @@ def check_text(files):
         text = data.decode()
         lower = text.lower()
         for word in OTHER_EDITORS:
-            if path in ("roadmap.html", "index.html") and word in ("alight", "capcut"):
+            if path == "altstore/source.json" and word == "alight" or path in ("roadmap.html", "index.html") and word in ("alight", "capcut") or path.endswith("projects.html") and word == "davinci":
                 continue
             if word in lower and not path.startswith("effects/thumb"):
                 problems.append("%s: names another editor (%s)" % (path, word))
@@ -1034,7 +1037,21 @@ def supported_tags():
     return re.findall(r'^\s+\w+\("([A-Za-z-]+)", "[^"]+"\)', LANGUAGES_KT.read_text(), re.M)
 
 
-def load_locales(problems):
+def completed(data, names, english):
+    pages = {slug: {k: v for k, v in (("title", p.title), ("summary", p.summary), ("body", p.body)) if v} for slug, p in english.pages.items()}
+    texts = {e["id"]: (SITE / "effects" / (e["id"] + ".md")) for e in english.effects}
+    effects = {}
+    for e in english.effects:
+        have = names["effects"].get(e["id"], {})
+        params = have.get("params", {})
+        presets = {slugify(p["name"]): p["name"] for p in e.get("presets") or []}
+        effects[e["id"]] = dict({"name": e["name"], "description": e["description"]}, **dict(
+            have, params={p["id"]: dict({"label": p["label"], "options": p.get("options")}, **params.get(p["id"], {})) for p in e["params"]}, presets=dict(presets, **have.get("presets", {}))))
+    return (dict(pages=dict(pages, **data["pages"]), effects=dict({k: v.read_text() for k, v in texts.items() if v.is_file()}, **data["effects"]), chrome=dict({k: k for k in CHROME}, **data["chrome"])),
+            {"categories": dict(CATEGORIES, **names["categories"]), "effects": effects})
+
+
+def load_locales(problems, english=None):
     out = []
     supported = set(supported_tags()) - {"en"}
     if not HELP_DATA.is_dir():
@@ -1058,6 +1075,8 @@ def load_locales(problems):
         if not isinstance(data, dict) or set(data) != {"pages", "effects", "chrome"} or not all(isinstance(data[k], dict) for k in data):
             problems.append("%s: needs exactly the objects pages, effects and chrome" % where)
             continue
+        if tag in PARTIAL:
+            data, names = completed(data, names, english)
         out.append(Locale(tag, data, names))
     return out
 
@@ -1264,7 +1283,7 @@ def main():
     site_files, app_files = site.build(), app.build()
     problems = site.errors + app.errors + validate_devices(site.devices)
     english_paths = {p for p in app_files if p.endswith(".html")}
-    for locale in load_locales(problems):
+    for locale in load_locales(problems, app):
         found = validate_locale(locale, app)
         problems += found
         if found:

@@ -29,19 +29,34 @@ class GpuCheckTest {
         }
     }
 
-    @Test fun rightPictureMatches() = assertTrue(GpuCheck.matches(picture(100, color = quad)))
+    @Test fun rightPictureMatches() = assertTrue(CheckPicture.matches(picture(100, color = quad)))
 
-    @Test fun missingStrokeFails() = assertFalse(GpuCheck.matches(picture(100, stroke = false, color = quad)))
+    private fun rounds(spoil: Boolean) = ByteArray(CheckPicture.WIDE * CheckPicture.WIDE * 4).also { px ->
+        for (y in 0 until CheckPicture.WIDE) for (x in 0 until CheckPicture.WIDE) {
+            val dx = kotlin.math.abs(x % 240 - 120)
+            val dy = kotlin.math.abs(y % 240 - 120)
+            val at = (y * CheckPicture.WIDE + x) * 4
+            if (kotlin.math.hypot(dx.toDouble(), dy.toDouble()) > 100) continue
+            if (spoil && (dx > 70 || dy > 70)) px[at + (x + y) % 3] = -1
+            else px[at + if (x / 240 % 2 == 0) 0 else 2] = (if (y / 240 % 2 == 1) 128 else 255).toByte()
+        }
+    }
 
-    @Test fun whitePictureFails() = assertFalse(GpuCheck.matches(picture(0) { _, _ -> intArrayOf(255, 255, 255) }))
+    @Test fun rightCirclesMatch() = assertTrue(CheckPicture.roundsMatch(rounds(spoil = false)))
 
-    @Test fun faintPictureFails() = assertFalse(GpuCheck.matches(picture(100) { x, y -> quad(x, y).map { 230 + it / 10 }.toIntArray() }))
+    @Test fun noiseAroundTheMiddleOfCirclesFails() = assertFalse(CheckPicture.roundsMatch(rounds(spoil = true)))
 
-    @Test fun upsideDownFails() = assertFalse(GpuCheck.matches(picture(100) { x, y -> quad(x, 63 - y) }))
+    @Test fun missingStrokeFails() = assertFalse(CheckPicture.matches(picture(100, stroke = false, color = quad)))
+
+    @Test fun whitePictureFails() = assertFalse(CheckPicture.matches(picture(0) { _, _ -> intArrayOf(255, 255, 255) }))
+
+    @Test fun faintPictureFails() = assertFalse(CheckPicture.matches(picture(100) { x, y -> quad(x, y).map { 230 + it / 10 }.toIntArray() }))
+
+    @Test fun upsideDownFails() = assertFalse(CheckPicture.matches(picture(100) { x, y -> quad(x, 63 - y) }))
 
     @Test fun oldMaliAndPowerVrStartWithOpenGl() {
         listOf("5045\tMali-G52 MC2", "5045\tMali-G51", "5045\tMali-G31 MP2", "5045\tMali-T880 MP12",
-            "4112\tPowerVR Rogue GE8320", "4112\tPowerVR B-Series BXM-8-256", "20803\tAdreno (TM) 735", "20803\tAdreno 735").forEach { assertTrue(it, GpuCheck.vulkanRisky(it)) }
+            "4112\tPowerVR Rogue GE8320", "4112\tPowerVR B-Series BXM-8-256", "20803\tAdreno (TM) 735", "20803\tAdreno 735", "20803\tAdreno (TM) 610").forEach { assertTrue(it, GpuCheck.vulkanRisky(it)) }
         listOf("5045\tMali-G57 MC2", "5045\tMali-G510", "5045\tMali-G310", "5045\tMali-G76 MP10", "5045\tMali-G715-Immortalis MC11",
             "4112\tPowerVR D-Series DXT-48-1536", "20803\tAdreno (TM) 740", "20803\tAdreno (TM) 7350", "20803\tAdreno (TM) 840", "20803\tAdreno (TM) 750", "6880\tSwiftShader Device (Subzero)",
             "garbage", null).forEach { assertFalse("$it", GpuCheck.vulkanRisky(it)) }
@@ -81,7 +96,10 @@ class GpuCheckTest {
         assertEquals(listOf(true), GpuCheck.startOrder(false, null, crashed, risky))
         assertEquals(listOf(false), GpuCheck.startOrder(true, crashed, null, risky))
         assertEquals(listOf(false), GpuCheck.startOrder(false, crashed, "bad", risky))
-        assertEquals(listOf(false, true), GpuCheck.startOrder(false, "bad", "bad", risky))
+        assertEquals(listOf(false, true), GpuCheck.startOrder(false, "bad", "bad") { false })
+        assertEquals(listOf(true, false), GpuCheck.startOrder(false, "bad", "bad") { true })
+        assertEquals(listOf(false, true), GpuCheck.startOrder(false, "bad", "ok", risky))
+        assertEquals(listOf(true, false), GpuCheck.startOrder(false, "ok", "bad", risky))
         assertEquals(listOf(true, false), GpuCheck.startOrder(true, "bad", "ok", risky))
     }
 

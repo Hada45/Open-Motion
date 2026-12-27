@@ -50,7 +50,8 @@
    "step": 0.01,
    "when": {
     "style": [
-     1
+     1,
+     2
     ]
    }
   },
@@ -61,11 +62,13 @@
    "default": 0,
    "options": [
     "Classic",
+    "Standard",
     "Standard"
    ],
    "when": {
     "style": [
-     1
+     1,
+     2
     ]
    }
   },
@@ -79,11 +82,12 @@
    "step": 0.01,
    "when": {
     "style": [
-     1
+     1,
+     2
     ]
    },
    "section": "advanced"
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 key;\nuniform float tolerance;\nuniform float softness;\nuniform float invert;\nuniform float defringe;\nuniform float luma;\nuniform float neutralLuma;\nuniform float style;\nfloat2 chroma(half3 c) { return float2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b); }\nfloat3 yuv(float3 c) {\n    float y = dot(c, float3(0.299, 0.587, 0.114));\n    return float3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));\n}\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    float keep;\n    if (style > 0.5) {\n        if (key.a <= 0.0) return c;\n        float3 e = yuv(float3(unpremul(c).rgb)) - yuv(float3(key.rgb));\n        float d = length(float3(mix(neutralLuma, luma, clamp(length(yuv(float3(key.rgb)).yz) / 0.05, 0.0, 1.0)) * e.x, e.yz));\n        keep = clamp((d - tolerance + softness) / max(softness, 0.0001), 0.0, 1.0);\n    } else {\n        float neutral = 1.0 - clamp(length(chroma(key.rgb)) / 0.05, 0.0, 1.0);\n        float d = length(float3(neutral * dot(float3(unpremul(c).rgb) - float3(key.rgb), float3(0.299, 0.587, 0.114)), chroma(unpremul(c).rgb) - chroma(key.rgb)));\n        keep = smoothstep(tolerance, tolerance + softness + 0.0001, d);\n    }\n    float k = invert > 0.5 ? 1.0 - keep : keep;\n    if (defringe > 0.5 && k > 0.0 && k < 1.0 && c.a > 0.0) {\n        return half4(c.rgb * half(k * k), c.a * half(k));\n    }\n    return c * half(k);\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 key;\nuniform float tolerance;\nuniform float softness;\nuniform float invert;\nuniform float defringe;\nuniform float luma;\nuniform float neutralLuma;\nuniform float style;\nfloat2 chroma(half3 c) { return float2(-0.1687 * c.r - 0.3313 * c.g + 0.5 * c.b, 0.5 * c.r - 0.4187 * c.g - 0.0813 * c.b); }\nfloat3 yuv(float3 c) {\n    float y = dot(c, float3(0.299, 0.587, 0.114));\n    return float3(y, 0.492 * (c.b - y), 0.877 * (c.r - y));\n}\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    float keep;\n    if (style > 0.5) {\n        if (key.a <= 0.0) return c;\n        float3 e = yuv(float3(unpremul(c).rgb)) - yuv(float3(key.rgb));\n        float d = length(float3(mix(neutralLuma, luma, clamp(length(yuv(float3(key.rgb)).yz) / 0.05, 0.0, 1.0)) * e.x, e.yz));\n        if (style > 1.5) keep = smoothstep(tolerance - 1.125 * softness, tolerance + max(0.125 * softness, 0.0001), d);\n        else keep = clamp((d - tolerance + softness) / max(softness, 0.0001), 0.0, 1.0);\n    } else {\n        float neutral = 1.0 - clamp(length(chroma(key.rgb)) / 0.05, 0.0, 1.0);\n        float d = length(float3(neutral * dot(float3(unpremul(c).rgb) - float3(key.rgb), float3(0.299, 0.587, 0.114)), chroma(unpremul(c).rgb) - chroma(key.rgb)));\n        keep = smoothstep(tolerance, tolerance + softness + 0.0001, d);\n    }\n    float k = invert > 0.5 ? 1.0 - keep : keep;\n    if (defringe > 0.5 && style > 1.5) {\n        half3 left = max(c.rgb - key.rgb * c.a * half(1.0 - k), half3(0.0));\n        return half4(left, c.a) * half(k * k);\n    }\n    if (defringe > 0.5 && k > 0.0 && k < 1.0 && c.a > 0.0) {\n        return half4(c.rgb * half(k * k), c.a * half(k));\n    }\n    return c * half(k);\n}\n"
 }

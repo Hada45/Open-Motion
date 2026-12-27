@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
@@ -174,18 +175,20 @@ private fun icon(name: String, stroke: String? = null, fill: String? = null, wid
 
 @Composable
 internal fun LayerParentIcon(modifier: Modifier = Modifier, back: Color = Am.TopBar, ink: Color = Color.White, dot: Color = Am.Accent) {
-    Canvas(modifier.size(40.dp, 42.dp)) {
-        val d = density
-        val line = 1.6f * d
-        drawRoundRect(
-            ink, Offset(9f * d, 11.5f * d), Size(14f * d, 14f * d), CornerRadius(2.5f * d),
-            style = Stroke(line, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.6f * d, 2.6f * d))),
-        )
-        drawRoundRect(back, Offset(16.5f * d, 18.5f * d), Size(13.5f * d, 13.5f * d), CornerRadius(2.5f * d))
-        drawRoundRect(ink, Offset(16.5f * d, 18.5f * d), Size(13.5f * d, 13.5f * d), CornerRadius(2.5f * d), style = Stroke(line))
-        val centre = Offset(32.5f * d, 11.5f * d)
-        drawCircle(back, 6f * d, centre)
-        drawCircle(dot, 6f * d, centre, style = Stroke(line))
-        drawCircle(dot, 2.2f * d, centre)
-    }
+    Canvas(modifier.size(40.dp, 42.dp)) { drawLayerParent(back, ink, dot) }
+}
+
+internal fun DrawScope.drawLayerParent(back: Color = Am.TopBar, ink: Color = Color.White, dot: Color = Am.Accent) {
+    val d = density
+    val line = 1.6f * d
+    drawRoundRect(
+        ink, Offset(9f * d, 11.5f * d), Size(14f * d, 14f * d), CornerRadius(2.5f * d),
+        style = Stroke(line, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.6f * d, 2.6f * d))),
+    )
+    drawRoundRect(back, Offset(16.5f * d, 18.5f * d), Size(13.5f * d, 13.5f * d), CornerRadius(2.5f * d))
+    drawRoundRect(ink, Offset(16.5f * d, 18.5f * d), Size(13.5f * d, 13.5f * d), CornerRadius(2.5f * d), style = Stroke(line))
+    val centre = Offset(32.5f * d, 11.5f * d)
+    drawCircle(back, 6f * d, centre)
+    drawCircle(dot, 6f * d, centre, style = Stroke(line))
+    drawCircle(dot, 2.2f * d, centre)
 }

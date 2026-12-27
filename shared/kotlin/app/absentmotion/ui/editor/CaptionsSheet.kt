@@ -117,7 +117,7 @@ private val ChoiceShape = RoundedCornerShape(6.dp)
 private val Swatches = listOf(0xFFFFFFFF, 0xFFFFE14D, 0xFFFF9F1C, 0xFFFF4D4D, 0xFFFF5FC8, 0xFF00FFA8, 0xFF4DB8FF, 0xFF000000).map { it.toInt() }
 internal val Warning get() = Am.Warning
 
-private var lastStyle = CaptionStyle()
+internal var lastStyle = CaptionStyle()
 
 private const val MaxSrtBytes = 8 shl 20
 
@@ -313,7 +313,7 @@ internal fun CaptionsSheet(state: EditorState, clipId: Long? = null, onClose: ()
     }
     state.fullColor?.let { request ->
         Dialog({ state.fullColor = null }, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-            PhoneScreen(onDismiss = { state.fullColor = null }, title = stringResource(R.string.color), onConfirm = { state.fullColor = null }) { FullColorPicker(state, request) }
+            PhoneScreen(onDismiss = { state.fullColor = null }, title = stringResource(R.string.color), onConfirm = { state.fullColor = null }) { FullColorPicker(state.settings, request, { state.fullColor = null }, {}) }
         }
     }
 }

@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 
 internal object TextIcons {
     val Edit = icon("Edit Text", "M2 16L6.039 6.31A0.5 0.5 0 0 1 6.962 6.31L11 16M22 9L22 16M3.304 13L9.696 13M15 12.5A3.5 3.5 0 1 0 22 12.5A3.5 3.5 0 1 0 15 12.5Z")
+    val Adjust = icon("Adjust Text", "M2.5 17L6.5 6.6A0.5 0.5 0 0 1 7.5 6.6L11.5 17M4 13.5L10 13.5M14 8L22 8M14 15L22 15M17 6L17 10M20 13L20 17")
     val Left = icon("Align Left", "M21 5L3 5M15 12L3 12M17 19L3 19")
     val Centre = icon("Align Centre", "M21 5L3 5M17 12L7 12M19 19L5 19")
     val Right = icon("Align Right", "M21 5L3 5M21 12L9 12M21 19L7 19")

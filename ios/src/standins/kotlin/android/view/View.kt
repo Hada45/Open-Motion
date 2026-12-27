@@ -5,7 +5,7 @@ import android.content.Desk
 
 interface ViewParent { fun requestDisallowInterceptTouchEvent(disallow: Boolean) {} }
 
-open class View(val context: Context = Desk.context) {
+@kotlin.native.ObjCName("DroidView") open class View(val context: Context = Desk.context) {
     val resources: android.content.res.Resources get() = android.content.res.Resources
     open var isEnabled = true
     var keepScreenOn = false

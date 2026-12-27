@@ -52,8 +52,8 @@ class DeskToolFramesTest {
     private class Project(val video: File) : ToolProject {
         val adds = ArrayList<Pair<File, Long>>()
         override fun info(): Map<String, Any?> = mapOf("id" to "p1", "name" to "Test", "width" to 1920, "height" to 1080, "fps" to 30, "durationMs" to 10_000, "timeMs" to 0)
-        override fun layers(): List<Map<String, Any?>> = emptyList()
-        override suspend fun commit(adds: List<Pair<File, Long>>, keys: List<KeyChange>) {
+        override fun layers(groups: Boolean): List<Map<String, Any?>> = emptyList()
+        override suspend fun commit(adds: List<Pair<File, Long>>, keys: List<KeyChange>, changes: List<app.absentmotion.tools.custom.LayerChange>) {
             this.adds += adds.map { (f, at) -> f.copyTo(File(f.parentFile.parentFile, "kept-" + f.name), overwrite = true) to at }
         }
         override fun media() = listOf(ProjectMedia(android.net.Uri.fromFile(video), video.name, "video/mp4", listOf(5L)))

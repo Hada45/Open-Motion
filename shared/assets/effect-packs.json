@@ -7175,6 +7175,644 @@
    ],
    "cover": "classic-fx.ball-action",
    "official": true
+  },
+  {
+   "kind": "effect",
+   "name": "gold-motion-looks",
+   "title": "Gold Motion",
+   "creator": "AbsentMotion",
+   "description": "86 effects inspired by Gold Motion and its creator: crystal, foil and liquid glass looks, 3D blocks, tunnels and folds, holograms, neon lines, ink and comic drawing, glitches, blooms, springy motion and moving patterns.",
+   "tags": [
+    "3D",
+    "Glass",
+    "Glow",
+    "Glitch",
+    "Drawing",
+    "Color",
+    "Distort",
+    "Motion"
+   ],
+   "added": "2026-12-25T07:23:01Z",
+   "file": "effects/gold-motion-looks/gold-motion-looks.abmfx",
+   "bytes": 110689,
+   "sha256": "75b6ff874db70bbcd1e5a109a1964642a330c47e0dc0957e420d25361b9bbdec",
+   "minVersion": 61,
+   "credit": "Inspired by Gold Motion and its creator; every shader written new by the AbsentMotion team",
+   "contents": [
+    {
+     "id": "gold-motion-looks.anamorphic-streaks",
+     "name": "Anamorphic Streaks",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/anamorphic-streaks.webp",
+     "hero": "effects/gold-motion-looks/thumbs/anamorphic-streaks.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.anime-flame",
+     "name": "Anime Flame",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/anime-flame.webp",
+     "hero": "effects/gold-motion-looks/thumbs/anime-flame.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.aurora-filaments",
+     "name": "Aurora Filaments",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/aurora-filaments.webp",
+     "hero": "effects/gold-motion-looks/thumbs/aurora-filaments.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.block-tunnel",
+     "name": "Block Tunnel",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/block-tunnel.webp",
+     "hero": "effects/gold-motion-looks/thumbs/block-tunnel.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.bloom-haze",
+     "name": "Bloom Haze",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/bloom-haze.webp",
+     "hero": "effects/gold-motion-looks/thumbs/bloom-haze.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.card-floating",
+     "name": "Floating Card",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/card-floating.webp",
+     "hero": "effects/gold-motion-looks/thumbs/card-floating.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.cell-energy",
+     "name": "Cell Energy Skin",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/cell-energy.webp",
+     "hero": "effects/gold-motion-looks/thumbs/cell-energy.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.cinematic-lens",
+     "name": "Cinematic Lens",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/cinematic-lens.webp",
+     "hero": "effects/gold-motion-looks/thumbs/cinematic-lens.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.circle-mosaic",
+     "name": "Circle Mosaic",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/circle-mosaic.webp",
+     "hero": "effects/gold-motion-looks/thumbs/circle-mosaic.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.color-swap",
+     "name": "Color Swap",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/color-swap.webp",
+     "hero": "effects/gold-motion-looks/thumbs/color-swap.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.comic-ink",
+     "name": "Comic Ink",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/comic-ink.webp",
+     "hero": "effects/gold-motion-looks/thumbs/comic-ink.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.comic-shadow-lines",
+     "name": "Comic Shadow Lines",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/comic-shadow-lines.webp",
+     "hero": "effects/gold-motion-looks/thumbs/comic-shadow-lines.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.contour-engraver",
+     "name": "Contour Engraver",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/contour-engraver.webp",
+     "hero": "effects/gold-motion-looks/thumbs/contour-engraver.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.cosmic-rings",
+     "name": "Cosmic Rings",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/cosmic-rings.webp",
+     "hero": "effects/gold-motion-looks/thumbs/cosmic-rings.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.crystal-refraction",
+     "name": "Crystal Refraction",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/crystal-refraction.webp",
+     "hero": "effects/gold-motion-looks/thumbs/crystal-refraction.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.decay-bounce",
+     "name": "Decay Bounce",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/decay-bounce.webp",
+     "hero": "effects/gold-motion-looks/thumbs/decay-bounce.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.depth-bokeh",
+     "name": "Depth Bokeh",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/depth-bokeh.webp",
+     "hero": "effects/gold-motion-looks/thumbs/depth-bokeh.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.diamond-facets",
+     "name": "Diamond Facets",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/diamond-facets.webp",
+     "hero": "effects/gold-motion-looks/thumbs/diamond-facets.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.elastic-fisheye",
+     "name": "Elastic Fisheye",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/elastic-fisheye.webp",
+     "hero": "effects/gold-motion-looks/thumbs/elastic-fisheye.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.elastic-glass",
+     "name": "Elastic Glass",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/elastic-glass.webp",
+     "hero": "effects/gold-motion-looks/thumbs/elastic-glass.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.elastic-scale",
+     "name": "Elastic Scale",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/elastic-scale.webp",
+     "hero": "effects/gold-motion-looks/thumbs/elastic-scale.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.engraved-light",
+     "name": "Engraved Light",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/engraved-light.webp",
+     "hero": "effects/gold-motion-looks/thumbs/engraved-light.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.film-density",
+     "name": "Film Density",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/film-density.webp",
+     "hero": "effects/gold-motion-looks/thumbs/film-density.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.flow-smear",
+     "name": "Flow Smear",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/flow-smear.webp",
+     "hero": "effects/gold-motion-looks/thumbs/flow-smear.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.fluid-ink",
+     "name": "Fluid Ink",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/fluid-ink.webp",
+     "hero": "effects/gold-motion-looks/thumbs/fluid-ink.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.fluid-refraction",
+     "name": "Fluid Refraction",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/fluid-refraction.webp",
+     "hero": "effects/gold-motion-looks/thumbs/fluid-refraction.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.focus-pull",
+     "name": "Focus Pull",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/focus-pull.webp",
+     "hero": "effects/gold-motion-looks/thumbs/focus-pull.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.frosted-bloom",
+     "name": "Frosted Bloom",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/frosted-bloom.webp",
+     "hero": "effects/gold-motion-looks/thumbs/frosted-bloom.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.glyph-dots",
+     "name": "Dot Ripple Matrix",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/glyph-dots.webp",
+     "hero": "effects/gold-motion-looks/thumbs/glyph-dots.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.gold-foil",
+     "name": "Molten Gold",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/gold-foil.webp",
+     "hero": "effects/gold-motion-looks/thumbs/gold-foil.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.grain-blur",
+     "name": "Grain Blur",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/grain-blur.webp",
+     "hero": "effects/gold-motion-looks/thumbs/grain-blur.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.granite",
+     "name": "Granite",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/granite.webp",
+     "hero": "effects/gold-motion-looks/thumbs/granite.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.heat-haze",
+     "name": "Heat Haze",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/heat-haze.webp",
+     "hero": "effects/gold-motion-looks/thumbs/heat-haze.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.heatmap-scanner",
+     "name": "Heatmap Scanner",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/heatmap-scanner.webp",
+     "hero": "effects/gold-motion-looks/thumbs/heatmap-scanner.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.hologram-depth-scan",
+     "name": "Hologram Depth Scan",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/hologram-depth-scan.webp",
+     "hero": "effects/gold-motion-looks/thumbs/hologram-depth-scan.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.hologram-light-field",
+     "name": "Hologram Light Field",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/hologram-light-field.webp",
+     "hero": "effects/gold-motion-looks/thumbs/hologram-light-field.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.holographic-foil",
+     "name": "Holographic Foil",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/holographic-foil.webp",
+     "hero": "effects/gold-motion-looks/thumbs/holographic-foil.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.hue-bands",
+     "name": "Hue Bands",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/hue-bands.webp",
+     "hero": "effects/gold-motion-looks/thumbs/hue-bands.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.hue-fan",
+     "name": "Hue Fan",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/hue-fan.webp",
+     "hero": "effects/gold-motion-looks/thumbs/hue-fan.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.hue-tunnel",
+     "name": "Hue Tunnel",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/hue-tunnel.webp",
+     "hero": "effects/gold-motion-looks/thumbs/hue-tunnel.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.infinite-corridor",
+     "name": "Mirror Corridor",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/infinite-corridor.webp",
+     "hero": "effects/gold-motion-looks/thumbs/infinite-corridor.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.infrared-bloom",
+     "name": "Infrared Bloom",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/infrared-bloom.webp",
+     "hero": "effects/gold-motion-looks/thumbs/infrared-bloom.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.kinetic-ink",
+     "name": "Kinetic Ink",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/kinetic-ink.webp",
+     "hero": "effects/gold-motion-looks/thumbs/kinetic-ink.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.lens-breathing",
+     "name": "Lens Breathing",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/lens-breathing.webp",
+     "hero": "effects/gold-motion-looks/thumbs/lens-breathing.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.lens-explode",
+     "name": "Light Explosion",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/lens-explode.webp",
+     "hero": "effects/gold-motion-looks/thumbs/lens-explode.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.lens-transition",
+     "name": "Lens Transition",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/lens-transition.webp",
+     "hero": "effects/gold-motion-looks/thumbs/lens-transition.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.liquid-chrome",
+     "name": "Liquid Chrome",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/liquid-chrome.webp",
+     "hero": "effects/gold-motion-looks/thumbs/liquid-chrome.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.liquid-lenses",
+     "name": "Liquid Lenses",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/liquid-lenses.webp",
+     "hero": "effects/gold-motion-looks/thumbs/liquid-lenses.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.luma-threads",
+     "name": "Luma Threads",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/luma-threads.webp",
+     "hero": "effects/gold-motion-looks/thumbs/luma-threads.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.neon-contour-tubes",
+     "name": "Neon Contour Tubes",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/neon-contour-tubes.webp",
+     "hero": "effects/gold-motion-looks/thumbs/neon-contour-tubes.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.orbit-chroma",
+     "name": "Orbit Chroma",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/orbit-chroma.webp",
+     "hero": "effects/gold-motion-looks/thumbs/orbit-chroma.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.organic-growth",
+     "name": "Organic Growth",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/organic-growth.webp",
+     "hero": "effects/gold-motion-looks/thumbs/organic-growth.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.origami-facets",
+     "name": "Origami Facets",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/origami-facets.webp",
+     "hero": "effects/gold-motion-looks/thumbs/origami-facets.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.palette-compression",
+     "name": "Palette Compression",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/palette-compression.webp",
+     "hero": "effects/gold-motion-looks/thumbs/palette-compression.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.paper-cut-layers",
+     "name": "Paper Cut Layers",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/paper-cut-layers.webp",
+     "hero": "effects/gold-motion-looks/thumbs/paper-cut-layers.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.particle-trails",
+     "name": "Particle Trails",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/particle-trails.webp",
+     "hero": "effects/gold-motion-looks/thumbs/particle-trails.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.perspective-fold",
+     "name": "Perspective Fold",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/perspective-fold.webp",
+     "hero": "effects/gold-motion-looks/thumbs/perspective-fold.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.phosphor-mask",
+     "name": "Phosphor Mask",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/phosphor-mask.webp",
+     "hero": "effects/gold-motion-looks/thumbs/phosphor-mask.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.photon-trails",
+     "name": "Photon Trails",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/photon-trails.webp",
+     "hero": "effects/gold-motion-looks/thumbs/photon-trails.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.plasma-veins",
+     "name": "Plasma Veins",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/plasma-veins.webp",
+     "hero": "effects/gold-motion-looks/thumbs/plasma-veins.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.polar-pinch",
+     "name": "Polar Pinch",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/polar-pinch.webp",
+     "hero": "effects/gold-motion-looks/thumbs/polar-pinch.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.poly-trace",
+     "name": "Poly Trace",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/poly-trace.webp",
+     "hero": "effects/gold-motion-looks/thumbs/poly-trace.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.prism-field",
+     "name": "Prism Field",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/prism-field.webp",
+     "hero": "effects/gold-motion-looks/thumbs/prism-field.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.quantum-glitch",
+     "name": "Quantum Glitch",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/quantum-glitch.webp",
+     "hero": "effects/gold-motion-looks/thumbs/quantum-glitch.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.radial-focus",
+     "name": "Radial Focus",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/radial-focus.webp",
+     "hero": "effects/gold-motion-looks/thumbs/radial-focus.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.rgb-depth-stack",
+     "name": "RGB Depth Stack",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/rgb-depth-stack.webp",
+     "hero": "effects/gold-motion-looks/thumbs/rgb-depth-stack.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.rgb-rim-light",
+     "name": "RGB Rim Light",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/rgb-rim-light.webp",
+     "hero": "effects/gold-motion-looks/thumbs/rgb-rim-light.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.ripple-lattice",
+     "name": "Ripple Lattice",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/ripple-lattice.webp",
+     "hero": "effects/gold-motion-looks/thumbs/ripple-lattice.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.rolling-shutter",
+     "name": "Rolling Shutter",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/rolling-shutter.webp",
+     "hero": "effects/gold-motion-looks/thumbs/rolling-shutter.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.rotation-spring",
+     "name": "Rotation Spring",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/rotation-spring.webp",
+     "hero": "effects/gold-motion-looks/thumbs/rotation-spring.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.sakura-petals",
+     "name": "Cherry Blossom",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/sakura-petals.webp",
+     "hero": "effects/gold-motion-looks/thumbs/sakura-petals.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.scanline-drift",
+     "name": "Scanline Drift",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/scanline-drift.webp",
+     "hero": "effects/gold-motion-looks/thumbs/scanline-drift.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.signal-tear",
+     "name": "Signal Tear",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/signal-tear.webp",
+     "hero": "effects/gold-motion-looks/thumbs/signal-tear.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.smoke-warp",
+     "name": "Smoke Warp",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/smoke-warp.webp",
+     "hero": "effects/gold-motion-looks/thumbs/smoke-warp.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.solar-flare-grade",
+     "name": "Solar Flare Grade",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/solar-flare-grade.webp",
+     "hero": "effects/gold-motion-looks/thumbs/solar-flare-grade.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.spectral-grade",
+     "name": "Spectral Grade",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/spectral-grade.webp",
+     "hero": "effects/gold-motion-looks/thumbs/spectral-grade.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.starburst-prism",
+     "name": "Starburst Prism",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/starburst-prism.webp",
+     "hero": "effects/gold-motion-looks/thumbs/starburst-prism.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.teal-gold",
+     "name": "Teal and Gold",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/teal-gold.webp",
+     "hero": "effects/gold-motion-looks/thumbs/teal-gold.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.velvet-bloom",
+     "name": "Velvet Bloom",
+     "version": 1,
+     "minVersion": 63,
+     "thumbnail": "effects/gold-motion-looks/thumbs/velvet-bloom.webp",
+     "hero": "effects/gold-motion-looks/thumbs/velvet-bloom.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.voronoi-crystal",
+     "name": "Voronoi Crystal",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/voronoi-crystal.webp",
+     "hero": "effects/gold-motion-looks/thumbs/voronoi-crystal.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.voxel-relief",
+     "name": "Voxel Relief",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/voxel-relief.webp",
+     "hero": "effects/gold-motion-looks/thumbs/voxel-relief.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.warp-chroma",
+     "name": "Warp Chroma",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/warp-chroma.webp",
+     "hero": "effects/gold-motion-looks/thumbs/warp-chroma.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.wave-extrusion",
+     "name": "Wave Extrusion",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/wave-extrusion.webp",
+     "hero": "effects/gold-motion-looks/thumbs/wave-extrusion.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.wave-terrain",
+     "name": "Wave Terrain",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/wave-terrain.webp",
+     "hero": "effects/gold-motion-looks/thumbs/wave-terrain.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.wireframe-stars",
+     "name": "Wireframe Stars",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/wireframe-stars.webp",
+     "hero": "effects/gold-motion-looks/thumbs/wireframe-stars.hero.webp"
+    },
+    {
+     "id": "gold-motion-looks.woven-crosshatch",
+     "name": "Woven Crosshatch",
+     "version": 1,
+     "thumbnail": "effects/gold-motion-looks/thumbs/woven-crosshatch.webp",
+     "hero": "effects/gold-motion-looks/thumbs/woven-crosshatch.hero.webp"
+    }
+   ],
+   "cover": "gold-motion-looks.gold-foil",
+   "official": true
   }
  ]
 }

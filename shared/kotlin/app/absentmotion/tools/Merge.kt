@@ -109,7 +109,7 @@ suspend fun mergeVideos(context: Context, clips: List<MergeClip>, job: MergeJob,
     var finished = false
     try {
         when {
-            PlatformFeatures.desktop -> mergeOnDesktop(clips.map { it.picked.uri.toString() }, facts, job, out, progress)
+            PlatformFeatures.fileMedia -> mergeOnDesktop(clips.map { it.picked.uri.toString() }, facts, job, out, progress)
             job.copy -> joinCopies(app, clips, out, progress)
             else -> {
                 val heard = job.audioKbps > 0

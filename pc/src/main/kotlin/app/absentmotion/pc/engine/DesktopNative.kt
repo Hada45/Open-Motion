@@ -48,6 +48,10 @@ object DesktopNative {
     external fun warpPointer(x: Int, y: Int): Boolean
     external fun create(): Long
     external fun gpuState(): Int
+    external fun watchDrawing(file: String)
+    external fun shaderFolder(folder: String, version: String)
+    external fun planesDifference(handle: Long, deep: Boolean): Int
+    external fun previewTimes(): FloatArray
     external fun useSoftware(on: Boolean)
     external fun gpuLost(handle: Long): Boolean
     external fun trim(handle: Long)
@@ -57,6 +61,8 @@ object DesktopNative {
     external fun gpuBytes(handle: Long): Long
     external fun gpuName(): String
     external fun destroy(handle: Long)
+    external fun setAudio(handle: Long, source: Long, data: ByteArray)
+    external fun effectPicture(name: String, png: ByteArray)
     external fun loadEffect(handle: Long, xml: String): String
     external fun setScene(handle: Long, xml: String, keepHeld: Boolean = false): String?
     external fun setSceneFile(handle: Long, path: String, keepHeld: Boolean): String?
@@ -79,6 +85,10 @@ object DesktopNative {
     external fun layerQuad(handle: Long, id: Long, timeMs: Double): FloatArray?
     external fun renderPreview(handle: Long, timeMs: Double, width: Int, height: Int, address: Long, rowBytes: Long, scale: Float, dx: Float, dy: Float, background: Int,
         selectedId: Long, handles: Int, pixels: Boolean, pixelDivisor: Int, gridSpacing: Float, solo: Int, soloIds: LongArray?, guides: FloatArray, refPx: Float): Boolean
+    external fun samePreview(handle: Long, timeMs: Double, layer: Long, width: Int, height: Int, scale: Float, dx: Float, dy: Float, background: Int,
+        selectedId: Long, handles: Int, pixels: Boolean, pixelDivisor: Int, gridSpacing: Float, solo: Int, soloIds: LongArray?, guides: FloatArray, refPx: Float): Boolean
+    external fun previewReady(handle: Long): Boolean
+    external fun takePreview(handle: Long, address: Long, width: Int, height: Int, rowBytes: Long): Boolean
     external fun still(handle: Long, timeMs: Double, width: Int, height: Int, accurate: Boolean): ByteArray?
     external fun stillInto(handle: Long, timeMs: Double, width: Int, height: Int, out: ByteArray): Boolean
     external fun exportFrame(handle: Long, timeMs: Double, width: Int, height: Int, out: ByteArray): Int
@@ -86,10 +96,13 @@ object DesktopNative {
     external fun worked(): Long
     external fun setPixels(handle: Long, uri: String, width: Int, height: Int, argb: IntArray): Boolean
     external fun setModel(uri: String, positions: FloatArray?, normals: FloatArray?, uvs: FloatArray?, colors: IntArray?, triangles: IntArray?, slots: IntArray?, twoSided: Boolean,
-                          parts: IntArray?, skinInts: IntArray?, skinFloats: FloatArray?): Boolean
+                          parts: IntArray?, skinInts: IntArray?, skinFloats: FloatArray?, surfaces: FloatArray?): Boolean
     external fun dropPicture(handle: Long, uri: String)
     external fun setCameraView(handle: Long, on: Boolean)
+    external fun setSpaceView(handle: Long, on: Boolean, yaw: Float, pitch: Float, distance: Float, panX: Float, panY: Float, panZ: Float)
     external fun setAccurateBlur(handle: Long, on: Boolean)
+    external fun setPlaying(handle: Long, on: Boolean)
+    external fun setMoving(handle: Long, on: Boolean)
     external fun stopPreview()
     external fun propertyNumbers(handle: Long, layerId: Long, effect: Int, name: String, timeMs: Double): FloatArray?
     external fun layerMatrix(handle: Long, id: Long, timeMs: Double): FloatArray?

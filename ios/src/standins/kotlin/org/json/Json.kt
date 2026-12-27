@@ -156,7 +156,7 @@ class JSONObject() {
     fun optJSONObject(name: String): JSONObject? = map[name] as? JSONObject
     fun getJSONObject(name: String): JSONObject = get(name) as? JSONObject ?: throw JSONException("Value at $name is not a JSONObject")
 
-    internal fun writeTo(sb: StringBuilder, indent: Int, depth: Int) {
+    fun writeTo(sb: StringBuilder, indent: Int, depth: Int) {
         sb.append('{')
         var first = true
         for ((k, v) in map) {
@@ -227,7 +227,7 @@ class JSONArray() : Iterable<Any?> {
     fun getJSONArray(index: Int): JSONArray = get(index) as? JSONArray ?: throw JSONException("Value at $index is not a JSONArray")
     fun join(separator: String): String = list.joinToString(separator) { StringBuilder().also { sb -> write(sb, it, 0, 0) }.toString() }
 
-    internal fun writeTo(sb: StringBuilder, indent: Int, depth: Int) {
+    fun writeTo(sb: StringBuilder, indent: Int, depth: Int) {
         sb.append('[')
         list.forEachIndexed { i, v ->
             if (i > 0) sb.append(',')
@@ -246,6 +246,7 @@ class JSONArray() : Iterable<Any?> {
 
 class JSONTokener(private val text: String) {
     private var pos = 0
+    private var depth = 0
 
     private fun skip() {
         while (pos < text.length) {
@@ -274,11 +275,16 @@ class JSONTokener(private val text: String) {
         skip()
         if (pos >= text.length) throw syntaxError("End of input")
         return when (text[pos]) {
-            '{' -> readObject()
-            '[' -> readArray()
+            '{' -> nested(::readObject)
+            '[' -> nested(::readArray)
             '"', '\'' -> readString(text[pos++])
             else -> readLiteral()
         }
+    }
+
+    private fun <T> nested(read: () -> T): T {
+        if (++depth > 256) throw syntaxError("Nested too deep")
+        return read().also { depth-- }
     }
 
     private fun readObject(): JSONObject {

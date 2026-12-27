@@ -163,7 +163,7 @@ class DeskAppearanceTest {
         }
         assertTrue(calls.size >= 25)
         calls.forEach { (name, call) ->
-            val styled = call.contains(".withUiFont()") || call.contains("textStyle = Mixed")
+            val styled = call.contains(".withUiFont()") || call.contains("textStyle = Mixed") || call.contains("FontFamily.Monospace")
             assertTrue("$name: $call", styled || call.startsWith("OutlinedTextField") && !call.contains("textStyle"))
         }
     }
@@ -173,12 +173,12 @@ class DeskAppearanceTest {
         val hind = UiFonts.family(listOf(File(fonts, "Hind/Hind-Regular.ttf") to 400))!!
         val res = File("../shared/res")
         fun sample(folder: String) = Regex("<string name=\"desk_menu_previous_bookmark\">(.*?)</string>").find(File(res, "$folder/strings.xml").readText())!!.groupValues[1].filterNot { it.isWhitespace() }
-        val lacking = listOf("values-hi", "values-bn", "values-ar", "values-fa", "values-ur", "values-th", "values-ja", "values-ko", "values-zh-rCN", "values-zh-rTW")
+        val lacking = listOf("values-hi", "values-bn", "values-ar", "values-fa", "values-ur", "values-th", "values-ja", "values-ko", "values-zh-rCN", "values-zh-rTW", "values-ta", "values-te")
         val widths = HashMap<String, Pair<Int, Int>>()
         runSkikoComposeUiTest(size = Size(200f, 100f)) {
             setContent {
                 val measurer = rememberTextMeasurer()
-                fun width(text: String, family: FontFamily?) = measurer.measure(text, TextStyle(fontSize = 20.sp, fontFamily = family)).size.width
+                fun width(text: String, family: FontFamily?) = measurer.measure(text, TextStyle(fontSize = 200.sp, fontFamily = family)).size.width
                 for (folder in lacking + "values-uk") widths[folder] = width(sample(folder), null) to width(sample(folder), bangers)
                 widths["latin"] = width("PreviousBookmark", null) to width("PreviousBookmark", bangers)
                 widths["hind"] = width(sample("values-hi"), null) to width(sample("values-hi"), hind)

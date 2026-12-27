@@ -47,6 +47,41 @@ class AddedEffectStagesTest {
         assertEquals(listOf(255, 255, 255), centre(json(sksl)).take(3))
     }
 
+    @Test fun anEndlessNameOrGapInAnOldSampleCallIsRefused() {
+        val handle = DesktopNative.create()
+        try {
+            for (call in listOf("sample(" + "a".repeat(60_000), "sample" + " ".repeat(60_000) + "x")) {
+                val answer = DesktopNative.loadEffect(handle, """<effect id="user.endless" sksl="uniform shader image; half4 main(float2 p) { $call }" />""")
+                assertTrue(answer.take(200), answer.startsWith("shader error"))
+            }
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun functionsThatDoubleTheirCallsWithoutEndAreRefused() {
+        fun doubling(levels: Int) = "uniform shader image; float f0(float x) { return x; } " + (1 until levels).joinToString("") { "float f$it(float x) { return f${it - 1}(x) + f${it - 1}(x * 2.0); } " } +
+            "half4 main(float2 p) { return image.eval(p + f${levels - 1}(p.x) * 0.0); }"
+        val handle = DesktopNative.create()
+        try {
+            fun load(levels: Int) = DesktopNative.loadEffect(handle, """<effect id="user.doubling" sksl="${doubling(levels)}" />""")
+            assertEquals("ok", load(14))
+            assertTrue(load(40), load(40).startsWith("shader error"))
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun anEffectMayUseTheNamesTheGraphicsLibraryUsesItself() {
+        fun effect(name: String, colour: String, extra: String = "") = json("uniform shader image;$extra\nhalf4 main(float2 p) { float3 $name = float3(p / 400.0, 0.5); " +
+            "for (int i = 0; i < 2; i++) { float3 $name = float3(p.y / 400.0); if ($name.x > 2.0) return half4(1.0); } half4 $colour = image.eval(p); return half4(half3($name) * $colour.a, 1.0); }")
+        val plain = render(effect("place", "tone"))
+        assertTrue(plain.contentEquals(render(effect("pos", "inColor"))))
+        assertTrue(plain.contentEquals(render(effect("pos", "destColor"))))
+        val setting = """[{"id":"pos","label":"Position","type":"float","default":0.4,"min":0,"max":1}]"""
+        near(102, centre(json("uniform shader image; uniform float pos; half4 main(float2 p) { return half4(half(pos), 0.0, 0.0, 1.0); }", params = setting))[0])
+    }
+
     @Test fun aPassRendersIntoAHalfSizeBufferThatTheOutputReads() {
         val pass = "uniform shader image; uniform float4 screen; half4 main(float2 p) { return half4(half(screen.z / 1000.0), 0.0, 0.0, 1.0); }"
         val out = "uniform shader image; uniform shader small; half4 main(float2 p) { return small.eval(p); }"

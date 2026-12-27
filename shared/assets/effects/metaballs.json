@@ -1,0 +1,78 @@
+{
+ "id": "metaballs",
+ "name": "Metaballs",
+ "aliases": [
+  "Blobs",
+  "Lava Lamp",
+  "Gooey"
+ ],
+ "category": "procedural",
+ "since": "6.0.0",
+ "description": "Soft blobs float around and melt into each other. They use two colours with soft light, or show the layer itself inside the blobs. Everything outside the blobs is transparent.",
+ "params": [
+  {
+   "id": "count",
+   "label": "Count",
+   "type": "float",
+   "default": 6,
+   "min": 1,
+   "max": 16,
+   "step": 1
+  },
+  {
+   "id": "radius",
+   "label": "Size",
+   "type": "float",
+   "default": 0.16,
+   "min": 0.03,
+   "max": 0.5,
+   "step": 0.005
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.01
+  },
+  {
+   "id": "goo",
+   "label": "Smoothness",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "color1",
+   "label": "Color 1",
+   "type": "color",
+   "default": "#ff4f8b"
+  },
+  {
+   "id": "color2",
+   "label": "Color 2",
+   "type": "color",
+   "default": "#4f7bff"
+  },
+  {
+   "id": "useLayer",
+   "label": "Use Layer As Color",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "light",
+   "label": "Light",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float count;\nuniform float radius;\nuniform float speed;\nuniform float goo;\nlayout(color) uniform half4 color1;\nlayout(color) uniform half4 color2;\nuniform float useLayer;\nuniform float light;\nfloat h1(float n) { return fract(sin(n * 12.9898 + 4.1414) * 43758.5453); }\nhalf4 main(float2 coord) {\n    float base = min(size.x, size.y);\n    float rad = radius * base;\n    float m = mix(1.4, 3.0, goo);\n    float R2 = rad * rad * m * m;\n    float T = pow(1.0 - 1.0 / (m * m), 3.0);\n    float t = time * speed;\n    float f = 0.0;\n    float2 g = float2(0.0);\n    float3 colSum = float3(0.0);\n    float total = max(count, 1.0);\n    for (int i = 0; i < 16; i++) {\n        if (float(i) >= total) break;\n        float fi = float(i);\n        float2 c = float2(0.5 + 0.38 * sin(t * (0.35 + 0.65 * h1(fi + 1.0)) + 6.2831 * h1(fi + 2.0)),\n                          0.5 + 0.38 * sin(t * (0.3 + 0.7 * h1(fi + 3.0)) + 6.2831 * h1(fi + 4.0))) * size;\n        float r = (0.65 + 0.7 * h1(fi + 5.0));\n        float2 d = coord - c;\n        float u = dot(d, d) / (R2 * r * r);\n        if (u < 1.0) {\n            float w = pow(1.0 - u, 3.0);\n            f += w;\n            g += 3.0 * pow(1.0 - u, 2.0) * (-2.0 * d / (R2 * r * r));\n            float mixT = total > 1.5 ? fi / (total - 1.0) : 0.0;\n            colSum += w * mix(float3(color1.rgb), float3(color2.rgb), mixT);\n        }\n    }\n    float gl = max(length(g), 0.00001);\n    float dist = (f - T) / gl;\n    float a = clamp(dist + 0.5, 0.0, 1.0);\n    if (a <= 0.0) return half4(0.0);\n    float hn = clamp((f - T) / (1.0 - T), 0.0, 1.0);\n    float3 baseC = colSum / max(f, 0.00001);\n    half4 under = image.eval(coord);\n    if (useLayer > 0.5) { baseC = float3(unpremul(under).rgb); a *= float(under.a); }\n    float2 slope = g / (1.0 - T) * rad * 0.9 / max(sqrt(hn) + 0.25, 0.25);\n    float3 n = normalize(float3(-slope, 1.0));\n    float3 L = normalize(float3(-0.45, -0.6, 0.75));\n    float diff = dot(n, L);\n    float spec = pow(max(dot(n, normalize(L + float3(0.0, 0.0, 1.0))), 0.0), 28.0);\n    float lit = 1.0 + light * (0.5 * (diff - 0.7) * 1.2);\n    float rim = pow(1.0 - n.z, 2.0);\n    float3 rgb = baseC * lit + light * (0.3 * spec + 0.06 * rim);\n    rgb = clamp(rgb, 0.0, 1.0);\n    return half4(half3(rgb * a), half(a));\n}"
+}

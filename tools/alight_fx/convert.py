@@ -25,7 +25,7 @@ namespace union class typedef template this packed goto external superp extern c
 trunc inverse transpose determinant sinh cosh tanh asinh acosh atanh isinf isnan modf outerProduct floatBitsToInt floatBitsToUint
 intBitsToFloat uintBitsToFloat packUnorm2x16 packSnorm2x16 packHalf2x16 unpackUnorm2x16 unpackSnorm2x16 unpackHalf2x16 uint uint2
 uint3 uint4 image coord screen layer fromLayer toLayer time duration orient main switch case default lerp""".split())
-ENGINE_NAMES = {"image", "size", "time", "layer", "fromLayer", "toLayer", "screen", "duration", "cycles", "orient", "paletteSize",
+ENGINE_NAMES = {"image", "size", "time", "layer", "fromLayer", "toLayer", "imported", "content", "screen", "duration", "cycles", "orient", "paletteSize",
                 "paletteSpread", "swatches", "glyphCount", "glyphColumns", "glyphCell", "visible", "pixel", "sourceInset", "beat",
                 "beatTime", "beatIndex", "coord", "cropped"}
 BUILTINS = set("""radians degrees sin cos tan asin acos atan pow exp log exp2 log2 sqrt inversesqrt abs sign floor ceil fract mod min max

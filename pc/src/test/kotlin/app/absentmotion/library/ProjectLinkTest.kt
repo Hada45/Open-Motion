@@ -268,7 +268,7 @@ class ProjectLinkTest {
     @Suppress("DEPRECATION")
     @OptIn(ExperimentalTestApi::class)
     @Test fun clipboardIconPastesAndProgressDialogCompletesWithOpenAndClose() {
-        val bytes = scene("Summer Edit")
+        val bytes = String(scene("Summer Edit")).replace("/>", """><text id="77" startTime="0" endTime="900" font="imported?name=Spookyy.otf" size="40"><content>Boo</content></text></scene>""").toByteArray()
         respond("/summer.xml", "application/xml", bytes)
         server.start()
         val store = ProjectStore(temporary.newFolder("projects"))
@@ -297,10 +297,10 @@ class ProjectLinkTest {
                     ) { uri, _ ->
                         val reporter = coroutineContext[LinkProgressReporter]
                         delay(80)
-                        val report = Importer(store).import(onProgress = { f ->
+                        val report = Importer(store, hasFont = { false }).import(onProgress = { f ->
                             reporter?.report(LinkImportUpdate(fraction = f * 0.9f))
                         }) { File(uri.path!!).inputStream() }.single()
-                        reporter?.report(LinkImportUpdate(fraction = 0.98f, title = report.title))
+                        reporter?.report(LinkImportUpdate(fraction = 0.98f, title = report.title, report = report))
                         report.id
                     }
                 }
@@ -314,6 +314,8 @@ class ProjectLinkTest {
                 onAllNodesWithText(AppText.get(R.string.project_link_imported, "Summer Edit")).fetchSemanticsNodes().isNotEmpty()
             }
             onNodeWithText(AppText.get(R.string.project_link_imported, "Summer Edit")).assertIsDisplayed()
+            onNodeWithText(AppText.get(R.string.library_report_fonts)).assertIsDisplayed()
+            onNodeWithText("Spookyy", substring = true).assertIsDisplayed()
             onNodeWithText(AppText.get(R.string.action_close)).assertIsDisplayed()
             onNodeWithText(AppText.get(R.string.open)).performClick()
             assertTrue(dismissed)

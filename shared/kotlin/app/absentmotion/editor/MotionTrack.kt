@@ -178,6 +178,7 @@ internal suspend fun trackFrames(
     frames.indices.forEach { firstFrame.putIfAbsent(pts[it], frames[it]) }
     var lostPoints = start
     var active: PointTracker? = null
+    val hidden = ArrayList<Pair<Long, List<Pt>>>()
     try {
         var done = 0
         run@ for (batch in order.chunked(BATCH)) {
@@ -188,9 +189,17 @@ internal suspend fun trackFrames(
                 val current = active ?: tracker(start.map { luma.fromMedia(it, mediaWidth, mediaHeight) }).also { active = it }
                 val result = current.track(luma)
                 val points = result.points.map { luma.toMedia(it, mediaWidth, mediaHeight) }
-                if (result.lost) { lostPoints = points; break@run }
+                if (result.lost) {
+                    if (hidden.isEmpty()) lostPoints = points
+                    if (done == 0 || hidden.size == HIDDEN_FRAMES) break@run
+                    hidden += p to points
+                    firstFrame[p]?.let { progress(TrackStep(it, points), (done + hidden.size).toFloat() / order.size) }
+                    continue
+                }
+                bridge(hidden, points).forEach { (at, between) -> found.putIfAbsent(at, between) }
+                done += hidden.size + 1
+                hidden.clear()
                 found[p] = points
-                done++
                 firstFrame[p]?.let { progress(TrackStep(it, points), done.toFloat() / order.size) }
             }
         }
@@ -198,6 +207,16 @@ internal suspend fun trackFrames(
         active?.close()
     }
     return trackedSteps(frames, pts, found, lostPoints)
+}
+
+private const val HIDDEN_FRAMES = 90
+
+internal fun bridge(hidden: List<Pair<Long, List<Pt>>>, next: List<Pt>): List<Pair<Long, List<Pt>>> {
+    val last = hidden.lastOrNull()?.second ?: return emptyList()
+    return hidden.mapIndexed { i, (at, points) ->
+        val part = (i + 1f) / (hidden.size + 1)
+        at to points.mapIndexed { k, p -> Pt(p.x + (next[k].x - last[k].x) * part, p.y + (next[k].y - last[k].y) * part) }
+    }
 }
 
 internal fun trackedSteps(frames: List<Int>, pts: List<Long>, found: Map<Long, List<Pt>>, lostPoints: List<Pt> = emptyList()): TrackOutcome {

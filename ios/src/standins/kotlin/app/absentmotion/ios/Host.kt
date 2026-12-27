@@ -11,7 +11,7 @@ import platform.Foundation.NSThread
 import platform.darwin.dispatch_async
 import platform.darwin.dispatch_get_main_queue
 
-object Main {
+@kotlin.native.ObjCName("MainThread") object Main {
     val isMain: Boolean get() = NSThread.isMainThread
     fun post(block: () -> Unit) = dispatch_async(dispatch_get_main_queue()) { block() }
     fun later(ms: Long, block: () -> Unit) = platform.darwin.dispatch_after(platform.darwin.dispatch_time(platform.darwin.DISPATCH_TIME_NOW, ms * 1_000_000), dispatch_get_main_queue()) { block() }
@@ -42,23 +42,6 @@ object IosOs {
 object IosInfo {
     val version: String get() = app.absentmotion.BuildConfig.VERSION_NAME
     val stamp: Long get() = 0L
-}
-
-object IosBack {
-    private val stack = mutableListOf<() -> Boolean>()
-
-    @Composable
-    fun Handler(enabled: Boolean, onBack: () -> Unit) {
-        val latest by rememberUpdatedState(onBack)
-        val on by rememberUpdatedState(enabled)
-        DisposableEffect(Unit) {
-            val entry: () -> Boolean = { if (on) { latest(); true } else false }
-            synchronized(stack) { stack += entry }
-            onDispose { synchronized(stack) { stack -= entry } }
-        }
-    }
-
-    fun back(): Boolean = synchronized(stack) { stack.toList() }.asReversed().any { it() }
 }
 
 object IosGallery {

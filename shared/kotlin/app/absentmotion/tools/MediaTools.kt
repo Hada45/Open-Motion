@@ -16,9 +16,11 @@ import app.absentmotion.library.openableUri
 import app.absentmotion.media.FrameReader
 import app.absentmotion.media.Stamps
 import app.absentmotion.media.Yuv
+import app.absentmotion.media.sampleTimes
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.platform.extractAudioOnDesktop
+import app.absentmotion.platform.extractSoundTrack
 import app.absentmotion.platform.scaledFrame
 import app.absentmotion.platform.trimCopyOnDesktop
 import kotlinx.coroutines.Dispatchers
@@ -43,14 +45,15 @@ private fun nonEmpty(out: File) {
 
 suspend fun extractAudio(context: Context, picked: PickedMedia, job: AudioJob, progress: (Float) -> Unit): Compressed = withContext(Dispatchers.IO) {
     val app = context.applicationContext
-    val out = File(compressFolder(app).apply { mkdirs() }, outputName(picked, job.extension, "audio"))
+    val out = File(compressFolder(app).apply { mkdirs() }, outputName(picked, job.extension, if (job.track < 0) "audio" else "audio-track${job.track + 1}"))
     val uri = picked.uri.toString()
     val durationUs = picked.source.durationUs
     var finished = false
     try {
         needSound(picked)
         when {
-            PlatformFeatures.desktop -> extractAudioOnDesktop(uri, job, durationUs, out, progress)
+            job.track >= 0 -> extractSoundTrack(app, uri, job, durationUs, out, progress)
+            PlatformFeatures.fileMedia -> extractAudioOnDesktop(uri, job, durationUs, out, progress)
             job.copy -> copyRange(app, uri, 0, Long.MAX_VALUE, false, 0, out, progress, durationUs)
             else -> encodeSound(app, uri, durationUs, job.kbps, out, job.mp3, 0) { progress(it) }
         }
@@ -60,6 +63,25 @@ suspend fun extractAudio(context: Context, picked: PickedMedia, job: AudioJob, p
     } finally {
         if (!finished) out.delete()
     }
+}
+
+suspend fun extractAudio(context: Context, picked: PickedMedia, jobs: List<AudioJob>, progress: (Float) -> Unit): Compressed {
+    val made = ArrayList<Compressed>()
+    val unread = ArrayList<Int>()
+    var problem: Exception? = null
+    for ((i, job) in jobs.withIndex()) {
+        try {
+            made += extractAudio(context, picked, job) { progress((i + it) / jobs.size) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            made.forEach { it.file.delete() }
+            throw e
+        } catch (e: Exception) {
+            problem = e
+            unread += job.track
+        }
+    }
+    val first = made.firstOrNull() ?: throw problem ?: ExportError(txt(R.string.tools_no_sound))
+    return Compressed(first.file, first.mime, false, others = made.drop(1).map { it.file }, unread = unread)
 }
 
 suspend fun trimVideo(context: Context, picked: PickedMedia, job: TrimJob, progress: (Float) -> Unit): Compressed = withContext(Dispatchers.IO) {
@@ -72,13 +94,13 @@ suspend fun trimVideo(context: Context, picked: PickedMedia, job: TrimJob, progr
     var finished = false
     try {
         val copied = job.copy && try {
-            if (PlatformFeatures.desktop) trimCopyOnDesktop(uri, range.startUs, range.endUs, out, progress)
+            if (PlatformFeatures.fileMedia) trimCopyOnDesktop(uri, range.startUs, range.endUs, out, progress)
             else copyRange(app, uri, range.startUs, range.endUs, true, picked.rotation, out, progress, range.lengthUs)
             true
         } catch (_: CannotCopy) { false }
         if (!copied) {
             val plan = encodable(trimVideoJob(picked.source))
-            val encoded = plan.audioKbps > 0 && !plan.copyAudio && !PlatformFeatures.desktop
+            val encoded = plan.audioKbps > 0 && !plan.copyAudio && !PlatformFeatures.fileMedia
             if (encoded) encodeSound(app, uri, range.lengthUs, plan.audioKbps, sound, false, range.startUs) { progress(it * 0.1f) }
             val soundFrom = if (plan.audioKbps <= 0) null else if (encoded) Uri.fromFile(sound).toString() else uri
             val start = if (encoded) 0.1f else 0f
@@ -171,10 +193,9 @@ suspend fun keyframeTimes(context: Context, uri: Uri): LongArray = withContext(D
         extractor.selectTrack(track)
         val keys = Stamps()
         var count = 0
-        while (extractor.sampleTime >= 0) {
-            if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) keys.add(extractor.sampleTime)
+        for (time in extractor.sampleTimes()) {
+            if (time >= 0 && extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) keys.add(time)
             if (++count % 4096 == 0) currentCoroutineContext().ensureActive()
-            if (!extractor.advance()) break
         }
         keys.sortedDistinct()
     } catch (e: kotlinx.coroutines.CancellationException) {

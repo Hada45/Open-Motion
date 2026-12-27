@@ -65,19 +65,20 @@ internal fun PreviewModePanel(state: EditorState, modifier: Modifier = Modifier)
         ModeCell(cell, true, { state.gridMode = !state.gridMode }, stringResource(R.string.camera_grid)) { GridIcon(state.gridMode) }
         val solo = selected || state.soloMode != 0
         ModeCell(cell, solo, { state.soloMode = (state.soloMode + 1) % 3 }, stringResource(R.string.a11y_solo)) { SoloIcon(state.soloMode, solo) }
-        ModeCell(cell, cameraToggle, { state.cameraMode = !state.cameraMode }, stringResource(R.string.camerapanel_tab_camera_view)) { CameraIcon(state.cameraMode, cameraToggle) }
+        ModeCell(cell, cameraToggle, { if (state.spaceView != null) state.toggleSpaceView() else state.cameraMode = !state.cameraMode }, stringResource(R.string.camerapanel_tab_camera_view)) { CameraIcon(state.cameraMode, cameraToggle) }
+        val fit = app.absentmotion.ui.theme.WholeWords(7f / app.absentmotion.ui.editor.panels.textScale, deskSp(10f).value)
         val quality = state.settings.previewQuality
         ModeCell(cell, true, { state.settings.previewQuality = PreviewQuality.entries[(quality.ordinal + 1) % PreviewQuality.entries.size] }) {
-            Text(stringResource(quality.label), color = if (quality == PreviewQuality.Full) Color.White else Am.Accent, fontSize = deskSp(10f), maxLines = 1)
+            Text(stringResource(quality.label), color = if (quality == PreviewQuality.Full) Color.White else Am.Accent, fontSize = deskSp(10f), maxLines = 1, autoSize = fit)
         }
         val proxies = state.settings.useProxies
         ModeCell(cell, true, { state.settings.useProxies = !proxies }, stringResource(R.string.preview_use_proxies)) {
-            Text(stringResource(if (proxies) R.string.preview_proxy else R.string.preview_original), color = if (proxies) Am.Accent else Color.White, fontSize = deskSp(10f), maxLines = 1)
+            Text(stringResource(if (proxies) R.string.preview_proxy else R.string.preview_original), color = if (proxies) Am.Accent else Color.White, fontSize = deskSp(10f), maxLines = 1, autoSize = fit)
         }
         val fullBlur = state.settings.fullMotionBlur
         ModeCell(cell, true, { state.settings.fullMotionBlur = !fullBlur }) {
             Text(stringResource(if (fullBlur) R.string.preview_full_blur else R.string.preview_fast_blur), color = if (fullBlur) Am.Accent else Color.White, fontSize = deskSp(10f),
-                lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center)
+                lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, autoSize = fit)
         }
         PreRenderCell(state, cell)
         ZoomBlock(state)
@@ -130,54 +131,53 @@ private const val ZOOM_GLYPH = "M3 11A8 8 0 1 0 19 11A8 8 0 1 0 3 11ZM21 21L16.6
 private fun round(width: Float) = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
 
 @Composable
-private fun PixelIcon(on: Boolean) {
+private fun PixelIcon(on: Boolean) = Canvas(Modifier.size(24.dp)) { drawPixelMode(on) }
+
+internal fun DrawScope.drawPixelMode(on: Boolean) = units(24f) {
     val colour = if (on) Am.Accent else Color.White
-    Canvas(Modifier.size(24.dp)) { units(24f) {
-        for (row in 0..2) for (col in 0..2) {
-            val at = Offset(3.5f + col * 6f, 3.5f + row * 6f)
-            if (on && col <= row) drawRect(colour, at, Size(5f, 5f))
-            else drawRect(colour, at + Offset(0.6f, 0.6f), Size(3.8f, 3.8f), style = Stroke(1.2f))
-        }
-    } }
+    for (row in 0..2) for (col in 0..2) {
+        val at = Offset(3.5f + col * 6f, 3.5f + row * 6f)
+        if (on && col <= row) drawRect(colour, at, Size(5f, 5f))
+        else drawRect(colour, at + Offset(0.6f, 0.6f), Size(3.8f, 3.8f), style = Stroke(1.2f))
+    }
 }
 
 @Composable
-private fun GridIcon(on: Boolean) {
-    val colour = if (on) Am.Accent else Color.White
-    Canvas(Modifier.size(24.dp)) { units(24f) { drawPath(svg(GRID_GLYPH), colour, style = round(1.5f)) } }
-}
+private fun GridIcon(on: Boolean) = Canvas(Modifier.size(24.dp)) { drawGridMode(on) }
+
+internal fun DrawScope.drawGridMode(on: Boolean) = units(24f) { drawPath(svg(GRID_GLYPH), if (on) Am.Accent else Color.White, style = round(1.5f)) }
 
 @Composable
-private fun SoloIcon(mode: Int, enabled: Boolean) {
+private fun SoloIcon(mode: Int, enabled: Boolean) = Canvas(Modifier.size(25.dp, 22.dp).alpha(if (enabled) 1f else DimAlpha)) { drawSoloMode(mode) }
+
+internal fun DrawScope.drawSoloMode(mode: Int) = units(25f) {
     val colour = if (mode == 0) Color.White else Am.Accent
     val top = svg("M12.5 3.4L23 8.8L12.5 14.2L2 8.8Z")
     val under = Path.combine(PathOperation.Difference, svg("M2 13.6L12.5 19L23 13.6L12.5 8.2Z"), top)
-    Canvas(Modifier.size(25.dp, 22.dp).alpha(if (enabled) 1f else DimAlpha)) { units(25f) {
-        drawPath(under, colour, alpha = when (mode) { 0 -> 0.7f; 1 -> 0.3f; else -> 0.8f })
-        drawPath(top, colour, alpha = when (mode) { 0 -> 0.92f; 1 -> 1f; else -> 0.5f })
-        drawPath(top, colour, style = round(1.3f))
-    } }
+    drawPath(under, colour, alpha = when (mode) { 0 -> 0.7f; 1 -> 0.3f; else -> 0.8f })
+    drawPath(top, colour, alpha = when (mode) { 0 -> 0.92f; 1 -> 1f; else -> 0.5f })
+    drawPath(top, colour, style = round(1.3f))
 }
 
 @Composable
-private fun CameraIcon(on: Boolean, enabled: Boolean) {
+private fun CameraIcon(on: Boolean, enabled: Boolean) = Canvas(Modifier.size(27.dp, 23.dp)) { drawCameraMode(on, enabled) }
+
+internal fun DrawScope.drawCameraMode(on: Boolean, enabled: Boolean) = units(27f) {
     val colour = if (!enabled) DisabledTint else if (on) Am.Accent else Color.White
     val glyph = svg(if (on) VIDEO_GLYPH else VIDEO_OFF_GLYPH)
-    Canvas(Modifier.size(27.dp, 23.dp)) { units(27f) {
-        withTransform({ translate(13.5f, 11.5f); scale(1.1f, 1.1f, Offset.Zero); translate(-12f, -12f) }) {
-            if (on) drawPath(glyph, colour)
-            drawPath(glyph, colour, style = round(1.5f))
-        }
-    } }
+    withTransform({ translate(13.5f, 11.5f); scale(1.1f, 1.1f, Offset.Zero); translate(-12f, -12f) }) {
+        if (on) drawPath(glyph, colour)
+        drawPath(glyph, colour, style = round(1.5f))
+    }
 }
 
 @Composable
-internal fun CanvasZoomIcon(on: Boolean, guide: Boolean) {
+internal fun CanvasZoomIcon(on: Boolean, guide: Boolean) = Canvas(Modifier.size(28.dp)) { drawCanvasZoom(on, guide) }
+
+internal fun DrawScope.drawCanvasZoom(on: Boolean, guide: Boolean) = units(28f) {
     val glyph = if (guide) Color.Black.copy(alpha = 0.4f) else if (on) Am.Accent else Color.White
-    Canvas(Modifier.size(28.dp)) { units(28f) {
-        drawRoundRect(if (guide) Color.White.copy(alpha = 0.2f) else Color(0xFF2C3046), size = Size(28f, 28f), cornerRadius = CornerRadius(3f))
-        withTransform({ translate(14f, 14f); scale(0.8f, 0.8f, Offset.Zero); translate(-12f, -12f) }) {
-            drawPath(svg(ZOOM_GLYPH), glyph, style = round(1.9f))
-        }
-    } }
+    drawRoundRect(if (guide) Color.White.copy(alpha = 0.2f) else Color(0xFF2C3046), size = Size(28f, 28f), cornerRadius = CornerRadius(3f))
+    withTransform({ translate(14f, 14f); scale(0.8f, 0.8f, Offset.Zero); translate(-12f, -12f) }) {
+        drawPath(svg(ZOOM_GLYPH), glyph, style = round(1.9f))
+    }
 }

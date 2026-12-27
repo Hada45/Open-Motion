@@ -451,7 +451,7 @@ class EffectMigrationTest {
         assertEquals("true", own("movealongpath").prop("rotate")["value"])
         assertEquals(mapOf("seamFeather" to 0f, "style" to 1f), numbers("offset"))
         assertEquals("false", own("offset").prop("mask")["value"])
-        assertEquals(mapOf("direction" to 0f, "angle" to 45f, "frequency" to 2f, "magnitude" to 25f, "wave" to 0f, "phase" to 0f), numbers("oscillate"))
+        assertEquals(mapOf("direction" to 0f, "angle" to 45f, "frequency" to 2f, "magnitude" to 25f, "wave" to 0f, "phase" to 0f, "style" to 1f), numbers("oscillate"))
         assertEquals(mapOf("frequency" to 1f, "shrink" to 0.9f, "grow" to 1.1f, "phase" to 0f, "wave" to 0f, "style" to 2f), numbers("pulsesize"))
         assertEquals(mapOf("magnitude" to 50f, "evolution" to 0f, "seed" to 0f, "scatter" to 0.5f, "speed" to 0f, "style" to 1f), numbers("randomdisplace"))
         assertEquals(mapOf("angle" to 45f, "frequency" to 30f, "magnitude" to 25f, "seed" to 0f, "slack" to 0f, "zjitter" to 0f), numbers("randomjitter"))

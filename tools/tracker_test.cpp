@@ -6,6 +6,8 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
+#include <iterator>
 #include <limits>
 #include <new>
 #include <stdexcept>
@@ -85,6 +87,13 @@ void operator delete[](void* memory, std::size_t, std::align_val_t) noexcept {
 }
 
 namespace {
+
+std::vector<std::uint8_t> model;
+
+struct Tracked : motion::Tracker {
+    Tracked(const motion::Point* points, std::size_t count, motion::Options options = {})
+        : motion::Tracker(points, count, options, model.empty() ? nullptr : model.data(), model.size()) {}
+};
 
 void require(bool condition, const char* message) {
     if (!condition) {
@@ -280,7 +289,7 @@ void test_translation() {
                                              {161.7, 266.1}, {351.3, 271.6}}};
     double maximum = 0.0;
     for (std::size_t count = 1; count <= 4; ++count) {
-        motion::Tracker tracker(points.data(), count);
+        Tracked tracker(points.data(), count);
         buffer.render(scene);
         check_points(tracker.track(buffer.frame()), points.data(), {}, 1e-8);
         for (int step = 1; step <= 16; ++step) {
@@ -326,7 +335,7 @@ void test_pixel_noise_translation() {
         }
         for (double fraction : {0.0, 0.25, 0.5, 0.75}) {
             const motion::Point point{151.0 + fraction, 113.0 + fraction};
-            motion::Tracker tracker(&point, 1);
+            Tracked tracker(&point, 1);
             tracker.track(reference.frame());
             maximum = std::max(maximum, check_points(tracker.track(shifted.frame()), &point,
                 {1.0, 0.0, offset, offset}, 0.1));
@@ -348,7 +357,7 @@ void test_large_motion() {
             motion::Options options;
             options.pyramid_levels = levels;
             options.patch_radius = 24;
-            motion::Tracker tracker(points.data(), count, options);
+            Tracked tracker(points.data(), count, options);
             buffer.render(scene);
             tracker.track(buffer.frame());
             for (motion::Point shift : shifts) {
@@ -374,7 +383,7 @@ void test_similarity() {
             for (double scale : {0.9, 1.1}) {
                 motion::Options options;
                 options.patch_radius = 20;
-                motion::Tracker tracker(points.data(), count, options);
+                Tracked tracker(points.data(), count, options);
                 buffer.render(scene);
                 tracker.track(buffer.frame());
                 for (int step = 1; step <= 4; ++step) {
@@ -406,7 +415,7 @@ void test_noise() {
                                              {149.1, 269.8}, {348.4, 268.3}}};
     motion::Options options;
     options.patch_radius = 32;
-    motion::Tracker tracker(points.data(), points.size(), options);
+    Tracked tracker(points.data(), points.size(), options);
     buffer.render(scene, {}, 6.0, 1.0, 0.0, 27);
     tracker.track(buffer.frame());
     double maximum = 0.0;
@@ -420,6 +429,36 @@ void test_noise() {
     std::printf("PASS Gaussian noise sigma 6 and changing brightness: max error %.4f px\n", maximum);
 }
 
+void test_repeating_pattern() {
+    Buffer buffer(640, 360);
+    const motion::Point points[2] = {{209.75, 149.75}, {429.75, 209.75}};
+    double maximum = 0.0;
+    for (double speed : {0.25, 1.0, 6.0}) {
+        for (std::size_t count = 1; count <= 2; ++count) {
+            Tracked tracker(points, count);
+            for (int step = 0; step < 24; ++step) {
+                const auto transform = centered(0.8 * pi / 180.0 * step, 1.0, {319.75, 179.75},
+                                                {0.75 * speed * step, -0.375 * speed * step});
+                const double scale = transform.a * transform.a + transform.b * transform.b;
+                for (int y = 0; y < buffer.height; ++y) {
+                    for (int x = 0; x < buffer.width; ++x) {
+                        const double dx = x - transform.tx;
+                        const double dy = y - transform.ty;
+                        const double u = 2.0 * (transform.a * dx + transform.b * dy) / scale;
+                        const double v = 2.0 * (transform.a * dy - transform.b * dx) / scale;
+                        const double value = 128.0 + 38.0 * std::sin(0.21 * u + 0.13 * v) + 33.0 * std::cos(0.17 * v - 0.11 * u) +
+                            24.0 * std::sin(0.083 * u - 0.191 * v + 1.3) + 18.0 * std::cos(0.047 * u + 0.061 * v);
+                        buffer.pixels[static_cast<std::size_t>(y) * buffer.stride + x] =
+                            static_cast<std::uint8_t>(std::clamp(value, 0.0, 255.0));
+                    }
+                }
+                maximum = std::max(maximum, check_points(tracker.track(buffer.frame()), points, transform, 0.15));
+            }
+        }
+    }
+    std::printf("PASS repeating pattern, 1-2 points: max error %.4f px, no jump to another repeat\n", maximum);
+}
+
 void test_flat() {
     Buffer buffer(256, 192);
     const motion::Point point{127.3, 96.8};
@@ -430,7 +469,7 @@ void test_flat() {
                     static_cast<std::uint8_t>(variant == 0 ? 117 : 40 + x / 2);
             }
         }
-        motion::Tracker tracker(&point, 1);
+        Tracked tracker(&point, 1);
         for (int frame = 0; frame < 12; ++frame) {
             const motion::Result result = tracker.track(buffer.frame());
             require(result.lost && result.points[0].lost, "flat/aperture region was accepted");
@@ -446,7 +485,7 @@ void test_occlusion() {
     Buffer buffer(640, 480);
     const std::array<motion::Point, 4> points{{{210.3, 161.9}, {426.7, 163.2},
                                              {214.4, 318.2}, {423.6, 319.7}}};
-    motion::Tracker tracker(points.data(), points.size());
+    Tracked tracker(points.data(), points.size());
     buffer.render(scene);
     tracker.track(buffer.frame());
     double maximum = 0.0;
@@ -481,7 +520,7 @@ void test_complete_loss() {
     Scene scene(384, 288);
     Buffer buffer(384, 288);
     const motion::Point points[2] = {{123.4, 107.8}, {259.1, 183.3}};
-    motion::Tracker tracker(points, 2);
+    Tracked tracker(points, 2);
     buffer.render(scene);
     tracker.track(buffer.frame());
     const motion::Transform shift{1.0, 0.0, 3.7, -2.3};
@@ -510,7 +549,7 @@ void test_long_sequence() {
                                              {154.3, 272.8}, {341.9, 271.5}}};
     motion::Options options;
     options.refresh_interval = 9;
-    motion::Tracker tracker(points.data(), points.size(), options);
+    Tracked tracker(points.data(), points.size(), options);
     buffer.render(scene);
     tracker.track(buffer.frame());
     double maximum = 0.0;
@@ -531,23 +570,23 @@ void test_long_sequence() {
 
 void test_api_and_edges() {
     const motion::Point point{90.3, 80.7};
-    require_invalid([&] { motion::Tracker tracker(nullptr, 1); });
-    require_invalid([&] { motion::Tracker tracker(&point, 0); });
-    require_invalid([&] { motion::Tracker tracker(&point, 5); });
+    require_invalid([&] { Tracked tracker(nullptr, 1); });
+    require_invalid([&] { Tracked tracker(&point, 0); });
+    require_invalid([&] { Tracked tracker(&point, 5); });
     const motion::Point invalid{std::numeric_limits<double>::quiet_NaN(), 0.0};
-    require_invalid([&] { motion::Tracker tracker(&invalid, 1); });
+    require_invalid([&] { Tracked tracker(&invalid, 1); });
     const motion::Point duplicates[2] = {point, point};
-    require_invalid([&] { motion::Tracker tracker(duplicates, 2); });
+    require_invalid([&] { Tracked tracker(duplicates, 2); });
     motion::Options options;
     options.patch_radius = 7;
-    require_invalid([&] { motion::Tracker tracker(&point, 1, options); });
+    require_invalid([&] { Tracked tracker(&point, 1, options); });
     options.patch_radius = 16;
     options.min_confidence = std::numeric_limits<double>::quiet_NaN();
-    require_invalid([&] { motion::Tracker tracker(&point, 1, options); });
+    require_invalid([&] { Tracked tracker(&point, 1, options); });
     Scene scene(319, 241);
     Buffer buffer(319, 241, 19);
     buffer.render(scene);
-    motion::Tracker tracker(&point, 1);
+    Tracked tracker(&point, 1);
     require_invalid([&] { tracker.track({}); });
     auto bad_stride = buffer.frame();
     bad_stride.stride = 100;
@@ -562,7 +601,7 @@ void test_api_and_edges() {
     count_allocations = false;
     require(allocations == 0, "reset allocated");
     require(distance(reset.points[0].position, point) == 0.0, "reset did not restore origins");
-    motion::Tracker moved(std::move(tracker));
+    Tracked moved(std::move(tracker));
     require(!moved.track(buffer.frame()).lost, "moved tracker failed");
     Buffer resized(321, 243);
     resized.render(scene);
@@ -573,14 +612,14 @@ void test_api_and_edges() {
     require(allocations > 0, "allocation instrumentation did not observe size change");
     require(distance(size_changed.points[0].position, point) == 0.0, "resize did not reset");
     const motion::Point edge{2.0, 2.0};
-    motion::Tracker edge_tracker(&edge, 1);
+    Tracked edge_tracker(&edge, 1);
     require(edge_tracker.track(buffer.frame()).lost, "border support not rejected");
     Buffer tiny(1, 1, 0);
     require(edge_tracker.track(tiny.frame()).lost, "tiny frame not lost");
     for (int radius : {8, 48}) {
         motion::Options setting;
         setting.patch_radius = radius;
-        motion::Tracker sized(&point, 1, setting);
+        Tracked sized(&point, 1, setting);
         buffer.render(scene);
         sized.track(buffer.frame());
         buffer.render(scene, {1.0, 0.0, 0.39, -0.27});
@@ -593,8 +632,8 @@ void test_determinism() {
     Scene scene(319, 241);
     Buffer buffer(319, 241);
     const motion::Point points[2] = {{100.2, 91.7}, {219.8, 150.1}};
-    motion::Tracker first(points, 2);
-    motion::Tracker second(points, 2);
+    Tracked first(points, 2);
+    Tracked second(points, 2);
     for (int step = 0; step < 14; ++step) {
         buffer.render(scene, centered(0.01 * step, 1.0, {160.0, 120.0}, {0.23 * step, -0.19 * step}));
         const motion::Result a = first.track(buffer.frame());
@@ -611,6 +650,68 @@ void test_determinism() {
     std::printf("PASS deterministic repeated runs\n");
 }
 
+void test_return_after_cover() {
+    Scene ground(640, 480);
+    Scene thing(1100, 1100);
+    Buffer buffer(640, 480);
+    const auto center = [](int step) { return motion::Point{150.0 + 6.0 * step, 240.0 + 30.0 * std::sin(step * 0.11)}; };
+    const motion::Point start{center(0).x + 7.3, center(0).y - 5.6};
+    Tracked tracker(&start, 1);
+    double maximum = 0.0;
+    int covered = 0;
+    int called_hidden = 0;
+    for (int step = 0; step < 60; ++step) {
+        buffer.render(ground);
+        const motion::Point c = center(step);
+        for (int y = 0; y < buffer.height; ++y) {
+            for (int x = 0; x < buffer.width; ++x) {
+                const double dx = x - c.x;
+                const double dy = y - c.y;
+                std::uint8_t& pixel = buffer.pixels[static_cast<std::size_t>(y) * buffer.stride + x];
+                if (dx * dx + dy * dy < 46.0 * 46.0) {
+                    const double tone = dx > 4.0 ? (dy > -9.0 ? 205.0 : 120.0) : (dy > 11.0 ? 45.0 : 165.0);
+                    pixel = static_cast<std::uint8_t>(std::clamp(tone + 0.4 * (thing.sample(1000.0 + dx, 1000.0 + dy) - 127.0), 0.0, 255.0));
+                }
+                if (x >= 270 && x < 390) {
+                    pixel = static_cast<std::uint8_t>(90 + (x / 6 % 2) * 40);
+                }
+            }
+        }
+        const motion::Result result = tracker.track(buffer.frame());
+        const motion::Point truth{start.x + c.x - center(0).x, start.y + c.y - center(0).y};
+        if (truth.x > 276.0 && truth.x < 384.0) {
+            ++covered;
+            called_hidden += result.points[0].lost;
+        } else if (truth.x < 240.0 || truth.x > 440.0) {
+            require(!result.lost, "point not found again after the cover");
+            maximum = std::max(maximum, distance(result.points[0].position, truth));
+        }
+    }
+    require(maximum < 1.0, "wrong place after the cover");
+    require(called_hidden * 10 >= covered * 8, "cover not noticed");
+    std::printf("PASS moving object behind a post for %d frames: hidden in %d, found again, max error %.4f px\n",
+                covered, called_hidden, maximum);
+}
+
+void test_damaged_model() {
+    const motion::Point point{90.3, 80.7};
+    const auto refuse = [&](const std::vector<std::uint8_t>& bytes) {
+        require_invalid([&] { motion::Tracker tracker(&point, 1, {}, bytes.data(), bytes.size()); });
+    };
+    refuse(std::vector<std::uint8_t>(64, 0));
+    refuse(std::vector<std::uint8_t>(model.begin(), model.begin() + 60));
+    refuse(std::vector<std::uint8_t>(model.begin(), model.end() - 2));
+    std::vector<std::uint8_t> longer = model;
+    longer.resize(longer.size() + 2);
+    refuse(longer);
+    for (std::size_t at = 8; at < 124; at += 4) {
+        std::vector<std::uint8_t> wrong = model;
+        wrong[at + 3] = 0x7f;
+        refuse(wrong);
+    }
+    std::printf("PASS damaged models are refused\n");
+}
+
 void benchmark(int width, int height, std::size_t count, int radius, bool large_motion = false) {
     Scene scene(width, height);
     Buffer first(width, height);
@@ -622,7 +723,7 @@ void benchmark(int width, int height, std::size_t count, int radius, bool large_
     motion::Options options;
     options.patch_radius = radius;
     options.refresh_interval = 11;
-    motion::Tracker tracker(points, count, options);
+    Tracked tracker(points, count, options);
     tracker.track(first.frame());
     for (int step = 0; step < 10; ++step) {
         require(!tracker.track((step & 1) == 0 ? second.frame() : first.frame()).lost, "benchmark warmup lost");
@@ -648,31 +749,49 @@ void benchmark(int width, int height, std::size_t count, int radius, bool large_
                 median, p95, median / count, allocations);
 }
 
+
+void test_all() {
+    test_translation();
+    test_pixel_noise_translation();
+    test_large_motion();
+    test_similarity();
+    test_noise();
+    test_repeating_pattern();
+    test_flat();
+    test_occlusion();
+    test_complete_loss();
+    test_long_sequence();
+    test_api_and_edges();
+    test_determinism();
+}
+
+void benchmark_all() {
+    if (std::getenv("TRACKER_TEST_SKIP_BENCHMARKS") != nullptr) return;
+    benchmark(1920, 1080, 1, 16);
+    benchmark(1920, 1080, 4, 16);
+    benchmark(1920, 1080, 1, 48);
+    benchmark(1920, 1080, 1, 16, true);
+    benchmark(1920, 1080, 4, 16, true);
+    benchmark(1920, 1080, 1, 48, true);
+    benchmark(3840, 2160, 4, 16);
+}
+
 }
 
 int main() {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     try {
-        test_translation();
-        test_pixel_noise_translation();
-        test_large_motion();
-        test_similarity();
-        test_noise();
-        test_flat();
-        test_occlusion();
-        test_complete_loss();
-        test_long_sequence();
-        test_api_and_edges();
-        test_determinism();
-        if (std::getenv("TRACKER_TEST_SKIP_BENCHMARKS") == nullptr) {
-            benchmark(1920, 1080, 1, 16);
-            benchmark(1920, 1080, 4, 16);
-            benchmark(1920, 1080, 1, 48);
-            benchmark(1920, 1080, 1, 16, true);
-            benchmark(1920, 1080, 4, 16, true);
-            benchmark(1920, 1080, 1, 48, true);
-            benchmark(3840, 2160, 4, 16);
-        }
+        std::printf("Without the network:\n");
+        test_all();
+        benchmark_all();
+        std::ifstream file("shared/assets/tracking/point_tracker.net", std::ios::binary);
+        model.assign(std::istreambuf_iterator<char>(file), {});
+        require(!model.empty(), "shared/assets/tracking/point_tracker.net is missing");
+        std::printf("With the network:\n");
+        test_all();
+        test_return_after_cover();
+        test_damaged_model();
+        benchmark_all();
         std::printf("All tests passed.\n");
         return 0;
     } catch (const std::exception& error) {

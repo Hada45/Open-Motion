@@ -135,8 +135,8 @@ class DeskParityTest {
             waitUntil(timeoutMillis = 5_000) { editor.scene.node !== before }
             runOnIdle { assertTrue("align moved the layers", editor.scene.node !== before) }
             onAllNodesWithText("Group").filter(hasClickAction()).onFirst().performClick()
-            waitForIdle()
-            runOnIdle { assertEquals(count - 2, editor.scene.layers.size); assertFalse(MultiSelect.active) }
+            waitUntil(timeoutMillis = 5_000) { editor.scene.layers.size == count - 2 }
+            runOnIdle { assertFalse(MultiSelect.active) }
             runOnIdle { editor.undo(); MultiSelect.ids = editor.scene.layers.take(2).map { it.id }.toSet(); MultiSelect.active = true }
             mainClock.advanceTimeBy(300)
             onAllNodesWithText("Delete selected layers").filter(hasClickAction()).onFirst().performScrollTo().performClick()

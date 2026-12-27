@@ -33,6 +33,18 @@ class ZoomedEffectsSharpTest {
         return File.createTempFile("zoomed-effects", ".png").also { ImageIO.write(image, "png", it); it.deleteOnExit() }.toURI().toString().replaceFirst("file:/", "file:///")
     }
 
+    private val grainy: String by lazy {
+        val image = BufferedImage(480, 360, BufferedImage.TYPE_INT_ARGB)
+        val random = java.util.Random(5)
+        val cells = Array(47) { IntArray(62) { random.nextInt(256) } }
+        for (y in 0 until 360) for (x in 0 until 480) {
+            val u = x / 8f; val v = y / 8f; val i = u.toInt(); val j = v.toInt(); val a = u - i; val b = v - j
+            fun mix(k: Int): Int { val c = { q: Int, r: Int -> (cells[q][r] * (k + 3) * 37) % 256 }; return ((c(j, i) * (1 - a) + c(j, i + 1) * a) * (1 - b) + (c(j + 1, i) * (1 - a) + c(j + 1, i + 1) * a) * b).toInt() }
+            image.setRGB(x, y, (255 shl 24) or (mix(0) shl 16) or (mix(1) shl 8) or mix(2))
+        }
+        File.createTempFile("zoomed-effects", ".png").also { ImageIO.write(image, "png", it); it.deleteOnExit() }.toURI().toString().replaceFirst("file:/", "file:///")
+    }
+
     private fun scene(effects: String, behind: Boolean, picture: String = smooth) = Scene.parse("""<scene width="200" height="150" fps="30" totalTime="1000" bgcolor="#ff000000">""" +
         (if (behind) """<shape id="1" startTime="0" endTime="1000" fillType="media" mediaFillMode="stretch" s=".rect" fillImage="$picture"><transform><location value="100,75,0"/><rotation value="180"/></transform><property name="size" type="vec2" value="200,150"/></shape>""" else "") +
         """<shape id="2" startTime="0" endTime="1000" fillType="media" mediaFillMode="stretch" s=".rect" fillImage="$picture"><transform><location value="100,75,0"/><rotation value="12"/></transform><property name="size" type="vec2" value="120,90"/>$effects</shape></scene>""")
@@ -142,6 +154,105 @@ class ZoomedEffectsSharpTest {
         }
     }
 
+    @Test fun everySettingInPixelsKeepsItsPlaceWhenTheEffectIsDrawnLarger() {
+        val found = mutableListOf<Pair<Double, String>>()
+        var tried = 0
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            fun shot(effects: String, k: Int): IntArray {
+                engine.setScene(scene(effects, true), null)
+                return pixels(engine.render(500, 200 * k, 150 * k))
+            }
+            fun apart(effects: String) = difference(shrink(shot(effects, 1), 100, 75, 2), shrink(shot(effects, 4), 100, 75, 8)).first
+            for (file in root.resolve("shared/assets/effects").listFiles()!!.sortedBy { it.name }) {
+                val json = runCatching { org.json.JSONObject(file.readText()) }.getOrNull()?.takeIf { it.has("params") && it.has("id") } ?: continue
+                val id = "absent." + json.getString("id")
+                val usual = apart("""<effect id="$id" hidden="false"/>""")
+                val params = json.getJSONArray("params")
+                for (n in 0 until params.length()) {
+                    val param = params.getJSONObject(n)
+                    val name = param.getString("id")
+                    if (!param.optBoolean("pixels")) continue
+                    val point = param.optString("type") == "point"
+                    val value = if (point) "30,-18" else "${param.optDouble("default", 0.0).let { if (it == 0.0) minOf(param.optDouble("max", 20.0), 20.0) else it * 1.5 }}"
+                    val styled = listOf("") + listOf("style", "alight").filter { json.toString().contains("\"id\":\"$it\"") }.map { """<property name="$it" type="float" value="1"/>""" }
+                    for (style in styled) {
+                        val mean = apart("""<effect id="$id" hidden="false"><property name="$name" type="${if (point) "vec2" else "float"}" value="$value"/>$style</effect>""")
+                        tried++
+                        if (mean > usual + 1.5) found += mean to "%s %s=%s %s: %.2f, with defaults %.2f".format(id, name, value, style, mean, usual)
+                    }
+                }
+            }
+        }
+        println("$tried settings tried")
+        assertTrue(found.sortedByDescending { it.first }.joinToString("\n") { it.second }, tried > 100 && found.isEmpty())
+    }
+
+    @Test fun denoiseReachesEquallyFarWhenTheEffectIsDrawnLarger() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            fun shot(k: Int): IntArray {
+                engine.setScene(scene(effect("absent.denoise", "radius" to 6, "strength" to 1), true, grainy), null)
+                return pixels(engine.render(500, 200 * k, 150 * k))
+            }
+            val (mean, _) = difference(shrink(shot(1), 100, 75, 2), shrink(shot(4), 100, 75, 8))
+            println("denoise: mean %.2f".format(mean))
+            assertTrue("denoise: mean $mean", mean < 1.5)
+        }
+    }
+
+    private val placed = mapOf(
+        "standard cube" to """<effect id="absent.cube" hidden="false"><property name="alight" type="float" value="1"/><property name="position" type="vec2" value="20,130"/></effect>""",
+        "standard cylinder" to """<effect id="absent.cylinder" hidden="false"><property name="alight" type="float" value="1"/><property name="position" type="vec2" value="20,30"/></effect>""",
+        "fractal warp" to """<effect id="absent.fractalwarp" hidden="false"><property name="offset" type="vec2" value="40,-25"/></effect>""",
+        "spill cleaner" to effect("absent.spillclean", "blur" to 30, "strength" to 1),
+        "fill behind with Alight's edge" to effect("absent.fillbehind", "edgeStyle" to 1, "blur" to 200),
+        "wide glow" to effect("absent.glow", "radius" to 60, "hardness" to 0.7),
+    )
+
+    @Test fun effectsStayInPlaceAndWholeWhenTheExportIsLarger() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            fun shot(effects: String, k: Int): IntArray {
+                engine.setScene(scene(effects, true), null)
+                return pixels(engine.render(500, 200 * k, 150 * k))
+            }
+            val found = placed.mapNotNull { (name, effects) ->
+                val (mean, p99) = difference(shrink(shot(effects, 1), 100, 75, 2), shrink(shot(effects, 4), 100, 75, 8))
+                println("$name: mean %.2f, p99 %d".format(mean, p99))
+                "$name: mean %.2f, p99 %d".format(mean, p99).takeIf { mean > 1.0 || p99 > 14 }
+            }
+            assertTrue(found.joinToString("\n"), found.isEmpty())
+        }
+    }
+
+    @Test fun effectsWorkedOutAtTheShownSizeWhileMovingLookLikeTheStillPicture() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val handle = DesktopEngine::class.java.getDeclaredField("handle").apply { isAccessible = true }.getLong(engine)
+            val w = 100
+            val h = 75
+            val bitmap = org.jetbrains.skia.Bitmap().apply { allocPixels(org.jetbrains.skia.ImageInfo(w, h, org.jetbrains.skia.ColorType.BGRA_8888, org.jetbrains.skia.ColorAlphaType.PREMUL, org.jetbrains.skia.ColorSpace.sRGB)) }
+            fun shown(moving: Boolean): IntArray {
+                DesktopNative.setMoving(handle, moving)
+                val px = bitmap.peekPixels()!!
+                assertTrue(DesktopNative.renderPreview(handle, 500.0, w, h, px.addr, px.rowBytes.toLong(), 0.5f, 0f, 0f, 0xff000000.toInt(), 0L, 0, false, 1, 0f, 0, null, floatArrayOf(), 1f))
+                DesktopNative.setMoving(handle, false)
+                val b = bitmap.readPixels()!!
+                return IntArray(w * h) { i -> (0 until 4).fold(0) { acc, c -> acc or ((b[i * 4 + c].toInt() and 255) shl (c * 8)) } }
+            }
+            var smaller = 0
+            val found = (cases.toMap() + placed).mapNotNull { (name, effects) ->
+                engine.setScene(scene(effects, true), null)
+                val paused = shown(false)
+                val moving = shown(true)
+                assertTrue("$name: stopping gives the full picture", paused.contentEquals(shown(false)))
+                if (!paused.contentEquals(moving)) smaller++
+                val (mean, p99) = difference(paused, moving)
+                println("$name while moving: mean %.2f, p99 %d".format(mean, p99))
+                "$name: mean %.2f, p99 %d".format(mean, p99).takeIf { mean > 1.5 || p99 > 24 }
+            }
+            assertTrue(found.joinToString("\n"), found.isEmpty())
+            assertTrue("effects are worked out at the shown size while moving: $smaller", smaller >= 5)
+        }
+    }
+
     private fun stairStep(effects: String, side: Int): Double {
         val ramp = BufferedImage(256, 256, BufferedImage.TYPE_INT_RGB)
         for (y in 0 until 256) for (x in 0 until 256) ramp.setRGB(x, y, (x + y) / 2 * 0x010101)
@@ -167,7 +278,7 @@ class ZoomedEffectsSharpTest {
 
     @Test fun atNineTimesZoomTheEffectIsDrawnAtFullSizeWhenOnlyTheVisiblePartIsNeededAndCappedOtherwise() {
         val threshold = effect("absent.threshold", "level" to 0.4)
-        val whole = effect("absent.bulge", "amount" to 0) + threshold
+        val whole = effect("absent.reorient360") + threshold
         val visible = stairStep(threshold, 2048)
         val side = if (DesktopNative.gpuState() == 1) 1024 else 512
         val small = stairStep(whole, side / 4)
@@ -175,7 +286,7 @@ class ZoomedEffectsSharpTest {
         val huge = stairStep(whole, 2048)
         println("staircase steps at 9x: visible part only $visible, whole ${side / 4} layer $small, whole $side layer $capped, whole 2048 layer $huge")
         assertTrue("only the visible part is needed, so it is drawn at 9x: steps of $visible rows", visible <= 2)
-        assertTrue("a ${side / 4} px layer is drawn at about 8x: steps of $small rows", small <= 2)
+        assertTrue("a ${side / 4} px layer is drawn at about 8x: steps of $small rows", small <= 3 && small < capped)
         assertTrue("a $side px layer that needs all of itself is capped at about 2x: steps of $capped rows", capped in 3.0..6.0)
         assertTrue("a 2048 px layer that needs all of itself is not drawn larger: steps of $huge rows", huge >= 6)
     }

@@ -175,10 +175,124 @@
     "terminal": "終端機"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "聲音反應",
+    "低音抖動",
+    "隨聲音律動"
+   ],
+   "description": "讓圖層隨專案的聲音動起來：聲音越大，圖層就放大、旋轉、移動、抖動或淡出。可以跟隨全部聲音、只跟隨低音、中間的人聲或高音。不需要節拍標記。",
+   "name": "音訊反應",
+   "params": {
+    "attack": {
+     "label": "上升"
+    },
+    "audioSource": {
+     "label": "聲音"
+    },
+    "band": {
+     "label": "跟隨",
+     "options": [
+      "音量",
+      "低音",
+      "中音",
+      "高音"
+     ]
+    },
+    "fade": {
+     "label": "安靜時淡出"
+    },
+    "move": {
+     "label": "移動"
+    },
+    "release": {
+     "label": "回落"
+    },
+    "rotation": {
+     "label": "旋轉"
+    },
+    "scale": {
+     "label": "大小"
+    },
+    "shake": {
+     "label": "抖動"
+    },
+    "threshold": {
+     "label": "忽略低於此值"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "視覺化",
+    "音訊視覺化",
+    "等化器長條",
+    "音樂長條"
+   ],
+   "description": "繪製隨專案聲音跳動的長條、線條或圓環，左側是低音，右側是高音。可選擇跟隨哪個聲音、長條數量和落下速度。沒有聲音時長條保持靜止。",
+   "name": "音訊頻譜",
+   "params": {
+    "across": {
+     "label": "顏色橫向漸變"
+    },
+    "audioSource": {
+     "label": "聲音"
+    },
+    "color1": {
+     "label": "顏色"
+    },
+    "color2": {
+     "label": "顏色2"
+    },
+    "count": {
+     "label": "長條"
+    },
+    "gap": {
+     "label": "間距"
+    },
+    "height": {
+     "label": "高度"
+    },
+    "keep": {
+     "label": "顯示圖層"
+    },
+    "radius": {
+     "label": "圓環大小"
+    },
+    "rest": {
+     "label": "靜止高度"
+    },
+    "roundness": {
+     "label": "圓角程度"
+    },
+    "sensitivity": {
+     "label": "靈敏度"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "長條",
+      "鏡像長條",
+      "線條",
+      "圓環"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "讓圖層隨時間在設定範圍內隨機移動。",
    "name": "自動抖動",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -673,6 +787,155 @@
     }
    }
   },
+  "bones": {
+   "aliases": [
+    "骨頭",
+    "綁定",
+    "骨骼",
+    "角色綁定",
+    "人偶骨架"
+   ],
+   "description": "在圖片、繪圖或群組裡放入骨架：在上面畫出骨頭，轉動骨頭，圖片就會跟著彎曲。骨頭會跟隨它所連接的骨頭，拉手就能帶動整條手臂，頭髮、耳朵或尾巴還能自己擺動。",
+   "name": "2D骨架",
+   "params": {
+    "damping": {
+     "label": "阻尼"
+    },
+    "detail": {
+     "label": "細緻度"
+    },
+    "drag": {
+     "label": "空氣阻力"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "limit": {
+     "label": "最大擺幅"
+    },
+    "physics": {
+     "label": "擺動",
+     "options": [
+      "關閉",
+      "選取的骨頭",
+      "所有骨頭"
+     ]
+    },
+    "reach": {
+     "label": "影響範圍"
+    },
+    "softness": {
+     "label": "柔軟度"
+    },
+    "stiffness": {
+     "label": "硬度"
+    },
+    "wind": {
+     "label": "風力"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "相簿",
+    "雜誌",
+    "翻頁",
+    "翻翻書"
+   ],
+   "description": "可以翻頁的書本。加在群組上：群組中的每個圖層會變成一頁，最底層是封面。為「頁面」製作動畫即可打開書本並一頁接一頁翻動。若加在單一圖層上，每頁都顯示同一張圖片。",
+   "name": "3D書本",
+   "params": {
+    "bend": {
+     "label": "彎曲"
+    },
+    "closes": {
+     "label": "結尾時闔上"
+    },
+    "color": {
+     "label": "封面顏色"
+    },
+    "cover": {
+     "label": "封面上的圖片"
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "margin": {
+     "label": "邊距"
+    },
+    "order": {
+     "label": "第一頁",
+     "options": [
+      "最底層圖層",
+      "最上層圖層"
+     ]
+    },
+    "page": {
+     "label": "頁面"
+    },
+    "paper": {
+     "label": "紙張顏色"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "頁面形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "shine": {
+     "label": "光澤"
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "spread": {
+     "label": "跨越兩頁"
+    },
+    "thickness": {
+     "label": "厚度"
+    }
+   },
+   "presets": {
+    "flip-through": "快速翻閱",
+    "open": "打開"
+   }
+  },
   "box": {
    "description": "將圖層包覆在方盒上，可自行選擇寬度、高度和深度。",
    "name": "方盒",
@@ -798,6 +1061,25 @@
     },
     "width": {
      "label": "寬度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -1240,6 +1522,7 @@
      "label": "樣式",
      "options": [
       "經典",
+      "標準",
       "標準"
      ]
     },
@@ -1448,9 +1731,12 @@
     "牆",
     "碰撞盒"
    ],
-   "description": "給 Sprite Controller 和文字物理用的隱形牆。可新增到任何圖層（空圖層很合適），並選擇方形、三角形或圓形，各自有寬度和高度；它也會隨圖層移動、旋轉和縮放。輪廓僅在選取該圖層或開啟控制器時顯示，碰撞體不會改變圖層的外觀和匯出結果。",
+   "description": "給精靈控制器和文字物理使用的隱形牆。可加在任何圖層上，空圖層也很好用，並可選擇方形、三角形或圓形，各有自己的寬度和高度；拖曳輪廓上的點可調整大小，或開啟「貼合圖層」讓它跟隨圖層的形狀或圖片實心部分。它也會隨圖層移動、旋轉和縮放。輪廓只會在選取圖層或開啟控制器時顯示，碰撞體不會改變圖層的外觀或匯出結果。",
    "name": "2D 碰撞體",
    "params": {
+    "fit": {
+     "label": "貼合圖層"
+    },
     "height": {
      "label": "高度"
     },
@@ -1895,6 +2181,25 @@
     },
     "thickness": {
      "label": "厚度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -2033,6 +2338,16 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -2180,6 +2495,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -2360,6 +2694,38 @@
     }
    }
   },
+  "directionalecho": {
+   "aliases": [
+    "拖尾",
+    "條紋殘影"
+   ],
+   "description": "繪製往同一方向逐漸淡去的圖層殘影。「淡出」決定消失速度，「縮放級距」讓每個殘影變大或變小。殘影可放在圖層後方或前方。",
+   "name": "定向殘影",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "fade": {
+     "label": "淡出"
+    },
+    "place": {
+     "label": "複本",
+     "options": [
+      "後方",
+      "前方"
+     ]
+    },
+    "scaleStep": {
+     "label": "縮放級距"
+    },
+    "spacing": {
+     "label": "距離"
+    }
+   }
+  },
   "displacementmap": {
    "description": "使用此圖層的顏色置換後方圖層，然後隱藏自身；若將置換圖設為「下方圖層」，則依下方圖層置換此圖層。",
    "name": "置換圖",
@@ -2475,6 +2841,13 @@
     },
     "slack": {
      "label": "鬆弛"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "zoom": {
      "label": "縮放"
@@ -2665,6 +3038,13 @@
    "description": "在圖層周圍繪製閃爍的發光輪廓。厚度可將其加寬為光帶；不同種子值產生不同圖樣，為種子加入動畫可讓每個影格閃爍，演化則讓圖樣流動。也可加入內部輪廓線。",
    "name": "電光邊緣",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -2845,6 +3225,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -3096,6 +3495,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "桶形",
+    "廣角"
+   ],
+   "description": "用一個滑桿在整個圖層上從內縮（負值）調到外凸（正值）。「縮放填滿」讓內縮時邊緣保持填滿。",
+   "name": "魚眼",
+   "params": {
+    "amount": {
+     "label": "強度"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "zoom": {
+     "label": "縮放填滿"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "布料",
+    "飄揚的旗幟"
+   ],
+   "description": "讓圖層像風中的布料一樣飄動，皺褶上帶有柔和的光影。「角度」設定旗幟飄動的方向，「固定邊」固定住懸掛的那一邊。",
+   "name": "旗幟飄揚",
+   "params": {
+    "amount": {
+     "label": "強度"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "pin": {
+     "label": "固定邊"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "waves": {
+     "label": "波數"
+    }
+   }
+  },
   "flicker": {
    "description": "隨機閃動圖層的不透明度。",
    "name": "隨機閃爍",
@@ -3241,6 +3687,16 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -3545,6 +4001,7 @@
      "label": "樣式",
      "options": [
       "經典",
+      "標準",
       "標準"
      ]
     },
@@ -4188,6 +4645,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -4256,6 +4732,13 @@
    "description": "以六角磚重複平鋪圖層中央，填滿螢幕。",
    "name": "六角平鋪",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -4299,6 +4782,9 @@
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "twirl": {
+     "label": "旋轉"
     }
    }
   },
@@ -4479,6 +4965,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -4505,7 +5010,7 @@
    }
   },
   "hollowbox": {
-   "description": "上下開口的方盒：圖層覆蓋外側，內側使用內部顏色。",
+   "description": "方盒的各個面可以打開、挖孔或向外移動：圖層覆蓋外側，內側使用內部顏色。",
    "name": "中空方盒",
    "params": {
     "alElev": {
@@ -4628,6 +5133,137 @@
     },
     "width": {
      "label": "寬度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    },
+    "outset": {
+     "label": "外移"
+    },
+    "frontSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "frontAmount": {
+     "label": "大小"
+    },
+    "frontOutset": {
+     "label": "外移"
+    },
+    "topSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "topAmount": {
+     "label": "大小"
+    },
+    "topOutset": {
+     "label": "外移"
+    },
+    "leftSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "leftAmount": {
+     "label": "大小"
+    },
+    "leftOutset": {
+     "label": "外移"
+    },
+    "rightSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "rightAmount": {
+     "label": "大小"
+    },
+    "rightOutset": {
+     "label": "外移"
+    },
+    "backSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "backAmount": {
+     "label": "大小"
+    },
+    "backOutset": {
+     "label": "外移"
+    },
+    "bottomSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "bottomAmount": {
+     "label": "大小"
+    },
+    "bottomOutset": {
+     "label": "外移"
+    },
+    "sideStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5119,27 +5755,115 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "燈",
+    "重新打光",
+    "投射陰影"
+   ],
+   "description": "新增一盞可在畫面上拖曳的燈。去背的主體會有柔和光暈、邊緣受光，並在地面或牆上投下影子，影子會背向燈光，燈越低影子越長。",
+   "name": "光影",
+   "params": {
+    "behind": {
+     "label": "主體後方"
+    },
+    "brightness": {
+     "label": "亮度"
+    },
+    "color": {
+     "label": "顏色"
+    },
+    "distance": {
+     "label": "燈光距離"
+    },
+    "fade": {
+     "label": "陰影淡出"
+    },
+    "flicker": {
+     "label": "閃爍",
+     "options": [
+      "關閉",
+      "火光",
+      "燈泡",
+      "霓虹"
+     ]
+    },
+    "flickerAmount": {
+     "label": "閃爍幅度"
+    },
+    "flickerSpeed": {
+     "label": "閃爍速度"
+    },
+    "floor": {
+     "label": "地面",
+     "options": [
+      "自動",
+      "手動"
+     ]
+    },
+    "floorAt": {
+     "label": "地面位置"
+    },
+    "glow": {
+     "label": "光暈大小"
+    },
+    "light": {
+     "label": "光線"
+    },
+    "opacity": {
+     "label": "陰影強度"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "shadow": {
+     "label": "陰影",
+     "options": [
+      "地面",
+      "牆面",
+      "無"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "subject": {
+     "label": "主體受光"
+    },
+    "tilt": {
+     "label": "地面傾斜"
+    },
+    "wall": {
+     "label": "牆面距離"
+    }
+   },
+   "presets": {
+    "neon": "霓虹",
+    "sunset": "夕陽",
+    "warm-lamp": "暖色燈光"
+   }
+  },
   "lightsweep": {
    "description": "Sweeps a soft band of light across the layer.",
    "name": "Light Sweep",
    "params": {
     "angle": {
-     "label": "Angle"
+     "label": "角度"
     },
     "intensity": {
-     "label": "Intensity"
+     "label": "強度"
     },
     "position": {
-     "label": "Position"
+     "label": "位置"
     },
     "softness": {
-     "label": "Softness"
+     "label": "柔和度"
     },
     "speed": {
-     "label": "Speed"
+     "label": "速度"
     },
     "width": {
-     "label": "Width"
+     "label": "寬度"
     }
    }
   },
@@ -5324,6 +6048,13 @@
    "description": "移除圖層的暗部或亮部。",
    "name": "亮度鍵",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "high": {
      "label": "上限臨界值"
     },
@@ -5437,6 +6168,41 @@
     }
    }
   },
+  "metaballs": {
+   "aliases": [
+    "團塊",
+    "熔岩燈",
+    "黏液"
+   ],
+   "description": "柔軟的團塊四處飄浮並彼此融合。可用兩種顏色加柔和光線，或在團塊內顯示圖層本身。團塊以外的部分全部透明。",
+   "name": "元球",
+   "params": {
+    "color1": {
+     "label": "顏色1"
+    },
+    "color2": {
+     "label": "顏色2"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "goo": {
+     "label": "融合度"
+    },
+    "light": {
+     "label": "光線"
+    },
+    "radius": {
+     "label": "大小"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "useLayer": {
+     "label": "以圖層作為顏色"
+    }
+   }
+  },
   "mirror": {
    "description": "以角度和中心點定義鏡像線，映射圖片的一半。",
    "name": "鏡像",
@@ -5458,6 +6224,14 @@
     "center": {
      "label": "中心"
     },
+    "cover": {
+     "label": "複本",
+     "options": [
+      "覆蓋上方",
+      "取代",
+      "墊在下方"
+     ]
+    },
     "offset": {
      "label": "位移"
     },
@@ -5467,6 +6241,91 @@
       "摺疊",
       "翻轉"
      ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "電腦",
+    "顯示器",
+    "電視"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D螢幕",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "stand": {
+     "label": "支架"
     }
    }
   },
@@ -5541,6 +6400,41 @@
       "經典",
       "標準"
      ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "報紙",
+    "復古印刷"
+   ],
+   "description": "將畫面印成舊報紙的樣子：紙上的墨點，越暗的地方點越大。切換到CMYK即為四色印刷。「墨水暈染」讓墨跡邊緣不平整，「紙張顆粒」加上紙纖維。",
+   "name": "報紙印刷",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "bleed": {
+     "label": "墨水暈染"
+    },
+    "cell": {
+     "label": "網點大小"
+    },
+    "contrast": {
+     "label": "對比"
+    },
+    "grain": {
+     "label": "紙張顆粒"
+    },
+    "mode": {
+     "label": "墨色",
+     "options": [
+      "黑白",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "紙張顏色"
     }
    }
   },
@@ -5706,6 +6600,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -5883,6 +6796,13 @@
    "description": "讓圖層沿指定角度、深度或軌道來回移動。",
    "name": "擺動",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -5902,6 +6822,13 @@
     },
     "phase": {
      "label": "相位"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -6310,6 +7237,91 @@
     "twinkle": "閃爍"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "智慧型手機",
+    "行動電話",
+    "樣機"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D手機的螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D手機",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "camera": {
+     "label": "前置鏡頭"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    }
+   }
+  },
   "pixelate": {
    "description": "以圖層為中心建立網格，將圖層變成單色方塊，每個方塊取用其中心的顏色。啟用「螢幕空間」時則以畫面為中心。拉伸、位移和角度可調整網格，暈影會讓方塊邊緣變暗。",
    "name": "像素化",
@@ -6607,6 +7619,49 @@
     }
    }
   },
+  "popcorn": {
+   "aliases": [
+    "彈出",
+    "貼圖彈出"
+   ],
+   "description": "圖層的複本在隨機位置一個接一個彈出，每個都帶著彈跳放大和些微傾斜，直到填滿區域，然後重新開始。適合加在字詞、貼圖或圖片上。",
+   "name": "爆米花",
+   "params": {
+    "area": {
+     "label": "區域"
+    },
+    "bounce": {
+     "label": "彈跳"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "hold": {
+     "label": "循環前停留"
+    },
+    "interval": {
+     "label": "彈出間隔"
+    },
+    "loop": {
+     "label": "循環"
+    },
+    "popTime": {
+     "label": "彈出時長"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "sizeVariance": {
+     "label": "大小變化"
+    },
+    "spin": {
+     "label": "彈出時旋轉"
+    },
+    "tilt": {
+     "label": "傾斜"
+    }
+   }
+  },
   "posterize": {
    "description": "將各顏色通道分成指定的階數，讓平滑漸層變成色帶。位移可調整色帶邊緣的位置。",
    "name": "色調分離",
@@ -6830,6 +7885,41 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "鏡頭抖動",
+    "手持"
+   ],
+   "description": "讓圖層像手持攝影機一樣抖動，並帶一點轉動。邊緣以鏡像畫面填滿，不會露出背景。",
+   "name": "快速抖動",
+   "params": {
+    "intensity": {
+     "label": "強度"
+    },
+    "speed": {
+     "label": "速度"
     }
    }
   },
@@ -7178,6 +8268,28 @@
       "經典",
       "標準"
      ]
+    },
+    "widthRatio": {
+     "label": "寬度"
+    },
+    "heightRatio": {
+     "label": "高度"
+    },
+    "fade": {
+     "label": "漸變"
+    },
+    "mixStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "interiorMix": {
+     "label": "內側"
+    },
+    "fadeColor": {
+     "label": "漸變顏色"
     }
    },
    "shortcuts": {
@@ -7237,6 +8349,9 @@
     },
     "color": {
      "label": "顏色"
+    },
+    "grown": {
+     "label": "縮放"
     },
     "intensity": {
      "label": "強度"
@@ -7411,6 +8526,13 @@
    "description": "以另一種顏色取代指定顏色。透明度控制取代強度；鎖定亮度可保留原始明暗。",
    "name": "取代顏色",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "透明度"
     },
@@ -8057,7 +9179,8 @@
      "label": "樣式",
      "options": [
       "經典",
-      "方塊"
+      "方塊",
+      "圓形"
      ]
     }
    }
@@ -8386,6 +9509,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -8567,7 +9709,7 @@
     "遊戲角色"
    ],
    "description": "把圖片圖層變成 2D 遊戲角色。點選「開啟控制器」，為它設定站立不動以及向上、向下、向左、向右行走的精靈，然後點「錄製」，用搖桿操控（電腦上用方向鍵或 WASD，按 Shift 跑步）。角色以自己的速度行走，單位為像素/秒，路徑會儲存為位置關鍵影格，因此可以像其他動態一樣播放和匯出。移動時會自動播放對應的精靈。「跑步」和「衝刺」提供更快的速度，2D 碰撞體的牆會擋住角色。",
-   "name": "2D Sprite Controller",
+   "name": "2D精靈控制器",
    "params": {
     "directions": {
      "label": "方向",
@@ -8915,6 +10057,16 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -9046,6 +10198,25 @@
     },
     "texRepeatY": {
      "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -9094,6 +10265,9 @@
     },
     "shift": {
      "label": "偏移"
+    },
+    "soften": {
+     "label": "融合度"
     },
     "span": {
      "label": "拉伸"
@@ -9229,6 +10403,89 @@
       "正弦波",
       "三角波"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "平板樣機"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D平板的螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D平板",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "camera": {
+     "label": "前置鏡頭"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
     }
    }
   },
@@ -9641,6 +10898,13 @@
     "end": {
      "label": "終點"
     },
+    "fade": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "offset": {
      "label": "相位"
     },
@@ -9808,6 +11072,9 @@
     "angle": {
      "label": "角度"
     },
+    "growth": {
+     "label": "取樣內縮"
+    },
     "mirror": {
      "label": "鏡像"
     },
@@ -9936,9 +11203,12 @@
     "狹縫掃描",
     "時間置換"
    ],
-   "description": "將畫面切成條帶或圓環，每一片顯示圖層的不同時刻，使動作在各片之間錯開並拖影。適用於影片、圖片、文字和形狀。",
+   "description": "將畫面切成條帶或圓環，每一片顯示圖層的不同時刻，使動作在各片之間錯開並拖影。「角度」旋轉條帶，「影格偏移」在時間上移動每一片，「羽化」讓相鄰的片段融合。適用於影片、圖片、文字和形狀。",
    "name": "時間切片",
    "params": {
+    "angle": {
+     "label": "角度"
+    },
     "direction": {
      "label": "方向",
      "options": [
@@ -9950,8 +11220,14 @@
       "從邊緣向內"
      ]
     },
+    "feather": {
+     "label": "羽化"
+    },
     "frames": {
      "label": "每片影格數"
+    },
+    "offset": {
+     "label": "影格偏移"
     },
     "slices": {
      "label": "切片數"
@@ -10078,6 +11354,25 @@
     },
     "thickness": {
      "label": "粗細"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -10214,6 +11509,9 @@
    "description": "以平滑的碎形雜訊推動圖層，可做出火焰、水波、熱浪扭曲或粗糙自然的邊緣。",
    "name": "紊流位移",
    "params": {
+    "axes": {
+     "label": "樣式"
+    },
     "bias": {
      "label": "偏移量"
     },
@@ -10511,6 +11809,13 @@
    "description": "讓圖層在圓角形狀外朝邊緣變暗：大小決定形狀，圓度決定有多圓，羽化決定邊緣多柔和，強度決定變暗程度，染色決定帶入多少顏色。挖空則讓邊緣變成透明。",
    "name": "暈映",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "color": {
      "label": "顏色"
     },

@@ -1,0 +1,367 @@
+{
+ "id": "book3d",
+ "name": "3D Book",
+ "category": "3d",
+ "since": "6.0.0",
+ "aliases": [
+  "Photo Album",
+  "Magazine",
+  "Page Turn",
+  "Flip Book"
+ ],
+ "native": true,
+ "presets": [
+  {
+   "name": "Open",
+   "params": {
+    "page": [
+     [
+      0,
+      0
+     ],
+     [
+      0.3,
+      0
+     ],
+     [
+      1.6,
+      1,
+      "cubicBezier 0.45 0 0.4 1"
+     ]
+    ]
+   }
+  },
+  {
+   "name": "Flip Through",
+   "params": {
+    "page": [
+     [
+      0,
+      0
+     ],
+     [
+      0.3,
+      0
+     ],
+     [
+      1.6,
+      1,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      2.1,
+      1
+     ],
+     [
+      3.1,
+      2,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      3.6,
+      2
+     ],
+     [
+      4.6,
+      3,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      5.1,
+      3
+     ],
+     [
+      6.1,
+      4,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      6.6,
+      4
+     ],
+     [
+      7.6,
+      5,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      8.1,
+      5
+     ],
+     [
+      9.1,
+      6,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      9.6,
+      6
+     ],
+     [
+      10.6,
+      7,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      11.1,
+      7
+     ],
+     [
+      12.1,
+      8,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      12.6,
+      8
+     ],
+     [
+      13.6,
+      9,
+      "cubicBezier 0.45 0 0.4 1"
+     ],
+     [
+      14.1,
+      9
+     ],
+     [
+      15.1,
+      10,
+      "cubicBezier 0.45 0 0.4 1"
+     ]
+    ]
+   }
+  }
+ ],
+ "description": "A book with pages you can turn. Put it on a group: every layer in the group becomes a page, the lowest layer is the cover. Animate Page to open the book and to turn one page after the other. On a single layer every page shows the same picture.",
+ "params": [
+  {
+   "id": "page",
+   "label": "Page",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 500,
+   "step": 0.01
+  },
+  {
+   "id": "rotX",
+   "label": "Rotation X",
+   "type": "angle",
+   "default": 36,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "rotY",
+   "label": "Rotation Y",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "rotZ",
+   "label": "Rotation Z",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "position",
+   "label": "Position",
+   "type": "point",
+   "default": [
+    0,
+    0
+   ],
+   "min": -5000,
+   "max": 5000,
+   "step": 1,
+   "pixels": true
+  },
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 1,
+   "min": 0.05,
+   "max": 10,
+   "step": 0.01
+  },
+  {
+   "id": "perspective",
+   "label": "Perspective",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "fit",
+   "label": "Picture",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Fill",
+    "Fit",
+    "Stretch"
+   ]
+  },
+  {
+   "id": "spread",
+   "label": "Across Both Pages",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "shape",
+   "label": "Page Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Like the Picture",
+    "Own Ratio"
+   ]
+  },
+  {
+   "id": "ratio",
+   "label": "Ratio",
+   "type": "float",
+   "default": 0.75,
+   "min": 0.3,
+   "max": 3,
+   "step": 0.01,
+   "when": {
+    "shape": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "cover",
+   "label": "Picture on the Cover",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "color",
+   "label": "Cover Color",
+   "type": "color",
+   "default": "#2c3e57"
+  },
+  {
+   "id": "paper",
+   "label": "Paper Color",
+   "type": "color",
+   "default": "#f7f4ee"
+  },
+  {
+   "id": "margin",
+   "label": "Margin",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 0.4,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "shadow",
+   "label": "Shadow",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "light",
+   "label": "Light Angle",
+   "type": "angle",
+   "default": 135,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "light"
+  },
+  {
+   "id": "shading",
+   "label": "Shading",
+   "type": "float",
+   "default": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "section": "light"
+  },
+  {
+   "id": "shine",
+   "label": "Shine",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "section": "light"
+  },
+  {
+   "id": "softness",
+   "label": "Shadow Softness",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "section": "light"
+  },
+  {
+   "id": "order",
+   "label": "First Page",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Lowest Layer",
+    "Top Layer"
+   ],
+   "section": "advanced"
+  },
+  {
+   "id": "bend",
+   "label": "Bend",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "section": "advanced"
+  },
+  {
+   "id": "thickness",
+   "label": "Thickness",
+   "type": "float",
+   "default": 0.08,
+   "min": 0,
+   "max": 0.5,
+   "step": 0.01,
+   "section": "advanced"
+  },
+  {
+   "id": "closes",
+   "label": "Close at the End",
+   "type": "switch",
+   "default": false,
+   "section": "advanced"
+  }
+ ]
+}

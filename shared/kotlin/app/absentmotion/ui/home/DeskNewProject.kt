@@ -83,9 +83,10 @@ internal fun DeskNewProject(
         form.commitSides()
         settings.newProject = form.choice()
         val scene = form.scene()
+        val startImage = form.image?.takeIf { form.addImage && !form.element && form.aspect == CUSTOM }
         scope.launch {
             val id = try {
-                withContext(Dispatchers.IO) { store.create(scene) }
+                withContext(Dispatchers.IO) { store.create(scene).also { store.folders.made(it, initialElement) } }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 creating = false
                 throw e
@@ -94,6 +95,7 @@ internal fun DeskNewProject(
                 creating = false
                 return@launch
             }
+            app.absentmotion.ui.editor.StartMedia.uri = startImage
             onClose()
             onOpen(id)
         }
@@ -135,7 +137,14 @@ internal fun DeskNewProject(
             }
         }
         DeskDivider()
-        Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp, Alignment.End)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.spacedBy(10.dp, Alignment.End), Alignment.CenterVertically) {
+            Text(stringResource(R.string.timeline_style), Modifier.padding(start = 8.dp), color = Am.HomeInk, fontSize = 14.sp, maxLines = 1)
+            val shape = RoundedCornerShape(10.dp)
+            Row(Modifier.width(160.dp).height(38.dp).background(Am.HomeBg, shape).border(1.dp, Am.HomeLine, shape).padding(2.dp)) {
+                Segment(stringResource(R.string.timeline_style_layers), !form.tracks, Modifier.weight(1f)) { form.tracks = false }
+                Segment(stringResource(R.string.timeline_style_tracks), form.tracks, Modifier.weight(1f)) { form.tracks = true }
+            }
+            Spacer(Modifier.weight(1f))
             DeskButton(stringResource(R.string.cancel), onClose, minWidth = 96.dp, height = 38.dp)
             DeskButton(stringResource(if (form.element) R.string.desk_create_asset else R.string.desk_create_project), create, primary = true, minWidth = 140.dp, height = 38.dp, enabled = !creating)
         }
@@ -196,7 +205,7 @@ private fun AspectTile(a: AspectDef?, selected: Boolean, onClick: () -> Unit) {
         } else {
             Icon(HomeIcons.Pencil, stringResource(R.string.newproject_custom_aspect), Modifier.size(20.dp), tint = Am.Navy)
             Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.desk_custom), color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Text(stringResource(R.string.desk_custom), Modifier.padding(horizontal = 3.dp), color = Am.Navy, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, autoSize = app.absentmotion.ui.theme.WholeWords(7f, 12f))
         }
     }
 }
@@ -256,6 +265,7 @@ private fun DeskSavedSizes(form: Form, settings: AppSettings) {
                 Alignment.Center,
             ) { Text(stringResource(R.string.newproject_save_size_chip), color = Am.Navy, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
         }
+        FromImageChips(form, 40.dp, shape)
         settings.savedSizes.forEach { size ->
             var menuAt by remember { mutableStateOf<IntOffset?>(null) }
             Hint("${size.name}  ${size.label}") {

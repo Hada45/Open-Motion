@@ -324,6 +324,7 @@ internal object DeskGhost { var picture by mutableStateOf<(@Composable () -> Uni
 
 @Composable
 internal fun DeskObjects(state: EditorState) {
+    val tipContext = app.absentmotion.platform.LocalContext.current
     var picking by remember { mutableStateOf(false) }
     var speaking by remember { mutableStateOf(false) }
     val import = rememberObjectImport(state)
@@ -336,7 +337,7 @@ internal fun DeskObjects(state: EditorState) {
     } else DeskGrid(Modifier.fillMaxSize()) {
         item { DeskIconTile(state, stringResource(R.string.camera), PanelIcons.Camera, enabled = !state.inGroup) { state.addCamera() } }
         item { DeskIconTile(state, stringResource(R.string.light_layer), PanelIcons.Brightness) { state.addLight() } }
-        item { DeskIconTile(state, stringResource(R.string.structure_null), ChromeIcons.NullObject) { state.addNull() } }
+        item { DeskIconTile(state, stringResource(R.string.structure_null), ChromeIcons.NullObject) { state.addNull(); app.absentmotion.ui.editor.panels.nullTip(tipContext) } }
         item { DeskIconTile(state, stringResource(R.string.structure_empty_group), SelectionIcons.Group) { state.addEmptyGroup() } }
         item { DeskIconTile(state, stringResource(R.string.structure_asset_project), ChromeIcons.AssetProject, direct = false) { picking = true } }
         item { DeskIconTile(state, stringResource(R.string.structure_import_svg), ChromeIcons.ImportSvg, direct = false) { if (!import.reading) import.svg() } }

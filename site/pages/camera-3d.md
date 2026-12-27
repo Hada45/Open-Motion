@@ -21,12 +21,21 @@ Select the camera layer. In the preview, drag to pan it and pinch to change the 
 Three tabs:
 
 - **Camera View.** The **Depth order** switch and, while it is on, **Sort** (see below; on a computer it is the last row), a diagram of the view cone, buttons **Perspective** and **Orthographic**, a **View Angle** (0.1 to 179.9 degrees) and a **Zoom** that follows the angle.
+- **Look at** and **Orbit around it**, and the **3D view** switch, in the same tab: see below.
 - **Focus Blur.** A switch, then **Focus Distance** (with the focus plane shown as "at Z ..."), **Depth of Field** and **Blur Strength**.
 - **Fog.** A switch, a **Color** and the **Near** and **Far** distances.
 
 ![Camera Options: the tabs (1), the view cone (2), Perspective and Orthographic (3), View Angle and Zoom (4).](img/cam-options.webp)
 
 Each row can be animated with the keyframe button.
+
+### Look at and orbit
+
+**Look at** shows the layer that the camera faces. Tap it and pick a layer, or **None**. The camera then turns to keep that layer in the middle of the view.
+
+Once a layer is chosen, **Orbit around it** appears. Turn it on and the camera moves on a ball around that layer, and three rows set where it is: **Angle** (the turn around the layer, in degrees), **Height** (up or down, in degrees) and **Distance**. Drag a row sideways to change it or double-tap it to type a value. Each can be animated with the keyframe button. Dragging the **Move** pad of the camera in **Transform** changes the same three values while Orbit is on. **Turn with the layer** makes the orbit follow the layer when it turns.
+
+The **3D view** switch below them turns the preview so you can look at the whole scene from any side, camera frames included: see [The editor screen](@editor#3d-view).
 
 ### Camera Moves
 
@@ -42,7 +51,7 @@ With **Depth order** on, the camera decides which layer is in front: a layer tha
 - To let a flat layer take part, select it and tap **3D layer** on page 2 of its tools. The tile is there for shapes, photos, videos, text, drawings and groups while Depth order is on, and it lights up when it is active.
 - A flat layer keeps its place in the timeline and splits the 3D layers into separate stacks: 3D layers above it in the timeline stay in front of it, and 3D layers below it stay behind it.
 - Layers at the same depth keep their timeline order.
-- With **Sort** on **By layer**, each layer is sorted as a whole. Two layers that pass through each other do not cut into each other: the one whose position is nearer to the camera is drawn in front. The faces of a 3D model and the pieces of an effect are sorted among themselves, not between the pieces of other layers. **By piece** changes this: see below.
+- With **Sort** on **By layer**, each layer is sorted as a whole. Flat layers that pass through each other are cut along the line where they meet. 3D models and layers with 3D Scatter, 3D Fracture, Repeat or Particles with **Depth** are not cut: the one that is nearer to the camera is drawn in front. The faces of a 3D model and the pieces of an effect are sorted among themselves, not between the pieces of other layers. **By piece** changes this: see below.
 - When the camera tilts or orbits, **3D Scatter**, **3D Fracture** and the 3D shape effects, such as **Cube** and **Torus**, turn with it like other 3D layers. The light on the pieces of 3D Scatter and 3D Fracture stays the same when the camera rolls or zooms.
 
 ### Sort by piece
@@ -86,4 +95,4 @@ The effects in the **3D** category turn a layer into a solid: Cube, Box, Hollow 
 
 **Add**, **Object / Asset**, **3D Model** loads an `.obj`, `.glb` or `.gltf` file. If the model has material and picture files, pick them together with the model. The files can total up to 256 MB, and a model with more than 50,000 triangles is shown in a simplified form (the app tells you).
 
-**Model Options** has **Size**, **Auto-rotate**, **Light Angle**, **Ambient Light** and **Light Intensity**, all animatable. The three light settings are not used while the project has a light layer. A model also has **Transform** (including 3D rotation), **Opacity**, **Effects** and **Presets**.
+**Model Options** has **Size**, **Auto-rotate**, **Light Angle**, **Ambient Light** and **Light Intensity**, all animatable. The three light settings are not used while the project has a light layer. **Realistic materials** is a switch at the bottom of **Model Options**. Off, a model is drawn with plain colors and pictures. On, it uses the material data of the file: metal, roughness, normal maps, glow and glass. It is on for models you add in version 6.0 or later, and off for models that were already in a project. A model also has **Transform** (including 3D rotation), **Opacity**, **Effects** and **Presets**.

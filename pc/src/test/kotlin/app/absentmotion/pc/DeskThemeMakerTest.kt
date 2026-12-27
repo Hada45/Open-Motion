@@ -49,6 +49,15 @@ class DeskThemeMakerTest {
         assertEquals(own, ThemeFile.parse(themeJson("Own", own.toMap())).palette)
     }
 
+    @Test fun keyDiamondIsWhiteUnlessAThemeSetsIt() {
+        val plain = ThemeFile.parse("{\"Accent\": \"#FF0000\"}").palette
+        assertEquals(null, plain.KeyDiamond)
+        assertEquals(androidx.compose.ui.graphics.Color.White, plain.toMap()["KeyDiamond"])
+        val own = ThemeFile.parse("{\"KeyDiamond\": \"#00FF00\"}").palette
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF00FF00), own.KeyDiamond)
+        assertEquals(own, ThemeFile.parse(themeJson("Own", own.toMap())).palette)
+    }
+
     @Test fun aThemeIsMadeSavedAndClosingWithoutSavingPutsTheOldLookBack() {
         val dir = File("build/theme-maker").absoluteFile.also { it.deleteRecursively(); it.mkdirs() }
         System.setProperty("am.data", dir.absolutePath)
@@ -119,6 +128,79 @@ class DeskThemeMakerTest {
             }
         } finally {
             System.clearProperty("am.pick")
+        }
+    }
+
+    private fun theme(name: String?, accent: String) = "{" + (name?.let { "\"name\": \"$it\", " } ?: "") + "\"Accent\": \"$accent\"}"
+
+    @Test fun severalOwnThemesStayAndOnlyLightAndDarkCannotBeDeleted() {
+        val dir = File("build/themes-own").absoluteFile.also { it.deleteRecursively(); it.mkdirs() }
+        System.setProperty("am.data", dir.absolutePath)
+        val settings = DeskAppState().settings
+        assertEquals(settings.themes, settings.menuThemes)
+        settings.importTheme(theme("One", "#FF0000"))
+        assertEquals(Themes.CUSTOM, settings.theme)
+        assertEquals(settings.themes, settings.menuThemes)
+        settings.importTheme(theme("Two", "#00FF00"))
+        val two = settings.theme
+        settings.importTheme(theme(null, "#0000FF"))
+        assertEquals(3, settings.themes.count { Themes.isOwn(it.first) })
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF0000FF), Am.palette.Accent)
+        settings.importTheme(theme("Two", "#00FF00"))
+        assertEquals(two, settings.theme)
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF00FF00), Am.palette.Accent)
+        assertTrue(settings.menuThemes.any { it.first == two })
+        settings.saveTheme(theme("Two", "#123456"), two)
+        assertEquals(3, settings.themes.count { Themes.isOwn(it.first) })
+        assertEquals(androidx.compose.ui.graphics.Color(0xFF123456), Am.palette.Accent)
+        for (id in listOf(Themes.SYSTEM, "AbsentMotion", "Dark")) {
+            settings.deleteTheme(id)
+            assertTrue(settings.themes.any { it.first == id })
+        }
+        settings.deleteTheme(two)
+        assertEquals(Themes.SYSTEM, settings.theme)
+        settings.deleteTheme("Daylight")
+        val again = DeskAppState().settings
+        assertEquals(listOf(Themes.SYSTEM, "AbsentMotion", "Dark", "LightGreen", "custom", "custom3"), again.themes.map { it.first })
+        assertEquals(listOf("Daylight"), again.removedThemes.map { it.first })
+        again.restoreTheme("Daylight")
+        assertTrue(again.themes.any { it.first == "Daylight" } && again.removedThemes.isEmpty())
+        assertEquals(null, Themes.custom(Desk.context, "../custom"))
+    }
+
+    @Test fun moreShowsEveryThemeAndDeletesOne() {
+        val dir = File("build/themes-more").absoluteFile.also { it.deleteRecursively(); it.mkdirs() }
+        System.setProperty("am.data", dir.absolutePath)
+        val settings = DeskAppState().settings
+        for ((name, accent) in listOf("Night" to "#FF0000", "Rose" to "#E8508F", "Sea" to "#3B82F6")) settings.importTheme(themeJson(name, (if (name == "Night") builtIn("Dark") else builtIn("Daylight")).copy(Accent = ThemeFile.parseColour(accent)!!).toMap()))
+        settings.theme = "Dark"
+        val shots = File("build/theme-maker-shots").absoluteFile.also { it.mkdirs() }
+        runSkikoComposeUiTest(size = Size(900f, 1100f)) {
+            setContent { Column { app.absentmotion.ui.home.EditorSettings(settings) } }
+            waitForIdle()
+            onAllNodesWithText("Dark").onFirst().performClick()
+            waitForIdle()
+            assertTrue(onAllNodesWithText("Custom (Sea)").fetchSemanticsNodes().isEmpty())
+            ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", shots.resolve("menu.png"))
+            onAllNodesWithText("More").onFirst().performClick()
+            waitForIdle()
+            ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", shots.resolve("more.png"))
+            assertTrue(onAllNodesWithText("Sea").fetchSemanticsNodes().isNotEmpty())
+            assertTrue(onAllNodesWithContentDescription("Delete Dark?").fetchSemanticsNodes().isEmpty())
+            assertTrue(onAllNodesWithContentDescription("Delete Light?").fetchSemanticsNodes().isEmpty())
+            onAllNodesWithContentDescription("Delete Rose?").onFirst().performClick()
+            waitForIdle()
+            onAllNodesWithText("Delete").onLast().performClick()
+            waitForIdle()
+            assertTrue(settings.themes.none { it.second.toString().contains("Rose") } && settings.themes.count { Themes.isOwn(it.first) } == 2)
+            onAllNodesWithContentDescription("Delete Daylight?").onFirst().performClick()
+            waitForIdle()
+            onAllNodesWithText("Delete").onLast().performClick()
+            waitForIdle()
+            ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", shots.resolve("more-after.png"))
+            onAllNodesWithText("Restore").onLast().performClick()
+            waitForIdle()
+            assertTrue(settings.themes.any { it.first == "Daylight" })
         }
     }
 }

@@ -92,6 +92,13 @@ class AlightCounterpartsTest {
         assertEquals(90f, convert("com.alightcreative.effects.spinblur", f("angle", 90f) + f("cx", 0.5f) + f("cy", 0.5f)).number("sweep"), 1e-4f)
     }
 
+    @Test fun transformAndGradientOverlayMoveInFiveHundredthsOfTheLayer() {
+        for (id in listOf("com.alightcreative.effects.transform", "com.alightcreative.gradientoverlay2")) {
+            val moved = convert(id, """<property name="offset" type="vec2" value="100.0,-50.0" />""", "250.0,500.0").value("offset").split(',').map { it.trim().toFloat() }
+            assertEquals(id, listOf(100f, -100f), moved)
+        }
+    }
+
     @Test fun hexTileSizeBecomesTheHexagonTilingScale() {
         val e = convert("com.alightcreative.effects.hextile", """<property name="position" type="vec2" value="0.0,0.0" />""" + f("size", 30f) + f("angle", 20f))
         assertEquals("absent.hexagontiling", e["id"])

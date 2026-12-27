@@ -4,9 +4,12 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.Log
 import app.absentmotion.export.AudioMix
 import app.absentmotion.export.ExportAudio
+import app.absentmotion.export.exportFrom
 import app.absentmotion.export.FloatMix
 import app.absentmotion.model.Scene
 import java.io.Closeable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.min
 import kotlin.math.roundToInt
 import app.absentmotion.library.openableUri
@@ -16,6 +19,8 @@ internal class OfflineMix(
     makeFx: FxMaker = NativeFx::chain,
     master: ClipFx? = null,
     private val rate: Int = ExportAudio.SAMPLE_RATE,
+    private val bounded: Boolean = false,
+    private val fromUs: Long = 0,
 ) : AudioMix, FloatMix, Closeable {
     private val limiter: ClipFx = master ?: FullScale
     private val sources = HashMap<Long, OfflineSource>()
@@ -26,13 +31,24 @@ internal class OfflineMix(
     private val lead = limiter.latency.coerceIn(0, BLOCK)
     private val block = FloatArray(BLOCK * 2)
     private var index = Long.MIN_VALUE
+    private var gain = 1f
+
+    suspend fun evenLoudness(lengthUs: Long) {
+        gain = 1f
+        val meter = Loudness(rate)
+        for (from in 0 until lengthUs step 1_000_000) {
+            currentCoroutineContext().ensureActive()
+            meter.add(floats(from, min(from + 1_000_000, lengthUs)))
+        }
+        gain = meter.gain()
+    }
 
     override fun invoke(startUs: Long, endUs: Long): ShortArray =
         floats(startUs, endUs).let { mixed -> ShortArray(mixed.size) { (mixed[it] * 32767f).roundToInt().coerceIn(-32768, 32767).toShort() } }
 
     override fun floats(startUs: Long, endUs: Long): FloatArray {
-        val first = Math.round(startUs * rate / 1e6)
-        val frames = (Math.round(endUs * rate / 1e6) - first).toInt()
+        val first = Math.round((fromUs + startUs) * rate / 1e6)
+        val frames = (Math.round(endUs * rate / 1e6) - Math.round(startUs * rate / 1e6)).toInt()
         val out = FloatArray(frames * 2)
         var f = first
         while (f < first + frames) {
@@ -43,6 +59,7 @@ internal class OfflineMix(
             System.arraycopy(mixed, 2 * offset, out, (2 * (f - first)).toInt(), 2 * take)
             f += take
         }
+        if (gain != 1f) for (n in out.indices) out[n] *= gain
         return out
     }
 
@@ -79,6 +96,7 @@ internal class OfflineMix(
                 val span = clip.span(t0, frames, dt, next) ?: break
                 next = span.to
                 if (!span.inMedia) { voices[clip.id]?.ready = false; continue }
+                if (bounded) require(span.pos in 0.0..1e10)
                 val source = source(clip)
                 val rate = source.open(span.pos)
                 if (rate == 0) break
@@ -86,6 +104,7 @@ internal class OfflineMix(
                 val count = span.to - span.from
                 val pos0 = span.pos * rate / 1000.0
                 val step = span.step * rate / 1000.0
+                if (bounded) require(step in 0.0..256.0 && step * count <= 262144)
                 voice.begin(pos0, step, count, if (clip.keepPitch) dt * rate / 1000.0 else 0.0)
                 if (voice.jump) { source.window(voice.ghostBase, voice.ghostSize, voice.ghostWindow()); voice.ghostOk = true }
                 source.window(voice.base, voice.size, voice.win)
@@ -105,7 +124,8 @@ internal class OfflineMix(
     }
 
     private fun source(clip: AudioClip) = sources.getOrPut(clip.id) {
-        OfflineSource(clip.uri, open) { unreadable += clip.uri }.also { if (!it.readable) unreadable += clip.uri }
+        if (bounded) require(sources.size < 32)
+        OfflineSource(clip.uri, open, bounded) { unreadable += clip.uri }.also { if (!it.readable) unreadable += clip.uri }
     }
 
     override fun close() {
@@ -121,7 +141,7 @@ internal class OfflineMix(
         fun of(context: Context, scene: Scene, quality: Int, rate: Int = ExportAudio.SAMPLE_RATE): AudioMix? =
             audible(context, scene).takeIf { it.isNotEmpty() }?.let { clips ->
                 val app = context.applicationContext
-                OfflineMix({ uri -> PcmDecoder(app, uri) }, clips, quality, rate = rate)
+                OfflineMix({ uri -> PcmDecoder(app, uri) }, clips, quality, rate = rate, fromUs = scene.exportFrom * 1000L)
             }
 
         private val soundTracks = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -147,7 +167,7 @@ internal class OfflineMix(
     }
 }
 
-internal class OfflineSource(private val uri: String, open: (String) -> PcmSource, private val lost: () -> Unit = {}) : Closeable {
+internal class OfflineSource(private val uri: String, open: (String) -> PcmSource, private val bounded: Boolean = false, private val lost: () -> Unit = {}) : Closeable {
     private var decoder: PcmSource? = try { open(uri) } catch (e: Exception) { Log.w("AMAudio", "Cannot decode $uri for export", e); null }
     val readable: Boolean get() = decoder != null
     val durationUs: Long get() = decoder?.durationUs ?: -1
@@ -218,6 +238,7 @@ internal class OfflineSource(private val uri: String, open: (String) -> PcmSourc
     }
 
     private fun append(c: PcmChunk) {
+        if (bounded) require(c.rate in 8000..192000 && c.frames in 1..min(131072, c.pcm.size / 2) && c.ptsUs in -60_000_000L..10_000_000_000_000L)
         val a = (c.ptsUs * c.rate + 500_000L) / 1_000_000L
         var off = 0
         var n = c.frames
@@ -228,6 +249,7 @@ internal class OfflineSource(private val uri: String, open: (String) -> PcmSourc
     }
 
     private fun add(src: ShortArray?, off: Int, count: Int) {
+        if (bounded) require(end - start + count <= 524288)
         val needed = (2 * (end - start + count)).toInt()
         if (buf.size < needed) buf = buf.copyOf(maxOf(needed, buf.size * 2))
         val at = (2 * (end - start)).toInt()

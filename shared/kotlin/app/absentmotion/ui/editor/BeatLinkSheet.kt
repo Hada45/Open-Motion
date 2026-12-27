@@ -94,7 +94,7 @@ internal fun BeatLinkSheet(state: EditorState, source: Layer, onClose: () -> Uni
     LaunchedEffect(audioKey) {
         analysis = null
         error = null
-        val result = runCatching { analyzeLayerBeats(context, state.scene, source) }
+        val result = runCatching { analyzeLayerBeats(context, state.scene, source, bands = true) }
         (result.exceptionOrNull() as? CancellationException)?.let { throw it }
         analysis = result.getOrNull()
         if (result.isFailure) error = noSoundText

@@ -93,6 +93,24 @@ class GifDecoderTest {
         assertTrue(summarizeGif { ByteArrayInputStream(holes) }.transparent)
     }
 
+    @Test fun solidGifsAreMeasuredWithoutDrawing() {
+        fun solid(vararg frames: Frame) = summarizeGif { ByteArrayInputStream(gif(4, 4, frames.toList())) }
+        val full = Frame(ByteArray(16) { 1 }, 4, 4)
+        val part = Frame(ByteArray(4) { 3 }, 2, 2, transparent = 3)
+        assertFalse(solid(full, part, full).transparent)
+        assertEquals(300L, solid(full, part, full).durationMs)
+        assertTrue(solid(part, full).transparent)
+        assertEquals(2, solid(part, full).frames)
+    }
+
+    @Test fun anEncoderThatLosesPicturesIsNoticed() {
+        assertFalse(lostPictures(132, 100, false))
+        assertTrue(lostPictures(223, 132, false))
+        assertFalse(lostPictures(330, 330, true))
+        assertFalse(lostPictures(10, 9, true))
+        assertTrue(lostPictures(330, 132, true))
+    }
+
     @Test fun badFilesGiveClearProblems() {
         fun problem(bytes: ByteArray) = try { summarizeGif { ByteArrayInputStream(bytes) }; null } catch (e: GifError) { e.problem }
         assertEquals(GifProblem.NotGif, problem("\u0089PNG\r\n".toByteArray() + ByteArray(20)))

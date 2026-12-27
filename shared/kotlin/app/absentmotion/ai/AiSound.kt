@@ -60,6 +60,8 @@ internal class PcmFeed(private val source: PcmSource, first: PcmChunk, private v
         place(first, 0)
     }
 
+    val finished: Boolean get() = ended && silence == 0L && at >= pending.size
+
     private fun place(chunk: PcmChunk, least: Long) {
         val start = (chunk.ptsUs * rate + 500_000L) / 1_000_000L
         val gap = start - placed

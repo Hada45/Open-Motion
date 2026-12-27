@@ -48,9 +48,13 @@ import app.absentmotion.editor.alignSelection
 import app.absentmotion.editor.chosenLayers
 import app.absentmotion.editor.deleteChosen
 import app.absentmotion.editor.distributeSelection
+import app.absentmotion.editor.groupAsFrames
 import app.absentmotion.editor.groupLayersCentred
 import app.absentmotion.editor.moveClipEdges
 import app.absentmotion.editor.removeAudioOfChosen
+import app.absentmotion.editor.chosenHasSound
+import app.absentmotion.editor.chosenMuted
+import app.absentmotion.editor.muteChosen
 import app.absentmotion.editor.selectedCuts
 import app.absentmotion.editor.split
 import app.absentmotion.model.canAnimate
@@ -161,6 +165,8 @@ internal fun DeskMulti(state: EditorState, modifier: Modifier) {
         MultiTile(SelectionIcons.Align[0], R.string.structure_align_starts, layers.size > 1, needsTwo) { state.alignClipTimes(0) },
         MultiTile(SelectionIcons.DistributeHorizontal, R.string.structure_distribute_starts, layers.size > 2, needsThree) { state.alignClipTimes(1) },
         MultiTile(SelectionIcons.Align[2], R.string.structure_align_ends, layers.size > 1, needsTwo) { state.alignClipTimes(2) },
+        MultiTile(if (state.chosenMuted) AudioIcons.Speaker else PanelIcons.AudioMuted, if (state.chosenMuted) R.string.structure_unmute_all else R.string.structure_mute_all, state.chosenHasSound, noSound) { state.muteChosen(!state.chosenMuted) },
+        MultiTile(app.absentmotion.ui.home.HomeIcons.FrameRate, R.string.structure_group_frames, layers.count { it.canAnimate } > 1, needsTwo) { scope.launch { state.groupAsFrames(chosen) } },
     )
     Column(modifier.deskVerticalScroll().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         tiles.chunked(2).forEach { pair ->

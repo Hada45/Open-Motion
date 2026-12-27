@@ -14,7 +14,7 @@ class RGBLuminanceSource(width: Int, height: Int, val pixels: IntArray) : Lumina
 }
 open class Binarizer(val source: LuminanceSource)
 class BinaryBitmap(val binarizer: Binarizer)
-class Result(val text: String)
+@kotlin.native.ObjCName("QrResult") class Result(val text: String)
 
 class BitMatrix(val width: Int, val height: Int) {
     private val bits = BooleanArray(width * height)
@@ -22,6 +22,6 @@ class BitMatrix(val width: Int, val height: Int) {
     fun set(x: Int, y: Int) { bits[y * width + x] = true }
 }
 
-interface Reader {
+@kotlin.native.ObjCName("QrReader") interface Reader {
     fun decode(image: BinaryBitmap, hints: Map<DecodeHintType, *>?): Result
 }

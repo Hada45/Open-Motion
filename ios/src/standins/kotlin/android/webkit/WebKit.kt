@@ -1,6 +1,15 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package android.webkit
 
 import android.content.Context
+import kotlinx.cinterop.readValue
+import org.json.JSONObject
+import platform.CoreGraphics.CGRectZero
+import platform.WebKit.WKContentRuleListStore
+import platform.WebKit.WKWebView
+import platform.WebKit.WKWebViewConfiguration
+import platform.WebKit.WKWebsiteDataStore
 
 class WebSettings {
     var javaScriptEnabled = false
@@ -35,16 +44,23 @@ open class WebViewClient {
 }
 
 open class WebView(context: Context) : android.view.View(context) {
+    private var page: WKWebView? = WKWebView(CGRectZero.readValue(), WKWebViewConfiguration().apply { websiteDataStore = WKWebsiteDataStore.nonPersistentDataStore() })
     val settings = WebSettings()
     var webViewClient: WebViewClient = WebViewClient()
-    val url: String? get() = null
-    fun loadUrl(url: String) = Unit
-    fun loadDataWithBaseURL(baseUrl: String?, data: String, mimeType: String?, encoding: String?, historyUrl: String?) = Unit
-    fun evaluateJavascript(script: String, callback: ((String) -> Unit)?) = Unit
-    fun canGoBack(): Boolean = false
-    fun goBack() = Unit
-    fun reload() = Unit
-    fun stopLoading() = Unit
-    fun destroy() = Unit
-    fun setBackgroundColor(color: Int) = Unit
+
+    fun loadUrl(url: String) {
+        check(url == "about:blank") { "only scripts run here" }
+        val rules = """[{"trigger":{"url-filter":".*"},"action":{"type":"block"}}]"""
+        WKContentRuleListStore.defaultStore()?.compileContentRuleListForIdentifier("offline", rules) { list, _ ->
+            if (list == null) return@compileContentRuleListForIdentifier
+            page?.configuration?.userContentController?.addContentRuleList(list)
+            webViewClient.onPageFinished(this, url)
+        }
+    }
+
+    fun evaluateJavascript(script: String, callback: ((String) -> Unit)?) {
+        page?.evaluateJavaScript(script) { value, _ -> callback?.invoke((value as? String)?.let(JSONObject::quote) ?: "null") }
+    }
+
+    fun destroy() { page = null }
 }

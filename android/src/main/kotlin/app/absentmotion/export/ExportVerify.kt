@@ -16,6 +16,7 @@ import app.absentmotion.i18n.AppText
 import app.absentmotion.i18n.UiText
 import app.absentmotion.i18n.txt
 import app.absentmotion.media.openDecoder
+import app.absentmotion.media.sampleTimes
 import app.absentmotion.platform.intOr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -184,10 +185,7 @@ private fun decodeFrames(extractor: MediaExtractor, track: Int, format: MediaFor
         }
         var lastSample = 0L
         extractor.seekTo(if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else Long.MAX_VALUE / 2, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
-        while (extractor.sampleTime >= 0) {
-            lastSample = maxOf(lastSample, extractor.sampleTime)
-            if (!extractor.advance()) break
-        }
+        for (time in extractor.sampleTimes()) lastSample = maxOf(lastSample, time)
         codec.flush()
         extractor.seekTo(lastSample, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         val last = decode(codec, extractor, SystemClock.elapsedRealtime() + budget)?.let { it >= 0 && lastSample - it <= 1_000 }
@@ -257,7 +255,7 @@ private fun decode(codec: MediaCodec, extractor: MediaExtractor, deadline: Long)
 
 internal fun expectationFor(kind: ExportKind, scene: app.absentmotion.model.Scene, s: ExportSettings, hasAudio: Boolean, looks: FrameLooks? = null): Expectation? = when (kind) {
     ExportKind.Video -> Expectation(true, hasAudio, frameCount(scene, s.fps) * 1_000_000L / s.fps, 1_000_000L / s.fps, looks)
-    ExportKind.Audio -> Expectation(false, true, (scene.totalTime + 1) * 1000L, 30_000)
+    ExportKind.Audio -> Expectation(false, true, scene.exportMs * 1000L, 30_000)
     else -> null
 }
 

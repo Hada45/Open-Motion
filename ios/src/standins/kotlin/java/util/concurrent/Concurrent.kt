@@ -32,7 +32,7 @@ enum class TimeUnit(private val nanos: Long) {
     fun sleep(d: Long) = Thread.sleep(toMillis(d))
 }
 
-internal fun deadline(nanos: Long): NSDate = NSDate.dateWithTimeIntervalSinceNow(nanos / 1e9)
+fun deadline(nanos: Long): NSDate = NSDate.dateWithTimeIntervalSinceNow(nanos / 1e9)
 
 fun interface Executor {
     fun execute(command: Runnable)
@@ -46,7 +46,7 @@ fun interface ThreadFactory {
     fun newThread(r: Runnable): Thread
 }
 
-interface Future<V> {
+@kotlin.native.ObjCName("JavaFuture") interface Future<V> {
     fun cancel(mayInterruptIfRunning: Boolean): Boolean
     val isCancelled: Boolean
     val isDone: Boolean
@@ -62,7 +62,7 @@ open class FutureTask<V>(private val callable: Callable<V>) : Runnable, Schedule
     @Volatile private var cancelled = false
     private var value: Any? = null
     private var error: Throwable? = null
-    internal var runner: Thread? = null
+    var runner: Thread? = null
 
     override fun run() {
         state.lock()
@@ -284,6 +284,8 @@ open class ThreadPool(private val size: Int, private val factory: ThreadFactory?
         return done
     }
 }
+
+class ThreadPoolExecutor(size: Int, most: Int, keep: Long, unit: TimeUnit, queue: BlockingQueue<Runnable>, factory: ThreadFactory) : ThreadPool(size, factory)
 
 object Executors {
     fun newSingleThreadExecutor(): ExecutorService = ThreadPool(1, null)

@@ -331,7 +331,7 @@ private fun VersionRow(style: HistoryStyle, item: VersionItem, engine: EngineThr
 
 private const val THUMBNAIL_SOURCE_LIMIT = 4L shl 20
 
-private suspend fun versionThumbnail(version: ProjectVersions.Version, engine: EngineThread): ImageBitmap? = try {
+internal suspend fun versionThumbnail(version: ProjectVersions.Version, engine: EngineThread): ImageBitmap? = try {
     val png = version.thumbnail
     val missing = withContext(Dispatchers.IO) { if (png.exists() || version.file.length() > THUMBNAIL_SOURCE_LIMIT) null else version.file.readText().let { it to Scene.parse(it) } }
     if (missing != null) {
@@ -356,7 +356,7 @@ private suspend fun versionThumbnail(version: ProjectVersions.Version, engine: E
 internal fun versionLabel(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
     versionMoment(time, now, R.string.safety_version_today, R.string.safety_version_yesterday, R.string.safety_version_on_date, locale)
 
-private fun versionRestoreText(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
+internal fun versionRestoreText(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
     versionMoment(time, now, R.string.safety_restore_today, R.string.safety_restore_yesterday, R.string.safety_restore_on_date, locale)
 
 private fun versionMoment(time: Long, now: Long, today: Int, yesterday: Int, other: Int, locale: Locale): UiText {

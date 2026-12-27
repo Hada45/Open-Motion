@@ -147,6 +147,7 @@ internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix
         when (s.audioFormat) {
             AudioFormat.Wav16, AudioFormat.Wav24 -> writeWav(s.audioFormat == AudioFormat.Wav24, rate, channels, totalFrames, mix, out, checkStorage, progress)
             AudioFormat.Mp3 -> writeMp3(rate, channels, s.audio.bitrateKbps, totalFrames, mix, out, checkStorage, progress)
+            AudioFormat.Flac24 -> throw ExportError(txt(R.string.export_support_no_encoder, "FLAC 24-bit"))
             AudioFormat.Flac -> encodeAudio(flacEncoder(rate, channels), FlacSink(out, totalFrames), null, totalUs, rate, channels, false, mix, checkStorage, progress)
             AudioFormat.M4a, AudioFormat.Ogg -> {
                 val aac = s.audioFormat == AudioFormat.M4a

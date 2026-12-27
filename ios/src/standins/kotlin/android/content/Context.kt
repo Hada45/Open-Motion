@@ -7,7 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.Properties
 
-open class Context {
+@kotlin.native.ObjCName("DroidContext") open class Context {
     open val filesDir: File get() = app.absentmotion.ios.IosOs.filesDir
     open val cacheDir: File get() = app.absentmotion.ios.IosOs.cacheDir
     open val noBackupFilesDir: File get() = filesDir
@@ -123,13 +123,10 @@ object ContentResolver {
 }
 
 fun Desk.mime(name: String): String? = when (name.substringAfterLast('.', "").lowercase()) {
-    "mp4", "m4v" -> "video/mp4"; "mov" -> "video/quicktime"; "webm" -> "video/webm"; "mkv" -> "video/x-matroska"
-    "avi" -> "video/x-msvideo"; "wmv" -> "video/x-ms-wmv"; "asf" -> "video/x-ms-asf"; "3gp" -> "video/3gpp"; "3g2" -> "video/3gpp2"; "mts", "m2ts" -> "video/mp2t"
     "png" -> "image/png"; "jpg", "jpeg" -> "image/jpeg"; "webp" -> "image/webp"; "gif" -> "image/gif"; "svg" -> "image/svg+xml"
-    "mp3" -> "audio/mpeg"; "wav" -> "audio/wav"; "m4a", "m4b", "aac" -> "audio/mp4"; "ogg", "oga", "opus" -> "audio/ogg"; "flac" -> "audio/flac"; "wma" -> "audio/x-ms-wma"
-    "aif", "aiff", "aifc" -> "audio/aiff"; "caf" -> "audio/x-caf"; "amr" -> "audio/amr"; "mka" -> "audio/x-matroska"; "weba" -> "audio/webm"
+    "heic", "heif" -> "image/heic"; "bmp" -> "image/bmp"
     "xml" -> "text/xml"; "json" -> "application/json"; "zip" -> "application/zip"
-    else -> null
+    else -> app.absentmotion.library.MediaFiles.mime(name)
 }
 
 class SharedPreferences private constructor(private val file: File) {
@@ -177,10 +174,10 @@ class SharedPreferences private constructor(private val file: File) {
     }
 }
 
-internal object Services {
+object Services {
     val power = android.os.PowerManager()
     val clipboard = android.content.ClipboardManager()
     val connectivity = android.net.ConnectivityManager()
 }
 
-private val VIDEO_FILES = setOf("mp4", "mov", "m4v", "3gp", "mkv", "webm", "avi")
+private val VIDEO_FILES = app.absentmotion.library.MediaFiles.videos.keys

@@ -2,10 +2,7 @@ package app.absentmotion.ui.editor
 
 import android.content.Context
 import android.net.Uri
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -40,6 +37,8 @@ private val thumbnails = BoundedCache<FrameKey, ImageBitmap>(256)
 private val versions = MutableStateFlow(SourceVersions())
 private val uriLocks = Array(16) { Mutex() }
 private val grabSlots = kotlinx.coroutines.sync.Semaphore(2)
+private const val SLOW_TILE_NS = 150_000_000L
+@Volatile private var slowTiles = false
 
 private suspend inline fun <T> withStripLock(uri: String, crossinline block: suspend () -> T): T {
     val mutex = uriLocks[Math.floorMod(uri.hashCode(), uriLocks.size)]
@@ -65,10 +64,9 @@ private fun cachedFrames(uri: String, version: String?, tiles: List<Pair<Int, Lo
     if (version == null) emptyList() else cachedTiles(tiles) { thumbnails[FrameKey(uri, version, it)] }
 
 @Composable
-internal fun VideoLayerThumbnail(layer: Layer, modifier: Modifier) {
+internal fun videoLayerPicture(layer: Layer): ImageBitmap? {
     val scene = Scene(app.absentmotion.model.XmlNode("scene", mapOf("fps" to "30"), listOf(layer.node)))
-    val picture = videoStripPicture(layer, scene, layer.startTime.toFloat(), layer.startTime.toFloat(), 100f)
-    picture?.let { Image(it.bitmap, layer.label, modifier) } ?: Box(modifier)
+    return videoStripPicture(layer, scene, layer.startTime.toFloat(), layer.startTime.toFloat(), 100f)?.bitmap
 }
 
 @Composable
@@ -125,7 +123,7 @@ private suspend fun thumbnailsAt(context: Context, uri: String, version: String,
         tiles.withIndex().mapNotNull { (i, tile) ->
             val (projectTime, timeUs) = tile
             coroutineContext.ensureActive()
-            while (VideoProxies.paused) {
+            while (VideoProxies.paused || VideoProxies.behind || slowTiles && VideoProxies.playing) {
                 retriever?.release()
                 retriever = null
                 delay(250)
@@ -133,7 +131,10 @@ private suspend fun thumbnailsAt(context: Context, uri: String, version: String,
             val time = pts.ptsAt(timeUs)
             val key = FrameKey(uri, version, timeUs)
             val picture = try {
-                thumbnails[key] ?: (retriever ?: openGrabber(context, Uri.parse(openableUri(source))).also { retriever = it }).tileFrame(time, tileReach(tiles, i), 160, 96)?.asImageBitmap()?.also { thumbnails[key] = it }
+                thumbnails[key] ?: (retriever ?: openGrabber(context, Uri.parse(openableUri(source))).also { retriever = it }).let { reader ->
+                    val began = System.nanoTime()
+                    reader.tileFrame(time, tileReach(tiles, i), 160, 96).also { slowTiles = System.nanoTime() - began > SLOW_TILE_NS }?.asImageBitmap()?.also { thumbnails[key] = it }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

@@ -10,14 +10,16 @@ third-party notices file is generated from it.
   under the MIT licence below, so both notices apply to them. The Licence column says "ISC and MIT (Feather)" for those.
 - **Tabler Icons** (https://tabler.io/icons, https://github.com/tabler/tabler-icons), MIT licence, version **3.31.0** (SVG files at
   `https://cdn.jsdelivr.net/npm/@tabler/icons@3.31.0/icons/outline/<name>.svg`). Used the same way as the Lucide shapes.
-- **Simple Icons** (https://simpleicons.org, https://github.com/simple-icons/simple-icons), CC0-1.0: the Discord logo (used as
-  Discord publishes it, to link to the project's Discord server) and the website download-list platform logos (`android`,
+- **Simple Icons** (https://simpleicons.org, https://github.com/simple-icons/simple-icons), CC0-1.0: the Discord, TikTok and
+  YouTube logos (used as published, to link to the project's own pages there) and the website download-list platform logos (`android`,
   `googlechrome`, `apple`, `linux`, `ios`).
 - **Material Symbols** (https://github.com/google/material-design-icons, Apache-2.0): none are used.
 - **Own drawing**: made for AbsentMotion from circles, lines, rectangles and arcs; Apache-2.0 like the rest of the code (GPL-3.0 in 5.0 to 5.4.6).
 - **Toji Motion logo** (`shared/assets/effect-packs/toji-motion.png`): the modder Toji Motion's own logo, shown only on the tile of
   their effect pack in More Effects to name it; supplied by the project owner for that use.
 - AE Studio, AE Compositor and AE Classic pictures (shared/assets/effect-packs/studio-fx.png, compositor-fx.png, classic-fx.png): each pack's cover effect rendered on the CC0 effect thumbnail photographs listed in THIRD_PARTY_NOTICES.md (section 4, "Effect thumbnail photos").
+- **Gold Motion logo** (`shared/assets/effect-packs/gold-motion-looks.png`): Gold Motion's own logo, picture supplied by the project
+  owner; shown only on the tile of the effect pack in More Effects to name it. Not covered by the project's licence.
 - **AE pack icon** (`shared/assets/effect-packs/ae.png`): own drawing made for AbsentMotion from geometric shapes and gradients; Apache-2.0 like the rest of the code.
 - **Object Tracking effect picture** (`shared/assets/effects/thumb/objecttrack.webp` and `android/src/compat/slow-assets/effects/thumb/objecttrack.webp`): frames from "Bear inside Mammoth Lakes Library" by the Mono County Office of Education, public domain, https://commons.wikimedia.org/wiki/File:Bear_inside_Mammoth_Lakes_Library.webm, with the app's own tracker box drawn on it.
 - **Effect thumbnails** are not icons: they are small renders of six CC0 photographs, listed in `THIRD_PARTY_NOTICES.md`
@@ -41,7 +43,7 @@ listing and the README; the macOS and Linux icons keep their own padded frame.
 | Lucide shapes plus own parts | 8 |
 | Own drawing only | 46 |
 | Tabler | 2 |
-| Simple Icons | 1 |
+| Simple Icons | 3 |
 | Material Symbols | 0 |
 
 (An icon is one named member of an `*Icons` object, or one icon-drawing composable.)
@@ -153,6 +155,8 @@ listing and the README; the macOS and Linux icons keep their own padded frame.
 | `ui/editor/PanelIcons.kt` | `Check` | Lucide | `check` | ISC and MIT (Feather) | https://cdn.jsdelivr.net/npm/lucide-static@1.59.0/icons/check.svg | - |
 | `ui/editor/PanelIcons.kt` | `Reverse` | Lucide | `arrow-right-left` | ISC | https://cdn.jsdelivr.net/npm/lucide-static@1.59.0/icons/arrow-right-left.svg | Reverse tile on the second tool page |
 | `ui/home/HomeIcons.kt` | `Discord` | Simple Icons | `discord` | CC0-1.0 | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/discord.svg | Discord's own logo (Clyde), path unchanged apart from spaces between numbers; used only to link to the project's Discord server, as Discord's brand guidelines allow |
+| `ui/home/HomeIcons.kt` | `TikTok` | Simple Icons | `tiktok` | CC0-1.0 | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/tiktok.svg | TikTok's own logo, path unchanged; used only to link to the project's TikTok page |
+| `ui/home/HomeIcons.kt` | `YouTube` | Simple Icons | `youtube` | CC0-1.0 | https://raw.githubusercontent.com/simple-icons/simple-icons/develop/icons/youtube.svg | YouTube's own logo, path unchanged; used only to link to the project's YouTube page |
 | `ui/home/HomeIcons.kt` | `Receive` | Lucide | `download` | ISC and MIT (Feather) | https://cdn.jsdelivr.net/npm/lucide-static@1.59.0/icons/download.svg | - |
 | `ui/home/HomeIcons.kt` | `Menu` | Lucide | `menu` | ISC | https://cdn.jsdelivr.net/npm/lucide-static@1.59.0/icons/menu.svg | menu scaled x1.1 |
 | `ui/home/HomeIcons.kt` | `ChevronDown` | Lucide | `chevron-down` | ISC and MIT (Feather) | https://cdn.jsdelivr.net/npm/lucide-static@1.59.0/icons/chevron-down.svg | chevron-down scaled x1.15 |

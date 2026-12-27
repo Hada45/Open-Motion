@@ -1,6 +1,6 @@
 package android.content.res
 
-class Configuration() {
+@kotlin.native.ObjCName("DroidConfiguration") class Configuration() {
     constructor(other: Configuration) : this() { screenWidthDp = other.screenWidthDp; screenHeightDp = other.screenHeightDp; uiMode = other.uiMode; fontScale = other.fontScale }
     var uiMode = UI_MODE_NIGHT_YES
     val locales: android.os.LocaleList get() = android.os.LocaleList(app.absentmotion.ios.Strings.locale)

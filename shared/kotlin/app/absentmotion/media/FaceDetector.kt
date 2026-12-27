@@ -53,20 +53,17 @@ internal class FaceDetector(model: ByteArray) : Closeable {
 internal fun faceFactor(width: Int, height: Int): Int = maxOf(1, ceil(maxOf(width, height) / FaceDetector.SIDE.toDouble()).toInt())
 
 internal fun Yuv.rgb(factor: Int): RgbFrame {
-    val w = maxOf(1, width / factor)
-    val h = maxOf(1, height / factor)
+    val sums = LumaSums(this, factor)
+    val w = sums.width
+    val h = sums.height
     val out = ByteArray(w * h * 3)
     val area = factor * factor
     for (j in 0 until h) {
+        sums.read(j)
         for (i in 0 until w) {
-            var sum = 0
-            for (dy in 0 until factor) {
-                val base = (minOf(height - 1, j * factor + dy) + top) * yRow + left * yPixel
-                for (dx in 0 until factor) sum += y.get(base + minOf(width - 1, i * factor + dx) * yPixel).toInt() and 0xFF
-            }
             val cx = (minOf(width - 1, i * factor + factor / 2) + left) / 2
             val cy = (minOf(height - 1, j * factor + factor / 2) + top) / 2
-            val c = 1.164f * (sum.toFloat() / area - 16f)
+            val c = 1.164f * (sums.row[i].toFloat() / area - 16f)
             val d = (u.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128f
             val e = (v.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128f
             val at = (j * w + i) * 3

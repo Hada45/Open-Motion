@@ -79,68 +79,67 @@ int Warp::forward(const std::vector<Mat>& bottom_blobs, std::vector<Mat>& top_bl
     const Mat& image_blob = bottom_blobs[0];
     const Mat& flow_blob = bottom_blobs[1];
 
-    int w = image_blob.w;
-    int h = image_blob.h;
-    int channels = image_blob.c;
+    const int w = image_blob.w;
+    const int h = image_blob.h;
+    const int channels = image_blob.c;
 
     Mat& top_blob = top_blobs[0];
     top_blob.create(w, h, channels);
     if (top_blob.empty())
         return -100;
 
+    const Mat flow_x = flow_blob.channel(0);
+    const Mat flow_y = flow_blob.channel(1);
+
     #pragma omp parallel for num_threads(opt.num_threads)
-    for (int q = 0; q < channels; q++)
+    for (int y = 0; y < h; y++)
     {
-        float* outptr = top_blob.channel(q);
+        const int block = 64;
+        int at[4][block];
+        float alpha[block];
+        float beta[block];
 
-        const Mat image = image_blob.channel(q);
-
-        const float* fxptr = flow_blob.channel(0);
-        const float* fyptr = flow_blob.channel(1);
-
-        for (int y = 0; y < h; y++)
+        for (int from = 0; from < w; from += block)
         {
-            for (int x = 0; x < w; x++)
+            const int n = std::min(block, w - from);
+            const float* fxptr = flow_x.row(y) + from;
+            const float* fyptr = flow_y.row(y) + from;
+
+            for (int i = 0; i < n; i++)
             {
-                float flow_x = fxptr[0];
-                float flow_y = fyptr[0];
+                float sample_x = (from + i) + fxptr[i];
+                float sample_y = y + fyptr[i];
 
-                float sample_x = x + flow_x;
-                float sample_y = y + flow_y;
+                int x0 = floorf(std::min(std::max(-1.f, sample_x), (float)w));
+                int y0 = floorf(std::min(std::max(-1.f, sample_y), (float)h));
+                int x1 = x0 + 1;
+                int y1 = y0 + 1;
 
-                // bilinear interpolate
-                float v;
+                x0 = std::min(std::max(x0, 0), w - 1);
+                y0 = std::min(std::max(y0, 0), h - 1);
+                x1 = std::min(std::max(x1, 0), w - 1);
+                y1 = std::min(std::max(y1, 0), h - 1);
+
+                alpha[i] = sample_x - x0;
+                beta[i] = sample_y - y0;
+                at[0][i] = y0 * w + x0;
+                at[1][i] = y0 * w + x1;
+                at[2][i] = y1 * w + x0;
+                at[3][i] = y1 * w + x1;
+            }
+
+            for (int q = 0; q < channels; q++)
+            {
+                const float* image = image_blob.channel(q);
+                float* outptr = top_blob.channel(q).row(y) + from;
+
+                for (int i = 0; i < n; i++)
                 {
-                    int x0 = floor(sample_x);
-                    int y0 = floor(sample_y);
-                    int x1 = x0 + 1;
-                    int y1 = y0 + 1;
+                    float v4 = image[at[0][i]] * (1 - alpha[i]) + image[at[1][i]] * alpha[i];
+                    float v5 = image[at[2][i]] * (1 - alpha[i]) + image[at[3][i]] * alpha[i];
 
-                    x0 = std::min(std::max(x0, 0), w - 1);
-                    y0 = std::min(std::max(y0, 0), h - 1);
-                    x1 = std::min(std::max(x1, 0), w - 1);
-                    y1 = std::min(std::max(y1, 0), h - 1);
-
-                    float alpha = sample_x - x0;
-                    float beta = sample_y - y0;
-
-                    float v0 = image.row(y0)[x0];
-                    float v1 = image.row(y0)[x1];
-                    float v2 = image.row(y1)[x0];
-                    float v3 = image.row(y1)[x1];
-
-                    float v4 = v0 * (1 - alpha) + v1 * alpha;
-                    float v5 = v2 * (1 - alpha) + v3 * alpha;
-
-                    v = v4 * (1 - beta) + v5 * beta;
+                    outptr[i] = v4 * (1 - beta[i]) + v5 * beta[i];
                 }
-
-                outptr[0] = v;
-
-                outptr += 1;
-
-                fxptr += 1;
-                fyptr += 1;
             }
         }
     }

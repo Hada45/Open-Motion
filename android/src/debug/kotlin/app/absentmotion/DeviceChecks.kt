@@ -14,6 +14,7 @@ import app.absentmotion.model.Scene
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal suspend fun checkDevice(context: Context) {
@@ -79,12 +80,25 @@ internal suspend fun checkDevice(context: Context) {
         names.forEach { fonts.deleteImported(it.xml) }
         check(fonts.importedFonts().none { it in names }) { "Imported fonts with spaces could not be deleted" }
         Log.i("AMDevice", "ok several fonts with spaces import, resolve and delete")
+        engine.setScene(scene)
+        delay(300)
+        kotlinx.coroutines.coroutineScope {
+            val closing = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { engine.forgetMedia() }
+            engine.setScene(Scene.parse("""<scene width="200" height="200" totalTime="999" bgcolor="#ff00ff00"/>"""))
+            closing.join()
+        }
+        delay(300)
+        val opened = checkNotNull(engine.previewForTest(200, 200))
+        check((opened[1].toInt() and 255) > 240) { "A project opened while the last one was still closing stayed empty" }
+        Log.i("AMDevice", "ok a project opened while the last one is still closing is shown")
         val refused = runCatching { app.absentmotion.ai.Whisper.transcribe(File(root, "missing.bin"), 1, FloatArray(16000), true) {} }.exceptionOrNull()
         check(refused is IllegalStateException) { "Captions did not reject a missing model: $refused" }
         Log.i("AMDevice", "ok the caption library loads and rejects a missing model")
-        Log.i("AMDevice", "done")
     } finally {
         engine.close()
         root.deleteRecursively()
     }
+    check(app.absentmotion.export.ExportAudio.mixFor != null) { "Exports lost their sound when a second engine closed" }
+    Log.i("AMDevice", "ok exports keep their sound after a second engine closed")
+    Log.i("AMDevice", "done")
 }

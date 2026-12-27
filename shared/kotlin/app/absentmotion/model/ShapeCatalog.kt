@@ -216,6 +216,8 @@ object ShapeCatalog {
         "Gear" to R.string.shape_name_gear,
         "Phone" to R.string.shape_name_phone,
         "Panel" to R.string.shape_name_panel,
+        "Spiral" to R.string.shape_name_spiral,
+        "Pill" to R.string.shape_name_pill,
     )
 
     private val size = ShapeParam(R.string.shape_param_size, "size", Size, "100,100")
@@ -362,6 +364,7 @@ object ShapeCatalog {
             14, 56, 100, percent(R.string.shape_param_border, "border", 7), toggle(R.string.shape_param_camera, "camera", true),
             toggle(R.string.shape_param_notch, "notch", false, advanced = true), toggle(R.string.shape_param_side_buttons, "buttons", false, advanced = true),
         ),
+        "spiral" to template(0, 100, 100, count(R.string.shape_param_turns, "turns", 3, 1, 12), percent(R.string.shape_param_thickness, "thickness", 50, 1), turn()),
         "panel" to template(
             10, 100, 70, percent(R.string.shape_param_border, "border", 5), percent(R.string.shape_param_header, "header", 15, max = 90),
             count(R.string.shape_param_columns, "columns", 1, 1, 8, advanced = true), count(R.string.shape_param_rows, "rows", 1, 1, 8, advanced = true),

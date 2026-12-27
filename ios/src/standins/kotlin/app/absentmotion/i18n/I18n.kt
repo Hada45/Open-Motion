@@ -3,13 +3,8 @@ package app.absentmotion.i18n
 import android.content.Context
 import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
-import androidx.compose.ui.unit.LayoutDirection
 import app.absentmotion.ios.Strings
 
 data class UiText(@StringRes val id: Int, val args: List<Any> = emptyList(), @PluralsRes val plural: Int = 0, val count: Int = 0) {
@@ -31,9 +26,6 @@ data class UiText(@StringRes val id: Int, val args: List<Any> = emptyList(), @Pl
 
 fun txt(@StringRes id: Int, vararg args: Any) = UiText(id, args.toList())
 
-@Composable
-fun UiText.text(): String = resolve()
-
 object AppText {
     fun install(context: Context) {}
     fun get(@StringRes id: Int, vararg args: Any): String = Strings.get(id, *args)
@@ -47,9 +39,11 @@ fun failureText(summary: String, failure: Throwable): String {
 
 enum class AppLanguage(val tag: String, val nativeName: String) {
     English("en", "English"),
+    EnglishUk("en-GB", "English (UK)"),
     Indonesian("id", "Bahasa Indonesia"),
     Hindi("hi", "हिन्दी"),
     Portuguese("pt-BR", "Português (Brasil)"),
+    PortuguesePortugal("pt-PT", "Português (Portugal)"),
     Spanish("es", "Español (Latinoamérica)"),
     SpanishSpain("es-ES", "Español (España)"),
     Filipino("fil", "Filipino"),
@@ -71,17 +65,20 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     Italian("it", "Italiano"),
     Polish("pl", "Polski"),
     Dutch("nl", "Nederlands"),
-    Ukrainian("uk", "Українська");
+    Ukrainian("uk", "Українська"),
+    Tamil("ta", "தமிழ்"),
+    Romanian("ro", "Română"),
+    Telugu("te", "తెలుగు");
 
     val language: String get() = tag.substringBefore('-')
     val region: String? get() = tag.substringAfter('-', "").ifEmpty { null }
 
     companion object {
         fun match(tags: List<String>): AppLanguage? = tags.firstNotNullOfOrNull { tag ->
-            val parts = tag.trim().replace('_', '-').split('-')
+            val parts = tag.trim().replace('_', '-').substringBefore("-u-").substringBefore("-x-").split('-')
             val language = canonical(parts[0].lowercase())
-            val region = parts.drop(1).firstOrNull { it.length == 2 && it.all(Char::isLetter) }?.uppercase()
-                .let { if (language == "zh") chineseRegion(parts.drop(1).firstOrNull { it.length == 4 }, it) else it }
+            val region = parts.drop(1).firstOrNull { it.length == 2 && it.all(Char::isLetter) || it.length == 3 && it.all(Char::isDigit) }?.uppercase()
+                .let { if (language == "zh") chineseRegion(parts.drop(1).firstOrNull { it.length == 4 }, it) else writtenAs(language, it) }
             entries.firstOrNull { it.language == language && it.region != null && it.region == region }
                 ?: entries.firstOrNull { it.language == language && it.region == null }
                 ?: entries.firstOrNull { it.language == language }
@@ -108,9 +105,9 @@ fun phoneLanguage(context: Context): AppLanguage = AppLanguage.preselect(listOf(
 
 fun currentLanguage(context: Context): AppLanguage = AppLanguage.match(listOfNotNull(context.getSharedPreferences("language", Context.MODE_PRIVATE).getString("tag", null))) ?: Strings.loaded
 
-internal fun chosenTags(appLocales: List<String>?, legacy: String?): List<String> = appLocales?.ifEmpty { null } ?: listOfNotNull(legacy)
+fun chosenTags(appLocales: List<String>?, legacy: String?): List<String> = appLocales?.ifEmpty { null } ?: listOfNotNull(legacy)
 
-internal fun legacyToMove(appLocales: List<String>, legacy: String?): String? = legacy?.takeIf { appLocales.isEmpty() }
+fun legacyToMove(appLocales: List<String>, legacy: String?): String? = legacy?.takeIf { appLocales.isEmpty() }
 
 fun keepLegacyLanguage(context: Context) {}
 
@@ -121,10 +118,3 @@ fun applyLanguage(context: Context, language: AppLanguage) {
 }
 
 fun Context.inAppLanguage(): Context = this
-
-@Composable
-fun Ltr(content: @Composable () -> Unit) = CompositionLocalProvider(
-    LocalLayoutDirection provides LayoutDirection.Ltr,
-    LocalTextStyle provides LocalTextStyle.current.copy(textAlign = TextAlign.Left, textDirection = TextDirection.Content),
-    content = content,
-)

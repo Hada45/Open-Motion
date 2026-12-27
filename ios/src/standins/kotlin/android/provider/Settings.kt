@@ -1,6 +1,6 @@
 package android.provider
 
-object Settings {
+@kotlin.native.ObjCName("DroidSettings") object Settings {
     const val ACTION_APPLICATION_DETAILS_SETTINGS = "android.settings.APPLICATION_DETAILS_SETTINGS"
     object Global {
         const val ANIMATOR_DURATION_SCALE = "animator_duration_scale"

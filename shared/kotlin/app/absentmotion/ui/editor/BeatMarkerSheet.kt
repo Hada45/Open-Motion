@@ -32,6 +32,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -66,6 +68,7 @@ import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.analyzeLayerBeats
 import app.absentmotion.editor.applyBeatMarkers
+import app.absentmotion.editor.beatFrame
 import app.absentmotion.editor.clearClipBookmarks
 import app.absentmotion.editor.isClipBeat
 import app.absentmotion.model.Layer
@@ -172,49 +175,51 @@ internal fun BeatWaveformPreview(
             error != null -> Text(error, color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             analysis == null -> Text(stringResource(R.string.beat_reading), color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1)
             else -> {
-                val waveColor = Am.OnDarkDim.copy(alpha = 0.42f)
-                val pinColor = Am.Accent
-                Canvas(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp)) {
-                    val raw = analysis.waveform
-                    val w = size.width
-                    val h = size.height
-                    val midY = h * 0.54f
-                    if (raw.isNotEmpty() && w > 0f && h > 0f) {
-                        val barCount = min(160, raw.size)
-                        val step = w / barCount
-                        val barW = max(1.5f, step * 0.62f)
-                        val r = CornerRadius(barW * 0.5f, barW * 0.5f)
-                        for (i in 0 until barCount) {
-                            val from = (i.toLong() * raw.size / barCount).toInt()
-                            val to = max(from + 1, ((i + 1).toLong() * raw.size / barCount).toInt())
-                            var peak = 0f
-                            for (k in from until min(raw.size, to)) if (raw[k] > peak) peak = raw[k]
-                            val amp = (peak * h * 0.42f).coerceAtLeast(1.5f)
-                            val x = i * step + (step - barW) * 0.5f
-                            drawRoundRect(waveColor, Offset(x, midY - amp), Size(barW, amp * 2f), r)
-                        }
-                    }
-                    val duration = analysis.durationMs
-                    if (duration > 0.0 && hits.isNotEmpty()) {
-                        val lineW = 1.8.dp.toPx()
-                        val cap = 3.2.dp.toPx()
-                        for (hit in hits) {
-                            val x = ((hit.atMs / duration).toFloat().coerceIn(0f, 1f)) * w
-                            val alpha = (0.55f + 0.45f * hit.strength).coerceIn(0.45f, 1f)
-                            val c = pinColor.copy(alpha = alpha)
-                            drawLine(c, Offset(x, cap * 1.4f), Offset(x, h), strokeWidth = lineW)
-                            val head = Path().apply {
-                                moveTo(x, 0f)
-                                lineTo(x + cap, cap)
-                                lineTo(x, cap * 2f)
-                                lineTo(x - cap, cap)
-                                close()
-                            }
-                            drawPath(head, c)
-                        }
-                    }
-                }
+                Canvas(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 8.dp)) { drawBeatWaveform(analysis, hits) }
             }
+        }
+    }
+}
+
+internal fun DrawScope.drawBeatWaveform(analysis: BeatAnalysis, hits: List<BeatHit>) {
+    val waveColor = Am.OnDarkDim.copy(alpha = 0.42f)
+    val pinColor = Am.Accent
+    val raw = analysis.waveform
+    val w = size.width
+    val h = size.height
+    val midY = h * 0.54f
+    if (raw.isNotEmpty() && w > 0f && h > 0f) {
+        val barCount = min(160, raw.size)
+        val step = w / barCount
+        val barW = max(1.5f, step * 0.62f)
+        val r = CornerRadius(barW * 0.5f, barW * 0.5f)
+        for (i in 0 until barCount) {
+            val from = (i.toLong() * raw.size / barCount).toInt()
+            val to = max(from + 1, ((i + 1).toLong() * raw.size / barCount).toInt())
+            var peak = 0f
+            for (k in from until min(raw.size, to)) if (raw[k] > peak) peak = raw[k]
+            val amp = (peak * h * 0.42f).coerceAtLeast(1.5f)
+            val x = i * step + (step - barW) * 0.5f
+            drawRoundRect(waveColor, Offset(x, midY - amp), Size(barW, amp * 2f), r)
+        }
+    }
+    val duration = analysis.durationMs
+    if (duration > 0.0 && hits.isNotEmpty()) {
+        val lineW = 1.8.dp.toPx()
+        val cap = 3.2.dp.toPx()
+        for (hit in hits) {
+            val x = ((hit.atMs / duration).toFloat().coerceIn(0f, 1f)) * w
+            val alpha = (0.55f + 0.45f * hit.strength).coerceIn(0.45f, 1f)
+            val c = pinColor.copy(alpha = alpha)
+            drawLine(c, Offset(x, cap * 1.4f), Offset(x, h), strokeWidth = lineW)
+            val head = Path().apply {
+                moveTo(x, 0f)
+                lineTo(x + cap, cap)
+                lineTo(x, cap * 2f)
+                lineTo(x - cap, cap)
+                close()
+            }
+            drawPath(head, c)
         }
     }
 }
@@ -294,22 +299,24 @@ internal fun BeatSliderRow(
                 },
             Alignment.CenterStart,
         ) {
-            val trackBg = Am.Well
-            val accent = Am.Accent
-            val thumbColor = Am.Thumb
-            Canvas(Modifier.fillMaxSize()) {
-                val trackH = 5.dp.toPx()
-                val cy = size.height * 0.5f
-                val r = CornerRadius(trackH * 0.5f, trackH * 0.5f)
-                val thumbR = 9.dp.toPx()
-                val usable = (size.width - thumbR * 2f).coerceAtLeast(1f)
-                val cx = thumbR + clamped * usable
-                drawRoundRect(trackBg, Offset(0f, cy - trackH * 0.5f), Size(size.width, trackH), r)
-                drawRoundRect(accent, Offset(0f, cy - trackH * 0.5f), Size(cx, trackH), r)
-                drawCircle(thumbColor, thumbR, Offset(cx, cy))
-            }
+            Canvas(Modifier.fillMaxSize()) { drawBeatSlider(clamped) }
         }
     }
+}
+
+internal fun DrawScope.drawBeatSlider(clamped: Float) {
+    val trackBg = Am.Well
+    val accent = Am.Accent
+    val thumbColor = Am.Thumb
+    val trackH = 5.dp.toPx()
+    val cy = size.height * 0.5f
+    val r = CornerRadius(trackH * 0.5f, trackH * 0.5f)
+    val thumbR = 9.dp.toPx()
+    val usable = (size.width - thumbR * 2f).coerceAtLeast(1f)
+    val cx = thumbR + clamped * usable
+    drawRoundRect(trackBg, Offset(0f, cy - trackH * 0.5f), Size(size.width, trackH), r)
+    drawRoundRect(accent, Offset(0f, cy - trackH * 0.5f), Size(cx, trackH), r)
+    drawCircle(thumbColor, thumbR, Offset(cx, cy))
 }
 
 internal fun beatAudioKey(layer: Layer): Any = listOf(
@@ -326,7 +333,7 @@ internal fun beatAudioKey(layer: Layer): Any = listOf(
     layer.node.children.filter { it.name == "speedMap" || it.name == AUDIO_FX_TAG || it.name == "ai" },
 )
 
-private fun mergeBeatTimes(auto: List<Double>, deletedAuto: List<Double>, manual: List<Double>): List<Double> {
+internal fun mergeBeatTimes(auto: List<Double>, deletedAuto: List<Double>, manual: List<Double>): List<Double> {
     val activeAuto = auto.filter { t ->
         deletedAuto.none { d -> abs(d - t) <= BeatMergeGapMs } && manual.none { m -> abs(m - t) <= BeatMergeGapMs }
     }
@@ -391,25 +398,7 @@ private fun BeatIntensitySlider(
                 },
             Alignment.CenterStart,
         ) {
-            val inactiveColor = Am.Field
-            val accentColor = Am.Accent
-            val thumbColor = Am.Thumb
-            Canvas(Modifier.fillMaxSize()) {
-                val trackH = 2.6.dp.toPx()
-                val cy = size.height * 0.5f
-                val thumbR = 7.5.dp.toPx()
-                val usable = (size.width - thumbR * 2f).coerceAtLeast(1f)
-                val clamped = step.coerceIn(0, BeatIntensitySteps - 1)
-                val cx = thumbR + (clamped.toFloat() / (BeatIntensitySteps - 1)) * usable
-                drawLine(inactiveColor, Offset(thumbR, cy), Offset(size.width - thumbR, cy), strokeWidth = trackH, cap = StrokeCap.Round)
-                drawLine(accentColor, Offset(thumbR, cy), Offset(cx, cy), strokeWidth = trackH, cap = StrokeCap.Round)
-                val tickR = 2.5.dp.toPx()
-                for (i in 0 until BeatIntensitySteps) {
-                    val tx = thumbR + (i.toFloat() / (BeatIntensitySteps - 1)) * usable
-                    drawCircle(if (i <= clamped) accentColor else inactiveColor, tickR, Offset(tx, cy))
-                }
-                drawCircle(thumbColor, thumbR, Offset(cx, cy))
-            }
+            Canvas(Modifier.fillMaxSize()) { drawBeatIntensity(step) }
         }
         Spacer(Modifier.height(4.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -419,13 +408,35 @@ private fun BeatIntensitySlider(
     }
 }
 
+internal fun DrawScope.drawBeatIntensity(step: Int) {
+    val inactiveColor = Am.Field
+    val accentColor = Am.Accent
+    val thumbColor = Am.Thumb
+    val trackH = 2.6.dp.toPx()
+    val cy = size.height * 0.5f
+    val thumbR = 7.5.dp.toPx()
+    val usable = (size.width - thumbR * 2f).coerceAtLeast(1f)
+    val clamped = step.coerceIn(0, BeatIntensitySteps - 1)
+    val cx = thumbR + (clamped.toFloat() / (BeatIntensitySteps - 1)) * usable
+    drawLine(inactiveColor, Offset(thumbR, cy), Offset(size.width - thumbR, cy), strokeWidth = trackH, cap = StrokeCap.Round)
+    drawLine(accentColor, Offset(thumbR, cy), Offset(cx, cy), strokeWidth = trackH, cap = StrokeCap.Round)
+    val tickR = 2.5.dp.toPx()
+    for (i in 0 until BeatIntensitySteps) {
+        val tx = thumbR + (i.toFloat() / (BeatIntensitySteps - 1)) * usable
+        drawCircle(if (i <= clamped) accentColor else inactiveColor, tickR, Offset(tx, cy))
+    }
+    drawCircle(thumbColor, thumbR, Offset(cx, cy))
+}
+
 @Composable
 private fun BeatScrollingTimeline(
     analysis: BeatAnalysis?,
+    progress: Float,
     beats: List<Double>,
     cursorMs: Double,
     clipLengthMs: Double,
     onBeat: Boolean,
+    none: Boolean,
     error: String?,
     onScrub: (Double) -> Unit,
 ) {
@@ -471,77 +482,86 @@ private fun BeatScrollingTimeline(
             },
         Alignment.Center,
     ) {
-        val barFill = Am.AudioBar.copy(alpha = 0.28f)
-        val barEdge = Am.AudioBar.copy(alpha = 0.55f)
-        val waveFill = Am.AudioWave.copy(alpha = 0.82f)
-        val markerColor = Am.Bookmark
-        val headColor = if (onBeat) Am.Bookmark else Am.OnDark
-        val outlineColor = Am.OnDark
-        val railLine = Am.OnDark.copy(alpha = 0.06f)
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val centerX = w * 0.5f
-            val stripTop = 12.dp.toPx()
-            val stripH = 54.dp.toPx()
-            val stripBottom = stripTop + stripH
-            val midY = stripTop + stripH * 0.5f
-            val dotY = stripBottom + 18.dp.toPx()
-            val clipStartX = (centerX - cursorMs * pxPerMs).toFloat()
-            val clipEndX = (centerX + (clipLengthMs - cursorMs) * pxPerMs).toFloat()
-            val visLeft = clipStartX.coerceIn(0f, w)
-            val visRight = clipEndX.coerceIn(0f, w)
-            drawLine(railLine, Offset(0f, stripBottom), Offset(w, stripBottom), strokeWidth = 1.dp.toPx())
-            if (visRight > visLeft) {
-                val r = CornerRadius(6.dp.toPx(), 6.dp.toPx())
-                drawRoundRect(barFill, Offset(visLeft, stripTop), Size(visRight - visLeft, stripH), r)
-                drawRoundRect(barEdge, Offset(visLeft, stripTop), Size(visRight - visLeft, stripH), r, style = Stroke(width = 1.dp.toPx()))
-            }
-            val wave = analysis?.waveform
-            val duration = analysis?.durationMs ?: 0.0
-            if (wave != null && wave.isNotEmpty() && duration > 0.0 && visRight > visLeft) {
-                val maxHalf = stripH * 0.42f
-                val stepMs = duration / wave.size
-                val barW = max(1.8.dp.toPx(), (stepMs * pxPerMs).toFloat() * 0.62f)
-                val barR = CornerRadius(barW * 0.5f, barW * 0.5f)
-                val startIdx = (((visLeft - clipStartX) / pxPerMs) / stepMs).toInt().coerceIn(0, wave.lastIndex)
-                val endIdx = (((visRight - clipStartX) / pxPerMs) / stepMs + 1).toInt().coerceIn(startIdx, wave.lastIndex)
-                for (i in startIdx..endIdx) {
-                    val x = (clipStartX + i * stepMs * pxPerMs).toFloat()
-                    if (x + barW < visLeft || x > visRight) continue
-                    val amp = (wave[i].coerceIn(0f, 1f) * maxHalf).coerceAtLeast(1.4.dp.toPx())
-                    drawRoundRect(waveFill, Offset(x, midY - amp), Size(barW, amp * 2f), barR)
-                }
-            }
-            val markerR = 4.2.dp.toPx()
-            val activeR = 5.6.dp.toPx()
-            for (beatMs in beats) {
-                val x = (centerX + (beatMs - cursorMs) * pxPerMs).toFloat()
-                if (x < -activeR * 2 || x > w + activeR * 2) continue
-                val focused = abs(beatMs - cursorMs) <= BeatHitMatchMs
-                val r = if (focused) activeR else markerR
-                val diamond = Path().apply {
-                    moveTo(x, dotY - r)
-                    lineTo(x + r, dotY)
-                    lineTo(x, dotY + r)
-                    lineTo(x - r, dotY)
-                    close()
-                }
-                drawPath(diamond, markerColor)
-                if (focused) drawPath(diamond, outlineColor, style = Stroke(width = 1.4.dp.toPx()))
-            }
-            drawLine(
-                headColor,
-                Offset(centerX, 6.dp.toPx()),
-                Offset(centerX, h - 6.dp.toPx()),
-                strokeWidth = 1.8.dp.toPx(),
-                cap = StrokeCap.Round,
-            )
-        }
+        Canvas(Modifier.fillMaxSize()) { drawBeatTimeline(analysis, beats, cursorMs, clipLengthMs, onBeat, if (error == null) progress else 0f) }
         when {
             error != null -> Text(error, color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             analysis == null -> Text(stringResource(R.string.beat_reading), color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1)
+            none -> Text(stringResource(R.string.beat_none), Modifier.align(Alignment.BottomStart).padding(start = 12.dp, bottom = 9.dp), color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1)
         }
+    }
+}
+
+internal fun DrawScope.drawBeatTimeline(analysis: BeatAnalysis?, beats: List<Double>, cursorMs: Double, clipLengthMs: Double, onBeat: Boolean, progress: Float) {
+    val pxPerMs = 96.dp.toPx() / 1000.0
+    val barFill = Am.AudioBar.copy(alpha = 0.28f)
+    val barEdge = Am.AudioBar.copy(alpha = 0.55f)
+    val waveFill = Am.AudioWave.copy(alpha = 0.82f)
+    val markerColor = Am.Bookmark
+    val headColor = if (onBeat) Am.Bookmark else Am.OnDark
+    val outlineColor = Am.OnDark
+    val railLine = Am.OnDark.copy(alpha = 0.06f)
+    val w = size.width
+    val h = size.height
+    val centerX = w * 0.5f
+    val stripTop = 12.dp.toPx()
+    val stripH = 54.dp.toPx()
+    val stripBottom = stripTop + stripH
+    val midY = stripTop + stripH * 0.5f
+    val dotY = stripBottom + 18.dp.toPx()
+    val clipStartX = (centerX - cursorMs * pxPerMs).toFloat()
+    val clipEndX = (centerX + (clipLengthMs - cursorMs) * pxPerMs).toFloat()
+    val visLeft = clipStartX.coerceIn(0f, w)
+    val visRight = clipEndX.coerceIn(0f, w)
+    drawLine(railLine, Offset(0f, stripBottom), Offset(w, stripBottom), strokeWidth = 1.dp.toPx())
+    if (visRight > visLeft) {
+        val r = CornerRadius(6.dp.toPx(), 6.dp.toPx())
+        drawRoundRect(barFill, Offset(visLeft, stripTop), Size(visRight - visLeft, stripH), r)
+        drawRoundRect(barEdge, Offset(visLeft, stripTop), Size(visRight - visLeft, stripH), r, style = Stroke(width = 1.dp.toPx()))
+    }
+    val wave = analysis?.waveform
+    val duration = analysis?.durationMs ?: 0.0
+    if (wave != null && wave.isNotEmpty() && duration > 0.0 && visRight > visLeft) {
+        val maxHalf = stripH * 0.42f
+        val stepMs = duration / wave.size
+        val barW = max(1.8.dp.toPx(), (stepMs * pxPerMs).toFloat() * 0.62f)
+        val barR = CornerRadius(barW * 0.5f, barW * 0.5f)
+        val startIdx = (((visLeft - clipStartX) / pxPerMs) / stepMs).toInt().coerceIn(0, wave.lastIndex)
+        val endIdx = (((visRight - clipStartX) / pxPerMs) / stepMs + 1).toInt().coerceIn(startIdx, wave.lastIndex)
+        for (i in startIdx..endIdx) {
+            val x = (clipStartX + i * stepMs * pxPerMs).toFloat()
+            if (x + barW < visLeft || x > visRight) continue
+            val amp = (wave[i].coerceIn(0f, 1f) * maxHalf).coerceAtLeast(1.4.dp.toPx())
+            drawRoundRect(waveFill, Offset(x, midY - amp), Size(barW, amp * 2f), barR)
+        }
+    }
+    val markerR = 4.2.dp.toPx()
+    val activeR = 5.6.dp.toPx()
+    for (beatMs in beats) {
+        val x = (centerX + (beatMs - cursorMs) * pxPerMs).toFloat()
+        if (x < -activeR * 2 || x > w + activeR * 2) continue
+        val focused = abs(beatMs - cursorMs) <= BeatHitMatchMs
+        val r = if (focused) activeR else markerR
+        val diamond = Path().apply {
+            moveTo(x, dotY - r)
+            lineTo(x + r, dotY)
+            lineTo(x, dotY + r)
+            lineTo(x - r, dotY)
+            close()
+        }
+        drawPath(diamond, markerColor)
+        if (focused) drawPath(diamond, outlineColor, style = Stroke(width = 1.4.dp.toPx()))
+    }
+    drawLine(
+        headColor,
+        Offset(centerX, 6.dp.toPx()),
+        Offset(centerX, h - 6.dp.toPx()),
+        strokeWidth = 1.8.dp.toPx(),
+        cap = StrokeCap.Round,
+    )
+    if (analysis == null && progress > 0f) {
+        val from = Offset(centerX - 60.dp.toPx(), midY + 32.dp.toPx())
+        drawLine(Am.Field, from, from + Offset(120.dp.toPx(), 0f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
+        drawLine(Am.Accent, from, from + Offset(120.dp.toPx() * progress.coerceIn(0f, 1f), 0f), strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
     }
 }
 
@@ -567,13 +587,15 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
         mutableDoubleStateOf((state.timeMs - layer.startTime).toDouble().coerceIn(0.0, clipLengthMs))
     }
     var analysis by remember(layer.id) { mutableStateOf<BeatAnalysis?>(null) }
+    var progress by remember(layer.id) { mutableFloatStateOf(0f) }
     var error by remember(layer.id) { mutableStateOf<String?>(null) }
     val noSoundText = stringResource(R.string.menu_beats_not_found)
     val audioKey = remember(layer.node) { beatAudioKey(layer) }
     LaunchedEffect(audioKey) {
         analysis = null
+        progress = 0f
         error = null
-        val result = runCatching { analyzeLayerBeats(context, state.scene, layer) }
+        val result = runCatching { analyzeLayerBeats(context, state.scene, layer) { progress = it } }
         (result.exceptionOrNull() as? CancellationException)?.let { throw it }
         analysis = result.getOrNull()
         if (result.isFailure) error = noSoundText
@@ -601,8 +623,8 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
     val autoBeats = remember(levelSets, autoGenerate, intensity) {
         if (!autoGenerate) emptyList() else levelSets?.getOrNull(intensity.coerceIn(0, BeatIntensitySteps - 1)).orEmpty()
     }
-    val beats = remember(autoBeats, deletedAuto, manualBeats) {
-        mergeBeatTimes(autoBeats, deletedAuto, manualBeats)
+    val beats = remember(autoBeats, deletedAuto, manualBeats, clipLengthMs) {
+        mergeBeatTimes(autoBeats, deletedAuto, manualBeats).filter { state.scene.beatFrame(layer, it) != null }
     }
     val focusedBeat = remember(beats, cursorMs) {
         beats.minByOrNull { abs(it - cursorMs) }?.takeIf { abs(it - cursorMs) <= BeatHitMatchMs }
@@ -735,10 +757,12 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
                 Spacer(Modifier.height(14.dp))
                 BeatScrollingTimeline(
                     analysis = analysis,
+                    progress = progress,
                     beats = beats,
                     cursorMs = cursorMs,
                     clipLengthMs = clipLengthMs,
                     onBeat = focusedBeat != null,
+                    none = autoGenerate && beats.isEmpty() && levelSets?.all { it.isEmpty() } == true,
                     error = error,
                     onScrub = ::scrubTo,
                 )
@@ -765,7 +789,6 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
                     val actionLabel = stringResource(if (deleting) R.string.beat_delete else R.string.beat_add)
                     val btnBg = if (deleting) Am.Warning.copy(alpha = 0.16f) else Am.Button
                     val btnBorder = if (deleting) Am.Warning.copy(alpha = 0.45f) else Am.OnDark.copy(alpha = 0.10f)
-                    val iconTint = if (deleting) Am.Warning else Am.Accent
                     val textTint = if (deleting) Am.Warning else Am.OnDark
                     Row(
                         Modifier
@@ -780,15 +803,7 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     ) {
-                        Canvas(Modifier.size(13.dp)) {
-                            val strokeW = 2.dp.toPx()
-                            val cy = size.height * 0.5f
-                            val cx = size.width * 0.5f
-                            drawLine(iconTint, Offset(1.dp.toPx(), cy), Offset(size.width - 1.dp.toPx(), cy), strokeWidth = strokeW, cap = StrokeCap.Round)
-                            if (!deleting) {
-                                drawLine(iconTint, Offset(cx, 1.dp.toPx()), Offset(cx, size.height - 1.dp.toPx()), strokeWidth = strokeW, cap = StrokeCap.Round)
-                            }
-                        }
+                        Canvas(Modifier.size(13.dp)) { drawBeatAction(deleting) }
                         Text(
                             actionLabel,
                             color = textTint,
@@ -853,5 +868,16 @@ internal fun BeatMarkerSheet(state: EditorState, layer: Layer, onClose: () -> Un
                 }
             }
         }
+    }
+}
+
+internal fun DrawScope.drawBeatAction(deleting: Boolean) {
+    val iconTint = if (deleting) Am.Warning else Am.Accent
+    val strokeW = 2.dp.toPx()
+    val cy = size.height * 0.5f
+    val cx = size.width * 0.5f
+    drawLine(iconTint, Offset(1.dp.toPx(), cy), Offset(size.width - 1.dp.toPx(), cy), strokeWidth = strokeW, cap = StrokeCap.Round)
+    if (!deleting) {
+        drawLine(iconTint, Offset(cx, 1.dp.toPx()), Offset(cx, size.height - 1.dp.toPx()), strokeWidth = strokeW, cap = StrokeCap.Round)
     }
 }

@@ -27,6 +27,24 @@ class TierTest {
         assertEquals(BuildConfig.COMPATIBLE, !Tier.has(Feature.FlowHigh))
     }
 
+    @Test fun theCompatibleVersionTreatsANewPhoneLikeTheLatestVersion() {
+        assertTrue(Tier.modern(compatible = true, sdk = 37, is64Bit = { true }))
+        assertTrue(Tier.modern(compatible = true, sdk = 33, is64Bit = { true }))
+        assertFalse(Tier.modern(compatible = true, sdk = 32, is64Bit = { true }))
+        assertFalse(Tier.modern(compatible = true, sdk = 37, is64Bit = { false }))
+        assertTrue(Tier.modern(compatible = false, sdk = 33, is64Bit = { true }))
+    }
+
+    @Test fun openGlDuringTheVulkanTestCountsAsWeakOnlyUntilVulkanIsProven() {
+        val gl = Tier.openGl
+        try {
+            Tier.openGl = true
+            assertTrue(Tier.weakGraphics)
+            Tier.vulkanProven = true
+            assertEquals(Tier.compatible, Tier.weakGraphics)
+        } finally { Tier.openGl = gl; Tier.vulkanProven = false }
+    }
+
     @Test fun aSnapshotTakenBeforeTheGraphicsStateExistedCanStillReadIt() {
         val earlier = androidx.compose.runtime.snapshots.Snapshot.takeSnapshot()
         try {

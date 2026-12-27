@@ -116,12 +116,10 @@ internal fun CropAutoView(state: EditorState, quad: FloatArray?, size: IntSize, 
         if (touching || key == memory.fitted) return@LaunchedEffect
         if (memory.written.let { it != null && it != CanvasView(state.canvasZoom, state.canvasPan) }) {
             memory.fitted = key
-            memory.written = null
             return@LaunchedEffect
         }
         glide(cropView(size.width.toFloat(), size.height.toFloat(), reserve, state.scene.width.toFloat(), state.scene.height.toFloat(), corners) ?: return@LaunchedEffect)
         memory.fitted = key
-        memory.written = null
     }
 }
 
@@ -132,33 +130,35 @@ internal fun CropOverlay(state: EditorState, quad: FloatArray?, scale: Float, or
     val box = state.activeCropBox(layer) ?: return
     val q = List(4) { Offset(quad[2 * it], quad[2 * it + 1]) * scale + origin }
     val description = stringResource(R.string.a11y_crop_area)
-    Canvas(Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = description }) {
-        val c = cropCorners(q, box)
-        val dim = Path().apply {
-            fillType = PathFillType.EvenOdd
-            moveTo(q[0].x, q[0].y); q.drop(1).forEach { lineTo(it.x, it.y) }; close()
-            moveTo(c[0].x, c[0].y); c.drop(1).forEach { lineTo(it.x, it.y) }; close()
-        }
-        drawPath(dim, Color.Black.copy(alpha = 0.6f))
-        val thin = 1.dp.toPx()
-        for (i in 1..2) {
-            val f = i / 3f
-            drawLine(Color.White.copy(alpha = 0.35f), c[0] + (c[1] - c[0]) * f, c[3] + (c[2] - c[3]) * f, thin)
-            drawLine(Color.White.copy(alpha = 0.35f), c[0] + (c[3] - c[0]) * f, c[1] + (c[2] - c[1]) * f, thin)
-        }
-        for (i in 0..3) {
-            drawLine(Color.Black.copy(alpha = 0.5f), c[i], c[(i + 1) % 4], thin * 3f)
-            drawLine(Color.White, c[i], c[(i + 1) % 4], thin * 1.5f)
-        }
-        val arm = 16.dp.toPx()
-        for (i in 0..3) {
-            val next = c[(i + 1) % 4] - c[i]
-            val prev = c[(i + 3) % 4] - c[i]
-            bracket(c[i], c[i] + next * (arm / next.getDistance().coerceAtLeast(arm)), c[i] + prev * (arm / prev.getDistance().coerceAtLeast(arm)))
-            val mid = (c[i] + c[(i + 1) % 4]) / 2f
-            val half = next * (arm * 0.6f / next.getDistance().coerceAtLeast(arm))
-            bracket(mid, mid - half, mid + half)
-        }
+    Canvas(Modifier.fillMaxSize().clipToBounds().semantics { contentDescription = description }) { drawCropFrame(q, box) }
+}
+
+internal fun DrawScope.drawCropFrame(q: List<Offset>, box: CropBox) {
+    val c = cropCorners(q, box)
+    val dim = Path().apply {
+        fillType = PathFillType.EvenOdd
+        moveTo(q[0].x, q[0].y); q.drop(1).forEach { lineTo(it.x, it.y) }; close()
+        moveTo(c[0].x, c[0].y); c.drop(1).forEach { lineTo(it.x, it.y) }; close()
+    }
+    drawPath(dim, Color.Black.copy(alpha = 0.6f))
+    val thin = 1.dp.toPx()
+    for (i in 1..2) {
+        val f = i / 3f
+        drawLine(Color.White.copy(alpha = 0.35f), c[0] + (c[1] - c[0]) * f, c[3] + (c[2] - c[3]) * f, thin)
+        drawLine(Color.White.copy(alpha = 0.35f), c[0] + (c[3] - c[0]) * f, c[1] + (c[2] - c[1]) * f, thin)
+    }
+    for (i in 0..3) {
+        drawLine(Color.Black.copy(alpha = 0.5f), c[i], c[(i + 1) % 4], thin * 3f)
+        drawLine(Color.White, c[i], c[(i + 1) % 4], thin * 1.5f)
+    }
+    val arm = 16.dp.toPx()
+    for (i in 0..3) {
+        val next = c[(i + 1) % 4] - c[i]
+        val prev = c[(i + 3) % 4] - c[i]
+        bracket(c[i], c[i] + next * (arm / next.getDistance().coerceAtLeast(arm)), c[i] + prev * (arm / prev.getDistance().coerceAtLeast(arm)))
+        val mid = (c[i] + c[(i + 1) % 4]) / 2f
+        val half = next * (arm * 0.6f / next.getDistance().coerceAtLeast(arm))
+        bracket(mid, mid - half, mid + half)
     }
 }
 

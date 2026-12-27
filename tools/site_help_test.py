@@ -193,10 +193,17 @@ class HelpLocaleTest(unittest.TestCase):
             finally:
                 sb.HELP_DATA = original
 
+    def test_british_english_is_completed_from_the_english_pages(self):
+        problems, app = [], sb.Site("app")
+        british = next(l for l in sb.load_locales(problems, app) if l.tag == "en-GB")
+        self.assertEqual(problems + sb.validate_locale(british, app), [])
+        self.assertIn("colour", british.pages["themes"]["body"])
+        self.assertEqual(british.pages["getting-started"]["title"], app.pages["getting-started"].title)
+
     def test_supported_tags_match_the_app(self):
         tags = sb.supported_tags()
         self.assertEqual(tags[0], "en")
-        self.assertEqual(len(tags), 26)
+        self.assertEqual(len(tags), 31)
         self.assertIn("nl", tags)
         self.assertTrue({"ar", "fa"} <= set(tags))
         self.assertEqual(sb.RTL, {"ar", "fa", "ur"})

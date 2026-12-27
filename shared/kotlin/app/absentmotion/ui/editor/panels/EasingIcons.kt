@@ -35,41 +35,49 @@ private const val LOOP_EDIT = "M12 20H21M16.5 3.5A2.1 2.1 0 0 1 19.5 6.5L7 19L3 
 
 @Composable
 internal fun LoopStepIcon(showingControls: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(85.px, 70.px)) {
-        val k = size.height / 24f
-        withTransform({ translate((size.width - size.height) / 2f, 0f); scale(k, k, Offset.Zero) }) {
-            drawPath(svg(if (showingControls) LOOP_EDIT else LOOP_CHECK), tint, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+    Canvas(modifier.size(85.px, 70.px)) { drawLoopStep(showingControls, tint) }
+}
+
+internal fun DrawScope.drawLoopStep(showingControls: Boolean, tint: Color) {
+    val k = size.height / 24f
+    withTransform({ translate((size.width - size.height) / 2f, 0f); scale(k, k, Offset.Zero) }) {
+        drawPath(svg(if (showingControls) LOOP_EDIT else LOOP_CHECK), tint, style = Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
 @Composable
 internal fun ReverseIcon(tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(85.px, 70.px)) {
-        val k = size.height / 24f
-        withTransform({ translate((size.width - size.height) / 2f, 0f); scale(k, k, Offset.Zero) }) {
-            drawPath(svg(REVERSE_ARROWS), tint, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+    Canvas(modifier.size(85.px, 70.px)) { drawReverse(tint) }
+}
+
+internal fun DrawScope.drawReverse(tint: Color) {
+    val k = size.height / 24f
+    withTransform({ translate((size.width - size.height) / 2f, 0f); scale(k, k, Offset.Zero) }) {
+        drawPath(svg(REVERSE_ARROWS), tint, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
 @Composable
 internal fun ChevronIcon(next: Boolean, tint: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier.size(70.px)) {
-        val k = size.width / 24f
-        scale(k, k, Offset.Zero) {
-            drawPath(svg(if (next) CHEVRON_RIGHT else CHEVRON_LEFT), tint, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+    Canvas(modifier.size(70.px)) { drawChevron(next, tint) }
+}
+
+internal fun DrawScope.drawChevron(next: Boolean, tint: Color) {
+    val k = size.width / 24f
+    scale(k, k, Offset.Zero) {
+        drawPath(svg(if (next) CHEVRON_RIGHT else CHEVRON_LEFT), tint, style = Stroke(1.9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
 }
 
 @Composable
 internal fun CurveThumb(easing: Easing, tint: Color, modifier: Modifier = Modifier) {
     val bounce = remember(easing) { if (easing.type == "bounce") NativeEngine.ease(easing.toString(), FloatArray(60) { it / 59f }) else null }
-    Canvas(modifier.size(68.px)) {
-        val k = size.width / 68f
-        scale(k, k, Offset.Zero) { drawThumb(easing, tint, bounce) }
-    }
+    Canvas(modifier.size(68.px)) { drawCurveThumb(easing, tint, bounce) }
+}
+
+internal fun DrawScope.drawCurveThumb(easing: Easing, tint: Color, bounce: FloatArray?) {
+    val k = size.width / 68f
+    scale(k, k, Offset.Zero) { drawThumb(easing, tint, bounce) }
 }
 
 private fun tx(u: Float) = 3f + 61f * u

@@ -1,6 +1,6 @@
 package android.graphics
 
-class ColorSpace private constructor() {
+@kotlin.native.ObjCName("DroidColorSpace") class ColorSpace private constructor() {
     enum class Named { SRGB }
 
     companion object {

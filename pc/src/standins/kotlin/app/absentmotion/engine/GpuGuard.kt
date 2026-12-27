@@ -41,6 +41,15 @@ object GpuGuard {
         return cpu to crashed
     }
 
+    fun crashedDrawing(dir: File, version: String, folders: List<File>? = null): Boolean {
+        val drawing = File(dir, "gpu-drawing")
+        if (File(dir, "gpu-starting").isFile || runCatching { drawing.readText().trim() != version }.getOrDefault(true)) return false
+        val since = drawing.lastModified()
+        val crashed = if (folders == null) app.absentmotion.library.crashedWhileDrawing(since) else app.absentmotion.library.crashedWhileDrawing(since, folders)
+        if (crashed) record(dir, version, false)
+        return crashed
+    }
+
     fun probed(dir: File, version: String): Boolean = !File(dir, "gpu-starting").isFile && runCatching { File(dir, "gpu-probe").readText().trim() == version }.getOrDefault(false)
 
     fun allow(on: Boolean, dir: File = android.content.Desk.dataDir, version: String = app.absentmotion.desk.DeskInfo.version) {
@@ -123,7 +132,18 @@ object GpuGuard {
         val probe = pending?.let { future -> runCatching { future.get() }.getOrElse { e -> (e as? java.util.concurrent.ExecutionException)?.cause?.let { throw it }; null } }
         val dir = android.content.Desk.dataDir
         val starting = File(dir, "gpu-starting")
-        val (cpu, crashed) = softwareFor(dir, app.absentmotion.desk.DeskInfo.version, probe)
+        val drawing = File(dir, "gpu-drawing")
+        val version = app.absentmotion.desk.DeskInfo.version
+        val stopped = crashedDrawing(dir, version)
+        val (cpu, failed) = softwareFor(dir, version, probe)
+        val crashed = failed || stopped
+        runCatching { drawing.delete() }
+        runCatching {
+            val shaders = File(dir, "cache/shaders")
+            if (crashed) shaders.listFiles()?.forEach { it.delete() }
+            DesktopNative.shaderFolder(shaders.path, version)
+            DesktopNative.watchDrawing(File(dir, "files/${app.absentmotion.library.DRAWING_CRASH}").path)
+        }
         if (cpu) {
             software = true
             useProcessor(true)
@@ -133,7 +153,7 @@ object GpuGuard {
         }
         runCatching { dir.mkdirs(); starting.writeText("1") }
         return DesktopNative.create().also {
-            if (DesktopNative.gpuState() != 1) noGpu = true
+            if (DesktopNative.gpuState() != 1) noGpu = true else runCatching { drawing.writeText(version) }
             runCatching { starting.delete(); File(dir, "gpu-crashed").delete() }
         }
     }

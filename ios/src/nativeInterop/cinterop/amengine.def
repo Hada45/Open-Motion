@@ -1,2 +1,2 @@
-headers = am_desktopnative.h am_ffampnative.h am_nativefxjni.h am_whisperjni.h am_noisereductionjni.h am_ainativejni.h am_deskainativejni.h am_backgroundremovaljni.h am_facedetectorjni.h am_motiontrackerjni.h am_objecttrackerjni.h tool_core.h
+headers = am_desktopnative.h am_ffampnative.h am_nativefxjni.h am_whisperjni.h am_noisereductionjni.h am_ainativejni.h am_deskainativejni.h am_backgroundremovaljni.h am_facedetectorjni.h am_motiontrackerjni.h am_objecttrackerjni.h tool_core.h py_bridge.h
 package = app.absentmotion.ios.engine

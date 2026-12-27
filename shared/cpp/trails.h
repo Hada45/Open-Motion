@@ -152,10 +152,11 @@ struct Trails {
         return tag - before->first <= after->first - tag ? before->second : after->second;
     }
 
-    sk_sp<SkImage> slice(const std::string& uri, int64_t layerId, int slice, int slices) {
+    sk_sp<SkImage> slice(const std::string& uri, int64_t layerId, int slice, int slices, bool whole) {
         auto found = layers.find({uri, layerId});
         if (found == layers.end() || slices < 1 || found->second.tags.empty()) return nullptr;
-        const int copy = std::max(1, (int)std::lround((double)slice * found->second.tags.size() / slices));
+        const double tags = (double)found->second.tags.size();
+        const int copy = whole ? 1 + (int)std::lround(slice * (tags - 1) / slices) : std::max(1, (int)std::lround(slice * tags / slices));
         return this->at(uri, layerId, copy, 1);
     }
 

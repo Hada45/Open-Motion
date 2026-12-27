@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import app.absentmotion.editor.*
 import app.absentmotion.effects.AddedEffectPrefix
 import app.absentmotion.effects.EffectDefinition
+import app.absentmotion.effects.EffectParam
 import app.absentmotion.effects.PresetFavouriteStore
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.editor.FavouriteStar
@@ -106,40 +107,28 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
     val instance = layer.effects.getOrNull(index)
     val definition = instance?.let { catalog.find(it["id"] ?: "") }
     LaunchedEffect(instance == null) { if (instance == null && index >= 0) state.effectIndex = -1 }
-    var active by remember(layer.id, index, definition?.id) { mutableStateOf(definition?.params?.firstOrNull { it.kind != "color" && it.kind != "switch" && it.kind != "choice" && it.kind != "text" && definition.shown(it, instance, layer.t) && EffectSections.isOpen(definition.key, it.section) }) }
+    var active by remember(layer.id, index, definition?.id) { mutableStateOf(if (definition != null) definition.firstEditable(instance, layer.t) else null) }
     LaunchedEffect(definition) { active = definition?.params?.firstOrNull { it.id == active?.id } }
     var menu by remember { mutableStateOf(false) }
     var choosing by remember { mutableStateOf(false) }
-    val usable = instance != null && definition?.available == true
     var pin by remember(layer.id, index) { mutableStateOf<String?>(null) }
     var adding by remember(layer.id, index) { mutableStateOf(false) }
     var pinField by remember(layer.id, index) { mutableStateOf("position") }
-    val puppet = usable && definition.id == PUPPET_ID && instance["hidden"] != "true"
-    val pathText = usable && definition.id == TEXT_PATH_ID
-    val pinTarget = if (puppet) pin?.let { name ->
-        val number = name.removePrefix("pin")
-        val prop = when (pinField) { "rotation" -> "pinRotation$number"; "scale" -> "pinScale$number"; else -> name }
-        val fallback = when (pinField) { "rotation" -> "0"; "scale" -> "1"; else -> "0,0" }
-        KeyTarget(PropRef.effect(index, prop), instance.effectProperty(prop)?.valueAt(layer.t) ?: fallback, if (pinField == "position") "vec2" else "float")
-    } else null
-    val target = pinTarget ?: active?.takeIf { usable && it.kind != "text" && definition.shown(it, instance, layer.t) }?.let { KeyTarget(PropRef.effect(index, it.id), it.missingDefault, it.type) }
+    val mode = effectMode(instance, definition)
+    val usable = mode.usable
+    val puppet = mode.puppet
+    val rigged = mode.rigged
+    val joint = pin?.toIntOrNull()
+    val pathText = mode.pathText
+    val target = effectKeyTarget(layer, index, instance, definition, mode, active, pin, pinField)
     val point = active?.takeIf { it.kind == "point" && usable && !pathText }
-    val adjust = remember(layer.id, index, point?.id, point?.label) {
-        point?.let { param ->
-            PointAdjust(param.label, definition?.key == "facetrack" || definition?.key == "objecttrack") { dx, dy, width, height ->
-                state.editSelected("effect-$index-${param.id}") { current ->
-                    val old = (current.effects.getOrNull(index)?.effectProperty(param.id)?.valueAt(current.t) ?: param.missingDefault).split(',').map { it.trim().finiteFloat() ?: 0f }
-                    val x = (old.getOrElse(0) { 0f } + if (param.pixels) dx else dx / width).coerceIn(param.min, param.max)
-                    val y = (old.getOrElse(1) { 0f } + if (param.pixels) dy else dy / height).coerceIn(param.min, param.max)
-                    current.withEffect(index) { it.withEffectProperty(param.id, param.type, formatFloats(floatArrayOf(x, y)), current.t, current.snap) }
-                }
-            }
-        }
-    }
+    val adjust = remember(layer.id, index, point?.id, point?.label) { pointAdjustOf(state, index, definition, active, mode) }
     val full = rememberPinsFull()
+    fun chooseJoint(to: Int?) { pin = to?.toString(); pinField = "position"; if (to != null) active = null }
     val points = when {
-        puppet -> puppetPoints(state, layer, index, instance, pin, adding, { pin = it; pinField = "position"; if (it != null) active = null }, full)
-        pathText -> textPathPoints(state, layer, index, instance, definition, active) { active = it; pin = null }
+        puppet && instance != null -> puppetPoints(state, layer, index, instance, pin, adding, { pin = it; pinField = "position"; if (it != null) active = null }, full)
+        rigged && instance != null -> bonesPoints(state, layer, index, instance, joint, adding, ::chooseJoint, full)
+        pathText && instance != null && definition != null -> textPathPoints(state, layer, index, instance, definition, active) { active = it; pin = null }
         else -> null
     }
     SideEffect { state.keyTarget = target; state.pointAdjust = adjust; state.layerPoints = points }
@@ -152,6 +141,14 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
         }
     }
     val listScroll = remember(layer.id) { ScrollState(0) }
+    val listDensity = LocalDensity.current
+    val rail = LocalRail.current
+    LaunchedEffect(layer.id, index) {
+        if (index < 0) return@LaunchedEffect
+        val top = (if (rail) 8.dp + 56.dp * index else 6.5.dp + 43.5.dp * index) + (AiMarkRowHeight + AiMarkRowGap) * layer.aiMarks.size
+        val at = with(listDensity) { top.roundToPx() }
+        if (at < listScroll.value) listScroll.scrollTo(at)
+    }
     if (LocalRail.current) {
         val marks = layer.aiMarks
         val effects = layer.effects
@@ -162,19 +159,8 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 effects.forEachIndexed { i, effect ->
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
-                    EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = true, move = { from, to ->
-                        if (from in effects.indices && to in effects.indices) {
-                            val sel = state.effectIndex
-                            val next = when {
-                                sel == from -> to
-                                from < sel && sel <= to -> sel - 1
-                                to <= sel && sel < from -> sel + 1
-                                else -> sel
-                            }
-                            state.edit { it.update(layer.id, state.sampleMs) { l -> l.moveEffect(from, to) } }
-                            if (next != sel) state.effectIndex = next
-                        }
-                    }) {
+                    EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = true, move = { from, to -> state.reorderEffect(layer.id, effects.size, from, to) }) {
+                        if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
                         if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 14.sp)
                         if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
@@ -207,7 +193,12 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 EffectFrameButton(PanelIcons.More, stringResource(R.string.effects_more), Modifier.fillMaxSize(), instance == null) { menu = true }
                 Presence(menu) {
                     MenuPopup(AboveLeft, { menu = false }, TransformOrigin(0f, 1f)) {
-                        MenuRow(stringResource(R.string.effects_copy_effects), enabled = layer.effects.isNotEmpty()) { choosing = true; menu = false }
+                        MenuRow(stringResource(R.string.effects_remove_all), enabled = layer.effects.isNotEmpty()) {
+                            state.effectIndex = -1
+                            state.editSelected { it.withoutEffects() }
+                            menu = false
+                        }
+                        MenuRow(stringResource(R.string.effects_copy_effects), enabled = layer.effects.isNotEmpty(), divider = true) { choosing = true; menu = false }
                         MenuRow(stringResource(if (EffectClipboard.effects.size == 1) R.string.effects_paste_effect else R.string.effects_paste_effects), enabled = EffectClipboard.effects.isNotEmpty(), divider = true) {
                             state.pasteEffectsOnChosen()
                             menu = false
@@ -226,19 +217,8 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
                 effects.forEachIndexed { i, effect ->
                     val expanded = i == index
                     val itemDef = if (expanded) definition else catalog.find(effect["id"] ?: "")
-                    EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = false, move = { from, to ->
-                        if (from in effects.indices && to in effects.indices) {
-                            val sel = state.effectIndex
-                            val next = when {
-                                sel == from -> to
-                                from < sel && sel <= to -> sel - 1
-                                to <= sel && sel < from -> sel + 1
-                                else -> sel
-                            }
-                            state.edit { it.update(id, state.sampleMs) { l -> l.moveEffect(from, to) } }
-                            if (next != sel) state.effectIndex = next
-                        }
-                    }) {
+                    EffectAccordionItem(state, reorder, i, effects.size, effect, itemDef, expanded, rail = false, move = { from, to -> state.reorderEffect(id, effects.size, from, to) }) {
+                        if (expanded && rigged) BonesSection(state, layer, i, effect, joint, pinField, { pinField = it; active = null }, adding, ::chooseJoint) { adding = it }
                         if (itemDef != null) EffectSettings(state, layer, effect, itemDef, if (expanded) active else null, { active = it; pin = null }, scroll = null, effectIndex = i)
                         else Text(effect["id"] ?: "", Modifier.padding(12.dp).dimmed(), color = Am.OnDark, fontSize = 12.sp)
                         if (expanded && puppet) PuppetSection(state, layer, i, effect, pin, pinField, { pinField = it }, adding, { pin = it; pinField = "position"; if (it != null) active = null }) { adding = it }
@@ -259,6 +239,54 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
 }
 
 private val RowShape = RoundedCornerShape(5.dp)
+
+internal fun EffectDefinition.firstEditable(instance: XmlNode, t: Float): EffectParam? =
+    params.firstOrNull { it.kind != "color" && it.kind != "switch" && it.kind != "choice" && it.kind != "text" && shown(it, instance, t) && EffectSections.isOpen(key, it.section) }
+
+internal class EffectMode(val usable: Boolean, val puppet: Boolean, val rigged: Boolean, val pathText: Boolean)
+
+internal fun effectMode(instance: XmlNode?, definition: EffectDefinition?): EffectMode {
+    if (instance == null || definition == null || !definition.available) return EffectMode(false, false, false, false)
+    val live = instance["hidden"] != "true"
+    return EffectMode(true, definition.id == PUPPET_ID && live, definition.id == BONES_ID && live, definition.id == TEXT_PATH_ID)
+}
+
+internal fun effectKeyTarget(layer: Layer, index: Int, instance: XmlNode?, definition: EffectDefinition?, mode: EffectMode, active: EffectParam?, pin: String?, pinField: String): KeyTarget? {
+    if (instance == null) return null
+    val pinTarget = if (mode.puppet) pin?.let { name ->
+        val number = name.removePrefix("pin")
+        val prop = when (pinField) { "rotation" -> "pinRotation$number"; "scale" -> "pinScale$number"; else -> name }
+        val fallback = when (pinField) { "rotation" -> "0"; "scale" -> "1"; else -> "0,0" }
+        KeyTarget(PropRef.effect(index, prop), instance.effectProperty(prop)?.valueAt(layer.t) ?: fallback, if (pinField == "position") "vec2" else "float")
+    } else if (mode.rigged) bonesKeyTarget(index, instance, layer, pin?.toIntOrNull(), pinField) else null
+    return pinTarget ?: active?.takeIf { mode.usable && it.kind != "text" && definition?.shown(it, instance, layer.t) == true }?.let { KeyTarget(PropRef.effect(index, it.id), it.missingDefault, it.type) }
+}
+
+internal fun pointAdjustOf(state: EditorState, index: Int, definition: EffectDefinition?, active: EffectParam?, mode: EffectMode): PointAdjust? {
+    val point = active?.takeIf { it.kind == "point" && mode.usable && !mode.pathText } ?: return null
+    return PointAdjust(point.label, definition?.key == "facetrack" || definition?.key == "objecttrack") { dx, dy, width, height ->
+        state.editSelected("effect-$index-${point.id}") { current ->
+            val old = (current.effects.getOrNull(index)?.effectProperty(point.id)?.valueAt(current.t) ?: point.missingDefault).split(',').map { it.trim().finiteFloat() ?: 0f }
+            val whole = current.nested?.takeIf { definition?.key == "lightshadow" }
+            val x = (old.getOrElse(0) { 0f } + if (point.pixels) dx else dx / (whole?.width?.toFloat() ?: width)).coerceIn(point.min, point.max)
+            val y = (old.getOrElse(1) { 0f } + if (point.pixels) dy else dy / (whole?.height?.toFloat() ?: height)).coerceIn(point.min, point.max)
+            current.withEffect(index) { it.withEffectProperty(point.id, point.type, formatFloats(floatArrayOf(x, y)), current.t, current.snap) }
+        }
+    }
+}
+
+internal fun EditorState.reorderEffect(layerId: Long, count: Int, from: Int, to: Int) {
+    if (from !in 0 until count || to !in 0 until count) return
+    val sel = effectIndex
+    val next = when {
+        sel == from -> to
+        from < sel && sel <= to -> sel - 1
+        to <= sel && sel < from -> sel + 1
+        else -> sel
+    }
+    edit { it.update(layerId, sampleMs) { l -> l.moveEffect(from, to) } }
+    if (next != sel) effectIndex = next
+}
 
 @Composable
 internal fun CopyEffectsDialog(names: List<String>, onDismiss: () -> Unit, onCopy: (Set<Int>) -> Unit) {
@@ -326,10 +354,14 @@ private fun EffectAccordionItem(
         }
         deleting = true
         val target = effect
+        val from = state.selectedId
         scope.launch {
-            animate(offset, width, animationSpec = tween(Motion.FastMs, easing = Motion.EaseIn)) { v, _ -> offset = v }
-            animate(0f, 1f, animationSpec = tween(Motion.FastMs, easing = Motion.EaseOut)) { v, _ -> shrink = v }
-            state.editSelected { l -> l.effects.indexOfFirst { it === target }.let { i -> if (i < 0) l else l.removeEffect(i) } }
+            try {
+                animate(offset, width, animationSpec = tween(Motion.FastMs, easing = Motion.EaseIn)) { v, _ -> offset = v }
+                animate(0f, 1f, animationSpec = tween(Motion.FastMs, easing = Motion.EaseOut)) { v, _ -> shrink = v }
+            } finally {
+                if (from != null) state.edit { it.withoutEffect(from, target, index) }
+            }
             state.effectIndex = -1
             offset = 0f
             shrink = 0f
@@ -444,7 +476,7 @@ private fun EffectHeaderActions(
                         definition.presets.forEach { preset ->
                             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Row(Modifier.weight(1f).fillMaxHeight().clickable {
-                                    state.editSelected { layer -> layer.withEffect(index) { old -> old.copy(children = definition.instance(preset, layer.endTime - layer.startTime).children) } }
+                                    state.editSelected { layer -> layer.withEffect(index) { old -> old.copy(children = definition.instance(preset, layer.endTime - layer.startTime, layer.bookPages).children) } }
                                     presets = false
                                 }.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Thumbnail(catalog, definition.thumbnail(preset), Modifier.size(40.dp).clip(RowShape))

@@ -26,28 +26,51 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun ShapeThumbnail(def: ShapeDef, engine: EngineThread, modifier: Modifier = Modifier) {
-    val attrs = linkedMapOf("fillType" to def.fillType)
-    if (def.id.isNotEmpty()) attrs["s"] = def.id
-    if (def.outline.isNotEmpty()) attrs["outlineShape"] = def.outline
-    ShapeIcon(XmlNode("shape", attrs, def.children), Am.Caption.toArgb(), def.name, engine, modifier)
+    ShapeIcon(remember(def) { def.iconNode() }, Am.Caption.toArgb(), def.name, engine, modifier)
+}
+
+internal fun layerIcon(layer: Layer): androidx.compose.ui.graphics.vector.ImageVector? = when (layer.kind.takeIf { layer.mediaFill?.video != true }) {
+    "audio" -> AudioIcons.Note
+    "model" -> PanelIcons.TabTilt
+    "camera" -> PanelIcons.Camera
+    "light" -> PanelIcons.Brightness
+    else -> null
 }
 
 @Composable
+internal fun layerPicture(layer: Layer, engine: EngineThread): ImageBitmap? =
+    if (layer.mediaFill?.video == true) videoLayerPicture(layer) else rememberShapePicture(iconShape(layer), layer.fillColor or 0xFF000000.toInt(), engine)
+
+@Composable
 fun LayerThumbnail(layer: Layer, engine: EngineThread, modifier: Modifier = Modifier) {
-    if (layer.mediaFill?.video == true) { VideoLayerThumbnail(layer, modifier); return }
-    if (layer.kind == "audio") { androidx.compose.material3.Icon(AudioIcons.Note, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
-    if (layer.kind == "model") { androidx.compose.material3.Icon(PanelIcons.TabTilt, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
-    if (layer.kind == "camera") { androidx.compose.material3.Icon(PanelIcons.Camera, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
-    if (layer.kind == "light") { androidx.compose.material3.Icon(PanelIcons.Brightness, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f)); return }
-    ShapeIcon(iconShape(layer), layer.fillColor or 0xFF000000.toInt(), layer.label, engine, modifier)
+    val icon = layerIcon(layer)
+    if (icon != null) androidx.compose.material3.Icon(icon, layer.label, modifier, tint = Am.OnDark.copy(alpha = 0.8f))
+    else layerPicture(layer, engine)?.let { Image(it, contentDescription = layer.label, modifier = modifier) } ?: Box(modifier)
 }
 
+internal fun ShapeDef.iconNode(): XmlNode {
+    val attrs = linkedMapOf("fillType" to fillType)
+    if (id.isNotEmpty()) attrs["s"] = id
+    if (outline.isNotEmpty()) attrs["outlineShape"] = outline
+    return XmlNode("shape", attrs, children)
+}
+
+internal fun frameNode(inner: XmlNode, frame: Int) = XmlNode("embedScene", emptyMap(), listOf(XmlNode("frame", mapOf("value" to "$frame")), inner))
+
+@Composable
+internal fun FrameThumbnail(group: Layer, frame: Int, engine: EngineThread, modifier: Modifier = Modifier) {
+    val inner = group.nested?.node ?: return
+    val shape = remember(inner, frame) { frameNode(inner, frame) }
+    ShapeIcon(shape, 0xFF000000.toInt(), "${frame + 1}", engine, modifier)
+}
+
+private val UnseenInIcons = setOf("transform", "fillColor", "effect", "gain", "speedMap", "timeRemap", app.absentmotion.ai.AI_TAG)
 private val iconShapes = HashMap<Long, Pair<XmlNode, XmlNode>>()
 
 private fun iconShape(layer: Layer): XmlNode {
     val cached = synchronized(iconShapes) { iconShapes[layer.id] }
     if (cached != null && cached.first === layer.node) return cached.second
-    val shape = XmlNode(layer.kind, layer.node.attrs.filterKeys { it in setOf("s", "outlineShape", "fillType", "fillImage", "fillVideo", "mediaFillMode", "mediaCrop", "id", "size", "font", "wrapWidth", "align") }, layer.node.children.filter { it.name != "transform" && it.name != "fillColor" })
+    val shape = XmlNode(layer.kind, layer.node.attrs.filterKeys { it in setOf("s", "outlineShape", "fillType", "fillImage", "fillVideo", "mediaFillMode", "mediaCrop", "id", "size", "font", "wrapWidth", "align") }, layer.node.children.filter { it.name !in UnseenInIcons })
     synchronized(iconShapes) { if (iconShapes.size >= 256) iconShapes.clear(); iconShapes[layer.id] = layer.node to shape }
     return shape
 }
@@ -61,7 +84,7 @@ private fun ShapeIcon(shape: XmlNode, color: Int, description: String, engine: E
 internal data class IconKey(val shape: XmlNode, val color: Int, val sources: String?, val text: String)
 
 @Composable
-private fun rememberShapePicture(shape: XmlNode, color: Int, engine: EngineThread): ImageBitmap? {
+internal fun rememberShapePicture(shape: XmlNode, color: Int, engine: EngineThread): ImageBitmap? {
     val installed by engine.sources.collectAsState()
     val fonts by remember(engine) { engine.fonts?.revision ?: MutableStateFlow(0L) }.collectAsState()
     val uris = remember(shape) { shape.imageUris() }
@@ -73,7 +96,7 @@ private fun rememberShapePicture(shape: XmlNode, color: Int, engine: EngineThrea
         if (value != null) kotlinx.coroutines.delay(120)
         val bitmap = withContext(Dispatchers.Default) {
             val scene = XmlNode("scene", mapOf("width" to "1", "height" to "1"), listOf(shape))
-            engine.shapeIcon(scene.toXml(), 96, color)
+            engine.shapeIcon(scene, 96, color)
         }?.asImageBitmap()
         val after = key.copy(sources = sourceIdentity(uris, engine.sources.value),
             text = if (text) engine.textIdentity(engine.fonts?.revision?.value ?: 0L) else "")

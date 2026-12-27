@@ -16,6 +16,7 @@ import android.os.Process
 import android.util.Log
 import app.absentmotion.export.ExportAudio
 import app.absentmotion.model.Scene
+import kotlin.math.abs
 import kotlin.math.max
 
 class AudioEngine(context: Context) {
@@ -79,13 +80,12 @@ class AudioEngine(context: Context) {
     private var builtScene: Scene? = null
     private var sceneGeneration = 0L
     private val blipsReady: () -> Unit = { main.post { lastScene?.let(::setScene) } }
-    private val mixFor: (Scene, Int) -> app.absentmotion.export.AudioMix? = { scene, rate -> OfflineMix.of(this.context, scene, Resampler.ULTRA, rate) }
 
     init {
         TextBlips.dir = java.io.File(this.context.cacheDir, "text-blips")
         TextBlips.context = this.context
         TextBlips.listeners += blipsReady
-        ExportAudio.mixFor = mixFor
+        ExportAudio.mixFor = { scene, rate -> OfflineMix.of(this.context, scene, Resampler.ULTRA, rate) }
     }
 
     fun setScene(scene: Scene) {
@@ -186,7 +186,6 @@ class AudioEngine(context: Context) {
 
     fun close() {
         closed = true
-        if (ExportAudio.mixFor === mixFor) ExportAudio.mixFor = null
         rebuild.shutdownNow()
         synchronized(rebuildLock) { pendingScene = null }
         TextBlips.listeners -= blipsReady
@@ -241,7 +240,7 @@ class AudioEngine(context: Context) {
                 preroll()
                 val out = FloatArray(BLOCK * 2)
                 var written = 0L
-                repeat(3) {
+                repeat((minOf(bufferFrames, track.bufferSizeInFrames) / BLOCK - 1).coerceAtLeast(3)) {
                     if (stopRequested) return
                     mixBlock(out, pace.block(written, rate, BLOCK))
                     if (!writeAll(track, out)) return
@@ -259,7 +258,7 @@ class AudioEngine(context: Context) {
                 val pending = ArrayDeque<Pair<Long, Double>>()
                 val stamp = AudioTimestamp()
                 while (!stopRequested) {
-                    keepStreams(pace.next)
+                    keepStreams(pace.next, LayerStream.SOON_MS * max(1.0, pace.speed), if (written / BLOCK % 5 == 0L) 1 else 0)
                     val t0 = pace.block(written, rate, BLOCK)
                     mixBlock(out, t0)
                     if (!writeAll(track, out)) break
@@ -300,9 +299,9 @@ class AudioEngine(context: Context) {
         private fun preroll() {
             val deadline = System.nanoTime() + 1_500_000_000L
             while (!stopRequested && System.nanoTime() < deadline) {
-                keepStreams(startMs)
+                keepStreams(startMs, LayerStream.FIRST_MS)
                 val ready = clips.all { clip ->
-                    if (clip.endMs <= startMs || clip.startMs >= startMs + 300) return@all true
+                    if (clip.endMs <= startMs || clip.startMs >= startMs + LayerStream.FIRST_MS) return@all true
                     stream(clip)?.let { clip.resolveDuration(it.durationUs) }
                     val pos = clip.wrap(clip.mediaAt(max(startMs, clip.startMs.toDouble())))
                     if (pos < clip.inMs || pos >= clip.outMs) return@all true
@@ -334,8 +333,8 @@ class AudioEngine(context: Context) {
 
     private fun stream(clip: AudioClip): LayerStream? = synchronized(streams) { streams[clip.id]?.takeIf { it.uri == clip.uri } }
 
-    private fun keepStreams(t0: Double) = synchronized(streams) {
-        streams.keepFor(clips, t0, { sounds[it] == false }) { PcmDecoder(context, it.uri) }
+    private fun keepStreams(t0: Double, soonMs: Double, later: Int = 0) = synchronized(streams) {
+        streams.keepFor(clips, t0, { sounds[it] == false }, soonMs, later) { PcmDecoder(context, it.uri) }
     }
 
     private companion object {
@@ -357,15 +356,22 @@ internal class AudioClock(private val startMs: Double, private val rate: Int) {
     @Volatile var latencyNs = -1L
     @Volatile var route = 0
     @Volatile private var measured = false
+    @Volatile private var settled = false
+    private var seenAt = 0L
 
     fun stamp(frames: Long, nanos: Long) {
-        if (!measured && frames > 0 && wallStart > 0 && !failed) { learned[route] = startLatency(frames, nanos, wallStart, rate); measured = true }
+        val steady = frames >= rate / 2
+        if (frames > 0 && wallStart > 0 && !failed && (!measured || steady && !settled)) {
+            learned[route] = startLatency(frames, nanos, wallStart, rate)
+            measured = true
+            settled = steady
+        }
         stamp = Stamp(frames, nanos)
     }
 
     fun stop(now: Long) { if (stoppedAt == 0L) stoppedAt = now }
 
-    fun positionMs(now: Long = System.nanoTime()): Double? {
+    @Synchronized fun positionMs(now: Long = System.nanoTime()): Double? {
         val at = stoppedAt.takeIf { it != 0L } ?: now
         val s = stamp
         val began = wallStart
@@ -375,11 +381,18 @@ internal class AudioClock(private val startMs: Double, private val rate: Int) {
             began > 0 && (lag >= 0 || at - began > 1_500_000_000L) -> startMs + (at - began - lag.coerceAtLeast(0)).coerceAtLeast(0) / 1e6
             else -> return null
         }
-        val available = if (failed) ms else minOf(ms, startMs + submittedFrames * 1000.0 / rate)
-        return maxOf(available, reached).also { reached = it }
+        val limit = if (failed) Double.MAX_VALUE else startMs + submittedFrames * 1000.0 / rate
+        val passed = ((at - seenAt) / 1e6).coerceAtLeast(0.0)
+        seenAt = at
+        val even = reached + passed
+        val off = minOf(ms, limit) - even
+        val eased = if (reached > startMs && abs(off) < EASED_MS) even + (off * minOf(1.0, passed / EASED_MS)).coerceIn(-EASE * passed, EASE * passed) else even + off
+        return maxOf(minOf(eased, limit), reached).also { reached = it }
     }
 
     companion object {
+        private const val EASED_MS = 200.0
+        private const val EASE = 0.15
         const val MAX_LATENCY_NS = 1_000_000_000L
         val learned = java.util.concurrent.ConcurrentHashMap<Int, Long>()
 

@@ -2,6 +2,7 @@ package app.absentmotion.export
 
 import app.absentmotion.R
 import app.absentmotion.i18n.txt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -20,14 +21,14 @@ internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix
     val rate = audioRate(s)
     val channels = s.audio.channels
     val totalFrames = totalUs * rate / 1_000_000
-    val deep = s.audioFormat == AudioFormat.Wav24
-    if (s.audioFormat == AudioFormat.Wav16 || deep) exportCheck(wavFits(totalFrames, channels, if (deep) 24 else 16)) { txt(R.string.export_error_wav_too_long) }
+    val deep = s.audioFormat == AudioFormat.Wav24 || s.audioFormat == AudioFormat.Flac24
+    if (s.audioFormat == AudioFormat.Wav16 || s.audioFormat == AudioFormat.Wav24) exportCheck(wavFits(totalFrames, channels, if (s.audioFormat == AudioFormat.Wav24) 24 else 16)) { txt(R.string.export_error_wav_too_long) }
     val floats = deep && mix is FloatMix
     val result = exportTemp(s.audioFormat.ext)
     checkStorage()
     val log = exportTemp("log")
     val sink = app.absentmotion.media.MediaEngine.current.audioExport(s, rate, floats, result, log)
-    val watcher = launch { try { awaitCancellation() } finally { sink.close() } }
+    val watcher = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { sink.close() } }
     try {
         val stdin = sink.output.buffered(1 shl 16)
         var frame = 0L

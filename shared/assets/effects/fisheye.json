@@ -1,0 +1,41 @@
+{
+ "id": "fisheye",
+ "name": "Fisheye",
+ "aliases": [
+  "Barrel",
+  "Wide Angle"
+ ],
+ "category": "distort",
+ "since": "6.0.0",
+ "description": "One slider from pinch (negative) to bulge (positive) across the whole layer. Zoom To Fill keeps the edges full when pinching.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 50,
+   "min": -100,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "id": "center",
+   "label": "Center",
+   "type": "point",
+   "default": [
+    0.5,
+    0.5
+   ],
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "zoom",
+   "label": "Zoom To Fill",
+   "type": "switch",
+   "default": true
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float amount;\nuniform float2 center;\nuniform float zoom;\nfloat gain(float r, float a) { return 1.0 - 0.45 * a * (1.0 - r * r); }\nhalf4 main(float2 coord) {\n    float2 c = center * size;\n    float R = max(max(length(c), length(size - c)), max(length(float2(c.x, size.y - c.y)), length(float2(size.x - c.x, c.y))));\n    R = max(R, 1.0);\n    float a = clamp(amount, -100.0, 100.0) * 0.01;\n    float2 p = coord - c;\n    float r = length(p) / R;\n    if (a < 0.0) r = min(r, sqrt((1.0 - 0.45 * a) / (-1.35 * a)));\n    float g = gain(r, a);\n    if (zoom > 0.5 && a < 0.0) {\n        float dmin = min(min(c.x, size.x - c.x), min(c.y, size.y - c.y)) / R;\n        g /= gain(dmin, a);\n    }\n    return image.eval(c + p * g);\n}"
+}

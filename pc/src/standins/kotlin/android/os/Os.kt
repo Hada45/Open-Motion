@@ -80,6 +80,10 @@ class HandlerThread(name: String) : Thread(name) {
     fun quit(): Boolean = true.also { looper.quit() }
 }
 
+object Binder {
+    @JvmStatic fun flushPendingCommands() {}
+}
+
 object Process {
     const val THREAD_PRIORITY_DISPLAY = -4
     const val THREAD_PRIORITY_URGENT_AUDIO = -19

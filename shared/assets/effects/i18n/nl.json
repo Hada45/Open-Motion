@@ -175,10 +175,124 @@
     "terminal": "Terminal"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "Geluidsreactief",
+    "Basshake",
+    "Geluidsreactie"
+   ],
+   "description": "Beweegt de laag op het geluid van het project: harder geluid maakt hem groter, draait, verplaatst, schudt of vervaagt hem. Volg al het geluid, alleen de bas, de stemmen in het midden of de hoge tonen. Geen beatmarkeringen nodig.",
+   "name": "Audioreactie",
+   "params": {
+    "attack": {
+     "label": "Stijgen"
+    },
+    "audioSource": {
+     "label": "Geluid"
+    },
+    "band": {
+     "label": "Volgt",
+     "options": [
+      "Volume",
+      "Bas",
+      "Midden",
+      "Hoog"
+     ]
+    },
+    "fade": {
+     "label": "Vervagen bij stilte"
+    },
+    "move": {
+     "label": "Verplaatsen"
+    },
+    "release": {
+     "label": "Dalen"
+    },
+    "rotation": {
+     "label": "Draaien"
+    },
+    "scale": {
+     "label": "Grootte"
+    },
+    "shake": {
+     "label": "Schudden"
+    },
+    "threshold": {
+     "label": "Negeren onder"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Visualizer",
+    "Audiovisualizer",
+    "Equalizerbalken",
+    "Muziekbalken"
+   ],
+   "description": "Tekent balken, een lijn of een ring die meebewegen met het geluid van het project, van bas links tot hoog rechts. Kies welk geluid het volgt, hoeveel balken er zijn en hoe snel ze zakken. Zonder geluid liggen de balken stil.",
+   "name": "Audiospectrum",
+   "params": {
+    "across": {
+     "label": "Kleur over breedte"
+    },
+    "audioSource": {
+     "label": "Geluid"
+    },
+    "color1": {
+     "label": "Kleur"
+    },
+    "color2": {
+     "label": "Kleur 2"
+    },
+    "count": {
+     "label": "Balken"
+    },
+    "gap": {
+     "label": "Tussenruimte"
+    },
+    "height": {
+     "label": "Hoogte"
+    },
+    "keep": {
+     "label": "Laag tonen"
+    },
+    "radius": {
+     "label": "Ringgrootte"
+    },
+    "rest": {
+     "label": "Hoogte in rust"
+    },
+    "roundness": {
+     "label": "Rondheid"
+    },
+    "sensitivity": {
+     "label": "Gevoeligheid"
+    },
+    "smoothing": {
+     "label": "Afvlakking"
+    },
+    "style": {
+     "label": "Stijl",
+     "options": [
+      "Balken",
+      "Gespiegelde balken",
+      "Lijn",
+      "Ring"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "Beweegt de laag in de loop van de tijd willekeurig binnen de ingestelde grenzen.",
    "name": "Automatisch schudden",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "angle": {
      "label": "Hoek"
     },
@@ -673,6 +787,155 @@
     }
    }
   },
+  "bones": {
+   "aliases": [
+    "Botten",
+    "Rig",
+    "Skelet",
+    "Personagerig",
+    "Marionetbotten"
+   ],
+   "description": "Zet een skelet in een afbeelding, tekening of groep: teken er botten op, draai ze en de afbeelding buigt mee. Botten volgen het bot waaraan ze hangen, een hand kan de hele arm meetrekken, en haar, oren of staarten kunnen uit zichzelf zwaaien.",
+   "name": "2D-botten",
+   "params": {
+    "damping": {
+     "label": "Demping"
+    },
+    "detail": {
+     "label": "Detail"
+    },
+    "drag": {
+     "label": "Luchtweerstand"
+    },
+    "gravity": {
+     "label": "Zwaartekracht"
+    },
+    "limit": {
+     "label": "Maximale zwaai"
+    },
+    "physics": {
+     "label": "Zwaai",
+     "options": [
+      "Uit",
+      "Gekozen botten",
+      "Alle botten"
+     ]
+    },
+    "reach": {
+     "label": "Bereik"
+    },
+    "softness": {
+     "label": "Zachtheid"
+    },
+    "stiffness": {
+     "label": "Stijfheid"
+    },
+    "wind": {
+     "label": "Wind"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "Fotoalbum",
+    "Tijdschrift",
+    "Pagina omslaan",
+    "Flipboek"
+   ],
+   "description": "Een boek met pagina's die je kunt omslaan. Zet het op een groep: elke laag in de groep wordt een pagina, de onderste laag is de kaft. Animeer Pagina om het boek te openen en de pagina's een voor een om te slaan. Op één laag toont elke pagina dezelfde afbeelding.",
+   "name": "3D-boek",
+   "params": {
+    "bend": {
+     "label": "Buiging"
+    },
+    "closes": {
+     "label": "Sluit aan het eind"
+    },
+    "color": {
+     "label": "Kaftkleur"
+    },
+    "cover": {
+     "label": "Afbeelding op de kaft"
+    },
+    "fit": {
+     "label": "Afbeelding",
+     "options": [
+      "Vullen",
+      "Passend",
+      "Uitrekken"
+     ]
+    },
+    "light": {
+     "label": "Lichthoek"
+    },
+    "margin": {
+     "label": "Marge"
+    },
+    "order": {
+     "label": "Eerste pagina",
+     "options": [
+      "Onderste laag",
+      "Bovenste laag"
+     ]
+    },
+    "page": {
+     "label": "Pagina"
+    },
+    "paper": {
+     "label": "Papierkleur"
+    },
+    "perspective": {
+     "label": "Perspectief"
+    },
+    "position": {
+     "label": "Positie"
+    },
+    "ratio": {
+     "label": "Verhouding"
+    },
+    "rotX": {
+     "label": "Rotatie X"
+    },
+    "rotY": {
+     "label": "Rotatie Y"
+    },
+    "rotZ": {
+     "label": "Rotatie Z"
+    },
+    "scale": {
+     "label": "Schaal"
+    },
+    "shading": {
+     "label": "Schaduwering"
+    },
+    "shadow": {
+     "label": "Schaduw"
+    },
+    "shape": {
+     "label": "Paginavorm",
+     "options": [
+      "Als de afbeelding",
+      "Eigen verhouding"
+     ]
+    },
+    "shine": {
+     "label": "Glans"
+    },
+    "softness": {
+     "label": "Schaduwzachtheid"
+    },
+    "spread": {
+     "label": "Over beide pagina's"
+    },
+    "thickness": {
+     "label": "Dikte"
+    }
+   },
+   "presets": {
+    "flip-through": "Doorbladeren",
+    "open": "Open"
+   }
+  },
   "box": {
    "description": "Plakt de laag op een doos waarvan je de breedte, hoogte en diepte kiest.",
    "name": "Doos",
@@ -798,6 +1061,25 @@
     },
     "width": {
      "label": "Breedte"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -1240,6 +1522,7 @@
      "label": "Stijl",
      "options": [
       "Klassiek",
+      "Standaard",
       "Standaard"
      ]
     },
@@ -1448,9 +1731,12 @@
     "Muur",
     "Hitbox"
    ],
-   "description": "Een onzichtbare muur voor de Sprite Controller en Tekstfysica. Voeg hem toe aan elke laag, een nullaag werkt goed, en kies een vierkant, driehoek of cirkel met eigen breedte en hoogte; hij beweegt, draait en schaalt ook mee met de laag. De omtrek is alleen zichtbaar als de laag is geselecteerd of de controller open is, en de collider verandert nooit hoe de laag eruitziet of exporteert.",
+   "description": "Een onzichtbare muur voor de Sprite Controller en Tekstfysica. Voeg hem toe aan elke laag, een nullaag werkt goed, en kies een vierkant, driehoek of cirkel met eigen breedte en hoogte; sleep de punten op de omtrek om de grootte aan te passen, of zet Aanpassen aan laag aan om de vorm van de laag of het dekkende deel van de afbeelding te volgen. Hij beweegt, draait en schaalt ook mee met de laag. De omtrek is alleen zichtbaar als de laag is geselecteerd of de controller open is, en de collider verandert nooit hoe de laag eruitziet of exporteert.",
    "name": "2D Collider",
    "params": {
+    "fit": {
+     "label": "Aanpassen aan laag"
+    },
     "height": {
      "label": "Hoogte"
     },
@@ -1895,6 +2181,25 @@
     },
     "thickness": {
      "label": "Dikte"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -2033,6 +2338,16 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     }
    }
   },
@@ -2180,6 +2495,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -2360,6 +2694,38 @@
     }
    }
   },
+  "directionalecho": {
+   "aliases": [
+    "Spoor",
+    "Strepenecho"
+   ],
+   "description": "Tekent vervagende kopieën van de laag die in één richting achterblijven. Uitfaden bepaalt hoe snel ze verdwijnen, Schaalstap maakt elke kopie groter of kleiner. De kopieën staan achter of voor de laag.",
+   "name": "Gerichte echo",
+   "params": {
+    "angle": {
+     "label": "Hoek"
+    },
+    "count": {
+     "label": "Aantal"
+    },
+    "fade": {
+     "label": "Uitfaden"
+    },
+    "place": {
+     "label": "Kopieën",
+     "options": [
+      "Achter",
+      "Voor"
+     ]
+    },
+    "scaleStep": {
+     "label": "Schaalstap"
+    },
+    "spacing": {
+     "label": "Afstand"
+    }
+   }
+  },
   "displacementmap": {
    "description": "Verschuift met de kleuren van de laag de lagen erachter en verbergt zichzelf daarna; of verschuift, met Kaart op Laag eronder, deze laag met de laag eronder.",
    "name": "Verplaatsingskaart",
@@ -2475,6 +2841,13 @@
     },
     "slack": {
      "label": "Speling"
+    },
+    "style": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     },
     "zoom": {
      "label": "Schaal"
@@ -2665,6 +3038,13 @@
    "description": "Tekent een knetterende, gloeiende omtrek rond de laag. Dikte verbreedt die tot een gloeiende band, elke Seed-waarde geeft een ander patroon, zodat een geanimeerde Seed elk frame knettert, en Evolutie laat het stromen. Optioneel met contourlijnen binnenin.",
    "name": "Elektrische randen",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -2845,6 +3225,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -3096,6 +3495,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "Tonvorm",
+    "Groothoek"
+   ],
+   "description": "Eén schuifregelaar van knijpen (negatief) tot bollen (positief) over de hele laag. Zoom om te vullen houdt de randen gevuld bij het knijpen.",
+   "name": "Visoog",
+   "params": {
+    "amount": {
+     "label": "Sterkte"
+    },
+    "center": {
+     "label": "Midden"
+    },
+    "zoom": {
+     "label": "Zoom om te vullen"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "Stof",
+    "Wapperende vlag"
+   ],
+   "description": "Laat de laag golven als stof in de wind, met zacht licht en schaduw op de plooien. Hoek bepaalt de richting waarin de vlag wappert, Vaste kant houdt de rand vast waaraan hij hangt.",
+   "name": "Vlaggolf",
+   "params": {
+    "amount": {
+     "label": "Sterkte"
+    },
+    "angle": {
+     "label": "Hoek"
+    },
+    "pin": {
+     "label": "Vaste kant"
+    },
+    "shading": {
+     "label": "Schaduwering"
+    },
+    "speed": {
+     "label": "Snelheid"
+    },
+    "waves": {
+     "label": "Golven"
+    }
+   }
+  },
   "flicker": {
    "description": "Laat de dekking van de laag willekeurig flikkeren.",
    "name": "Flikkeren",
@@ -3241,6 +3687,16 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     }
    }
   },
@@ -3545,6 +4001,7 @@
      "label": "Stijl",
      "options": [
       "Klassiek",
+      "Standaard",
       "Standaard"
      ]
     },
@@ -4188,6 +4645,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -4256,6 +4732,13 @@
    "description": "Herhaalt het midden van de laag in zeshoekige tegels die het scherm vullen.",
    "name": "Zeshoektegels",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "angle": {
      "label": "Hoek"
     },
@@ -4299,6 +4782,9 @@
     },
     "stretch": {
      "label": "Uitrekken"
+    },
+    "twirl": {
+     "label": "Rotatie"
     }
    }
   },
@@ -4479,6 +4965,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -4505,7 +5010,7 @@
    }
   },
   "hollowbox": {
-   "description": "Een doos met open boven- en onderkant: de laag bedekt de buitenkant en de binnenkant krijgt de binnenkleur.",
+   "description": "Een doos waarvan je de zijden kunt openen, van gaten voorzien of naar buiten schuiven: de laag bedekt de buitenkant en de binnenkant krijgt de binnenkleur.",
    "name": "Holle doos",
    "params": {
     "alElev": {
@@ -4628,6 +5133,137 @@
     },
     "width": {
      "label": "Breedte"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
+    },
+    "outset": {
+     "label": "Naar buiten"
+    },
+    "frontSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "frontAmount": {
+     "label": "Grootte"
+    },
+    "frontOutset": {
+     "label": "Naar buiten"
+    },
+    "topSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "topAmount": {
+     "label": "Grootte"
+    },
+    "topOutset": {
+     "label": "Naar buiten"
+    },
+    "leftSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "leftAmount": {
+     "label": "Grootte"
+    },
+    "leftOutset": {
+     "label": "Naar buiten"
+    },
+    "rightSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "rightAmount": {
+     "label": "Grootte"
+    },
+    "rightOutset": {
+     "label": "Naar buiten"
+    },
+    "backSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "backAmount": {
+     "label": "Grootte"
+    },
+    "backOutset": {
+     "label": "Naar buiten"
+    },
+    "bottomSide": {
+     "label": "Vorm",
+     "options": [
+      "Volledig",
+      "Verborgen",
+      "Vierkant gat",
+      "Rond gat",
+      "Vierkant",
+      "Cirkel"
+     ]
+    },
+    "bottomAmount": {
+     "label": "Grootte"
+    },
+    "bottomOutset": {
+     "label": "Naar buiten"
+    },
+    "sideStyle": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     }
    }
   },
@@ -5119,27 +5755,115 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "Lamp",
+    "Herbelichten",
+    "Slagschaduw"
+   ],
+   "description": "Voegt een lamp toe die je over de afbeelding kunt slepen. De uitsnede krijgt een zachte gloed, licht op de randen en een schaduw op de vloer of muur die van de lamp af draait en langer wordt als de lamp laag staat.",
+   "name": "Licht en schaduw",
+   "params": {
+    "behind": {
+     "label": "Achter onderwerp"
+    },
+    "brightness": {
+     "label": "Helderheid"
+    },
+    "color": {
+     "label": "Kleur"
+    },
+    "distance": {
+     "label": "Lichtafstand"
+    },
+    "fade": {
+     "label": "Schaduw vervagen"
+    },
+    "flicker": {
+     "label": "Flikkeren",
+     "options": [
+      "Uit",
+      "Vuur",
+      "Gloeilamp",
+      "Neon"
+     ]
+    },
+    "flickerAmount": {
+     "label": "Flikkersterkte"
+    },
+    "flickerSpeed": {
+     "label": "Flikkersnelheid"
+    },
+    "floor": {
+     "label": "Vloer",
+     "options": [
+      "Auto",
+      "Handmatig"
+     ]
+    },
+    "floorAt": {
+     "label": "Vloerpositie"
+    },
+    "glow": {
+     "label": "Gloedgrootte"
+    },
+    "light": {
+     "label": "Licht"
+    },
+    "opacity": {
+     "label": "Schaduwsterkte"
+    },
+    "seed": {
+     "label": "Seed"
+    },
+    "shadow": {
+     "label": "Schaduw",
+     "options": [
+      "Vloer",
+      "Muur",
+      "Geen"
+     ]
+    },
+    "softness": {
+     "label": "Schaduwzachtheid"
+    },
+    "subject": {
+     "label": "Licht op subject"
+    },
+    "tilt": {
+     "label": "Vloerhelling"
+    },
+    "wall": {
+     "label": "Muurafstand"
+    }
+   },
+   "presets": {
+    "neon": "Neon",
+    "sunset": "Zonsondergang",
+    "warm-lamp": "Warme lamp"
+   }
+  },
   "lightsweep": {
    "description": "Sweeps a soft band of light across the layer.",
    "name": "Light Sweep",
    "params": {
     "angle": {
-     "label": "Angle"
+     "label": "Hoek"
     },
     "intensity": {
-     "label": "Intensity"
+     "label": "Sterkte"
     },
     "position": {
-     "label": "Position"
+     "label": "Positie"
     },
     "softness": {
-     "label": "Softness"
+     "label": "Zacht"
     },
     "speed": {
-     "label": "Speed"
+     "label": "Tempo"
     },
     "width": {
-     "label": "Width"
+     "label": "Breed"
     }
    }
   },
@@ -5324,6 +6048,13 @@
    "description": "Verwijdert de donkere delen van de laag (of de lichte).",
    "name": "Luma key",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "high": {
      "label": "Hoge drempel"
     },
@@ -5437,6 +6168,41 @@
     }
    }
   },
+  "metaballs": {
+   "aliases": [
+    "Klodders",
+    "Lavalamp",
+    "Slijmerig"
+   ],
+   "description": "Zachte klodders zweven rond en smelten samen. Ze gebruiken twee kleuren met zacht licht, of tonen de laag zelf in de klodders. Alles buiten de klodders is transparant.",
+   "name": "Metaballs",
+   "params": {
+    "color1": {
+     "label": "Kleur 1"
+    },
+    "color2": {
+     "label": "Kleur 2"
+    },
+    "count": {
+     "label": "Aantal"
+    },
+    "goo": {
+     "label": "Vloeiendheid"
+    },
+    "light": {
+     "label": "Licht"
+    },
+    "radius": {
+     "label": "Grootte"
+    },
+    "speed": {
+     "label": "Snelheid"
+    },
+    "useLayer": {
+     "label": "Laag als kleur gebruiken"
+    }
+   }
+  },
   "mirror": {
    "description": "Spiegelt de ene helft van het beeld over een spiegellijn, bepaald door een hoek en een middelpunt.",
    "name": "Spiegelen",
@@ -5458,6 +6224,14 @@
     "center": {
      "label": "Midden"
     },
+    "cover": {
+     "label": "Kopie",
+     "options": [
+      "Erover",
+      "Vervangen",
+      "Eronder"
+     ]
+    },
     "offset": {
      "label": "Verschuiving"
     },
@@ -5467,6 +6241,91 @@
       "Vouwen",
       "Omdraaien"
      ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "Computer",
+    "Scherm",
+    "Tv"
+   ],
+   "description": "Toont de laag in zijn echte kleuren op het scherm van een 3D-monitor. Draai hem met de hand of met keyframes. Werkt met afbeeldingen, video's, tekst en groepen.",
+   "name": "3D-monitor",
+   "params": {
+    "border": {
+     "label": "Rand"
+    },
+    "brightness": {
+     "label": "Randhelderheid"
+    },
+    "color": {
+     "label": "Randkleur"
+    },
+    "direction": {
+     "label": "Richting",
+     "options": [
+      "Auto",
+      "Staand",
+      "Liggend"
+     ]
+    },
+    "fit": {
+     "label": "Afbeelding",
+     "options": [
+      "Vullen",
+      "Passend",
+      "Uitrekken"
+     ]
+    },
+    "lean": {
+     "label": "Achteroverhellen"
+    },
+    "light": {
+     "label": "Lichthoek"
+    },
+    "perspective": {
+     "label": "Perspectief"
+    },
+    "position": {
+     "label": "Positie"
+    },
+    "ratio": {
+     "label": "Verhouding"
+    },
+    "reflection": {
+     "label": "Spiegeling"
+    },
+    "rotX": {
+     "label": "Rotatie X"
+    },
+    "rotY": {
+     "label": "Rotatie Y"
+    },
+    "rotZ": {
+     "label": "Rotatie Z"
+    },
+    "scale": {
+     "label": "Schaal"
+    },
+    "screenColor": {
+     "label": "Schermkleur"
+    },
+    "shadow": {
+     "label": "Schaduw"
+    },
+    "shape": {
+     "label": "Schermvorm",
+     "options": [
+      "Als de afbeelding",
+      "Eigen verhouding"
+     ]
+    },
+    "softness": {
+     "label": "Schaduwzachtheid"
+    },
+    "stand": {
+     "label": "Voet"
     }
    }
   },
@@ -5541,6 +6400,41 @@
       "Klassiek",
       "Standaard"
      ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "Krant",
+    "Oude druk"
+   ],
+   "description": "Drukt de afbeelding af als een oude krant: inktpunten op papier, groter waar het donker is. Zet op CMYK voor vierkleurendruk. Uitlopen maakt de inktranden ongelijk, Korrel voegt papiervezels toe.",
+   "name": "Krantendruk",
+   "params": {
+    "angle": {
+     "label": "Hoek"
+    },
+    "bleed": {
+     "label": "Uitlopende inkt"
+    },
+    "cell": {
+     "label": "Puntgrootte"
+    },
+    "contrast": {
+     "label": "Contrast"
+    },
+    "grain": {
+     "label": "Papierkorrel"
+    },
+    "mode": {
+     "label": "Inkt",
+     "options": [
+      "Zwart-wit",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "Papierkleur"
     }
    }
   },
@@ -5706,6 +6600,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -5883,6 +6796,13 @@
    "description": "Beweegt de laag heen en weer langs een hoek, in de diepte of rond in een baan.",
    "name": "Oscilleren",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "angle": {
      "label": "Hoek"
     },
@@ -5902,6 +6822,13 @@
     },
     "phase": {
      "label": "Fase"
+    },
+    "style": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     },
     "wave": {
      "label": "Golf",
@@ -6310,6 +7237,91 @@
     "twinkle": "Fonkeling"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "Smartphone",
+    "Mobieltje",
+    "Mockup"
+   ],
+   "description": "Toont de laag in zijn echte kleuren op het scherm van een 3D-telefoon. Draai hem met de hand of met keyframes. Werkt met afbeeldingen, video's, tekst en groepen.",
+   "name": "3D-telefoon",
+   "params": {
+    "border": {
+     "label": "Rand"
+    },
+    "brightness": {
+     "label": "Randhelderheid"
+    },
+    "camera": {
+     "label": "Frontcamera"
+    },
+    "color": {
+     "label": "Randkleur"
+    },
+    "direction": {
+     "label": "Richting",
+     "options": [
+      "Auto",
+      "Staand",
+      "Liggend"
+     ]
+    },
+    "fit": {
+     "label": "Afbeelding",
+     "options": [
+      "Vullen",
+      "Passend",
+      "Uitrekken"
+     ]
+    },
+    "lean": {
+     "label": "Achteroverhellen"
+    },
+    "light": {
+     "label": "Lichthoek"
+    },
+    "perspective": {
+     "label": "Perspectief"
+    },
+    "position": {
+     "label": "Positie"
+    },
+    "ratio": {
+     "label": "Verhouding"
+    },
+    "reflection": {
+     "label": "Spiegeling"
+    },
+    "rotX": {
+     "label": "Rotatie X"
+    },
+    "rotY": {
+     "label": "Rotatie Y"
+    },
+    "rotZ": {
+     "label": "Rotatie Z"
+    },
+    "scale": {
+     "label": "Schaal"
+    },
+    "screenColor": {
+     "label": "Schermkleur"
+    },
+    "shadow": {
+     "label": "Schaduw"
+    },
+    "shape": {
+     "label": "Schermvorm",
+     "options": [
+      "Als de afbeelding",
+      "Eigen verhouding"
+     ]
+    },
+    "softness": {
+     "label": "Schaduwzachtheid"
+    }
+   }
+  },
   "pixelate": {
    "description": "Maakt van de laag blokken van elk één kleur, genomen uit het midden van het blok, op een raster dat gecentreerd is op de laag (of op het beeld met Schermruimte). Uitrekken, Verschuiving en Hoek bepalen het raster en Vignet maakt elk blok naar de randen toe donkerder.",
    "name": "Pixeleren",
@@ -6607,6 +7619,49 @@
     }
    }
   },
+  "popcorn": {
+   "aliases": [
+    "Opploppen",
+    "Stickerplop"
+   ],
+   "description": "Kopieën van de laag ploppen een voor een op willekeurige plekken op, elk met een verende groei en een kleine kanteling, tot het vlak vol is; dan begint het opnieuw. Zet het op een woord, sticker of afbeelding.",
+   "name": "Popcorn",
+   "params": {
+    "area": {
+     "label": "Vlak"
+    },
+    "bounce": {
+     "label": "Stuiter"
+    },
+    "count": {
+     "label": "Aantal"
+    },
+    "hold": {
+     "label": "Pauze voor herhaling"
+    },
+    "interval": {
+     "label": "Tijd tussen plops"
+    },
+    "loop": {
+     "label": "Lus"
+    },
+    "popTime": {
+     "label": "Plopduur"
+    },
+    "seed": {
+     "label": "Seed"
+    },
+    "sizeVariance": {
+     "label": "Grootteverschil"
+    },
+    "spin": {
+     "label": "Draaien tijdens ploppen"
+    },
+    "tilt": {
+     "label": "Kanteling"
+    }
+   }
+  },
   "posterize": {
    "description": "Verdeelt elk kleurkanaal in een aantal vlakke Stappen, zodat vloeiende verlopen banden worden. Verschuiving verplaatst waar de randen van de banden vallen.",
    "name": "Posteriseren",
@@ -6830,6 +7885,41 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "Camerashake",
+    "Uit de hand"
+   ],
+   "description": "Schudt de laag als een camera uit de hand, met een kleine draai. De randen worden gevuld door de afbeelding te spiegelen, zodat er geen achtergrond zichtbaar is.",
+   "name": "Snelle shake",
+   "params": {
+    "intensity": {
+     "label": "Sterkte"
+    },
+    "speed": {
+     "label": "Snelheid"
     }
    }
   },
@@ -7178,6 +8268,28 @@
       "Klassiek",
       "Standaard"
      ]
+    },
+    "widthRatio": {
+     "label": "Breedte"
+    },
+    "heightRatio": {
+     "label": "Hoogte"
+    },
+    "fade": {
+     "label": "Vervaging"
+    },
+    "mixStyle": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "interiorMix": {
+     "label": "Binnenkant"
+    },
+    "fadeColor": {
+     "label": "Vervagingskleur"
     }
    },
    "shortcuts": {
@@ -7237,6 +8349,9 @@
     },
     "color": {
      "label": "Kleur"
+    },
+    "grown": {
+     "label": "Schaal"
     },
     "intensity": {
      "label": "Intensiteit"
@@ -7411,6 +8526,13 @@
    "description": "Vervangt een kleur door een andere. Alfa bepaalt hoe sterk de vervanging is; Luminantie vergrendelen behoudt het licht en de schaduw van het origineel.",
    "name": "Kleur vervangen",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -8057,7 +9179,8 @@
      "label": "Stijl",
      "options": [
       "Klassiek",
-      "Blokkig"
+      "Blokkig",
+      "Rond"
      ]
     }
    }
@@ -8386,6 +9509,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -8567,7 +9709,7 @@
     "Gamepersonage"
    ],
    "description": "Verandert een afbeeldingslaag in een 2D-gamepersonage. Tik op Controller openen om sprites toe te voegen voor stilstaan en lopen naar boven, onder, links en rechts, druk dan op Opnemen en bestuur het met de joystick (pijltjestoetsen of WASD op een computer, Shift om te rennen). Het personage loopt met een eigen snelheid in pixels per seconde en het pad wordt bewaard als positiekeyframes, dus het speelt af en exporteert zoals elke andere beweging. De juiste sprite speelt vanzelf af tijdens het bewegen. Rennen en Sprinten voegen hogere snelheden toe en 2D Collider-muren houden het tegen.",
-   "name": "2D Sprite Controller",
+   "name": "2D-spritebesturing",
    "params": {
     "directions": {
      "label": "Richtingen",
@@ -8915,6 +10057,16 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
     }
    }
   },
@@ -9046,6 +10198,25 @@
     },
     "texRepeatY": {
      "label": "Herhaling Y"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -9094,6 +10265,9 @@
     },
     "shift": {
      "label": "Verschuiving"
+    },
+    "soften": {
+     "label": "Vloeiendheid"
     },
     "span": {
      "label": "Uitrekken"
@@ -9229,6 +10403,89 @@
       "Sinus",
       "Driehoek"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "Mockup"
+   ],
+   "description": "Toont de laag in zijn echte kleuren op het scherm van een 3D-tablet. Draai hem met de hand of met keyframes. Werkt met afbeeldingen, video's, tekst en groepen.",
+   "name": "3D-tablet",
+   "params": {
+    "border": {
+     "label": "Rand"
+    },
+    "brightness": {
+     "label": "Randhelderheid"
+    },
+    "camera": {
+     "label": "Frontcamera"
+    },
+    "color": {
+     "label": "Randkleur"
+    },
+    "direction": {
+     "label": "Richting",
+     "options": [
+      "Auto",
+      "Staand",
+      "Liggend"
+     ]
+    },
+    "fit": {
+     "label": "Afbeelding",
+     "options": [
+      "Vullen",
+      "Passend",
+      "Uitrekken"
+     ]
+    },
+    "lean": {
+     "label": "Achteroverhellen"
+    },
+    "light": {
+     "label": "Lichthoek"
+    },
+    "perspective": {
+     "label": "Perspectief"
+    },
+    "position": {
+     "label": "Positie"
+    },
+    "ratio": {
+     "label": "Verhouding"
+    },
+    "reflection": {
+     "label": "Spiegeling"
+    },
+    "rotX": {
+     "label": "Rotatie X"
+    },
+    "rotY": {
+     "label": "Rotatie Y"
+    },
+    "rotZ": {
+     "label": "Rotatie Z"
+    },
+    "scale": {
+     "label": "Schaal"
+    },
+    "screenColor": {
+     "label": "Schermkleur"
+    },
+    "shadow": {
+     "label": "Schaduw"
+    },
+    "shape": {
+     "label": "Schermvorm",
+     "options": [
+      "Als de afbeelding",
+      "Eigen verhouding"
+     ]
+    },
+    "softness": {
+     "label": "Schaduwzachtheid"
     }
    }
   },
@@ -9641,6 +10898,13 @@
     "end": {
      "label": "Einde"
     },
+    "fade": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "offset": {
      "label": "Fase"
     },
@@ -9808,6 +11072,9 @@
     "angle": {
      "label": "Hoek"
     },
+    "growth": {
+     "label": "Bemonsteringsinzet"
+    },
     "mirror": {
      "label": "Spiegelen"
     },
@@ -9936,9 +11203,12 @@
     "Spleetscan",
     "Tijdverplaatsing"
    ],
-   "description": "Verdeelt het beeld in stroken of ringen en toont de laag in elk deel op een ander moment, zodat beweging verschoven en uitgesmeerd over de segmenten loopt. Werkt met video's, afbeeldingen, tekst en vormen.",
+   "description": "Verdeelt het beeld in stroken of ringen en toont de laag in elk deel op een ander moment, zodat beweging verschoven en uitgesmeerd over de segmenten loopt. Hoek draait de stroken, Frameverschuiving verschuift elk deel in de tijd en Doezelen mengt aangrenzende delen. Werkt met video's, afbeeldingen, tekst en vormen.",
    "name": "Tijdsegmenten",
    "params": {
+    "angle": {
+     "label": "Hoek"
+    },
     "direction": {
      "label": "Richting",
      "options": [
@@ -9950,8 +11220,14 @@
       "Van rand naar binnen"
      ]
     },
+    "feather": {
+     "label": "Doezelen"
+    },
     "frames": {
      "label": "Frames per segment"
+    },
+    "offset": {
+     "label": "Frameverschuiving"
     },
     "slices": {
      "label": "Segmenten"
@@ -10078,6 +11354,25 @@
     },
     "thickness": {
      "label": "Dikte"
+    },
+    "texTwirl": {
+     "label": "Wervel"
+    },
+    "texFit": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
+    "orientA": {
+     "label": "Oriëntatie α"
+    },
+    "orientB": {
+     "label": "Oriëntatie β"
+    },
+    "orientG": {
+     "label": "Oriëntatie γ"
     }
    }
   },
@@ -10214,6 +11509,9 @@
    "description": "Duwt de laag alle kanten op met vloeiende fractale ruis, voor vuur, water, hittetrillingen of ruwe natuurlijke randen.",
    "name": "Turbulente verplaatsing",
    "params": {
+    "axes": {
+     "label": "Stijl"
+    },
     "bias": {
      "label": "Bias"
     },
@@ -10511,6 +11809,13 @@
    "description": "Maakt de laag donkerder naar de randen toe, buiten een afgeronde vorm: Grootte bepaalt de vorm, Ronding hoe rond die is, Zachte rand hoe zacht de rand is, Sterkte hoe donker het wordt en Tint hoeveel Kleur erin komt. Uitsparen maakt de randen in plaats daarvan transparant.",
    "name": "Vignet",
    "params": {
+    "alight": {
+     "label": "Stijl",
+     "options": [
+      "Klassiek",
+      "Standaard"
+     ]
+    },
     "color": {
      "label": "Kleur"
     },

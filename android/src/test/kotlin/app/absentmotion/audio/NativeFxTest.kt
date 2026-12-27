@@ -112,6 +112,39 @@ class NativeFxTest {
         assertEquals(0.0, gain(5000.0), 1.0)
     }
 
+    @Test fun bassAndTrebleSlidersLiftTheirEnds() {
+        val r = 48_000
+        fun gain(hz: Double, fx: AudioFx): Double {
+            val input = sine(hz, r, 1.0, 0.05)
+            val out = input.copyOf().also { chain(r, fx).use { c -> c.process(it, it.size / 2) } }
+            return db(peak(out, r / 2, r)) - db(peak(input, r / 2, r))
+        }
+        val bass = AudioFx.of(FxKind.BassTreble, "bass" to 10f)
+        assertEquals(10.0, gain(40.0, bass), 2.0)
+        assertEquals(0.0, gain(8000.0, bass), 1.0)
+        val treble = AudioFx.of(FxKind.BassTreble, "treble" to -10f)
+        assertEquals(-10.0, gain(12000.0, treble), 2.0)
+        assertEquals(0.0, gain(60.0, treble), 1.0)
+        assertEquals(0.0, gain(1000.0, AudioFx.of(FxKind.BassTreble)), 0.01)
+    }
+
+    @Test fun eightDAudioCirclesAndHarmonyAddsAVoice() {
+        val r = 48_000
+        val spun = sine(500.0, r, 4.0, 0.4).also { chain(r, AudioFx.of(FxKind.Rotate8D, "turn" to 4f, "room" to 0f)).use { fx -> fx.process(it, 4 * r) } }
+        fun rms(buf: FloatArray, from: Double, channel: Int) = Math.sqrt((0 until r / 20).sumOf { (buf[2 * ((from * r).toInt() + it) + channel].toDouble()).pow(2) } / (r / 20))
+        assertTrue(rms(spun, 0.99, 1) > 4 * rms(spun, 0.99, 0))
+        assertTrue(rms(spun, 2.99, 0) > 4 * rms(spun, 2.99, 1))
+        fun level(buf: FloatArray, hz: Double): Double {
+            var re = 0.0
+            var im = 0.0
+            for (i in r until 2 * r) { re += buf[2 * i] * kotlin.math.cos(2 * PI * hz * i / r); im += buf[2 * i] * sin(2 * PI * hz * i / r) }
+            return 2 * kotlin.math.hypot(re, im) / r
+        }
+        val voiced = sine(440.0, r, 2.0, 0.4).also { chain(r, AudioFx.of(FxKind.Harmony, "pitch1" to 12f, "level1" to 0.5f, "level2" to 0f)).use { fx -> fx.process(it, 2 * r) } }
+        assertEquals(0.32, level(voiced, 440.0), 0.04)
+        assertEquals(0.16, level(voiced, 880.0), 0.06)
+    }
+
     @Test fun mixAndBypassLeaveTheSoundDry() {
         val r = 44_100
         for (fx in listOf(AudioFx.of(FxKind.Eq, "lowGain" to 12f).withMix(0f), AudioFx.of(FxKind.Eq, "lowGain" to 12f).withBypass(true))) {

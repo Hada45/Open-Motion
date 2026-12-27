@@ -119,21 +119,23 @@ internal fun BorderShadowLifetime(owner: Any, layerId: Long, panel: app.absentmo
     }
 }
 
-private val StrokeSize = child("path-stroke/size")
-private val StrokeColour = child("path-stroke/color")
-private val ShadowColour = child("shadow/color")
-private val ShadowRefs = listOf(ShadowColour, child("shadow/size"), child("shadow/opacity"), child("shadow/offset"))
+internal val StrokeSize = child("path-stroke/size")
+internal val StrokeColour = child("path-stroke/color")
+internal val ShadowColour = child("shadow/color")
+internal val ShadowRefs = listOf(ShadowColour, child("shadow/size"), child("shadow/opacity"), child("shadow/offset"))
 private val ShadowTargets = listOf(KeyTarget(ShadowColour, "#ff000000", "color"), KeyTarget(ShadowRefs[1], "4.000000"),
     KeyTarget(ShadowRefs[2], "1.000000"), KeyTarget(ShadowRefs[3], "3.000000,3.000000", "vec2"))
 
-private fun spinner(id: String, label: String, step: String, max: String? = null, type: String? = null, default: String = "0") =
+internal fun spinner(id: String, label: String, step: String, max: String? = null, type: String? = null, default: String = "0") =
     EffectParam(id, label, "float", default, 0f, max?.toFloat() ?: Float.MAX_VALUE, step.toFloat(), percent = type == "percent")
 @Composable
 private fun sizeParam(default: String) = spinner("Size", stringResource(R.string.panel_size), "1", default = default)
 @Composable
-private fun alphaParam() = spinner("Alpha", stringResource(R.string.panel_alpha), "0.01", "1", "percent", "1")
+private fun alphaParam(max: String = "1") = spinner("Alpha", stringResource(R.string.panel_alpha), "0.01", max, "percent", "1")
 @Composable
-private fun positionParam() = EffectParam("Position", stringResource(R.string.panel_position), "point", "3,3", step = 1f)
+private fun positionParam() = positionParamOf(stringResource(R.string.panel_position))
+
+internal fun positionParamOf(label: String) = EffectParam("Position", label, "point", "3,3", step = 1f)
 
 private val CardBg get() = Am.Field
 private val ButtonBg get() = Am.PanelInset
@@ -163,8 +165,8 @@ internal fun BorderShadowTabs(modifier: Modifier) {
     }
 }
 
-private val TabIcons = listOf(PanelIcons.TabStroke, PanelIcons.TabBorder, PanelIcons.BorderShadow)
-private val TabNames = listOf(R.string.border_stroke, R.string.border, R.string.shadow_title)
+internal val TabIcons = listOf(PanelIcons.TabStroke, PanelIcons.TabBorder, PanelIcons.BorderShadow)
+internal val TabNames = listOf(R.string.border_stroke, R.string.border, R.string.shadow_title)
 
 @Composable
 internal fun BorderShadowPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
@@ -211,14 +213,14 @@ private fun RailBorderShadowTabs() {
     }
 }
 
-private fun colourOf(layer: Layer, ref: PropRef, default: Int): Int = parseColor(layer.element(ref)?.valueAt(layer.t)) ?: default
+internal fun colourOf(layer: Layer, ref: PropRef, default: Int): Int = parseColor(layer.element(ref)?.valueAt(layer.t)) ?: default
 
 private fun editColour(ref: PropRef, default: Int) {
     colourEditing = ref
     colourDefault = default
 }
 
-private fun EditorState.setRow(ref: PropRef, text: String, gesture: Boolean) =
+internal fun EditorState.setRow(ref: PropRef, text: String, gesture: Boolean) =
     editSelected(if (gesture) ref.name else null) { it.withValue(ref, text.split(',').joinToString(",") { v -> formatNumber(v.finiteFloat() ?: 0f) }) }
 
 @Composable
@@ -346,12 +348,7 @@ private fun StrokeTab(state: EditorState, layer: Layer) {
                     .then(if (on) Modifier.clickable { endPicker = end } else Modifier),
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val u = 1.px.toPx()
-                    val x = if (end == 0) size.width - 8 * u else 8 * u
-                    val dx = if (end == 0) -10 * u else 10 * u
-                    drawPath(Path().apply { moveTo(x, 8 * u); lineTo(x + dx, 8 * u); lineTo(x, 18 * u); close() }, Am.Caption)
-                }
+                Canvas(Modifier.fillMaxSize()) { drawEndCorner(end) }
                 val style = if (end == 0) s.start else s.end
                 val name = stringResource(if (end == 0) R.string.border_stroke_start else R.string.border_stroke_end)
                 if (style == "none") Text(name, color = Am.OnDark, fontSize = 16.sp, maxLines = 1, softWrap = false)
@@ -361,8 +358,8 @@ private fun StrokeTab(state: EditorState, layer: Layer) {
     }
 }
 
-private val CapNames = listOf(R.string.stroke_cap_butt, R.string.stroke_cap_round, R.string.stroke_cap_square)
-private val JoinNames = listOf(R.string.stroke_join_bevel, R.string.stroke_join_round, R.string.stroke_join_miter)
+internal val CapNames = listOf(R.string.stroke_cap_butt, R.string.stroke_cap_round, R.string.stroke_cap_square)
+internal val JoinNames = listOf(R.string.stroke_join_bevel, R.string.stroke_join_round, R.string.stroke_join_miter)
 
 @Composable
 private fun Choices(names: List<Int>, selected: Int, modifier: Modifier, enabled: Boolean, onPick: (Int) -> Unit, glyph: DrawScope.(Int, Boolean) -> Unit) {
@@ -380,7 +377,7 @@ private fun Choices(names: List<Int>, selected: Int, modifier: Modifier, enabled
     }
 }
 
-private fun endName(style: String) = when (style) {
+internal fun endName(style: String) = when (style) {
     "arrow" -> R.string.stroke_end_arrow
     "t-line" -> R.string.stroke_end_t_line
     "square" -> R.string.stroke_end_square
@@ -401,12 +398,36 @@ private val GlyphEdge get() = Am.Caption
 private val GlyphLine get() = Am.Faint
 private val GlyphLit get() = Am.Accent
 
+internal fun DrawScope.drawEndCorner(end: Int) {
+    val u = 1.px.toPx()
+    val x = if (end == 0) size.width - 8 * u else 8 * u
+    val dx = if (end == 0) -10 * u else 10 * u
+    drawPath(Path().apply { moveTo(x, 8 * u); lineTo(x + dx, 8 * u); lineTo(x, 18 * u); close() }, Am.Caption)
+}
+
+internal fun DrawScope.drawGrip() {
+    val u = 1.px.toPx()
+    for (i in -1..1) drawLine(Am.Inactive, Offset(size.width / 2 - 22 * u, size.height / 2 + i * 9 * u), Offset(size.width / 2 + 22 * u, size.height / 2 + i * 9 * u), 2.5f * u)
+}
+
+internal object BorderShadowFields {
+    var tab: Int get() = app.absentmotion.ui.editor.panels.tab; set(v) { app.absentmotion.ui.editor.panels.tab = v }
+    var colourEditing: PropRef? get() = app.absentmotion.ui.editor.panels.colourEditing; set(v) { app.absentmotion.ui.editor.panels.colourEditing = v }
+    var colourDefault: Int get() = app.absentmotion.ui.editor.panels.colourDefault; set(v) { app.absentmotion.ui.editor.panels.colourDefault = v }
+    var openBorder: Int get() = app.absentmotion.ui.editor.panels.openBorder; set(v) { app.absentmotion.ui.editor.panels.openBorder = v }
+    var strokeField: Int get() = app.absentmotion.ui.editor.panels.strokeField; set(v) { app.absentmotion.ui.editor.panels.strokeField = v }
+    var borderField: Int get() = app.absentmotion.ui.editor.panels.borderField; set(v) { app.absentmotion.ui.editor.panels.borderField = v }
+    var shadowField: Int get() = app.absentmotion.ui.editor.panels.shadowField; set(v) { app.absentmotion.ui.editor.panels.shadowField = v }
+    var endPicker: Int get() = app.absentmotion.ui.editor.panels.endPicker; set(v) { app.absentmotion.ui.editor.panels.endPicker = v }
+    fun reset() = resetBorderShadow()
+}
+
 private fun DrawScope.node(at: Offset, lit: Boolean, u: Float) {
     drawCircle(GlyphFill, 7.5f * u, at)
     drawCircle(if (lit) GlyphLit else GlyphEdge, 7.5f * u, at, style = Stroke(2 * u))
 }
 
-private fun DrawScope.capGlyph(cap: Int, lit: Boolean) {
+internal fun DrawScope.capGlyph(cap: Int, lit: Boolean) {
     val u = 1.px.toPx()
     val top = 20 * u; val bottom = 65 * u; val right = 98 * u; val h = (bottom - top) / 2
     val nodeX = (if (cap == 0) 34 else 46) * u
@@ -423,7 +444,7 @@ private fun DrawScope.capGlyph(cap: Int, lit: Boolean) {
     node(Offset(nodeX, y), lit, u)
 }
 
-private fun DrawScope.joinGlyph(join: Int, lit: Boolean) {
+internal fun DrawScope.joinGlyph(join: Int, lit: Boolean) {
     val u = 1.px.toPx()
     val left = 26 * u; val top = 14 * u; val right = 82 * u; val bottom = size.height; val k = 26 * u
     val body = Path().apply {
@@ -473,8 +494,8 @@ private fun EndPicker(state: EditorState, layer: Layer) {
     }
 }
 
-private val Directions = listOf("inside", "centered", "outside")
-private val DirectionLabels = listOf(R.string.border_inside, R.string.border_center, R.string.border_outside)
+internal val Directions = listOf("inside", "centered", "outside")
+internal val DirectionLabels = listOf(R.string.border_inside, R.string.border_center, R.string.border_outside)
 
 @Composable
 private fun BorderTab(state: EditorState, layer: Layer) {
@@ -509,10 +530,7 @@ private fun BorderTab(state: EditorState, layer: Layer) {
                                         Text(stringResource(DirectionLabels[Directions.indexOf(b.direction).coerceAtLeast(0)]), Modifier.padding(start = 28.px).weight(1f), color = Am.OnDark, fontSize = 16.sp, maxLines = 1, softWrap = false)
                                         Canvas(Modifier.size(84.px).semantics { contentDescription = reorderLabel }.reorderGrip(reorder, b.index, borders.size) { from, to ->
                                             state.editSelected { it.withBorderMoved(from, to) }
-                                        }) {
-                                            val u = 1.px.toPx()
-                                            for (i in -1..1) drawLine(Am.Inactive, Offset(size.width / 2 - 22 * u, size.height / 2 + i * 9 * u), Offset(size.width / 2 + 22 * u, size.height / 2 + i * 9 * u), 2.5f * u)
-                                        }
+                                        }) { drawGrip() }
                                     }
                                 }
                             }
@@ -554,7 +572,7 @@ private fun BorderTab(state: EditorState, layer: Layer) {
 private fun Folding(visible: Boolean, content: @Composable () -> Unit) =
     AnimatedVisibility(visible, enter = expandVertically(Motion.enter()) + fadeIn(Motion.enter()), exit = shrinkVertically(Motion.exit()) + fadeOut(Motion.exit())) { content() }
 
-private fun DrawScope.triangle(down: Boolean) {
+internal fun DrawScope.triangle(down: Boolean) {
     val w = size.width
     val p = if (down) Path().apply { moveTo(w * 0.15f, w * 0.3f); lineTo(w * 0.85f, w * 0.3f); lineTo(w * 0.5f, w * 0.75f); close() }
     else Path().apply { moveTo(w * 0.3f, w * 0.15f); lineTo(w * 0.75f, w * 0.5f); lineTo(w * 0.3f, w * 0.85f); close() }
@@ -571,7 +589,7 @@ private fun ShadowTab(state: EditorState, layer: Layer) {
             fun select(i: Int) = { shadowField = i }
             ColourRow(s.color, shadowField == 0, select(0)) { if (on) editColour(ShadowColour, StyleColors.Black) }
             EffectNumbers(state, sizeParam("4"), "${s.size}", on, shadowField == 1, select(1)) { text, g -> state.setRow(ShadowRefs[1], text, g) }
-            EffectNumbers(state, alphaParam(), "${s.opacity}", on, shadowField == 2, select(2)) { text, g -> state.setRow(ShadowRefs[2], text, g) }
+            EffectNumbers(state, alphaParam("5"), "${s.opacity}", on, shadowField == 2, select(2)) { text, g -> state.setRow(ShadowRefs[2], text, g) }
             EffectNumbers(state, positionParam(), "${s.x},${s.y}", on, shadowField == 3, select(3)) { text, g -> state.setRow(ShadowRefs[3], text, g) }
         }
     }

@@ -1,0 +1,117 @@
+{
+ "id": "popcorn",
+ "name": "Popcorn",
+ "aliases": [
+  "Pop Up",
+  "Sticker Pop"
+ ],
+ "category": "repeat",
+ "since": "6.0.0",
+ "native": true,
+ "description": "Copies of the layer pop up one after another at random places, each with a bouncy grow and a small tilt, until the area is full; then it starts again. Put it on a word, sticker or picture.",
+ "params": [
+  {
+   "id": "count",
+   "label": "Count",
+   "type": "float",
+   "default": 12,
+   "min": 1,
+   "max": 150,
+   "step": 1
+  },
+  {
+   "id": "interval",
+   "label": "Time Between Pops",
+   "type": "float",
+   "default": 0.12,
+   "min": 0,
+   "max": 5,
+   "step": 0.01,
+   "unit": "s"
+  },
+  {
+   "id": "popTime",
+   "label": "Pop Length",
+   "type": "float",
+   "default": 0.3,
+   "min": 0.01,
+   "max": 3,
+   "step": 0.01,
+   "unit": "s"
+  },
+  {
+   "id": "bounce",
+   "label": "Bounce",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 4,
+   "step": 0.01
+  },
+  {
+   "id": "area",
+   "label": "Area",
+   "type": "point",
+   "default": [
+    400,
+    300
+   ],
+   "min": 0,
+   "max": 99999,
+   "pixels": true
+  },
+  {
+   "id": "tilt",
+   "label": "Tilt",
+   "type": "angle",
+   "default": 25,
+   "min": 0,
+   "max": 360,
+   "step": 1
+  },
+  {
+   "id": "spin",
+   "label": "Spin While Popping",
+   "type": "angle",
+   "default": 20,
+   "min": -3600,
+   "max": 3600,
+   "step": 1
+  },
+  {
+   "id": "sizeVariance",
+   "label": "Size Variance",
+   "type": "float",
+   "default": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "loop",
+   "label": "Loop",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "hold",
+   "label": "Hold Before Loop",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 10,
+   "step": 0.01,
+   "unit": "s"
+  },
+  {
+   "id": "seed",
+   "label": "Seed",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 9999,
+   "step": 1
+  }
+ ]
+}

@@ -52,6 +52,8 @@ class SavedMedia(val uri: Uri, val mime: String, val name: String) {
     val video get() = mime.startsWith("video/")
 }
 
+class BundledPython(val library: File, val home: File, val certificates: File, val opens: (VideoCodec) -> Boolean, val join: (List<File>, Plan, SaveMode) -> File)
+
 internal const val PYTHON_RELEASE = "https://www.python.org/ftp/python/3.14.10/"
 internal const val YT_DLP_RELEASES = "https://github.com/yt-dlp/yt-dlp/releases"
 private const val PYTHON_LIB = "libpython3.14.so"
@@ -66,6 +68,7 @@ object VideoDownloader : VideoFetcher {
         "python-3.14.10-aarch64-linux-android.tar.gz", PYTHON_RELEASE + "python-3.14.10-aarch64-linux-android.tar.gz",
         23_027_305, "423c80b957330cf0ebb92b9b20f2294c292144a441bdb0ceb8c69d14928e569b",
     )
+    private val bundled by lazy { app.absentmotion.platform.bundledPython() }
     private val lock = Mutex()
     private val installLock = Mutex()
     private val changes = MutableStateFlow(0)
@@ -73,18 +76,19 @@ object VideoDownloader : VideoFetcher {
     @Volatile private var running = false
     @Volatile private var restartNeeded = false
 
-    override val downloadBytes: Long get() = python.bytes + ENGINE_ESTIMATE
+    override val downloadBytes: Long get() = if (bundled == null) python.bytes + ENGINE_ESTIMATE else ENGINE_ESTIMATE
 
-    override val available: Boolean get() = Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
+    override val available: Boolean get() = bundled != null || Process.is64Bit() && Build.SUPPORTED_64_BIT_ABIS.firstOrNull() == "arm64-v8a"
 
     private fun folder(context: Context) = File(context.filesDir, "downloader")
-    private fun home(context: Context) = File(folder(context), "python")
+    private fun home(context: Context) = bundled?.home ?: File(folder(context), "python")
     private fun engine(context: Context) = File(folder(context), "yt-dlp.zip")
     private fun nextEngine(context: Context) = File(folder(context), "yt-dlp.next")
     private fun prefs(context: Context) = context.getSharedPreferences("downloader", Context.MODE_PRIVATE)
 
-    override fun installed(context: Context): Boolean =
-        File(home(context), ".ok").let { it.isFile && it.readText() == python.sha256 } && engine(context).isFile
+    private fun hasPython(context: Context) = bundled != null || File(home(context), ".ok").let { it.isFile && it.readText() == python.sha256 }
+
+    override fun installed(context: Context): Boolean = hasPython(context) && engine(context).isFile
 
     override fun storedBytes(context: Context): Long = folder(context).walk().filter { it.isFile }.sumOf { it.length() }
 
@@ -100,7 +104,7 @@ object VideoDownloader : VideoFetcher {
         val dir = folder(context)
         check(dir.isDirectory || dir.mkdirs()) { context.getString(R.string.downloader_engine_failed) }
         val home = home(context)
-        if (!File(home, ".ok").let { it.isFile && it.readText() == python.sha256 }) {
+        if (!hasPython(context)) {
             val archive = File(dir, python.name)
             try {
                 if (archive.length() != python.bytes || archive.inputStream().use(CaptionModel::sha256) != python.sha256) {
@@ -114,10 +118,11 @@ object VideoDownloader : VideoFetcher {
             unpackPython(archive, home)
             archive.delete()
         }
-        progress(0.88f)
+        val before = if (bundled == null) 0.88f else 0f
+        progress(before)
         if (!engine(context).isFile) {
             val (tag, sha) = latestEngine()
-            downloadEngine(tag, sha, engine(context)) { progress(0.88f + it * 0.12f) }
+            downloadEngine(tag, sha, engine(context)) { progress(before + it * (1f - before)) }
             prefs(context).edit().putString("engine", tag).putLong("checked", System.currentTimeMillis()).apply()
         }
         progress(1f)
@@ -216,18 +221,18 @@ object VideoDownloader : VideoFetcher {
         }
         val glue = context.assets.open("downloader/am_dl.py").use { it.readBytes() }
         File(dir, "am_dl.py").let { if (!it.isFile || !it.readBytes().contentEquals(glue)) it.writeBytes(glue) }
-        val certificates = File(dir, "certificates.pem")
-        certificates(certificates)
-        val temp = File(context.cacheDir, "downloader-temp").apply { mkdirs() }
-        Os.setenv("SSL_CERT_FILE", certificates.path, true)
-        Os.setenv("TMPDIR", temp.path, true)
-        Os.setenv("HOME", dir.path, true)
+        val trusted = bundled?.certificates ?: File(dir, "certificates.pem").also { certificates(it) }
+        Os.setenv("SSL_CERT_FILE", trusted.path, true)
+        if (bundled == null) {
+            Os.setenv("TMPDIR", File(context.cacheDir, "downloader-temp").apply { mkdirs() }.path, true)
+            Os.setenv("HOME", dir.path, true)
+        }
         val home = home(context)
-        val lib = File(home, "lib")
+        val libs = bundled?.let { listOf(it.library) } ?: listOf("libcrypto_python.so", "libssl_python.so", PYTHON_LIB).map { File(home, "lib/$it") }
         val paths = listOf(engine(context).path, dir.path).joinToString(", ") { path -> "bytes.fromhex('${path.toByteArray().joinToString("") { "%02x".format(it) }}').decode()" }
         val boot = "import sys\nsys.path[0:0] = [$paths]\nimport am_dl\n"
         try {
-            PyEngine.start(listOf("libcrypto_python.so", "libssl_python.so", PYTHON_LIB).map { File(lib, it).path }, home.path, boot)
+            PyEngine.start(libs.map { it.path }, home.path, boot)
         } catch (e: Exception) {
             if (swapped == null || !previous.isFile) throw e
             Log.w(TAG, "engine $swapped did not start, going back to the previous one", e)
@@ -301,7 +306,9 @@ object VideoDownloader : VideoFetcher {
 
     override suspend fun check(context: Context, url: String): LinkInfo {
         val data = python(context, JSONObject().put("op", "check").put("url", url))
-        return parseLinkInfo(data.toString())
+        val info = parseLinkInfo(data.toString())
+        val opens = bundled?.opens ?: return info
+        return info.copy(items = info.items.map { item -> item.copy(formats = item.formats.filter { opens(it.video) }) })
     }
 
     override suspend fun thumbnail(urls: List<String>): ImageBitmap? = withContext(Dispatchers.IO) { urls.asSequence().take(4).firstNotNullOfOrNull { thumbnail(it, 192) } }
@@ -327,9 +334,9 @@ object VideoDownloader : VideoFetcher {
         }.getOrNull()
 
     override val av1Hardware: Boolean by lazy {
-        Build.VERSION.SDK_INT >= 31 && MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+        bundled?.opens(VideoCodec.Av1) ?: (Build.VERSION.SDK_INT >= 31 && MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
             !info.isEncoder && MediaFormat.MIMETYPE_VIDEO_AV1 in info.supportedTypes && info.isHardwareAccelerated
-        }
+        })
     }
 
     override suspend fun download(context: Context, url: String, info: LinkInfo, mode: SaveMode, choice: Int, progress: (Float) -> Unit): List<SavedMedia> {
@@ -387,7 +394,8 @@ object VideoDownloader : VideoFetcher {
         }
         progress(0.95f)
         return withContext(Dispatchers.IO) {
-            if (mode == SaveMode.AudioOnly) saveAudio(context, files.single(), name) else saveVideo(context, files, mode == SaveMode.Both, plan.webm, name)
+            bundled?.let { saveJoined(context, it.join(files, plan, mode), name) }
+                ?: if (mode == SaveMode.AudioOnly) saveAudio(context, files.single(), name) else saveVideo(context, files, mode == SaveMode.Both, plan.webm, name)
         }.also { progress(1f) }
     }
 
@@ -417,6 +425,12 @@ object VideoDownloader : VideoFetcher {
             Log.w(TAG, "cannot save the video", t)
             throw DownloadProblem(R.string.downloader_error_save, t.toString())
         }
+    }
+
+    private suspend fun saveJoined(context: Context, file: File, name: String): SavedMedia {
+        val mime = when (file.extension) { "webm" -> "video/webm"; "m4a" -> "audio/mp4"; else -> "video/mp4" }
+        val saved = "$name.${file.extension}"
+        return SavedMedia(MediaStoreExport(context).save(null, saved, mime) { out -> file.inputStream().use { it.copyTo(out) } }, mime, saved)
     }
 
     private suspend fun saveAudio(context: Context, source: File, name: String): SavedMedia {

@@ -22,6 +22,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
@@ -29,6 +30,7 @@ import java.net.InetSocketAddress
 import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.ByteBuffer
@@ -220,6 +222,21 @@ internal class LinkChannel(private val socket: Socket, private val sendKey: Byte
     }
 }
 
+internal class Greeting(private val socket: Socket, private val ms: Int) : InputStream() {
+    private val from = socket.getInputStream()
+    private val end = System.nanoTime() + ms * 1_000_000L
+
+    override fun read(): Int = inTime { from.read() }
+    override fun read(b: ByteArray, off: Int, len: Int): Int = inTime { from.read(b, off, len) }
+
+    private inline fun inTime(read: () -> Int): Int {
+        val left = (end - System.nanoTime()) / 1_000_000
+        if (left <= 0) throw SocketTimeoutException()
+        socket.soTimeout = left.toInt()
+        return read().also { socket.soTimeout = ms }
+    }
+}
+
 private fun keys(key: ByteArray, client: ByteArray, server: ByteArray) =
     hmac(key, "c2s".toByteArray(), client, server) to hmac(key, "s2c".toByteArray(), client, server)
 
@@ -251,9 +268,8 @@ internal class LinkServer(
     }
 
     private fun handshake(client: Socket): LinkChannel? {
-        client.soTimeout = HandshakeMs
         client.tcpNoDelay = true
-        val input = DataInputStream(client.getInputStream())
+        val input = DataInputStream(Greeting(client, HandshakeMs))
         val output = client.getOutputStream()
         val magic = ByteArray(Magic.size).also(input::readFully)
         if (!magic.contentEquals(Magic)) {

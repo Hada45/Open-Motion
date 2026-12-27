@@ -213,7 +213,7 @@ fun WhatsNewCard(notes: WhatsNew, button: String, links: (String) -> String?, on
     var labelHeight by remember { mutableIntStateOf(0) }
     val pinned = remember(lines) { derivedStateOf { pin(list, lines, labelHeight) } }
     Column((if (wide) modifier.fillMaxSize() else modifier.widthIn(max = 560.dp).fillMaxWidth()).clip(shape).background(Am.Card)) {
-        Row(Modifier.weight(1f, fill = wide)) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) { Row(Modifier.weight(1f, fill = wide)) {
             if (wide) Column(Modifier.weight(0.38f).verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 12.dp, top = 22.dp)) {
                 Text(notes.title, Modifier.semantics { heading() }, color = Am.Navy, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                 notes.intro.forEach { Text(rich(it, style), Modifier.padding(top = 8.dp), color = Am.HomeMid, fontSize = 15.sp, lineHeight = 21.sp) }
@@ -245,7 +245,7 @@ fun WhatsNewCard(notes: WhatsNew, button: String, links: (String) -> String?, on
                 }
                 WhatsNewPinned(notes, pinned) { labelHeight = it }
             }
-        }
+        } }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Am.HomeLine))
         Box(Modifier.padding(16.dp).fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Am.Navy).clickable(role = Role.Button, onClick = onClose).padding(10.dp), Alignment.Center) {
             Text(button, color = Am.OnNavy, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)

@@ -27,7 +27,7 @@ interface CopyOption
 enum class StandardCopyOption : CopyOption { REPLACE_EXISTING, COPY_ATTRIBUTES, ATOMIC_MOVE }
 enum class LinkOption : CopyOption { NOFOLLOW_LINKS }
 
-class Path internal constructor(internal val text: String) : Comparable<Path> {
+@kotlin.native.ObjCName("JavaPath") class Path internal constructor(internal val text: String) : Comparable<Path> {
     fun toFile(): File = File(text)
     fun resolve(other: String): Path = Path(File(File(text), other).path)
     val fileName: Path? get() = text.substringAfterLast('/').takeIf { it.isNotEmpty() }?.let(::Path)

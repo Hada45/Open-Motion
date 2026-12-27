@@ -53,11 +53,18 @@ internal object VulkanProbe {
         return canRetry(state, if (canInspect) probeCrashed(context) else true, canInspect)
     }
 
-    fun proven(context: Context): Boolean = read(context) == OK
+    private fun proven(context: Context): Boolean = read(context) == OK
 
-    fun startOnce(context: Context) {
+    fun whenProven(context: Context, onProven: () -> Unit) {
+        if (proven(context)) return onProven()
         if (!shouldRun(context)) return
-        runCatching { context.startService(Intent(context, VulkanProbeService::class.java)) }
+        if (runCatching { context.startService(Intent(context, VulkanProbeService::class.java)) }.isFailure) return
+        Thread({
+            repeat(60) {
+                Thread.sleep(500)
+                if (proven(context)) return@Thread onProven()
+            }
+        }, "vulkan-proof").apply { isDaemon = true }.start()
     }
 
     internal fun run(context: Context) {

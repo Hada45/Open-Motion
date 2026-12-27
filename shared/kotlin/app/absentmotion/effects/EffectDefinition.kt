@@ -7,7 +7,6 @@ import app.absentmotion.model.formatFloats
 import app.absentmotion.model.valueAt
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.InputStream
 import java.util.Base64
 import java.util.Locale
 
@@ -33,6 +32,7 @@ data class EffectParam(
     val header: Boolean = false,
     val slider: Pair<Float, Float>? = null,
     val drag: Float = 0f,
+    val orWhen: Map<String, Set<Int>>? = null,
 ) {
     val type: String get() = when (kind) { "point" -> "vec2"; "wheel" -> "vec3"; "color" -> "color"; "switch" -> "bool"; "text" -> "string"; else -> "float" }
     val missingDefault: String get() = legacyDefault ?: default
@@ -66,9 +66,10 @@ data class EffectParam(
             val d = json.opt("default")
             val default = format(id, kind, d)
             val legacyDefault = if (json.has("legacyDefault")) format(id, kind, json.get("legacyDefault")) else null
-            val showWhen = json.optJSONObject("when")?.let { o ->
+            fun rule(name: String) = json.optJSONObject(name)?.let { o ->
                 o.keys().asSequence().associateWith { key -> o.getJSONArray(key).let { a -> List(a.length()) { a.getInt(it) }.toSet() } }.takeIf { it.isNotEmpty() }
             }
+            val showWhen = rule("when")
             val section = json.optString("section").takeIf { it.isNotBlank() }
             val header = json.optBoolean("header") && kind == "switch" && section != null
             if (kind == "choice") {
@@ -85,7 +86,7 @@ data class EffectParam(
                 json.optDouble("step", 0.01).toFloat(), percent = json.optBoolean("percent"), pixels = json.optBoolean("pixels"), unit = json.optString("unit"),
                 layerTime = json.optBoolean("layerTime"), after = json.optString("after").takeIf { it.isNotEmpty() }, legacyDefault = legacyDefault,
                 showWhen = showWhen, palette = palette, slow = json.optInt("slow", 1).coerceIn(1, 20), section = section, header = header, slider = slider,
-                drag = json.optDouble("drag", 0.0).toFloat().takeIf { it.isFinite() && it > 0f } ?: 0f)
+                drag = json.optDouble("drag", 0.0).toFloat().takeIf { it.isFinite() && it > 0f } ?: 0f, orWhen = rule("orWhen"))
         }
     }
 }
@@ -128,11 +129,14 @@ data class EffectDefinition(
     val images: Map<String, String> = emptyMap(),
     val repeat: String? = null,
     val condition: Pair<String, Float>? = null,
+    val sides: String? = null,
 ) {
     val available: Boolean get() = status == "ok"
+    val pictureFiles: List<String> get() = images.values.filter { it.endsWith(".png") }
     val isAdded: Boolean get() = id.startsWith(AddedEffectPrefix)
     val thumbnail: String get() = if (isAdded) addedPicture ?: "added/$key.webp" else "thumb/${shortcut ?: key}.webp"
     val hero: String get() = if (isAdded) addedHero ?: thumbnail else "thumb/${shortcut ?: key}.hero.avif"
+    val loop: String? get() = if (isAdded) null else "thumb/${shortcut ?: key}.loop.mp4"
 
     fun shortcutTiles(): List<EffectDefinition> = shortcuts.map { s ->
         copy(name = s.name, description = s.description, since = s.since ?: since, shortcut = s.key, shortcuts = emptyList(), alsoIn = s.also, aliases = emptyList())
@@ -140,12 +144,12 @@ data class EffectDefinition(
 
     fun thumbnail(preset: EffectPreset): String = "thumb/$key.${preset.slug}.webp"
 
-    fun instance(preset: EffectPreset?, lengthMs: Int): XmlNode {
+    fun instance(preset: EffectPreset?, lengthMs: Int, pages: Int = 1): XmlNode {
         val plain = instance()
         if (preset == null) return plain
         val seconds = lengthMs.coerceAtLeast(1) / 1000f
         return plain.copy(children = plain.children.map { node ->
-            val keys = preset.keys[node["name"]]
+            val keys = preset.keys[node["name"]]?.let { all -> if (key == "book3d" && pages > 1) all.takeWhile { (it.v.toFloatOrNull() ?: 0f) <= pages / 2 } else all }
             val value = preset.values[node["name"]]
             when {
                 keys != null -> {
@@ -181,34 +185,33 @@ data class EffectDefinition(
     }
 
     fun shown(param: EffectParam, instance: XmlNode, t: Float): Boolean {
-        return (param.showWhen ?: return true).all { (id, values) ->
+        fun fits(rule: Map<String, Set<Int>>) = rule.all { (id, values) ->
             val raw = instance.children.firstOrNull { it.name == "property" && it["name"] == id }?.valueAt(t) ?: params.firstOrNull { it.id == id }?.missingDefault
             val number = when (raw) { "true" -> 1f; "false" -> 0f; else -> raw?.toFloatOrNull() }
             number?.let { kotlin.math.round(it).toInt() } in values
         }
+        return fits(param.showWhen ?: return true) || param.orWhen?.let(::fits) == true
     }
 
-    fun runtimeXml(): String = XmlNode("effect", listOfNotNull("id" to id, sksl?.let { "sksl" to it }, repeat?.let { "repeat" to it },
+    fun runtimeXml(): String = XmlNode("effect", listOfNotNull("id" to id, sksl?.let { "sksl" to it }, sides?.let { "sides" to it }, repeat?.let { "repeat" to it },
         condition?.let { "when" to it.first }, condition?.let { "above" to it.second.toString() }).toMap(),
         params.map { XmlNode("param", mapOf("name" to it.id, "value" to it.missingDefault)) } +
             passes.map { p ->
                 XmlNode("pass", listOfNotNull("target" to p.target, p.sksl?.let { "sksl" to it }, p.blur?.let { "blur" to it }, "downsample" to "${p.downsample}",
                     p.condition?.let { "when" to it.first }, p.condition?.let { "above" to it.second.toString() }).toMap())
             } +
-            images.map { (name, png) -> XmlNode("image", mapOf("name" to name, "png" to png)) }).toXml()
+            images.map { (name, png) -> XmlNode("image", mapOf("name" to name, (if (png.endsWith(".png")) "file" else "png") to png)) }).toXml()
 
     companion object {
-        fun parse(json: JSONObject): EffectDefinition = parse(json, openImage = null)
-
-        fun parse(json: JSONObject, openImage: ((String) -> InputStream)?): EffectDefinition {
+        fun parse(json: JSONObject, ownImages: Boolean = false): EffectDefinition {
             val category = json.getString("category")
             require(category in EffectCatalog.Categories) { "${json.getString("id")}: unknown category $category" }
-            return parse(json, category, openImage)
+            return parse(json, category, ownImages)
         }
 
-        internal fun parse(json: JSONObject, category: String?): EffectDefinition = parse(json, category, null)
+        internal fun parse(json: JSONObject, category: String?): EffectDefinition = parse(json, category, false)
 
-        private fun parse(json: JSONObject, category: String?, openImage: ((String) -> InputStream)?): EffectDefinition {
+        private fun parse(json: JSONObject, category: String?, ownImages: Boolean): EffectDefinition {
             val key = json.getString("id")
             val params = json.optJSONArray("params") ?: JSONArray()
             val native = json.optBoolean("native")
@@ -216,7 +219,7 @@ data class EffectDefinition(
             require(native || sksl != null) { "$key: no shader" }
             val parsed = List(params.length()) { EffectParam.parse(params.getJSONObject(it)) }
             parsed.forEachIndexed { i, p -> require(p.after == null || parsed.take(i).any { it.id == p.after }) { "$key.${p.id}: after ${p.after} is not an earlier parameter" } }
-            val stages = stages(key, json, parsed, openImage)
+            val stages = stages(key, json, parsed, ownImages)
             val presets = json.optJSONArray("presets") ?: JSONArray()
             val shortcuts = json.optJSONArray("shortcuts") ?: JSONArray()
             val aliases = json.optJSONArray("aliases") ?: JSONArray()
@@ -225,7 +228,7 @@ data class EffectDefinition(
                 presets = List(presets.length()) { preset(key, parsed, presets.getJSONObject(it)) },
                 page = json.optString("name", key).lowercase(Locale.US).replace(Regex("[^a-z0-9]"), ""),
                 aliases = List(aliases.length()) { aliases.optString(it) }.filter { it.isNotBlank() },
-                passes = stages.passes, images = stages.images, repeat = stages.repeat, condition = stages.condition,
+                passes = stages.passes, images = stages.images, repeat = stages.repeat, condition = stages.condition, sides = json.optString("sides").takeIf { it.isNotBlank() },
                 alsoIn = (json.optJSONArray("also") ?: JSONArray()).let { a -> List(a.length()) { a.getString(it) } }.onEach { require(it in EffectCatalog.Categories && it != category) { "$key: unknown also category $it" } },
                 shortcuts = List(shortcuts.length()) { i ->
                     shortcuts.getJSONObject(i).let { s ->
@@ -238,7 +241,7 @@ data class EffectDefinition(
 
         private class Stages(val passes: List<EffectPass>, val images: Map<String, String>, val repeat: String?, val condition: Pair<String, Float>?)
 
-        private fun stages(key: String, json: JSONObject, params: List<EffectParam>, openImage: ((String) -> InputStream)?): Stages {
+        private fun stages(key: String, json: JSONObject, params: List<EffectParam>, ownImages: Boolean): Stages {
             val name = Regex("[A-Za-z][A-Za-z0-9_]{0,31}")
             val pngFile = Regex("[a-z0-9_-]+\\.png")
             val numbers = params.filter { it.kind == "float" || it.kind == "angle" || it.kind == "choice" || it.kind == "switch" }.map { it.id }.toSet()
@@ -249,9 +252,7 @@ data class EffectDefinition(
                 o.keys().asSequence().toList().associateWith { n ->
                     require(name.matches(n) && taken.add(n)) { "$key: image name $n" }
                     val source = o.getString(n)
-                    if (openImage != null && pngFile.matches(source)) {
-                        openImage(source).use { Base64.getEncoder().encodeToString(it.readBytes()) }.also { require(it.isNotEmpty()) }
-                    } else source.also { require(Base64.getDecoder().decode(it).isNotEmpty()) }
+                    if (ownImages && pngFile.matches(source)) source else source.also { require(Base64.getDecoder().decode(it).isNotEmpty()) }
                 }
             }.orEmpty()
             require(pictures.size <= 8) { "$key: too many images" }

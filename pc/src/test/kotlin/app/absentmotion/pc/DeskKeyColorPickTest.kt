@@ -16,7 +16,9 @@ import app.absentmotion.model.effects
 import app.absentmotion.model.parseColor
 import app.absentmotion.platform.readPreviewPixel
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.awt.Color
@@ -70,6 +72,7 @@ class DeskKeyColorPickTest {
                     editor.effectIndex = 0
                 }
                 freshPreview()
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithContentDescription("Palettes").fetchSemanticsNodes().isNotEmpty() }
                 onAllNodesWithContentDescription("Palettes").onFirst().performClick()
                 settle()
                 onAllNodesWithText("Eyedropper").onFirst().performClick()
@@ -83,6 +86,27 @@ class DeskKeyColorPickTest {
                     val chosen = parseColor(editor.scene.layer(2)!!.effects[0].effectProperty(param)!!["value"]!!)!!
                     assertTrue("$effect sample $sample picked ${Integer.toHexString(chosen)}, the colour behind the green clip", green(chosen))
                 }
+                onAllNodesWithText(if (effect == "chromakey") "Tolerance" else "Threshold").onFirst().performClick()
+                freshPreview()
+                assertNull("$effect still picking after another setting was chosen", editor.eyedropper)
+                assertNull("$effect stays hidden after another setting was chosen", editor.previewChange)
+                var behind: Int? = null
+                readPreviewPixel(editor.previewSurface, 0.5f, 0.5f) { behind = it }
+                assertFalse("$effect removes nothing", green(behind!!))
+                onAllNodesWithContentDescription("Full color picker").onFirst().performClick()
+                settle()
+                onAllNodesWithContentDescription("Eyedropper").onFirst().performClick()
+                settle()
+                assertNotNull("$effect: the wheel's eyedropper did not start", editor.eyedropperDone)
+                freshPreview()
+                var fromWheel: Int? = null
+                readPreviewPixel(editor.previewSurface, 0.5f, 0.5f) { fromWheel = it }
+                assertTrue("$effect: the wheel's eyedropper sees ${Integer.toHexString(fromWheel!!)}", green(fromWheel!!))
+                runOnIdle { editor.eyedropperDone!!.invoke() }
+                settle()
+                assertNotNull(editor.fullColor)
+                assertNull("$effect stays hidden after the wheel's eyedropper", editor.previewChange)
+                runOnIdle { editor.fullColor = null }
                 runBlocking { app.closeEditor() }
             }
         }

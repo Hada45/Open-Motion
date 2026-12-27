@@ -22,14 +22,16 @@ internal fun GradientHandles(state: EditorState, quad: FloatArray?, scale: Float
     if (layer.fillType != "gradient") return
     val g = layer.gradient
     val q = List(4) { Offset(quad[2 * it], quad[2 * it + 1]) * scale + origin }
+    Canvas(Modifier.fillMaxSize()) { drawGradientHandles(g, q) }
+}
+
+internal fun DrawScope.drawGradientHandles(g: app.absentmotion.model.GradientStyle, q: List<Offset>) {
     val start = boxPoint(q, g.x0, g.y0)
     val end = boxPoint(q, g.x1, g.y1)
-    Canvas(Modifier.fillMaxSize()) {
-        drawLine(Color.White, start, end, 3.dp.toPx(), StrokeCap.Round)
-        drawLine(Color.Black, start, end, 1.dp.toPx(), StrokeCap.Round)
-        handle(start, g.startColor)
-        handle(end, g.endColor)
-    }
+    drawLine(Color.White, start, end, 3.dp.toPx(), StrokeCap.Round)
+    drawLine(Color.Black, start, end, 1.dp.toPx(), StrokeCap.Round)
+    handle(start, g.startColor)
+    handle(end, g.endColor)
 }
 
 private fun DrawScope.handle(at: Offset, argb: Int) {

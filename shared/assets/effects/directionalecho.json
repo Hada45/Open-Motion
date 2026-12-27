@@ -1,0 +1,69 @@
+{
+ "id": "directionalecho",
+ "name": "Directional Echo",
+ "aliases": [
+  "Trail",
+  "Streak Echo"
+ ],
+ "category": "repeat",
+ "since": "6.0.0",
+ "description": "Draws fading copies of the layer trailing away in one direction. Fade Out sets how quickly they disappear, Scale Step makes each one bigger or smaller. Copies sit behind the layer or in front of it.",
+ "params": [
+  {
+   "id": "count",
+   "label": "Count",
+   "type": "float",
+   "default": 8,
+   "min": 1,
+   "max": 40,
+   "step": 1
+  },
+  {
+   "id": "spacing",
+   "label": "Distance",
+   "type": "float",
+   "default": 6,
+   "min": 0,
+   "max": 50,
+   "step": 0.1
+  },
+  {
+   "id": "angle",
+   "label": "Angle",
+   "type": "angle",
+   "default": 0,
+   "min": -360,
+   "max": 360,
+   "step": 1
+  },
+  {
+   "id": "fade",
+   "label": "Fade Out",
+   "type": "float",
+   "default": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "scaleStep",
+   "label": "Scale Step",
+   "type": "float",
+   "default": 0,
+   "min": -0.3,
+   "max": 0.3,
+   "step": 0.005
+  },
+  {
+   "id": "place",
+   "label": "Copies",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Behind",
+    "In Front"
+   ]
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float count;\nuniform float spacing;\nuniform float angle;\nuniform float fade;\nuniform float scaleStep;\nuniform float place;\nhalf4 main(float2 coord) {\n    float a = radians(angle);\n    float2 dir = float2(cos(a), sin(a));\n    float step1 = spacing * 0.01 * min(size.x, size.y);\n    float2 c = size * 0.5;\n    float n = max(count, 1.0);\n    half4 acc = half4(0.0);\n    half4 orig = image.eval(coord);\n    if (place > 0.5) acc = orig;\n    for (int j = 0; j < 40; j++) {\n        float i = n - float(j);\n        if (i < 1.0) break;\n        float sc = pow(1.0 + scaleStep, i);\n        float2 src = c + (coord - c - dir * step1 * i) / max(sc, 0.05);\n        float al = clamp(1.0 - fade * i / (n + 1.0), 0.0, 1.0);\n        half4 s = image.eval(src) * half(al);\n        acc = s + acc * (1.0 - s.a);\n    }\n    if (place < 0.5) acc = orig + acc * (1.0 - orig.a);\n    return acc;\n}"
+}

@@ -43,6 +43,15 @@ class BrushImportTest {
         return out.toByteArray()
     }
 
+    @Test fun packsInsidePacksWithoutEndAreRefused() {
+        fun zipped(vararg files: Pair<String, ByteArray>) = ByteArrayOutputStream().also { out ->
+            ZipOutputStream(out).use { zip -> for ((name, data) in files) { zip.putNextEntry(ZipEntry(name)); zip.write(data) } }
+        }.toByteArray()
+        fun wrapped(data: ByteArray, times: Int) = (0 until times).fold(data) { inner, i -> zipped("mimetype" to "application/x-krita".toByteArray(), "brushes/x$i.${if (i == 0) "gbr" else "zip"}" to inner) }
+        assertEquals(1, importBrushes("pack.bundle", wrapped(gbr("round", 16, 20), 1)) { null }.brushes.size)
+        assertTrue(importBrushes("pack.bundle", wrapped(gbr("round", 16, 20), 40)) { null }.brushes.isEmpty())
+    }
+
     private fun packBits(row: ByteArray): ByteArray {
         val out = ByteArrayOutputStream()
         var i = 0

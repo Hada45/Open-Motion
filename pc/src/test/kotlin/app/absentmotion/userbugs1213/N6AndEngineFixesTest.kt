@@ -7,7 +7,6 @@ import app.absentmotion.editor.openEasing
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,7 +27,7 @@ class N6AndEngineFixesTest {
         System.setProperty("am.data", dir.resolve("data").path)
         val engine = EngineThread(0xff000000.toInt(), Desk.context)
         try {
-            engine.effects.first { it.definitions.isNotEmpty() }
+            engine.awaitEffects()
             block(engine)
         } finally {
             engine.close()

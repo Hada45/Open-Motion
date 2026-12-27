@@ -131,6 +131,14 @@ class BlurMigrationTest {
         assertEquals(listOf(4f, 1f), listOf("iterations", "style").map { inner.number(it) })
     }
 
+    @Test fun innerBlurOfACopiedBackgroundIsMeasuredOnThePicture() {
+        val scene = Scene.parse("""<scene title="p" width="1080" height="1350" fps="30" totalTime="1000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect">
+            <transform><scale value="19.2,10.8" /></transform><effect id="com.alightcreative.effects.lift" locallyApplied="false" />
+            <effect id="com.alightcreative.effects.innerblur" locallyApplied="false"><property name="strength" type="float" value="0.25" /></effect></shape></scene>""")
+        val blur = migration.migrate(scene).scene.node.children.single { it.name == "shape" }.children.last { it.name == "effect" }
+        assertEquals(0.25f * 0.1574f * 1080f, blur.number("blur"), 1e-3f)
+    }
+
     @Test fun sharpenKeepsTheRadiusAndUnsharpMaskShowsAlightsRedMask() {
         val s = migrate("sharpen", "strength" to "5.75", "radius" to "3.25")
         assertEquals(5.75f, s.number("sharpness"), 1e-5f)

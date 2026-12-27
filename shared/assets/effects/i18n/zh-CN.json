@@ -175,10 +175,124 @@
     "terminal": "终端"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "声音律动",
+    "低音抖动",
+    "声控"
+   ],
+   "description": "让图层随项目的声音动起来：声音越大，图层越大、转动、移动、抖动或淡出。可跟随整体声音、仅低音、中频人声或高音。无需节拍标记。",
+   "name": "音频响应",
+   "params": {
+    "attack": {
+     "label": "上升"
+    },
+    "audioSource": {
+     "label": "声音"
+    },
+    "band": {
+     "label": "跟随",
+     "options": [
+      "音量",
+      "低音",
+      "中音",
+      "高音"
+     ]
+    },
+    "fade": {
+     "label": "安静时淡出"
+    },
+    "move": {
+     "label": "移动"
+    },
+    "release": {
+     "label": "回落"
+    },
+    "rotation": {
+     "label": "转动"
+    },
+    "scale": {
+     "label": "大小"
+    },
+    "shake": {
+     "label": "抖动"
+    },
+    "threshold": {
+     "label": "忽略低于"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "可视化",
+    "音频可视化",
+    "均衡器柱条",
+    "音乐柱条"
+   ],
+   "description": "绘制随项目声音跳动的柱条、线条或圆环，从左侧低音到右侧高音。可选择跟随哪个声音、柱条数量和回落速度。没有声音时柱条静止。",
+   "name": "音频频谱",
+   "params": {
+    "across": {
+     "label": "横向渐变色"
+    },
+    "audioSource": {
+     "label": "声音"
+    },
+    "color1": {
+     "label": "颜色"
+    },
+    "color2": {
+     "label": "颜色2"
+    },
+    "count": {
+     "label": "柱条"
+    },
+    "gap": {
+     "label": "间距"
+    },
+    "height": {
+     "label": "高度"
+    },
+    "keep": {
+     "label": "显示图层"
+    },
+    "radius": {
+     "label": "圆环大小"
+    },
+    "rest": {
+     "label": "静止高度"
+    },
+    "roundness": {
+     "label": "圆角"
+    },
+    "sensitivity": {
+     "label": "灵敏度"
+    },
+    "smoothing": {
+     "label": "平滑"
+    },
+    "style": {
+     "label": "样式",
+     "options": [
+      "柱条",
+      "镜像柱条",
+      "线条",
+      "圆环"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "使图层随时间在设定范围内随机移动。",
    "name": "自动抖动",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -673,6 +787,155 @@
     }
    }
   },
+  "bones": {
+   "aliases": [
+    "骨骼",
+    "绑定",
+    "骨架",
+    "角色绑定",
+    "木偶骨骼"
+   ],
+   "description": "在图片、绘图或组里装上骨架：在上面画出骨骼，转动骨骼，画面就跟着弯曲。骨骼跟随所连的上级骨骼，拉手能带动整条手臂，头发、耳朵或尾巴还能自己摆动。",
+   "name": "2D骨骼",
+   "params": {
+    "damping": {
+     "label": "阻尼"
+    },
+    "detail": {
+     "label": "精细度"
+    },
+    "drag": {
+     "label": "空气阻力"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "limit": {
+     "label": "最大摆幅"
+    },
+    "physics": {
+     "label": "摆动",
+     "options": [
+      "关",
+      "所选骨骼",
+      "所有骨骼"
+     ]
+    },
+    "reach": {
+     "label": "影响范围"
+    },
+    "softness": {
+     "label": "柔软度"
+    },
+    "stiffness": {
+     "label": "硬度"
+    },
+    "wind": {
+     "label": "风力"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "相册",
+    "杂志",
+    "翻页",
+    "手翻书"
+   ],
+   "description": "一本可以翻页的书。添加到组上：组里的每个图层成为一页，最下面的图层是封面。给页码做动画即可打开书并一页页翻动。只用一个图层时，每一页显示同一画面。",
+   "name": "3D书本",
+   "params": {
+    "bend": {
+     "label": "弯曲"
+    },
+    "closes": {
+     "label": "结尾合上"
+    },
+    "color": {
+     "label": "封面颜色"
+    },
+    "cover": {
+     "label": "封面用图"
+    },
+    "fit": {
+     "label": "画面",
+     "options": [
+      "填充",
+      "适应",
+      "拉伸"
+     ]
+    },
+    "light": {
+     "label": "光照角度"
+    },
+    "margin": {
+     "label": "页边距"
+    },
+    "order": {
+     "label": "第一页",
+     "options": [
+      "最下层图层",
+      "最上层图层"
+     ]
+    },
+    "page": {
+     "label": "页码"
+    },
+    "paper": {
+     "label": "纸张颜色"
+    },
+    "perspective": {
+     "label": "透视"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "rotX": {
+     "label": "X轴旋转"
+    },
+    "rotY": {
+     "label": "Y轴旋转"
+    },
+    "rotZ": {
+     "label": "Z轴旋转"
+    },
+    "scale": {
+     "label": "缩放"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "shadow": {
+     "label": "阴影"
+    },
+    "shape": {
+     "label": "页面形状",
+     "options": [
+      "同画面",
+      "自定比例"
+     ]
+    },
+    "shine": {
+     "label": "光泽"
+    },
+    "softness": {
+     "label": "阴影柔和度"
+    },
+    "spread": {
+     "label": "跨两页"
+    },
+    "thickness": {
+     "label": "厚度"
+    }
+   },
+   "presets": {
+    "flip-through": "连续翻页",
+    "open": "打开"
+   }
+  },
   "box": {
    "description": "将图层包裹到长方体上，可自行设置宽度、高度和深度。",
    "name": "长方体",
@@ -798,6 +1061,25 @@
     },
     "width": {
      "label": "宽度"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -1240,6 +1522,7 @@
      "label": "样式",
      "options": [
       "经典",
+      "标准",
       "标准"
      ]
     },
@@ -1448,9 +1731,12 @@
     "墙",
     "碰撞盒"
    ],
-   "description": "给 Sprite Controller 和文字物理用的隐形墙。可添加到任意图层（空图层很合适），并选择方形、三角形或圆形，各自有宽度和高度；它也会随图层移动、旋转和缩放。轮廓仅在选中该图层或打开控制器时显示，碰撞体不会改变图层的外观和导出结果。",
+   "description": "给Sprite Controller和文字物理用的隐形墙。可添加到任意图层（空图层很合适），并选择方形、三角形或圆形，各自有宽度和高度；拖动轮廓上的圆点调整大小，或开启“适应图层”来贴合图层形状或图片的实体部分。它也会随图层移动、旋转和缩放。轮廓仅在选中该图层或打开控制器时显示，碰撞体不会改变图层的外观和导出结果。",
    "name": "2D 碰撞体",
    "params": {
+    "fit": {
+     "label": "适应图层"
+    },
     "height": {
      "label": "高度"
     },
@@ -1895,6 +2181,25 @@
     },
     "thickness": {
      "label": "粗细"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -2033,6 +2338,16 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     }
    }
   },
@@ -2180,6 +2495,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -2360,6 +2694,38 @@
     }
    }
   },
+  "directionalecho": {
+   "aliases": [
+    "拖尾",
+    "拖影回声"
+   ],
+   "description": "朝一个方向绘制逐渐淡出的图层副本。淡出决定副本消失的快慢，缩放步长让每个副本依次变大或变小。副本可位于图层后面或前面。",
+   "name": "定向残影",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "数量"
+    },
+    "fade": {
+     "label": "淡出"
+    },
+    "place": {
+     "label": "副本",
+     "options": [
+      "后面",
+      "前面"
+     ]
+    },
+    "scaleStep": {
+     "label": "缩放步长"
+    },
+    "spacing": {
+     "label": "间距"
+    }
+   }
+  },
   "displacementmap": {
    "description": "利用当前图层的颜色置换其后方图层，然后隐藏自身；将映射设为“下方图层”时，则利用下方图层置换当前图层。",
    "name": "置换图",
@@ -2475,6 +2841,13 @@
     },
     "slack": {
      "label": "松弛"
+    },
+    "style": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     },
     "zoom": {
      "label": "缩放"
@@ -2665,6 +3038,13 @@
    "description": "在图层周围绘制闪烁的发光轮廓。粗细可将其加宽为光带；不同随机种子产生不同图案，为其添加动画可使每帧闪烁；演化可使其流动。还可在内部添加轮廓线。",
    "name": "电光边缘",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "alpha": {
      "label": "透明度"
     },
@@ -2845,6 +3225,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -3096,6 +3495,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "桶形",
+    "广角"
+   ],
+   "description": "一个滑块作用于整个图层，从收缩（负值）到鼓起（正值）。缩放填满让收缩时边缘保持铺满。",
+   "name": "鱼眼",
+   "params": {
+    "amount": {
+     "label": "幅度"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "zoom": {
+     "label": "缩放填满"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "布料",
+    "飘扬旗帜"
+   ],
+   "description": "让图层像风中的布一样飘动，褶皱上有柔和的明暗。角度决定旗帜飘向的方向，固定边让悬挂的那一边保持不动。",
+   "name": "旗帜飘动",
+   "params": {
+    "amount": {
+     "label": "幅度"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "pin": {
+     "label": "固定边"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "waves": {
+     "label": "波浪"
+    }
+   }
+  },
   "flicker": {
    "description": "随机闪动图层的不透明度。",
    "name": "随机闪烁",
@@ -3241,6 +3687,16 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     }
    }
   },
@@ -3545,6 +4001,7 @@
      "label": "样式",
      "options": [
       "经典",
+      "标准",
       "标准"
      ]
     },
@@ -4188,6 +4645,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -4256,6 +4732,13 @@
    "description": "将图层中心以六边形块重复平铺，填满屏幕。",
    "name": "六边形平铺",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -4299,6 +4782,9 @@
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "twirl": {
+     "label": "旋转"
     }
    }
   },
@@ -4479,6 +4965,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -4505,7 +5010,7 @@
    }
   },
   "hollowbox": {
-   "description": "上下开口的盒子：外部覆盖图层，内部使用内侧颜色。",
+   "description": "盒子的各个面可以打开、挖孔或向外移动：外部覆盖图层，内部使用内侧颜色。",
    "name": "空心长方体",
    "params": {
     "alElev": {
@@ -4628,6 +5133,137 @@
     },
     "width": {
      "label": "宽度"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
+    },
+    "outset": {
+     "label": "外移"
+    },
+    "frontSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "frontAmount": {
+     "label": "大小"
+    },
+    "frontOutset": {
+     "label": "外移"
+    },
+    "topSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "topAmount": {
+     "label": "大小"
+    },
+    "topOutset": {
+     "label": "外移"
+    },
+    "leftSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "leftAmount": {
+     "label": "大小"
+    },
+    "leftOutset": {
+     "label": "外移"
+    },
+    "rightSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "rightAmount": {
+     "label": "大小"
+    },
+    "rightOutset": {
+     "label": "外移"
+    },
+    "backSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "backAmount": {
+     "label": "大小"
+    },
+    "backOutset": {
+     "label": "外移"
+    },
+    "bottomSide": {
+     "label": "形状",
+     "options": [
+      "完整",
+      "隐藏",
+      "方孔",
+      "圆孔",
+      "方形",
+      "圆形"
+     ]
+    },
+    "bottomAmount": {
+     "label": "大小"
+    },
+    "bottomOutset": {
+     "label": "外移"
+    },
+    "sideStyle": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     }
    }
   },
@@ -5119,27 +5755,115 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "灯",
+    "重新打光",
+    "投影"
+   ],
+   "description": "添加一盏可在画面上拖动的灯。抠出的主体带柔和光晕、边缘受光，并在地面或墙上投下背向灯光的影子，灯越低影子越长。",
+   "name": "光影",
+   "params": {
+    "behind": {
+     "label": "主体后方"
+    },
+    "brightness": {
+     "label": "亮度"
+    },
+    "color": {
+     "label": "颜色"
+    },
+    "distance": {
+     "label": "灯光距离"
+    },
+    "fade": {
+     "label": "阴影渐隐"
+    },
+    "flicker": {
+     "label": "闪烁",
+     "options": [
+      "关",
+      "火焰",
+      "灯泡",
+      "霓虹"
+     ]
+    },
+    "flickerAmount": {
+     "label": "闪烁幅度"
+    },
+    "flickerSpeed": {
+     "label": "闪烁速度"
+    },
+    "floor": {
+     "label": "地面",
+     "options": [
+      "自动",
+      "手动"
+     ]
+    },
+    "floorAt": {
+     "label": "地面位置"
+    },
+    "glow": {
+     "label": "光晕大小"
+    },
+    "light": {
+     "label": "光源"
+    },
+    "opacity": {
+     "label": "阴影强度"
+    },
+    "seed": {
+     "label": "随机种子"
+    },
+    "shadow": {
+     "label": "阴影",
+     "options": [
+      "地面",
+      "墙面",
+      "无"
+     ]
+    },
+    "softness": {
+     "label": "阴影柔和度"
+    },
+    "subject": {
+     "label": "主体受光"
+    },
+    "tilt": {
+     "label": "地面倾斜"
+    },
+    "wall": {
+     "label": "墙面距离"
+    }
+   },
+   "presets": {
+    "neon": "霓虹",
+    "sunset": "日落",
+    "warm-lamp": "暖光灯"
+   }
+  },
   "lightsweep": {
    "description": "Sweeps a soft band of light across the layer.",
    "name": "Light Sweep",
    "params": {
     "angle": {
-     "label": "Angle"
+     "label": "角度"
     },
     "intensity": {
-     "label": "Intensity"
+     "label": "强度"
     },
     "position": {
-     "label": "Position"
+     "label": "位置"
     },
     "softness": {
-     "label": "Softness"
+     "label": "柔和度"
     },
     "speed": {
-     "label": "Speed"
+     "label": "速度"
     },
     "width": {
-     "label": "Width"
+     "label": "宽度"
     }
    }
   },
@@ -5324,6 +6048,13 @@
    "description": "移除图层的暗部（或亮部）。",
    "name": "亮度抠像",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "high": {
      "label": "上限阈值"
     },
@@ -5437,6 +6168,41 @@
     }
    }
   },
+  "metaballs": {
+   "aliases": [
+    "色团",
+    "熔岩灯",
+    "黏液"
+   ],
+   "description": "柔软的色团四处漂浮并相互融合。可使用带柔光的两种颜色，或在色团内显示图层本身。色团以外全部透明。",
+   "name": "融球",
+   "params": {
+    "color1": {
+     "label": "颜色1"
+    },
+    "color2": {
+     "label": "颜色2"
+    },
+    "count": {
+     "label": "数量"
+    },
+    "goo": {
+     "label": "平滑度"
+    },
+    "light": {
+     "label": "光源"
+    },
+    "radius": {
+     "label": "大小"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "useLayer": {
+     "label": "用图层当颜色"
+    }
+   }
+  },
   "mirror": {
    "description": "沿由角度和中心点确定的镜像线，映射图片的一半。",
    "name": "镜像",
@@ -5458,6 +6224,14 @@
     "center": {
      "label": "中心"
     },
+    "cover": {
+     "label": "副本",
+     "options": [
+      "叠加",
+      "替换",
+      "垫底"
+     ]
+    },
     "offset": {
      "label": "偏移"
     },
@@ -5467,6 +6241,91 @@
       "折叠",
       "翻转"
      ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "电脑",
+    "屏幕",
+    "电视"
+   ],
+   "description": "在3D显示器屏幕上以原色显示图层。可手动转动或用关键帧控制。支持图片、视频、文本和组。",
+   "name": "3D显示器",
+   "params": {
+    "border": {
+     "label": "边框"
+    },
+    "brightness": {
+     "label": "边框亮度"
+    },
+    "color": {
+     "label": "边框颜色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自动",
+      "竖放",
+      "横放"
+     ]
+    },
+    "fit": {
+     "label": "画面",
+     "options": [
+      "填充",
+      "适应",
+      "拉伸"
+     ]
+    },
+    "lean": {
+     "label": "后仰"
+    },
+    "light": {
+     "label": "光照角度"
+    },
+    "perspective": {
+     "label": "透视"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X轴旋转"
+    },
+    "rotY": {
+     "label": "Y轴旋转"
+    },
+    "rotZ": {
+     "label": "Z轴旋转"
+    },
+    "scale": {
+     "label": "缩放"
+    },
+    "screenColor": {
+     "label": "屏幕颜色"
+    },
+    "shadow": {
+     "label": "阴影"
+    },
+    "shape": {
+     "label": "屏幕形状",
+     "options": [
+      "同画面",
+      "自定比例"
+     ]
+    },
+    "softness": {
+     "label": "阴影柔和度"
+    },
+    "stand": {
+     "label": "支架"
     }
    }
   },
@@ -5541,6 +6400,41 @@
       "经典",
       "标准"
      ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "报纸",
+    "旧印刷"
+   ],
+   "description": "像旧报纸一样印刷画面：纸上的油墨网点，越暗处越大。切换到CMYK可做四色印刷。油墨晕染让墨边不均匀，纸张颗粒增加纸纤维。",
+   "name": "报纸印刷",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "bleed": {
+     "label": "油墨晕染"
+    },
+    "cell": {
+     "label": "网点大小"
+    },
+    "contrast": {
+     "label": "对比度"
+    },
+    "grain": {
+     "label": "纸张颗粒"
+    },
+    "mode": {
+     "label": "油墨",
+     "options": [
+      "黑白",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "纸张颜色"
     }
    }
   },
@@ -5706,6 +6600,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -5883,6 +6796,13 @@
    "description": "使图层沿指定角度、纵深或轨道往复移动。",
    "name": "摆动",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -5902,6 +6822,13 @@
     },
     "phase": {
      "label": "相位"
+    },
+    "style": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -6310,6 +7237,91 @@
     "twinkle": "闪烁"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "智能手机",
+    "移动电话",
+    "样机"
+   ],
+   "description": "在3D手机屏幕上以原色显示图层。可手动转动或用关键帧控制。支持图片、视频、文本和组。",
+   "name": "3D手机",
+   "params": {
+    "border": {
+     "label": "边框"
+    },
+    "brightness": {
+     "label": "边框亮度"
+    },
+    "camera": {
+     "label": "前置摄像头"
+    },
+    "color": {
+     "label": "边框颜色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自动",
+      "竖放",
+      "横放"
+     ]
+    },
+    "fit": {
+     "label": "画面",
+     "options": [
+      "填充",
+      "适应",
+      "拉伸"
+     ]
+    },
+    "lean": {
+     "label": "后仰"
+    },
+    "light": {
+     "label": "光照角度"
+    },
+    "perspective": {
+     "label": "透视"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X轴旋转"
+    },
+    "rotY": {
+     "label": "Y轴旋转"
+    },
+    "rotZ": {
+     "label": "Z轴旋转"
+    },
+    "scale": {
+     "label": "缩放"
+    },
+    "screenColor": {
+     "label": "屏幕颜色"
+    },
+    "shadow": {
+     "label": "阴影"
+    },
+    "shape": {
+     "label": "屏幕形状",
+     "options": [
+      "同画面",
+      "自定比例"
+     ]
+    },
+    "softness": {
+     "label": "阴影柔和度"
+    }
+   }
+  },
   "pixelate": {
    "description": "将图层变为单色方块，每块颜色取自其中心。网格以图层为中心，启用屏幕空间后则以画面为中心。拉伸、偏移和角度可调整网格，暗角可使方块边缘变暗。",
    "name": "像素化",
@@ -6607,6 +7619,49 @@
     }
    }
   },
+  "popcorn": {
+   "aliases": [
+    "弹出",
+    "贴纸弹出"
+   ],
+   "description": "图层的副本在随机位置接连弹出，每个都带弹性放大和轻微倾斜，直到铺满区域，然后重新开始。适合用在文字、贴纸或图片上。",
+   "name": "爆米花",
+   "params": {
+    "area": {
+     "label": "区域"
+    },
+    "bounce": {
+     "label": "弹性"
+    },
+    "count": {
+     "label": "数量"
+    },
+    "hold": {
+     "label": "循环前停留"
+    },
+    "interval": {
+     "label": "弹出间隔"
+    },
+    "loop": {
+     "label": "循环"
+    },
+    "popTime": {
+     "label": "弹出时长"
+    },
+    "seed": {
+     "label": "随机种子"
+    },
+    "sizeVariance": {
+     "label": "大小差异"
+    },
+    "spin": {
+     "label": "弹出时旋转"
+    },
+    "tilt": {
+     "label": "倾斜"
+    }
+   }
+  },
   "posterize": {
    "description": "将每个颜色通道分成若干级，使平滑渐变变为色带。偏移可调整色带边界的位置。",
    "name": "色调分离",
@@ -6830,6 +7885,41 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "镜头抖动",
+    "手持"
+   ],
+   "description": "像手持拍摄一样抖动图层，并带轻微转动。边缘用画面镜像填充，不会露出背景。",
+   "name": "快速抖动",
+   "params": {
+    "intensity": {
+     "label": "强度"
+    },
+    "speed": {
+     "label": "速度"
     }
    }
   },
@@ -7178,6 +8268,28 @@
       "经典",
       "标准"
      ]
+    },
+    "widthRatio": {
+     "label": "宽度"
+    },
+    "heightRatio": {
+     "label": "高度"
+    },
+    "fade": {
+     "label": "渐变"
+    },
+    "mixStyle": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "interiorMix": {
+     "label": "内侧"
+    },
+    "fadeColor": {
+     "label": "渐变颜色"
     }
    },
    "shortcuts": {
@@ -7237,6 +8349,9 @@
     },
     "color": {
      "label": "颜色"
+    },
+    "grown": {
+     "label": "缩放"
     },
     "intensity": {
      "label": "强度"
@@ -7411,6 +8526,13 @@
    "description": "将一种颜色替换为另一种颜色。透明度控制替换强度；锁定亮度可保留原画面的明暗。",
    "name": "替换颜色",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "alpha": {
      "label": "透明度"
     },
@@ -8057,7 +9179,8 @@
      "label": "样式",
      "options": [
       "经典",
-      "方块"
+      "方块",
+      "圆形"
      ]
     }
    }
@@ -8386,6 +9509,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -8567,7 +9709,7 @@
     "游戏角色"
    ],
    "description": "把图片图层变成 2D 游戏角色。点按“打开控制器”，为它设置站立不动以及向上、向下、向左、向右行走的精灵，然后点“录制”，用摇杆操控（电脑上用方向键或 WASD，按 Shift 跑步）。角色以自己的速度行走，单位为像素/秒，路径会保存为位置关键帧，因此可以像其他运动一样播放和导出。移动时会自动播放对应的精灵。“跑步”和“冲刺”提供更快的速度，2D 碰撞体的墙会挡住角色。",
-   "name": "2D Sprite Controller",
+   "name": "2D精灵控制器",
    "params": {
     "directions": {
      "label": "方向",
@@ -8915,6 +10057,16 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
     }
    }
   },
@@ -9046,6 +10198,25 @@
     },
     "texRepeatY": {
      "label": "Y轴重复"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -9094,6 +10265,9 @@
     },
     "shift": {
      "label": "偏移"
+    },
+    "soften": {
+     "label": "平滑度"
     },
     "span": {
      "label": "拉伸"
@@ -9229,6 +10403,89 @@
       "正弦波",
       "三角波"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "平板样机"
+   ],
+   "description": "在3D平板屏幕上以原色显示图层。可手动转动或用关键帧控制。支持图片、视频、文本和组。",
+   "name": "3D平板",
+   "params": {
+    "border": {
+     "label": "边框"
+    },
+    "brightness": {
+     "label": "边框亮度"
+    },
+    "camera": {
+     "label": "前置摄像头"
+    },
+    "color": {
+     "label": "边框颜色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自动",
+      "竖放",
+      "横放"
+     ]
+    },
+    "fit": {
+     "label": "画面",
+     "options": [
+      "填充",
+      "适应",
+      "拉伸"
+     ]
+    },
+    "lean": {
+     "label": "后仰"
+    },
+    "light": {
+     "label": "光照角度"
+    },
+    "perspective": {
+     "label": "透视"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X轴旋转"
+    },
+    "rotY": {
+     "label": "Y轴旋转"
+    },
+    "rotZ": {
+     "label": "Z轴旋转"
+    },
+    "scale": {
+     "label": "缩放"
+    },
+    "screenColor": {
+     "label": "屏幕颜色"
+    },
+    "shadow": {
+     "label": "阴影"
+    },
+    "shape": {
+     "label": "屏幕形状",
+     "options": [
+      "同画面",
+      "自定比例"
+     ]
+    },
+    "softness": {
+     "label": "阴影柔和度"
     }
    }
   },
@@ -9641,6 +10898,13 @@
     "end": {
      "label": "结束"
     },
+    "fade": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "offset": {
      "label": "相位"
     },
@@ -9808,6 +11072,9 @@
     "angle": {
      "label": "角度"
     },
+    "growth": {
+     "label": "采样内缩"
+    },
     "mirror": {
      "label": "镜像"
     },
@@ -9936,9 +11203,12 @@
     "狭缝扫描",
     "时间置换"
    ],
-   "description": "将画面切成条带或圆环，每一片显示图层的不同时刻，使运动在各片之间错开并拖影。适用于视频、图片、文字和形状。",
+   "description": "将画面切成条带或圆环，每一片显示图层的不同时刻，使运动在各片之间错开并拖影。角度可转动条带，帧偏移让每一片在时间上错位，羽化使相邻切片过渡融合。适用于视频、图片、文字和形状。",
    "name": "时间切片",
    "params": {
+    "angle": {
+     "label": "角度"
+    },
     "direction": {
      "label": "方向",
      "options": [
@@ -9950,8 +11220,14 @@
       "从边缘向内"
      ]
     },
+    "feather": {
+     "label": "羽化"
+    },
     "frames": {
      "label": "每片帧数"
+    },
+    "offset": {
+     "label": "帧偏移"
     },
     "slices": {
      "label": "切片数"
@@ -10078,6 +11354,25 @@
     },
     "thickness": {
      "label": "厚度"
+    },
+    "texTwirl": {
+     "label": "漩涡"
+    },
+    "texFit": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
+    "orientA": {
+     "label": "朝向 α"
+    },
+    "orientB": {
+     "label": "朝向 β"
+    },
+    "orientG": {
+     "label": "朝向 γ"
     }
    }
   },
@@ -10214,6 +11509,9 @@
    "description": "用平滑分形噪点推动图层，模拟火焰、水、热浪或粗糙的自然边缘。",
    "name": "湍流置换",
    "params": {
+    "axes": {
+     "label": "样式"
+    },
     "bias": {
      "label": "偏移量"
     },
@@ -10511,6 +11809,13 @@
    "description": "使圆角区域外的图层向边缘逐渐变暗。大小控制区域尺寸，圆度控制形状，羽化控制边缘柔和度，强度控制暗度，着色控制颜色的影响程度。挖空可使边缘变透明。",
    "name": "暗角",
    "params": {
+    "alight": {
+     "label": "样式",
+     "options": [
+      "经典",
+      "标准"
+     ]
+    },
     "color": {
      "label": "颜色"
     },

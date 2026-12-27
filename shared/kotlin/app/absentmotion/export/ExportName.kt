@@ -4,10 +4,23 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import java.security.SecureRandom
+import kotlin.math.roundToInt
 
 class ExportName(private val projectTitle: String) {
     var value by mutableStateOf(projectTitle)
     var random by mutableStateOf(false)
+    var rangeOn by mutableStateOf(false)
+    var rangeStart by mutableStateOf("0")
+    var rangeEnd by mutableStateOf("0")
+
+    fun range(totalMs: Int): Pair<Int, Int>? {
+        if (!rangeOn) return null
+        val a = ((rangeStart.replace(',', '.').toDoubleOrNull() ?: 0.0) * 1000).roundToInt().coerceIn(0, totalMs)
+        val b = ((rangeEnd.replace(',', '.').toDoubleOrNull() ?: 0.0) * 1000).roundToInt().coerceIn(0, totalMs)
+        return if (b > a) a to b else null
+    }
+
+    fun rangeWrong(totalMs: Int): Boolean = rangeOn && range(totalMs) == null
 
     fun next(kind: ExportKind): String = if (random && kind.randomNameAllowed) {
         buildString {

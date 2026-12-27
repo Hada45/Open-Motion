@@ -94,6 +94,17 @@ class ThreeDMigrationTest {
         assertEquals(5.75f, tinted.floats("texRepeatX")[0], 1e-6f)
     }
 
+    @Test fun hollowBoxesKeepTheirSides() {
+        val box = migrate(alight("hollowbox", "frontMode" to "3", "frontAmount" to "0.8", "leftOutset" to "0.7", "outset" to "0.3", "texTwirl" to "90"))
+        assertEquals(listOf(3f, 0f, 0f), listOf("frontSide", "topSide", "bottomSide").map { box.floats(it)[0] })
+        assertEquals(0.8f, box.floats("frontAmount")[0], 1e-6f)
+        assertEquals(1f, box.floats("leftOutset")[0], 1e-5f)
+        assertEquals(0.3f, box.floats("outset")[0], 1e-6f)
+        assertEquals(90f, box.floats("texTwirl")[0], 1e-6f)
+        val block = migrate(alight("extrude", "widthRatio" to "0.5", "fadeBlend" to "1"))
+        assertEquals(listOf(0.5f, 0f, 1f), listOf("widthRatio", "interiorMix", "fade").map { block.floats(it)[0] })
+    }
+
     @Test fun cubesSavedBeforeHeightAndDepthKeepTheirSidesAndNewImportsKeepTheirs() {
         fun Scene.cube() = node.children.single { it.name == "shape" }.children.single { it.name == "effect" }
         val fresh = result(alight("cube2", "width" to "2")).scene
@@ -127,6 +138,16 @@ class ThreeDMigrationTest {
         val cross = migrate(alight("plus", "size" to "2", "ratio" to "0.25"))
         assertEquals(2f, cross.floats("reach")[0], 1e-5f)
         assertEquals(0.25f, cross.floats("thickness")[0], 1e-5f)
+    }
+
+    @Test fun firstFlipOnTheFrameIgnoresTheScaleOfTheLayer() {
+        fun scale(applied: String, scale: String) = migration.migrate(Scene.parse("""<scene width="1080" height="1080" fps="30" totalTime="1000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect">
+            <transform>$scale</transform><effect id="com.alightcreative.effects.flip"$applied><property name="angle" type="float" value="-5" /></effect>
+            <property name="size" type="vec2" value="100,200" /></shape></scene>""")).scene.node.children.single { it.name == "shape" }.children.single { it.name == "effect" }.floats("scale")[0]
+        val half = """<scale value="0.5,0.5" />"""
+        assertEquals(2f, scale(""" locallyApplied="false"""", half), 1e-6f)
+        for (other in listOf("", """<scale value="0.5,0.8" />""", """<scale><kf t="0" v="0,0" /><kf t="1" v="1,1" /></scale>""")) assertEquals(1f, scale(""" locallyApplied="false"""", other), 0f)
+        for (applied in listOf("", """ locallyApplied="true"""")) assertEquals(1f, scale(applied, half), 0f)
     }
 
     @Test fun flipTurnsAroundItsAxisTheOtherWayRound() {

@@ -9,7 +9,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.absentmotion.platform.PlatformFeatures
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -125,13 +127,11 @@ internal object ToolFailures {
 
 suspend fun runToolEvent(context: Context, tool: InstalledTool, function: String, args: JSONArray, project: ToolProject?, store: ToolStore = ToolStore(context)): EventEnd = withContext(Dispatchers.IO) {
     val fresh = try { usableTool(store, tool) } catch (e: ToolProblem) { return@withContext EventEnd.Failed(e.text.resolve(context)) }
-    val session = ToolSession(context, fresh, File(context.filesDir, "tool-data"), project, {}, {})
+    val session = ToolSession(context, fresh, File(context.filesDir, "tool-data"), project, {}, {}, function == "onTick", coroutineContext[Job])
     val end = try {
         when (val outcome = ToolJs.call(fresh.script, function, args.toString(), session.calls, session.host, JsLimits.Event.forTool(fresh.signed, app.absentmotion.ai.aiRam(context)))) {
             is JsOutcome.Done -> {
-                val keys = session.keyChanges()
-                val adds = session.projectAdds()
-                if ((keys.isNotEmpty() || adds.isNotEmpty()) && project != null) withContext(Dispatchers.Main) { project.commit(adds, keys) }
+                session.commit()
                 EventEnd.Done
             }
             is JsOutcome.Failed -> EventEnd.Failed(outcome.message.lineSequence().first())
@@ -141,6 +141,7 @@ suspend fun runToolEvent(context: Context, tool: InstalledTool, function: String
     } finally {
         session.close()
     }
+    if (end is EventEnd.Failed) ensureActive()
     if (ToolFailures.record(fresh.key, end is EventEnd.Failed)) {
         store.setEnabled(fresh, false)
         ToolEffects.badge(fresh.key, "")

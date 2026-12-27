@@ -108,4 +108,30 @@ class TextPhysicsRenderTest {
             DesktopNative.destroy(handle)
         }
     }
+
+    @Test fun phonesDrawTheSamePictureAsComputers() {
+        val data = File(System.getProperty("am.repo"), "testdata/physics")
+        val scene = Scene.parse(File(data, "text.xml").readText())
+        val handle = DesktopNative.create()
+        try {
+            assertTrue(DesktopNative.setScene(handle, FontLibrary(android.content.Context()).prepareText(scene, 0).toXml(), false) == null)
+            PhysicsTextCache().apply(
+                scene, 1500,
+                layerMatrix = { id, t -> DesktopNative.layerMatrix(handle, id, t) },
+                textGlyphs = { id, t -> DesktopNative.textGlyphs(handle, id, t) },
+                setTextGlyphs = { id, v -> DesktopNative.setTextGlyphs(handle, id, v) },
+                layerOutline = { id, t -> DesktopNative.layerOutline(handle, id, t) },
+            )
+            val picture = DesktopNative.still(handle, 1500.0, 640, 360, true)!!
+            saveRgbaPng(picture, 640, 360, File("build/text-physics/phone-1500.png").apply { parentFile.mkdirs() })
+            val expected = ImageIO.read(File(data, "text-1500.png"))
+            val off = (0 until 640 * 360).count { i ->
+                val c = expected.getRGB(i % 640, i / 640)
+                (0..2).any { kotlin.math.abs((c shr (16 - it * 8) and 255) - (picture[i * 4 + it].toInt() and 255)) > 48 }
+            }
+            assertTrue("$off pixels differ", off < 60)
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
 }

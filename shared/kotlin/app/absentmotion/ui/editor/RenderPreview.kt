@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -40,6 +41,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -160,7 +163,7 @@ internal fun PreRenderCell(state: EditorState, modifier: Modifier) {
                 PreviewCache.PreRender.Outdated -> Am.Warning
                 PreviewCache.PreRender.None -> Color.White
             },
-            fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center,
+            fontSize = 10.sp, lineHeight = 11.sp, maxLines = 2, textAlign = TextAlign.Center, autoSize = app.absentmotion.ui.theme.WholeWords(7f / app.absentmotion.ui.editor.panels.textScale, 10f),
         )
     }
 }
@@ -182,30 +185,37 @@ internal fun PreRenderBadge(cachedPlaying: State<Boolean>, modifier: Modifier) {
 internal fun CachedFrame(state: EditorState, usable: Boolean, live: LiveHandoff, left: Float, top: Float, width: Float, height: Float) {
     val player = PreviewCache.player
     if (!usable || player == null) return
-    LaunchedEffect(player) {
-        snapshotFlow { state.frame to state.playing }.collect { (frame, playing) ->
-            if (PreviewCache.covers(frame)) {
-                if (playing) live.noteCached(frame)
-                player.want(frame, playing)
-            }
-        }
-    }
+    CacheFollower(state, player, live)
     val rendered = state.engine.rendered.collectAsState()
-    val background = Am.PreviewBg
-    Canvas(Modifier.fillMaxSize()) {
-        val shown = player.shown ?: return@Canvas
-        val frame = state.frame
-        if (!live.draws(state.playing, frame, state.timeMs, PreviewCache.covers(frame), rendered.value, shown.frame)) return@Canvas
-        drawRect(background)
-        drawImage(
-            shown.image, dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
-            dstSize = IntSize(width.roundToInt().coerceAtLeast(1), height.roundToInt().coerceAtLeast(1)), filterQuality = FilterQuality.Low,
-        )
-    }
+    Canvas(Modifier.fillMaxSize()) { cachedFrame(state, live, rendered.value)?.let { drawCachedFrame(it, left, top, width, height) } }
 }
 
 @Composable
-internal fun RenderPreviewNotes(state: EditorState, cachedPlaying: State<Boolean>, modifier: Modifier) {
+internal fun CacheFollower(state: EditorState, player: app.absentmotion.editor.FramePlayer, live: LiveHandoff) = LaunchedEffect(player) {
+    snapshotFlow { state.frame to state.playing }.collect { (frame, playing) ->
+        if (PreviewCache.covers(frame)) {
+            if (playing) live.noteCached(frame)
+            player.want(frame, playing)
+        }
+    }
+}
+
+internal fun cachedFrame(state: EditorState, live: LiveHandoff, rendered: RenderedView): ImageBitmap? {
+    val shown = PreviewCache.player?.shown ?: return null
+    val frame = state.frame
+    return shown.image.takeIf { live.draws(state.playing, frame, state.timeMs, PreviewCache.covers(frame), rendered, shown.frame) }
+}
+
+private fun DrawScope.drawCachedFrame(image: ImageBitmap, left: Float, top: Float, width: Float, height: Float) {
+    drawRect(Am.PreviewBg)
+    drawImage(
+        image, dstOffset = IntOffset(left.roundToInt(), top.roundToInt()),
+        dstSize = IntSize(width.roundToInt().coerceAtLeast(1), height.roundToInt().coerceAtLeast(1)), filterQuality = FilterQuality.Low,
+    )
+}
+
+@Composable
+internal fun previewNotes(state: EditorState): MutableState<Boolean> {
     AutomaticPreview(state)
     LaunchedEffect(state.playing) {
         if (!state.playing) return@LaunchedEffect
@@ -213,34 +223,35 @@ internal fun RenderPreviewNotes(state: EditorState, cachedPlaying: State<Boolean
         val startFrame = state.frame
         val startRenders = state.engine.renders
         val startShows = PreviewCache.player?.shows ?: 0L
-        var cachedTime = false
         try {
-            while (true) {
-                delay(250)
-                val cached = cachedPlaying.value
-                cachedTime = cachedTime || cached
-            }
+            kotlinx.coroutines.awaitCancellation()
         } finally {
-            Log.i("AMCache", "play cached=%b frames=%d renders=%d cachedShows=%d ms=%d".format(
-                cachedTime, state.frame - startFrame, state.engine.renders - startRenders, (PreviewCache.player?.shows ?: 0L) - startShows,
+            Log.i("AMCache", "play frames=%d renders=%d cachedShows=%d ms=%d".format(
+                state.frame - startFrame, state.engine.renders - startRenders, (PreviewCache.player?.shows ?: 0L) - startShows,
                 (System.nanoTime() - startNs) / 1_000_000))
         }
     }
     LaunchedEffect(state.exportOpen) {
         if (state.exportOpen) PreviewCache.cancel()
     }
-    val context = LocalContext.current
-    val scope = LocalEditorScope.current
     val resources by state.engine.mediaRevision.collectAsState()
     val outdated by remember(state, resources) { derivedStateOf { PreviewCache.preRender(state, resources) == PreviewCache.PreRender.Outdated } }
-    var stale by remember { mutableStateOf(false) }
+    val stale = remember { mutableStateOf(false) }
     LaunchedEffect(outdated, state.playing) {
-        stale = outdated
+        stale.value = outdated
         if (outdated) {
             delay(STALE_NOTE_MS)
-            stale = false
+            stale.value = false
         }
     }
+    return stale
+}
+
+@Composable
+internal fun RenderPreviewNotes(state: EditorState, modifier: Modifier) {
+    var stale by previewNotes(state)
+    val context = LocalContext.current
+    val scope = LocalEditorScope.current
     val rendering = PreviewCache.phase == PreviewCache.Phase.Rendering
     Box(modifier.padding(top = 10.dp)) {
         Presence(stale && !rendering) {
@@ -284,7 +295,7 @@ private fun AutomaticPreview(state: EditorState) {
             thermal.start()
             try {
                 snapshotFlow {
-                    PreparationRequest(PreviewCache.keyOf(state), state.frame,
+                    PreparationRequest(PreviewCache.keyOf(state), if (state.playing) -1 else state.frame,
                         !state.playing && !state.exportOpen && state.soloMode == 0 && !state.pixelMode && !state.gridMode && state.canvasZoom == 1f && state.canvasPan == Offset.Zero &&
                             state.drawing == null && state.panel != EditorPanel.EditText &&
                             (state.cameraMode || state.scene.layers.none { it.kind == "camera" }), PreviewCache.fit, PreviewCache.checkerCell)

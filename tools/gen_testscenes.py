@@ -112,7 +112,11 @@ def group_scene(w, h, fps, total, kids, **extra):
 def shapes():
     fps, frames = 30, 90
     end = fend(fps, frames - 1)
-    catalog = list({s.get("s"): s for s in reversed(list(ET.parse(os.path.join(ROOT, "shared/assets/shapes.xml")).getroot())) if s.get("s")}.values())[::-1]
+    catalog = {}
+    for entry in ET.parse(os.path.join(ROOT, "shared/assets/shapes.xml")).getroot():
+        if entry.get("s"):
+            catalog.setdefault(entry.get("s"), entry)
+    catalog = list(catalog.values())
 
     def copy(e):
         return N(e.tag, dict(e.attrib), [copy(c) for c in e])

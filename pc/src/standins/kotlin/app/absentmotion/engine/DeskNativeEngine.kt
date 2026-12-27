@@ -27,6 +27,7 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
         }
     }
 
+    internal fun setAudio(source: Long, data: ByteArray) = DesktopNative.setAudio(handle, source, data)
     fun loadEffect(xml: String): String = DesktopNative.loadEffect(handle, xml)
 
     fun setPicture(uri: String, bitmap: Bitmap?, layerId: Long = 0): Boolean {
@@ -36,7 +37,7 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
     }
 
     fun setModel(uri: String, mesh: app.absentmotion.media.Mesh?): Boolean = DesktopNative.setModel(uri, mesh?.positions, mesh?.normals, mesh?.uvs, mesh?.colors, mesh?.triangles, mesh?.slots,
-        mesh?.twoSided == true, mesh?.parts, mesh?.skin?.ints(), mesh?.skin?.floats())
+        mesh?.twoSided == true, mesh?.parts, mesh?.skin?.ints(), mesh?.skin?.floats(), mesh?.surfaces)
 
     fun setPictureFile(uri: String, path: String, raw: Boolean = false): Boolean = DesktopNative.setPicture(handle, uri, path, raw)
 
@@ -62,24 +63,39 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
     fun showVideoLayer(uri: String, layer: Long, source: app.absentmotion.pc.engine.NativeVideoSource, timeUs: Long, exact: Boolean, waitMs: Int = if (exact) 15000 else 30): Int = source.showLayer(handle, uri, layer, timeUs, exact, waitMs)
 
     fun setCameraView(on: Boolean) = DesktopNative.setCameraView(handle, on)
+    fun setSpaceView(view: SpaceView?) = (view ?: SpaceView()).let { DesktopNative.setSpaceView(handle, view != null, it.yaw, it.pitch, it.distance, it.panX, it.panY, it.panZ) }
     fun setAccurateBlur(on: Boolean) = DesktopNative.setAccurateBlur(handle, on)
+    fun setPlaying(on: Boolean) = DesktopNative.setPlaying(handle, on)
+    fun setMoving(on: Boolean) = DesktopNative.setMoving(handle, on)
     fun trim() { if (handle != 0L) DesktopNative.trim(handle) }
     fun release() { if (handle != 0L) DesktopNative.release(handle) }
     fun releaseBuffers() = trim()
     fun gpuBytes(): Long = if (handle == 0L) 0 else DesktopNative.gpuBytes(handle)
 
-    fun renderPreview(target: org.jetbrains.skia.Bitmap, timeMs: Double, scale: Float, dx: Float, dy: Float, background: Int, selectedId: Long, handles: Int, view: PreviewView): Boolean {
-        val pixels = target.peekPixels() ?: return false
-        val ok = try {
-            DesktopNative.renderPreview(handle, timeMs, target.width, target.height, pixels.addr, pixels.rowBytes.toLong(), scale, dx, dy, background, selectedId, handles,
-                view.pixels, view.divisor, view.gridSpacing, view.solo, view.soloIds.takeIf { it.isNotEmpty() }?.toLongArray(),
-                view.guides.flatMap { listOf(if (it.vertical) 1f else 0f, it.at, if (it.wide) 1f else 0f) }.toFloatArray(), view.refPx)
-        } finally {
-            pixels.close()
-        }
-        if (ok) target.notifyPixelsChanged()
-        return ok
+    fun renderPreview(target: org.jetbrains.skia.Bitmap, timeMs: Double, scale: Float, dx: Float, dy: Float, background: Int, selectedId: Long, handles: Int, view: PreviewView): Boolean =
+        target.filled { address, rowBytes -> drawPreview(timeMs, target.width, target.height, address, rowBytes, scale, dx, dy, background, selectedId, handles, view) }
+
+    fun startPreview(timeMs: Double, width: Int, height: Int, scale: Float, dx: Float, dy: Float, background: Int, selectedId: Long, handles: Int, view: PreviewView): Boolean =
+        drawPreview(timeMs, width, height, 0L, 0L, scale, dx, dy, background, selectedId, handles, view)
+
+    fun samePreview(layer: Long, width: Int, height: Int, background: Int, view: PreviewView): Boolean =
+        DesktopNative.samePreview(handle, view.timeMs.toDouble(), layer, width, height, view.scale, view.dx, view.dy, background, view.selectedId, view.handles,
+            view.pixels, view.divisor, view.gridSpacing, view.solo, view.soloIds.takeIf { it.isNotEmpty() }?.toLongArray(), guidesOf(view), view.refPx)
+
+    fun previewReady(): Boolean = DesktopNative.previewReady(handle)
+
+    fun takePreview(target: org.jetbrains.skia.Bitmap): Boolean = target.filled { address, rowBytes -> DesktopNative.takePreview(handle, address, target.width, target.height, rowBytes) }
+
+    private fun org.jetbrains.skia.Bitmap.filled(fill: (Long, Long) -> Boolean): Boolean {
+        val pixels = peekPixels() ?: return false
+        return try { fill(pixels.addr, pixels.rowBytes.toLong()) } finally { pixels.close() }.also { if (it) notifyPixelsChanged() }
     }
+
+    private fun drawPreview(timeMs: Double, width: Int, height: Int, address: Long, rowBytes: Long, scale: Float, dx: Float, dy: Float, background: Int, selectedId: Long, handles: Int, view: PreviewView): Boolean =
+        DesktopNative.renderPreview(handle, timeMs, width, height, address, rowBytes, scale, dx, dy, background, selectedId, handles,
+            view.pixels, view.divisor, view.gridSpacing, view.solo, view.soloIds.takeIf { it.isNotEmpty() }?.toLongArray(), guidesOf(view), view.refPx)
+
+    private fun guidesOf(view: PreviewView) = view.guides.flatMap { listOf(if (it.vertical) 1f else 0f, it.at, if (it.wide) 1f else 0f) }.toFloatArray()
 
     fun layerQuad(layerId: Long, timeMs: Double): FloatArray? = DesktopNative.layerQuad(handle, layerId, timeMs)
     fun propertyNumbers(layerId: Long, effect: Int, name: String, timeMs: Double): FloatArray? = DesktopNative.propertyNumbers(handle, layerId, effect, name, timeMs)
@@ -114,6 +130,7 @@ class NativeEngine(backend: Backend = Backend.GANESH, processor: Boolean = false
     }
 
     companion object {
+        fun effectPicture(name: String, png: ByteArray) = DesktopNative.effectPicture(name, png)
         fun ease(easing: String, us: FloatArray): FloatArray = FloatArray(us.size) { ease(easing, us[it]) }
         fun ease(easing: String, u: Float): Float = if (easing.isEmpty()) u else DesktopNative.ease(easing, u)
         fun blipTimes(text: String, speed: Float, pause: Float, every: Int): FloatArray = DesktopNative.blipTimes(text, speed, pause, every)

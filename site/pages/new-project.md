@@ -36,6 +36,8 @@ The long side follows the shape. A 16:9 project at 1080p is 1920 x 1080, a 4:5 p
 
 With **Custom aspect ratio**, the list becomes two number fields for width and height, with a round **Link** button between them. When Link is on, changing one side keeps the shape the two fields had when you turned Link on. Each side can be from 32 to 4096 pixels; the app corrects the value when you leave the field.
 
+**From picture** sits next to the saved sizes. Tap it and pick a picture: the sheet switches to **Custom aspect ratio** and fills in the picture's size, scaled down so the longest side is at most 4096 pixels. A chip **Add the picture** with a tick then appears, on by default. While it is on, the picture is also added to the new project as a layer. It is not offered for an asset. If the picture cannot be opened the app says "This picture can't be read".
+
 To keep a size for later, tap **+ Save size** under the fields and give it a name (for example "Banner"). Saved sizes appear as buttons next to it; tap one to fill in its width and height. Long-press a saved size (right-click on a computer) to rename or delete it. In the editor, the project settings offer the same saved sizes when you choose a custom ratio.
 
 A larger canvas looks sharper but needs more memory and takes longer to export. 1080p is a good choice for most projects. You can change the resolution later in the editor's project settings, which does not rescale your layers.
@@ -47,6 +49,10 @@ Choose 12, 15, 18, 20, 24, 25, 30, 48, 50, 60, 90 or 120 frames per second. The 
 ## Background
 
 The color behind your layers: **Black**, **White**, **Light Gray**, **Green**, **Blue** or **Transparent** (shown as a checkerboard). A new install starts with Transparent. Transparent areas of an exported video come out black; GIF and image exports let you choose what transparent areas become, and PNG keeps them.
+
+## Timeline style
+
+**Timeline style** has two choices, **Layers** and **Tracks**. On a phone it is at the bottom left, next to the X; on a computer or tablet card it is above **CREATE PROJECT**. **Layers** gives every layer its own row. **Tracks** lets clips that do not overlap share a line, like a classic video editor: see [The timeline](@timeline#tracks-timeline). You can change it later in the project settings under **Advanced**.
 
 ## Buttons at the bottom
 

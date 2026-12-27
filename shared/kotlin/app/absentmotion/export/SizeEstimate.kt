@@ -4,6 +4,7 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.Build
 import app.absentmotion.engine.EngineThread
+import app.absentmotion.media.sampleTimes
 import app.absentmotion.model.Scene
 import java.io.File
 import java.io.RandomAccessFile
@@ -39,10 +40,7 @@ internal fun videoBytesFrom(file: File, fromUs: Long): Long {
         extractor.selectTrack(0)
         val buffer by lazy { ByteBuffer.allocate(extractor.getTrackFormat(0).run { if (containsKey(MediaFormat.KEY_MAX_INPUT_SIZE)) getInteger(MediaFormat.KEY_MAX_INPUT_SIZE) else 1 shl 24 }) }
         val packets = ArrayList<Pair<Long, Long>>()
-        while (extractor.sampleTime >= 0) {
-            packets += extractor.sampleTime to if (Build.VERSION.SDK_INT >= 28) extractor.sampleSize else extractor.readSampleData(buffer, 0).toLong()
-            extractor.advance()
-        }
+        for (time in extractor.sampleTimes()) packets += time to if (Build.VERSION.SDK_INT >= 28) extractor.sampleSize else extractor.readSampleData(buffer, 0).toLong()
         val first = packets.minOf { it.first }
         return packets.filter { it.first - first >= fromUs }.sumOf { it.second }
     } finally {
@@ -51,7 +49,7 @@ internal fun videoBytesFrom(file: File, fromUs: Long): Long {
 }
 
 internal fun audioTrackBytes(scene: Scene, s: ExportSettings, hasAudio: Boolean): Long =
-    if (!hasAudio) 0L else ((if (s.audio.codec == AudioCodec.Pcm) s.audio.sampleRate * s.audio.channels * 2.0 else s.audio.bitrateKbps * 1000L / 8.0) * (scene.totalTime + 1) / 1000.0).toLong()
+    if (!hasAudio) 0L else ((if (s.audio.codec == AudioCodec.Pcm) s.audio.sampleRate * s.audio.channels * 2.0 else s.audio.bitrateKbps * 1000L / 8.0) * scene.exportMs / 1000.0).toLong()
 
 internal suspend fun measureVideoBytes(engine: EngineThread, scene: Scene, s: ExportSettings, cacheDir: File, hasAudio: Boolean = false): Long {
     val f = s.fixedFormat(app.absentmotion.platform.platformSdk).let { if (it.interpolation == FrameInterpolation.Ai) it.copy(interpolation = FrameInterpolation.Flow) else it }
@@ -70,7 +68,7 @@ internal suspend fun measureVideoBytes(engine: EngineThread, scene: Scene, s: Ex
     }
     if (!hasAudio) return video
     val sound = f.copy(audioFormat = when (f.audio.codec) { AudioCodec.Opus -> AudioFormat.Ogg; AudioCodec.Pcm -> AudioFormat.Wav16; AudioCodec.Aac -> AudioFormat.M4a })
-    return video + try { measureAudioBytes(sound, (scene.totalTime + 1) * 1000L, { ExportAudio.mixFor?.invoke(scene, f.audio.effectiveRate) }, cacheDir) }
+    return video + try { measureAudioBytes(sound, scene.exportMs * 1000L, { ExportAudio.mixFor?.invoke(scene, f.audio.effectiveRate) }, cacheDir) }
         catch (e: kotlinx.coroutines.CancellationException) { throw e }
         catch (e: Exception) { audioTrackBytes(scene, f, true) }
 }
@@ -85,16 +83,31 @@ internal fun audioSampleStarts(totalUs: Long): LongArray? {
     return LongArray(AudioSampleWindows) { i -> ((i + 0.5) * seconds / AudioSampleWindows).toLong().coerceAtMost(seconds - 1) * 1_000_000 }
 }
 
-internal fun windowedMix(mix: AudioMix, starts: LongArray, windowUs: Long = 1_000_000): AudioMix = { from, to ->
-    val parts = ArrayList<ShortArray>()
+private fun <T> windowParts(starts: LongArray, windowUs: Long, from: Long, to: Long, read: (Long, Long) -> T): List<T> {
+    val parts = ArrayList<T>()
     var at = from
     while (at < to) {
         val w = (at / windowUs).toInt().coerceAtMost(starts.size - 1)
         val end = if (w == starts.size - 1) to else minOf(to, (w + 1) * windowUs)
-        parts += mix(starts[w] + at - w * windowUs, starts[w] + end - w * windowUs)
+        parts += read(starts[w] + at - w * windowUs, starts[w] + end - w * windowUs)
         at = end
     }
-    if (parts.size == 1) parts[0] else ShortArray(parts.sumOf { it.size }).also { joined -> var n = 0; parts.forEach { it.copyInto(joined, n); n += it.size } }
+    return parts
+}
+
+internal fun windowedMix(mix: AudioMix, starts: LongArray, windowUs: Long = 1_000_000): AudioMix {
+    val shorts: AudioMix = { from, to ->
+        val parts = windowParts(starts, windowUs, from, to, mix)
+        if (parts.size == 1) parts[0] else ShortArray(parts.sumOf { it.size }).also { joined -> var n = 0; parts.forEach { it.copyInto(joined, n); n += it.size } }
+    }
+    val source = mix as? FloatMix ?: return shorts
+    return object : AudioMix, FloatMix {
+        override fun invoke(startUs: Long, endUs: Long) = shorts(startUs, endUs)
+        override fun floats(startUs: Long, endUs: Long): FloatArray {
+            val parts = windowParts(starts, windowUs, startUs, endUs, source::floats)
+            return if (parts.size == 1) parts[0] else FloatArray(parts.sumOf { it.size }).also { joined -> var n = 0; parts.forEach { it.copyInto(joined, n); n += it.size } }
+        }
+    }
 }
 
 internal fun wavBytes(s: ExportSettings, totalUs: Long): Long =

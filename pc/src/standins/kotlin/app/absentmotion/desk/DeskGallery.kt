@@ -9,7 +9,7 @@ import android.content.mime
 
 object DeskGallery {
     private val images = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif", "svg", "tif", "tiff")
-    private val videos = DeskFiles.videoExtensions
+    private val videos = app.absentmotion.library.MediaFiles.galleryVideos
     private val ids = ConcurrentHashMap<Long, File>()
     private val durationFile get() = File(android.content.Desk.context.cacheDir, "device-media.json")
     private val durations: ConcurrentHashMap<String, Long> by lazy {

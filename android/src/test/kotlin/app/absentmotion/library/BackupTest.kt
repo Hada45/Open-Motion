@@ -82,6 +82,22 @@ class BackupTest {
         assertEquals(then + 86_400_000.0, dates.getValue(b).toDouble(), 2_000.0)
     }
 
+    @Test fun restoringWhileTheProjectIsInRecentlyDeletedKeepsBoth() {
+        val root = tmp.newFolder()
+        val store = ProjectStore(root)
+        val id = project(store, "Before", "old pixels")
+        val bytes = backup(root)
+        store.save(id, store.load(id)!!.withTitle("After"))
+        store.mediaDir(id).resolve("photo.png").writeText("new pixels")
+        store.delete(id, keep = true)
+        Backup.restore(store, root, ByteArrayInputStream(bytes))
+        val titles = store.list().associate { it.title to it.id }
+        assertEquals(setOf("After", "Before"), titles.keys)
+        assertEquals("new pixels", pictureOf(store, titles.getValue("After")))
+        assertEquals("old pixels", pictureOf(store, titles.getValue("Before")))
+        assertTrue(store.trashed().isEmpty())
+    }
+
     @Test fun restoringBesideChangedProjectsAddsCopiesAndNeverOverwrites() {
         val root = tmp.newFolder()
         val store = ProjectStore(root)

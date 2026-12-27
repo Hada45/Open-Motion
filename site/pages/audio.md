@@ -23,7 +23,7 @@ On the timeline an audio layer is a violet bar with its waveform. The tools are 
 
 ## Volume
 
-**Volume** (the speaker icon) opens the volume panel for sound clips and videos. The slider goes from 0 % to 150 % (default 100 %) and has a value box. It can be animated with the keyframe and easing buttons, which is how you make fade-ins and fade-outs. A clip at 0 % with no keyframes is muted, and the speaker icon shows it.
+**Volume** (the speaker icon) opens the volume panel for sound clips and videos. The slider goes from 0 % to 500 % (default 100 %) and has a value box. Under the percentage the box also shows the level in dB, for example 0.0 dB at 100 %. It can be animated with the keyframe and easing buttons, which is how you make fade-ins and fade-outs. A clip at 0 % with no keyframes is muted, and the speaker icon shows it.
 
 The first button of the panel, **Audio Effects**, opens the effects of the clip.
 
@@ -41,7 +41,7 @@ For a sound clip, **Effects** opens the effects library already on the **Audio**
 
 - Preset chips at the top replace the whole chain: **Radio**, **Telephone**, **Small Room**, **Hall**, **Stadium**, **Underwater**, **Echo**, **Bass Boost**, **Vocal Clarity** and **Noise Gate**.
 - Each row has a name, an eye (**Bypass** that effect) and a grip (**Reorder**: the order is the processing order).
-- **Add Audio Effect** offers the ten effects below. A clip can hold up to 16 units: every effect costs 1, **Voice Filter** costs 7.
+- **Add Audio Effect** offers the effects below. A clip can hold up to 16 units: every effect costs 1, **Voice Filter** costs 7.
 - The buttons in the left column **Bypass** all effects at once or **Delete all**.
 
 ![Audio effects: the preset chips (1), Bypass (2) and Reorder (3) for each effect, bypass all (4) and Delete all (5).](img/audio-fx.webp)
@@ -59,6 +59,13 @@ Each effect has a **Mix** slider (0 to 100 %) and its own sliders. Double-tap a 
 | **Noise Gate** | Threshold -100 to 0 dB (-50), Attack, Hold, Release, Range 0 to 100 dB |
 | **High Pitch** | Amount 0 to 12 semitones (5), shifts up |
 | **Low Pitch** | Amount 0 to 12 semitones (5), shifts down |
+| **Bass Boost** | Amount 0 to 18 dB (8), Frequency 40 to 250 Hz (110) |
+| **Bass & Treble** | Bass -12 to 12 dB and Treble -12 to 12 dB, both 0 at the start. Two simple tone controls. |
+| **Vibrato** | Rate 0.5 to 12 Hz (5), Depth 0 to 100 % (30) |
+| **Ring Modulator** | Frequency 5 to 5000 Hz (100) |
+| **8D Audio** | Turns the sound around the listener. **Seconds Per Turn** 1 to 30 (8), Width 0 to 100 %, **Room** 0 to 100 % (25) |
+| **Harmony** | Adds two copies of the sound at other pitches. **Voice 1 Pitch** and **Voice 2 Pitch** -12 to 12 semitones (4 and 7), **Voice 1 Level** (50 %) and **Voice 2 Level** (35 %) |
+| **Distortion** | Makes the sound loud and rough. **Drive** 0 to 60 dB (24), **Tone** 500 to 20000 Hz (9000), **Level** -36 to 12 dB (-6) |
 | **Voice Filter** | Pitch -12 to 12 semitones, Bass, Treble, Muffle, Thin, Fullness, Echo, Reverb, Ping-pong |
 
 Reverb and echo keep ringing after the clip ends, for up to ten seconds, and fade out. A limiter at the end of the chain is always on and cannot be edited; it keeps the total sound from clipping (the ceiling is -1 dB).
@@ -67,17 +74,36 @@ Reverb and echo keep ringing after the clip ends, for up to ten seconds, and fad
 
 Open **Effects > Voice filters** to see ten voices: **Helium**, **Deep**, **Bass Boost**, **Full Voice**, **Vocal Clarity**, **Echoey**, **Ethereal**, **Underwater**, **Cheap Mic** and **Telephone**. Picking one sets a single **Voice Filter** effect on the clip, which you can then fine tune in the audio effects. Picking another voice replaces it.
 
+### Effects that follow the sound
+
+Two effects of the effects library move or draw with the sound of the project, with no beat marks needed. Both have a **Sound** row: pick one sound layer, or leave **All sound** to follow everything that plays.
+
+- **Audio React** (**Move/Transform** category) moves the layer with the sound. **Follow** picks **Volume**, **Bass**, **Mids** or **Treble**. **Size**, **Turn**, **Move**, **Shake** and **Fade When Quiet** say what a loud sound does to the layer, **Ignore Below** skips quiet sound, and **Rise** and **Fall** set how quickly it reacts and relaxes.
+- **Audio Spectrum** (**Procedural** category) draws **Bars**, **Mirrored Bars**, a **Line** or a **Ring** that move with the sound, bass on the left and treble on the right. You set the number of bars (4 to 96), **Height**, **Resting Height**, **Gap**, **Roundness**, **Ring Size**, **Sensitivity**, **Smoothing**, two colors, **Color Across** and **Show Layer**. Without sound the bars rest.
+
 ## Reduce noise
 
 The **AI** tool for audio clips reduces background noise on the phone: see [AI tools](@ai-tools).
 
 ## Mark Beats
 
-**Mark Beats** is a tile in the tools of an audio layer, and an entry in the layer menu of any clip with sound. It listens to that clip alone and adds a bookmark on every beat it finds (the tempo can be between 60 and 180 beats per minute and the beats must follow a steady grid). Then cut your video on the bookmarks: they are snap points on the timeline. The **Beat** effects (Beat Zoom, Beat Shake, Beat Flash and the others) and **Particles** set to **On Beats** move on these bookmarks; without bookmarks they follow their BPM setting. It says "N beats marked", "No new beats found" or "Beats could not be found".
+**Beat Markers** is a tile in the tools of an audio layer, and **Mark Beats** an entry in the layer menu of any clip with sound. Both open the **Beats** window. It listens to that clip alone, on your device and without internet, and marks the beats it finds.
+
+The slider next to **Auto-generate** chooses how many marks you get:
+
+- **Light** marks the first beat of every bar and the drops.
+- The middle marks every beat.
+- **Intense** also marks the hits between the beats.
+
+**½×** and **2×** mark half or twice as many beats, **Shift** moves the marks between the beats. Move the sound with your finger and tap **Add beat** or **Delete beat** to change single marks. The tick saves them as bookmarks. Songs that change their speed and live recordings work too. Speech and sounds without a rhythm say "No beats found".
+
+Cut your video on the bookmarks: they are snap points on the timeline. The **Beat** effects (Beat Zoom, Beat Shake, Beat Flash and the others) and **Particles** set to **On Beats** move on these bookmarks; without bookmarks they follow their BPM setting.
 
 ## Record your voice
 
 **Add**, **Audio**, **Record** records your voice with the microphone. The first time, the app asks for permission to use the microphone. Tap the round button to start and again to stop, watching the timer and the level meter. Then tap **Use** to add the recording as an audio layer at the playhead, or **Retake** to record again. The preview pauses while you record.
+
+Turn on **Play the project while recording** to see and hear the project while you speak. It plays from the playhead, and the recording lands exactly where you spoke. Use headphones, or the microphone also picks up the sound of the project.
 
 ## Text to Speech
 

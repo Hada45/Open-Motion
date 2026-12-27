@@ -20,6 +20,7 @@ jboolean Java_app_absentmotion_media_FfampNative_framesRead(JNIEnv* e, jobject a
 void Java_app_absentmotion_media_FfampNative_framesClose(JNIEnv* a0, jobject a1, jlong h);
 jstring Java_app_absentmotion_media_FfampNative_openProblem(JNIEnv* e, jobject a1, jstring path);
 jboolean Java_app_absentmotion_media_FfampNative_divxDecoder(JNIEnv* a0, jobject a1);
+void Java_app_absentmotion_media_FfampNative_disableSystemEncoder(JNIEnv* a0, jobject a1);
 jstring Java_app_absentmotion_media_FfampNative_encoders(JNIEnv* e, jobject a1);
 jboolean Java_app_absentmotion_media_FfampNative_encoderWorks(JNIEnv* e, jobject a1, jstring codec, jint width, jint height, jint fps, jint bitrate, jboolean software);
 jlong Java_app_absentmotion_media_FfampNative_exportOpen(JNIEnv* e, jobject a1, jstring path, jstring codec, jint width, jint height, jint fps, jint bitrate, jint sound, jint soundBitrate, jint rate, jint channels, jstring pcmPath, jboolean software);
@@ -37,7 +38,7 @@ void Java_app_absentmotion_media_FfampNative_soundClose(JNIEnv* a0, jobject a1, 
 jdoubleArray Java_app_absentmotion_media_FfampNative_times(JNIEnv* e, jobject a1, jstring path, jboolean decoded, jdouble from);
 jstring Java_app_absentmotion_media_FfampNative_compress(JNIEnv* e, jobject a1, jstring input, jstring output, jlong startUs, jlong endUs, jint width, jint height, jint fps, jint bitrate, jint sound, jint soundBitrate, jboolean software, jboolean proxy, jobject progress);
 jstring Java_app_absentmotion_media_FfampNative_trim(JNIEnv* e, jobject a1, jstring input, jstring output, jlong startUs, jlong endUs, jobject progress);
-jstring Java_app_absentmotion_media_FfampNative_extractAudio(JNIEnv* e, jobject a1, jstring input, jstring output, jint how, jint bitrate, jobject progress);
+jstring Java_app_absentmotion_media_FfampNative_extractAudio(JNIEnv* e, jobject a1, jstring input, jstring output, jint how, jint bitrate, jint track, jlong startUs, jobject progress);
 jdoubleArray Java_app_absentmotion_media_FfampNative_reverse(JNIEnv* e, jobject a1, jstring input, jstring output, jlong startUs, jlong endUs, jobject progress);
 jdoubleArray Java_app_absentmotion_media_FfampNative_gifVideo(JNIEnv* e, jobject a1, jstring input, jstring colour, jstring matte, jobject progress);
 jstring Java_app_absentmotion_media_FfampNative_join(JNIEnv* e, jobject a1, jobjectArray inputs, jstring output, jboolean copy, jint width, jint height, jint fps, jint bitrate, jint soundBitrate, jobject progress);

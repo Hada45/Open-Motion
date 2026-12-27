@@ -36,6 +36,25 @@ class LayerStreamTest {
         }
     }
 
+    @Test fun soundsNeededLaterOpenOneAfterAnotherAndOpenOnesStay() {
+        val clips = AudioClip.of(sceneXml(*listOf(0, 200, 700, 900, 1200, 1300, 9000).mapIndexed { n, at -> """<audio id="${n + 1}" src="tone" startTime="$at" endTime="${at + 5000}" outTime="30000"/>""" }.toTypedArray()))
+        val streams = LinkedHashMap<Long, LayerStream>()
+        fun keep(soonMs: Double, later: Int = 0): Set<Long> { streams.keepFor(clips, 0.0, { false }, soonMs, later) { ToneSource(440.0) }; return streams.keys.toSet() }
+        try {
+            assertEquals(setOf(1L, 2L), keep(LayerStream.FIRST_MS))
+            val first = streams[1L]
+            assertEquals(setOf(1L, 2L, 3L), keep(LayerStream.SOON_MS))
+            assertEquals(setOf(1L, 2L, 3L, 4L), keep(LayerStream.SOON_MS, 1))
+            assertEquals(setOf(1L, 2L, 3L, 4L), keep(LayerStream.FIRST_MS))
+            assertEquals(setOf(1L, 2L, 3L, 4L, 5L), keep(LayerStream.SOON_MS, 1))
+            streams.keepFor(clips, 0.0, { false }) { ToneSource(440.0) }
+            assertEquals(setOf(1L, 2L, 3L, 4L, 5L, 6L), streams.keys)
+            assertTrue(streams[1L] === first)
+        } finally {
+            streams.values.forEach { it.close() }
+        }
+    }
+
     @Test fun aFailedStreamIsDroppedBeforeTheNextPlayAndAHealthyOneIsKept() {
         val damaged = object : PcmSource {
             override val durationUs = 0L

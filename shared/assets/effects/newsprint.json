@@ -1,0 +1,75 @@
+{
+ "id": "newsprint",
+ "name": "Newsprint",
+ "aliases": [
+  "Newspaper",
+  "Old Print"
+ ],
+ "category": "drawing",
+ "since": "6.0.0",
+ "description": "Prints the picture like an old newspaper: ink dots on paper, bigger where it is dark. Switch to CMYK for four-colour print. Bleed makes the ink edges uneven, Grain adds paper fibres.",
+ "params": [
+  {
+   "id": "cell",
+   "label": "Dot Size",
+   "type": "float",
+   "default": 8,
+   "min": 3,
+   "max": 60,
+   "step": 0.5
+  },
+  {
+   "id": "angle",
+   "label": "Angle",
+   "type": "angle",
+   "default": 45,
+   "min": -360,
+   "max": 360,
+   "step": 1
+  },
+  {
+   "id": "mode",
+   "label": "Ink",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Black and White",
+    "CMYK"
+   ]
+  },
+  {
+   "id": "contrast",
+   "label": "Contrast",
+   "type": "float",
+   "default": 1.2,
+   "min": 0.2,
+   "max": 3,
+   "step": 0.01
+  },
+  {
+   "id": "paper",
+   "label": "Paper Color",
+   "type": "color",
+   "default": "#f0e6cc"
+  },
+  {
+   "id": "bleed",
+   "label": "Ink Bleed",
+   "type": "float",
+   "default": 0.35,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "grain",
+   "label": "Paper Grain",
+   "type": "float",
+   "default": 0.4,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float cell;\nuniform float angle;\nuniform float mode;\nuniform float contrast;\nlayout(color) uniform half4 paper;\nuniform float bleed;\nuniform float grain;\nfloat hash(float2 p) {\n    float3 q = fract(float3(p.xyx) * 0.1031);\n    q += dot(q, q.yzx + 33.33);\n    return fract((q.x + q.y) * q.z);\n}\nfloat vnoise(float2 p) {\n    float2 i = floor(p), f = fract(p);\n    f = f * f * (3.0 - 2.0 * f);\n    return mix(mix(hash(i), hash(i + float2(1, 0)), f.x), mix(hash(i + float2(0, 1)), hash(i + float2(1, 1)), f.x), f.y);\n}\nfloat4 inkAt(float2 w) {\n    half4 c = unpremul(image.eval(clamp(w, float2(0.5), size - 0.5)));\n    float3 v = clamp((float3(c.rgb) - 0.5) * contrast + 0.5, 0.0, 1.0);\n    float k = 1.0 - max(v.r, max(v.g, v.b));\n    float d = max(1.0 - k, 0.001);\n    float3 cmy = (1.0 - v - k) / d;\n    if (mode < 0.5) {\n        float l = dot(v, float3(0.2126, 0.7152, 0.0722));\n        return float4(1.0 - l, 0.0, 0.0, 0.0);\n    }\n    return float4(cmy, k);\n}\nfloat screenCover(float2 coord, float ang, int ch, float s, float edge) {\n    float a = radians(ang), cs = cos(a), sn = sin(a);\n    float2 q = coord - size * 0.5;\n    float2 p = float2(cs * q.x + sn * q.y, -sn * q.x + cs * q.y);\n    float2 g = floor(p / s - 0.5);\n    float cov = 0.0;\n    for (int j = 0; j < 2; j++) {\n        for (int i = 0; i < 2; i++) {\n            float2 m = (g + float2(float(i), float(j)) + 0.5) * s;\n            float2 w = float2(cs * m.x - sn * m.y, sn * m.x + cs * m.y) + size * 0.5;\n            float4 v = inkAt(w);\n            float amount = ch == 0 ? v.x : (ch == 1 ? v.y : (ch == 2 ? v.z : v.w));\n            float rough = 1.0 + bleed * 0.5 * (vnoise(coord * 0.45 + float2(float(ch) * 17.0, 3.0)) - 0.5);\n            amount = clamp(amount, 0.0, 1.0);\n            float r = mix(0.5642, 0.7071, amount * amount * amount) * s * sqrt(amount) * rough;\n            cov = max(cov, clamp((r - distance(p, m)) / edge + 0.5, 0.0, 1.0));\n        }\n    }\n    return cov;\n}\nhalf4 main(float2 coord) {\n    half4 here = image.eval(coord);\n    float s = max(cell, 2.0);\n    float edge = 0.8 + bleed * s * 0.12;\n    float fib = vnoise(coord * 0.9) * 0.6 + vnoise(coord * float2(0.15, 1.7)) * 0.4;\n    float speck = hash(floor(coord * 0.8));\n    float3 paperC = float3(paper.rgb) * (1.0 - grain * 0.16 * (fib - 0.5) * 2.0 - grain * 0.05 * speck);\n    float3 rgb;\n    float drop = 1.0 - grain * 0.5 * step(0.86, hash(floor(coord)));\n    if (mode < 0.5) {\n        float cov = screenCover(coord, angle, 0, s, edge) * drop;\n        rgb = mix(paperC, float3(0.09, 0.085, 0.08), cov * 0.94);\n    } else {\n        float cc = screenCover(coord, angle + 15.0 - 45.0, 0, s, edge);\n        float cm = screenCover(coord, angle + 75.0 - 45.0, 1, s, edge);\n        float cy = screenCover(coord, angle - 45.0, 2, s, edge);\n        float ck = screenCover(coord, angle, 3, s, edge);\n        rgb = paperC;\n        rgb *= mix(float3(1.0), float3(0.12, 0.58, 0.86), cc * drop);\n        rgb *= mix(float3(1.0), float3(0.88, 0.16, 0.48), cm * drop);\n        rgb *= mix(float3(1.0), float3(0.98, 0.88, 0.14), cy * drop);\n        rgb *= mix(float3(1.0), float3(0.1, 0.09, 0.085), ck * drop * 0.95);\n    }\n    return half4(half3(rgb) * here.a, here.a);\n}"
+}

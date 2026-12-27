@@ -22,7 +22,7 @@ class DateHeaderTest {
             val text = header(language.tag)
             assertTrue("${language.tag}: $text", "2026" in text && "20" in text)
             assertTrue("${language.tag}: $text", text.none { Character.isDigit(it) && it !in '0'..'9' })
-            assertNotEquals(language.tag, header("en"), text)
+            if (language != AppLanguage.EnglishUk) assertNotEquals(language.tag, header("en"), text)
         }
         assertTrue(header("ar").contains("أكتوبر") || header("ar").contains("تشرين"))
         assertTrue(header("ru").contains("октября"))

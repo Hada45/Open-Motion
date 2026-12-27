@@ -29,7 +29,7 @@ internal object PackUpdates {
         context: Context,
         catalog: EffectCatalog,
         now: Long = System.currentTimeMillis(),
-        http: (UpdateSource) -> TrustedHttp = { TrustedHttp(it) },
+        http: (UpdateSource) -> TrustedHttp = { TrustedHttp(it, quiet = true) },
     ): PackUpdate? {
         val prefs = prefs(context)
         val known = catalog.definitions.mapNotNull { it.addedPack }.toSet()

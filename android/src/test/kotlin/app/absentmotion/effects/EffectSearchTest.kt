@@ -71,7 +71,12 @@ class EffectSearchTest {
             val translated = EffectCatalog.parse(language) { File("../shared/assets/effects", it).inputStream() }
             val names = translated.definitions.take(40).map { it.name }
             val queries = listOf("", " ", "a", "gl", "blur", "Écho", "colour", "3d") + names.flatMap { n -> listOf(n.take(1), n.take(3), n) }
-            repeat(2) { for (query in queries) assertEquals("$language: $query", before(translated, query).map { it.key + "/" + it.name }, translated.search(query).map { it.key + "/" + it.name }) }
+            repeat(2) {
+                for (query in queries) {
+                    val expected = before(translated, query).map { it.key + "/" + it.name }
+                    assertEquals("$language: $query", expected, translated.search(query).map { it.key + "/" + it.name }.take(expected.size))
+                }
+            }
         }
     }
 

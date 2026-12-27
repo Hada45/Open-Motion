@@ -30,6 +30,9 @@ internal val Layer.picksFrames: Boolean get() = isPlainGroup || (kind == "embedS
 
 internal fun Layer.withPickedFrame(frame: Int): Layer = withValue(FrameRef, formatFloats(floatArrayOf(frame.toFloat()))).withFrameHold()
 
+internal fun Layer.withPickedLabel(from: Int, play: app.absentmotion.model.LabelPlay): Layer =
+    withValue(FrameRef, formatFloats(floatArrayOf(from.toFloat(), play.ordinal + 1f))).withFrameHold()
+
 internal fun Layer.withFrameHold(): Layer {
     val element = element(FrameRef) ?: return this
     val here = element.keyframeAt(snap)
@@ -139,7 +142,7 @@ internal fun Scene.ungrouped(id: Long): Scene? {
     if (loose.isEmpty()) return host.remove(id)
     val known = media.map { it.uri }.toSet()
     val newMedia = clipped.node.children.filter { it.name == "media" && it["uri"] !in known }
-    val result = Scene(host.node.copy(children = newMedia + host.node.children.flatMap { if (it === plain.node) loose else listOf(it.withoutValueLinks(setOf(id))) }))
+    val result = Scene(host.node.copy(children = newMedia + host.node.children.flatMap { if (it === plain.node) loose else listOf(it.withoutValueLinks(setOf(id)).let { n -> if (n["lookAt"] == "$id") n.with("lookAt", null) else n }) }))
     return result.withLayers(result.layers).withoutOrphanMedia(node.mediaUris())
 }
 

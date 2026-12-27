@@ -113,6 +113,10 @@ class DeskParityToolsTest {
         assertEquals(listOf("one", "few", "many", "many"), listOf(1, 3, 5, 11).map { s.pluralCategory("uk", it) })
         assertEquals(listOf("zero", "two", "few", "many", "other"), listOf(0, 2, 7, 11, 100).map { s.pluralCategory("ar", it) })
         assertEquals(listOf("one", "other"), listOf(0, 0).mapIndexed { i, n -> s.pluralCategory(if (i == 0) "fr" else "en", n) })
+        assertEquals(listOf("few", "one", "few", "few", "other", "other", "few", "other"), listOf(0, 1, 2, 19, 20, 100, 101, 120).map { s.pluralCategory("ro", it) })
+        assertEquals(listOf("other", "one", "other", "many"), listOf(0, 1, 2, 1_000_000).map { s.pluralCategory("pt-PT", it) })
+        assertEquals(listOf("one", "one", "other", "many"), listOf(0, 1, 2, 1_000_000).map { s.pluralCategory("pt", it) })
+        for (language in listOf("ta", "te")) assertEquals(listOf("other", "one", "other"), listOf(0, 1, 2).map { s.pluralCategory(language, it) })
     }
 
     @Test fun theRightInstallerIsPickedForTheSystem() {
@@ -151,8 +155,7 @@ class DeskParityToolsTest {
             camera.startRecording()
             assertTrue(camera.starting && !camera.recording)
             assertNull(runBlocking { camera.stopRecording() })
-            waitFor("the recording") { camera.recording }
-            assertFalse(camera.starting)
+            waitFor("the recording") { camera.recording && !camera.starting }
             assertTrue(System.currentTimeMillis() - camera.startedAt < 1000)
             Thread.sleep(2500)
             val video = runBlocking { camera.stopRecording() }!!
@@ -200,8 +203,7 @@ class DeskParityToolsTest {
                 onNodeWithText(Strings.get(R.string.camera_photo)).performClick()
                 mainClock.advanceTimeBy(300)
                 onNodeWithContentDescription(Strings.get(R.string.camera_take_photo)).performClick()
-                waitUntil(timeoutMillis = 30_000) { editor.scene.layers.size > layers }
-                assertTrue(!editor.cameraOpen)
+                waitUntil(timeoutMillis = 30_000) { editor.scene.layers.size > layers && !editor.cameraOpen }
                 val pictures = MediaStoreExport(android.content.Desk.context).folder("image/jpeg")
                 assertTrue("the photo is kept in the pictures folder", pictures.listFiles().orEmpty().any { it.name.startsWith("photo-") })
                 assertFalse("nothing is left in the hidden cache", File(android.content.Desk.context.cacheDir, "camera").exists())

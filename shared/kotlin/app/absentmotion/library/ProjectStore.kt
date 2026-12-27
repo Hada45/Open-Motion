@@ -41,6 +41,8 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
 
     val versions = ProjectVersions(File(dir, "versions"))
 
+    val folders by lazy { Folders.at(root) }
+
     private val index = File(root, "projects.index")
     private var indexRead = false
     private class LinkScan(val modified: Long, val length: Long, val links: Set<String>)
@@ -245,6 +247,19 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
 
     fun text(id: String): String? = runCatching { sceneFile(id).readText() }.getOrNull()
 
+    fun usedMedia(context: Context): List<app.absentmotion.media.DeviceMedia> {
+        val seen = HashSet<String>()
+        return list().sortedByDescending { it.modified }.flatMap { project ->
+            text(project.id)?.let { MediaTag.findAll(it) }.orEmpty().mapNotNull { tag ->
+                val media = runCatching { app.absentmotion.model.MediaDeclaration(XmlNode.parse(tag.value)) }.getOrNull() ?: return@mapNotNull null
+                val video = media.type.startsWith("video/")
+                if (!video && !media.type.startsWith("image/") || !seen.add(media.uri)) return@mapNotNull null
+                val uri = runCatching { android.net.Uri.parse(openableUri(media.uri)) }.getOrNull()?.takeIf { uri -> runCatching { context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } }.getOrNull() == true } ?: return@mapNotNull null
+                app.absentmotion.media.DeviceMedia(uri, media.title, "", project.title, video, (media.duration / 1000).coerceAtLeast(0), project.modified, project.modified, svg = media.type == "image/svg+xml")
+            }
+        }
+    }
+
     fun exists(id: String): Boolean = runCatching { sceneFile(id).exists() }.getOrDefault(false)
 
     fun newId(taken: Collection<String> = emptyList()): String {
@@ -269,7 +284,9 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
     fun duplicate(id: String): String? {
         val source = load(id) ?: return null
         val copy = newId()
-        var scene = source.withTitle(AppText.get(R.string.edit_layer_copy_name, source.title))
+        val name = AppText.get(R.string.edit_layer_copy_name, source.title)
+        val taken = list().mapTo(HashSet()) { it.title }
+        var scene = source.withTitle(if (name in taken) generateSequence(2) { it + 1 }.map { "$name $it" }.first { it !in taken } else name)
         val from = mediaDir(id)
         try {
             if (from.isDirectory) {
@@ -285,6 +302,7 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
             throw e
         }
         runCatching { thumbnailFile(id).takeIf { it.exists() }?.copyTo(thumbnailFile(copy), overwrite = true) }
+        folders.follow(id, copy)
         return copy
     }
 
@@ -315,10 +333,18 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
         versions.delete(from)
     }
 
-    fun delete(id: String, aiDir: File? = null) = delete(listOf(id), aiDir)
+    fun delete(id: String, aiDir: File? = null, keep: Boolean = false) = delete(listOf(id), aiDir, keep)
 
-    fun delete(all: Collection<String>, aiDir: File? = null) {
+    fun delete(all: Collection<String>, aiDir: File? = null, keep: Boolean = false) {
         val ids = all.toSet()
+        if (!keep) this.folders.move(ids, null)
+        fun discard(file: File, entry: String) {
+            if (!keep || !file.exists()) { file.deleteRecursively(); return }
+            val place = File(File(trashRoot, entry), file.path.removePrefix(root.path).trimStart('/', '\\'))
+            place.parentFile?.mkdirs()
+            if (!file.renameTo(place)) { file.copyRecursively(place, overwrite = true); file.deleteRecursively() }
+        }
+        if (keep) for (id in ids.filter { safeSegment(it) }) File(trashRoot, id).also { it.deleteRecursively(); it.mkdirs(); runCatching { File(it, "deleted").writeText(System.currentTimeMillis().toString()) } }
         val ownUris = LinkedHashSet<String>()
         for (id in ids) {
             for (file in listOf(sceneFile(id)) + versions.list(id).map { it.file }) {
@@ -327,15 +353,15 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
         }
         val owners = (ids + ownUris.mapNotNull(::ownerOf)).distinct()
         for (id in ids) {
-            sceneFile(id).delete()
-            thumbnailFile(id).delete()
+            discard(sceneFile(id), id)
+            discard(thumbnailFile(id), id)
             recoveryFile(id).delete()
-            versions.delete(id)
+            if (safeSegment(id)) discard(versions.dir(id), id)
         }
         val damaged = ArrayList<String>()
         var unreadable = false
         val others by lazy {
-            (dir.listFiles { f -> f.extension == "xml" }.orEmpty().toList() + File(root, "templates").listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "scene.xml") }.filter { it.exists() })
+            (dir.listFiles { f -> f.extension == "xml" }.orEmpty().toList() + File(root, "templates").listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "scene.xml") }.filter { it.exists() } + trashedScenes().filter { it.nameWithoutExtension !in ids })
                 .flatMapTo(HashSet()) { f ->
                     if (unreadable) return@flatMapTo emptyList()
                     val text = try { f.readText() } catch (e: Exception) { unreadable = true; return@flatMapTo emptyList() } catch (e: OutOfMemoryError) { unreadable = true; return@flatMapTo emptyList() }
@@ -372,15 +398,63 @@ class ProjectStore(private val root: File, private val dropProxies: (Collection<
             folder.listFiles()?.filter { f ->
                 val uri = f.toURI().toString()
                 !mentioned(uri) && if (f.isDirectory) used.none { it.startsWith(uri) } else uri !in used
-            }?.forEach { it.deleteRecursively() }
+            }?.forEach { discard(it, if (owner in ids) owner else ids.first()) }
             folder.delete()
         }
-        aiDir?.listFiles()?.filter { f -> f.isFile && used.none { it.endsWith("/" + f.name) } && !mentioned("/" + f.name) }?.forEach { it.delete() }
+        aiDir?.listFiles()?.filter { f -> f.isFile && used.none { it.endsWith("/" + f.name) } && !(keep && ownUris.any { it.endsWith("/" + f.name) }) && !mentioned("/" + f.name) }?.forEach { it.delete() }
+    }
+
+    class Trashed(val id: String, val title: String, val deleted: Long, val thumbnail: File?)
+
+    private val trashRoot = File(root, "trash")
+
+    val hasTrash: Boolean get() = trashedScenes().isNotEmpty()
+
+    private fun trashedScenes(): List<File> = trashRoot.listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "projects/${it.name}.xml") }.filter { it.isFile }
+
+    private fun deletedAt(entry: File): Long = runCatching { File(entry, "deleted").readText().trim().toLong() }.getOrNull() ?: entry.lastModified()
+
+    fun trashed(): List<Trashed> = trashRoot.listFiles { f -> f.isDirectory && safeSegment(f.name) }.orEmpty().mapNotNull { entry ->
+        val scene = File(entry, "projects/${entry.name}.xml").takeIf { it.isFile } ?: return@mapNotNull null
+        Trashed(entry.name, damagedTitle(runCatching { scene.bufferedReader().use { it.readPrefix() } }.getOrNull()), deletedAt(entry), File(entry, "projects/${entry.name}.png").takeIf { it.exists() })
+    }.sortedByDescending { it.deleted }
+
+    fun purgeTrash(aiDir: File? = null, now: Long = System.currentTimeMillis(), days: Long = 30) {
+        for (entry in trashRoot.listFiles { f -> f.isDirectory }.orEmpty()) {
+            if (now - deletedAt(entry) > days * 86_400_000L) deleteNow(entry.name, aiDir)
+        }
+    }
+
+    fun deleteNow(id: String, aiDir: File? = null) {
+        if (restoreTrashed(id)) delete(id, aiDir) else if (safeSegment(id)) File(trashRoot, id).deleteRecursively()
+    }
+
+    fun restoreTrashed(id: String): Boolean {
+        val entry = File(trashRoot, id).takeIf { safeSegment(id) && it.isDirectory } ?: return false
+        if (sceneFile(id).exists()) return false
+        fun back(from: File, to: File) {
+            if (from.isDirectory) from.listFiles().orEmpty().forEach { back(it, File(to, it.name)) }
+            else if (from.exists() && !to.exists()) {
+                to.parentFile?.mkdirs()
+                if (!from.renameTo(to)) { from.copyTo(to); from.delete() }
+            }
+        }
+        back(File(entry, "media"), File(root, "media"))
+        File(entry, "projects/$id.xml").setLastModified(System.currentTimeMillis())
+        back(File(entry, "projects"), dir)
+        entry.deleteRecursively()
+        val media = folderUri(File(root, "media"))
+        val missing = load(id)?.node?.keptUris().orEmpty().map(::fileForm).filter { it.startsWith(media) }.map { runCatching { File(java.net.URI(it)) }.getOrNull() }.filter { it != null && !it.exists() }
+        for (file in missing) file?.let { lost ->
+            val inside = lost.path.removePrefix(root.path).trimStart('/', '\\')
+            trashRoot.listFiles { f -> f.isDirectory }.orEmpty().map { File(it, inside) }.firstOrNull { it.isFile }?.let { back(it, lost) }
+        }
+        return true
     }
 
     fun inMediaFolder(uri: String): Boolean = ownerOf(uri) != null
 
-    fun mentions(part: String): Boolean = (dir.listFiles { f -> f.extension == "xml" }.orEmpty().toList() + File(root, "templates").listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "scene.xml") })
+    fun mentions(part: String): Boolean = (dir.listFiles { f -> f.extension == "xml" }.orEmpty().toList() + File(root, "templates").listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "scene.xml") } + trashedScenes())
         .any { f -> f.exists() && runCatching { f.readText().contains(part) }.getOrDefault(true) }
 
     private fun ownerOf(uri: String): String? {
@@ -450,6 +524,8 @@ private fun unreadable(name: String, error: Throwable) {
 }
 
 internal fun projectScene(text: String): Scene? = runCatching { Scene.parse(text) }.getOrNull()?.takeIf(::validProjectScene)
+
+private val MediaTag = Regex("<media\\s[^>]*/>")
 
 private fun validProjectScene(scene: Scene): Boolean = run {
     scene.node.name == "scene" && (scene.node["width"]?.toIntOrNull() ?: 0) > 0 && (scene.node["height"]?.toIntOrNull() ?: 0) > 0

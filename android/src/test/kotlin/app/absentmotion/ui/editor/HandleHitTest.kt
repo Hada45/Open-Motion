@@ -2,11 +2,14 @@ package app.absentmotion.ui.editor
 
 import androidx.compose.ui.geometry.Offset
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HandleHitTest {
     private fun square(side: Float) = listOf(Offset(0f, 0f), Offset(side, 0f), Offset(side, side), Offset(0f, side))
-    private fun handles(side: Float) = square(side).let { c -> c + List(4) { (c[it] + c[(it + 1) % 4]) / 2f } }
+    private fun handles(c: List<Offset>) = c + List(4) { (c[it] + c[(it + 1) % 4]) / 2f }
+    private fun handles(side: Float) = handles(square(side))
 
     @Test fun aTouchTwentyFivePixelsAwayNowCatchesTheCorner() {
         val reach = HandleHit.reach(square(400f), 1f)
@@ -38,5 +41,17 @@ class HandleHitTest {
         val point = List(8) { Offset(50f, 50f) }
         assertEquals(-1, HandleHit.at(point, Offset(50f, 50f), HandleHit.reach(point.take(4), 1f)))
         assertEquals(-1, HandleHit.at(emptyList(), Offset(50f, 50f), 20f))
+    }
+
+    @Test fun aFlatTextDraggedByItsMiddleMovesBecauseItsUpperAndLowerHandleCannotScaleIt() {
+        val text = listOf(Offset(0f, 0f), Offset(104f, 0f), Offset(104f, 15f), Offset(0f, 15f))
+        val middle = Offset(52f, 7.5f)
+        val touched = HandleHit.at(handles(text), Offset(52f, 7f), HandleHit.reach(text, 1f))
+        assertEquals(4, touched)
+        assertTrue(handleStuck(touched, text, middle, 8f))
+        for (usable in listOf(0, 1, 2, 3, 5, 7)) assertFalse("$usable", handleStuck(usable, text, middle, 8f))
+        for (side in 4..7) assertFalse("$side", handleStuck(side, square(40f), Offset(20f, 20f), 8f))
+        assertFalse(handleStuck(-1, text, middle, 8f))
+        assertFalse(handleStuck(9, text, middle, 8f))
     }
 }

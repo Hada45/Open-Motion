@@ -30,10 +30,12 @@ REWRITE_IMPORTS = ['import androidx.compose.ui.res.stringResource', 'import app.
 FOLDERS = {'en': 'values', 'id': 'values-in', 'hi': 'values-hi', 'pt-BR': 'values-pt-rBR', 'es': 'values-es', 'fil': 'values-fil',
            'vi': 'values-vi', 'th': 'values-th', 'ms': 'values-ms', 'ar': 'values-ar', 'fa': 'values-fa', 'tr': 'values-tr', 'ru': 'values-ru', 'bn': 'values-bn',
            'es-ES': 'values-es-rES', 'ur': 'values-ur', 'ja': 'values-ja', 'ko': 'values-ko', 'zh-TW': 'values-zh-rTW', 'zh-CN': 'values-zh-rCN',
-           'fr': 'values-fr', 'de': 'values-de', 'it': 'values-it', 'pl': 'values-pl', 'nl': 'values-nl', 'uk': 'values-uk'}
+           'fr': 'values-fr', 'de': 'values-de', 'it': 'values-it', 'pl': 'values-pl', 'nl': 'values-nl', 'uk': 'values-uk',
+           'en-GB': 'values-en-rGB', 'pt-PT': 'values-pt-rPT', 'ta': 'values-ta', 'ro': 'values-ro', 'te': 'values-te'}
+PARTIAL = {'en-GB'}
 JAVA_WORDS = {'new', 'default', 'switch', 'case', 'do', 'final', 'private', 'public', 'static', 'void', 'int', 'char', 'this', 'super', 'throw', 'goto', 'const', 'package', 'native', 'long', 'short', 'byte', 'float', 'double', 'boolean', 'catch', 'enum', 'extends', 'implements', 'interface', 'instanceof', 'protected', 'synchronized', 'throws', 'transient', 'volatile', 'abstract', 'strictfp', 'null', 'true', 'false'}
 PLACEHOLDER = re.compile(r'%%|%(\d+\$)?[sdf]')
-SEVERAL = {'values-fil': {'one'}, 'values-hi': {'one'}, 'values-pt-rBR': {'one'}, 'values-ru': {'one', 'few', 'many'}, 'values-fa': {'one'}, 'values-ar': {'few', 'many'}, 'values-bn': {'one'}, 'values-fr': {'one'}, 'values-pl': {'few', 'many'}, 'values-uk': {'one', 'few', 'many'}}
+SEVERAL = {'values-fil': {'one'}, 'values-hi': {'one'}, 'values-pt-rBR': {'one'}, 'values-ru': {'one', 'few', 'many'}, 'values-fa': {'one'}, 'values-ar': {'few', 'many'}, 'values-bn': {'one'}, 'values-fr': {'one'}, 'values-pl': {'few', 'many'}, 'values-uk': {'one', 'few', 'many'}, 'values-ro': {'few'}}
 LETTER = re.compile('[A-Za-z\u00c0-\uffff]')
 ARABIC = re.compile('[\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff]')
 RLM = '\u200f'
@@ -347,7 +349,7 @@ def coverage_problems(tags):
         asset = EFFECTS / 'i18n' / f'{tag}.json'
         effects = flatten_effect_asset(json.loads(asset.read_text(encoding='utf-8')), units) if asset.is_file() else {}
         missing = sorted(key for key in units if not isinstance(effects.get(key), str) or not effects[key].strip())
-        if missing:
+        if missing and tag not in PARTIAL:
             problems.append(f'{tag}: {len(missing)} missing effect translation units: ' + ', '.join(missing))
     return problems
 
@@ -375,7 +377,7 @@ def check():
         names, local_names = {k.split('#')[0] for k in english}, {k.split('#')[0] for k in local}
         missing = sorted(names - local_names)
         extra = sorted(local_names - names)
-        if missing:
+        if missing and tag not in PARTIAL:
             problems.append(f'{folder}: {len(missing)} missing translations: ' + ', '.join(missing))
         if extra:
             problems.append(f'{folder}: {len(extra)} not in English: ' + ', '.join(extra))

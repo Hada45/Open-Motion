@@ -1085,6 +1085,24 @@ static void test_malformed(void) {
     }
 }
 
+static void test_stop_while_loading(void) {
+    static char sig[1002] = ":";
+    static uint8_t code[2005] = { 0x00, 0x0E, 0xD0, 0x0F };
+    ToolWasmLimits l = lim(1 << 20);
+    WasmInstance* w;
+    Buf b;
+    memset(sig + 1, 'i', 1000);
+    b = one(sig, "", code, sizeof code, 0);
+    w = wasm_instantiate(b.b, b.n, &l, err, sizeof err);
+    CHECK(w != NULL, "large branch table: %s", err);
+    if (w) wasm_free(w);
+    stop_flag = 1;
+    w = wasm_instantiate(b.b, b.n, &l, err, sizeof err);
+    CHECK(!w && strcmp(err, "stopped") == 0, "loading goes on after a stop: %s", err);
+    if (w) wasm_free(w);
+    stop_flag = 0;
+}
+
 static void test_inventory(void) {
     static char out[16384];
     size_t n;
@@ -1350,6 +1368,7 @@ int main(int argc, char** argv) {
     test_handmade();
     test_invalid();
     test_malformed();
+    test_stop_while_loading();
     test_inventory();
     CHECK(live == 0, "C API leaked %ld blocks", live);
     js_round(1);

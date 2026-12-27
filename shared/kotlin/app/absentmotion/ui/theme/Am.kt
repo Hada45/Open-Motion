@@ -72,6 +72,7 @@ data class Palette(
     val PressHome: Color,
     val SelectionBorder: Color? = null,
     val SelectionHandle: Color? = null,
+    val KeyDiamond: Color? = null,
 ) {
     fun toMap(): Map<String, Color> = linkedMapOf(
         "TopBar" to TopBar,
@@ -138,6 +139,7 @@ data class Palette(
         "PressHome" to PressHome,
         "SelectionBorder" to (SelectionBorder ?: Accent),
         "SelectionHandle" to (SelectionHandle ?: OnDark),
+        "KeyDiamond" to (KeyDiamond ?: Color.White),
     )
 
     companion object {
@@ -206,6 +208,7 @@ data class Palette(
             "PressHome",
             "SelectionBorder",
             "SelectionHandle",
+            "KeyDiamond",
         )
 
         fun from(colours: Map<String, Color>, base: Palette = AbsentMotion): Palette = Palette(
@@ -273,6 +276,7 @@ data class Palette(
             PressHome = colours["PressHome"] ?: base.PressHome,
             SelectionBorder = colours["SelectionBorder"]?.takeIf { it != (colours["Accent"] ?: base.Accent) },
             SelectionHandle = colours["SelectionHandle"]?.takeIf { it != (colours["OnDark"] ?: base.OnDark) },
+            KeyDiamond = colours["KeyDiamond"]?.takeIf { it != Color.White },
         )
 
         val AbsentMotion = Palette(
@@ -570,4 +574,5 @@ object Am {
     val PressHome: Color get() = palette.PressHome
     val SelectionBorder: Color get() = palette.SelectionBorder ?: palette.Accent
     val SelectionHandle: Color get() = palette.SelectionHandle ?: palette.OnDark
+    val KeyDiamond: Color get() = palette.KeyDiamond ?: Color.White
 }

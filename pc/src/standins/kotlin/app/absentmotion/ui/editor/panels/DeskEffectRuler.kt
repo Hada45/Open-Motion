@@ -38,7 +38,7 @@ private const val RestMs = 350L
 internal fun EffectRuler(
     value: Float, step: Float, min: Float, max: Float, enabled: Boolean,
     onStart: () -> Unit, onValue: (Float) -> Unit, onEnd: () -> Unit,
-    modifier: Modifier = Modifier, default: Float? = null, vibrate: Boolean = true,
+    modifier: Modifier = Modifier, default: Float? = null, vibrate: Boolean = true, between: Boolean = false,
 ) {
     val density = LocalDensity.current.density
     val spacing = 5.5f * density

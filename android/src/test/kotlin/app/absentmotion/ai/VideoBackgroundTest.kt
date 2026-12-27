@@ -83,6 +83,29 @@ class VideoBackgroundTest {
         assertEquals(0xFFFFFFFF.toInt(), full[0])
     }
 
+    @Test fun everyPixelIsConvertedFromItsOwnBrightnessAndTheColourOfItsBlock() {
+        val random = java.util.Random(7)
+        fun plane(size: Int) = ByteBuffer.wrap(ByteArray(size).also(random::nextBytes))
+        for ((left, top, pixel) in listOf(Triple(0, 0, 1), Triple(3, 1, 2), Triple(2, 5, 1))) {
+            val yuv = Yuv(plane(40 * 30), 40, 1, plane(40 * 16), plane(40 * 16), 40, pixel, left, top, 21, 13)
+            for ((w, h) in listOf(21 to 13, 9 to 7, 40 to 26)) for (standard in listOf(0, 1, 6)) for (full in listOf(false, true)) {
+                val (kr, kb) = when (standard) { 1 -> 0.2126f to 0.0722f; 6 -> 0.2627f to 0.0593f; else -> 0.299f to 0.114f }
+                val got = yuv.argb(w, h, standard, full)
+                for (j in 0 until h) for (i in 0 until w) {
+                    val sx = ((i + 0.5f) * 21 / w).toInt() + left
+                    val sy = ((j + 0.5f) * 13 / h).toInt() + top
+                    fun at(b: ByteBuffer, k: Int) = (b.get(k).toInt() and 0xFF).toFloat()
+                    val luma = (at(yuv.y, sy * 40 + sx) - if (full) 0f else 16f) * if (full) 1f else 255f / 219
+                    val cb = (at(yuv.u, sy / 2 * 40 + sx / 2 * pixel) - 128) * if (full) 1f else 255f / 224
+                    val cr = (at(yuv.v, sy / 2 * 40 + sx / 2 * pixel) - 128) * if (full) 1f else 255f / 224
+                    val wanted = listOf(luma + 2 * (1 - kr) * cr, luma - (2 * kr * (1 - kr) * cr + 2 * kb * (1 - kb) * cb) / (1 - kr - kb), luma + 2 * (1 - kb) * cb)
+                    val pixelValue = got[j * w + i]
+                    assertEquals("$w x $h at $i, $j", wanted.map { Math.round(it).coerceIn(0, 255) }, listOf(16, 8, 0).map { pixelValue shr it and 0xFF })
+                }
+            }
+        }
+    }
+
     private fun video(effects: List<XmlNode> = emptyList()) = videoLayer(
         500, 2500, inTime = 1000, outTime = 3000, speed = "1.5", uri = "v.mp4", attrs = mapOf("label" to "Clip", "mediaFillMode" to "fill", "s" to ".rect"), children = effects,
     ).withTransform("location", 300f, 400f, 0f).withTransform("rotation", 90f).withProp("size", "vec2", 100f, 100f)

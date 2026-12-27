@@ -16,7 +16,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-internal class SplitCandidate(val logits: FloatArray, val mask: BooleanArray, val score: Float, val area: Int)
+internal class SplitCandidate(val logits: FloatArray, val mask: BooleanArray, val score: Float, val area: Int, val loose: Boolean = false)
 
 internal class SplitPlan(val labels: IntArray, val parts: List<SplitCandidate>, val background: Boolean)
 
@@ -605,29 +605,29 @@ internal object SplitLayers {
         return out to (rw to rh)
     }
 
-    fun candidates(logits: FloatArray, scores: FloatArray, masks: Int, validW: Int, validH: Int): List<SplitCandidate> {
+    fun candidates(logits: FloatArray, scores: FloatArray, masks: Int, validW: Int, validH: Int, loose: Boolean = false): List<SplitCandidate> {
         val plane = LOW * LOW
         val total = validW * validH
         return (0 until masks).mapNotNull { k ->
             val slice = logits.copyOfRange(k * plane, (k + 1) * plane)
-            var loose = 0
+            var wide = 0
             var tight = 0
             var area = 0
             val mask = BooleanArray(plane)
             for (y in 0 until validH) for (x in 0 until validW) {
                 val v = slice[y * LOW + x]
-                if (v > -1f) loose++
+                if (v > -1f) wide++
                 if (v > 1f) tight++
                 if (v > 0f) { area++; mask[y * LOW + x] = true }
             }
-            val stability = if (loose == 0) 0f else tight.toFloat() / loose
+            val stability = if (wide == 0) 0f else tight.toFloat() / wide
             val iou = scores.getOrElse(k) { 0f }
-            if (iou < 0.86f || stability < 0.9f || area < total * 0.004f || area > total * 0.95f) null
-            else SplitCandidate(slice, mask, iou * stability, area)
+            if (iou < (if (loose) 0.65f else 0.86f) || stability < (if (loose) 0.75f else 0.9f) || area < total * 0.004f || area > total * 0.95f) null
+            else SplitCandidate(slice, mask, iou * stability, area, loose)
         }
     }
 
-    fun plan(found: List<SplitCandidate>, validW: Int, validH: Int, maxParts: Int = MAX_PARTS, minShare: Float = 0.015f): SplitPlan {
+    fun plan(found: List<SplitCandidate>, validW: Int, validH: Int, maxParts: Int = MAX_PARTS, minShare: Float = 0.015f, clear: BooleanArray = BooleanArray(LOW * LOW)): SplitPlan {
         val total = validW * validH
         val kept = ArrayList<SplitCandidate>()
         for (c in found.sortedByDescending { it.score }) {
@@ -635,19 +635,21 @@ internal object SplitLayers {
         }
         val labels = IntArray(LOW * LOW) { -1 }
         val parts = ArrayList<SplitCandidate>()
-        for (c in kept.filter { it.area >= total * minShare && it.area <= total * 0.85f }.sortedBy { it.area }) {
+        for (c in kept.filter { c -> c.area >= total * minShare && c.area <= total * 0.85f && c.mask.indices.count { c.mask[it] && clear[it] } < c.area / 2 }.sortedWith(compareBy({ it.loose }, { it.area }))) {
             if (parts.size >= maxParts) break
-            var free = 0
-            for (i in c.mask.indices) if (c.mask[i] && labels[i] < 0) free++
+            val open = BooleanArray(labels.size) { c.mask[it] && labels[it] < 0 }
+            val free = open.count { it }
             if (free < c.area * 0.6f || free < total * minShare) continue
             val index = parts.size
-            for (i in c.mask.indices) if (c.mask[i] && labels[i] < 0) labels[i] = index
+            val own = if (free < c.area) solid(open, validW, validH, max(1, total / 500)).takeIf { s -> s.any { it } } ?: open else open
+            for (i in own.indices) if (own[i]) labels[i] = index
             parts += c
         }
-        var left = 0
-        for (y in 0 until validH) for (x in 0 until validW) if (labels[y * LOW + x] < 0) left++
-        val background = left >= total * 0.05f || parts.isEmpty()
-        if (!background) fill(labels, validW, validH)
+        if (parts.isNotEmpty()) {
+            val rest = solid(BooleanArray(labels.size) { labels[it] < 0 && !clear[it] }, validW, validH, max(1, (total * minShare).toInt()))
+            fill(labels, validW, validH, if (rest.count { it } >= total * 0.05f) rest else BooleanArray(labels.size))
+        }
+        val background = (0 until validH).any { y -> (0 until validW).any { x -> labels[y * LOW + x] < 0 } }
         return SplitPlan(labels, parts, background)
     }
 
@@ -661,16 +663,76 @@ internal object SplitLayers {
         return if (either == 0) 0f else both.toFloat() / either
     }
 
-    private fun fill(labels: IntArray, validW: Int, validH: Int) {
-        var changed = true
-        while (changed) {
-            changed = false
-            val copy = labels.copyOf()
-            for (y in 0 until validH) for (x in 0 until validW) {
-                val i = y * LOW + x
-                if (copy[i] >= 0) continue
-                val near = listOf(x - 1 to y, x + 1 to y, x to y - 1, x to y + 1).firstOrNull { (nx, ny) -> nx in 0 until validW && ny in 0 until validH && copy[ny * LOW + nx] >= 0 }
-                if (near != null) { labels[i] = copy[near.second * LOW + near.first]; changed = true }
+    internal fun depth(open: BooleanArray, validW: Int, validH: Int, outside: Int): IntArray {
+        val out = IntArray(open.size) { if (open[it]) LOW else 0 }
+        fun at(x: Int, y: Int) = if (x in 0 until validW && y in 0 until validH) out[y * LOW + x] else outside
+        for (y in 0 until validH) for (x in 0 until validW) {
+            val i = y * LOW + x
+            if (out[i] > 0) out[i] = minOf(out[i], 1 + minOf(minOf(at(x - 1, y), at(x, y - 1)), minOf(at(x - 1, y - 1), at(x + 1, y - 1))))
+        }
+        for (y in validH - 1 downTo 0) for (x in validW - 1 downTo 0) {
+            val i = y * LOW + x
+            if (out[i] > 0) out[i] = minOf(out[i], 1 + minOf(minOf(at(x + 1, y), at(x, y + 1)), minOf(at(x + 1, y + 1), at(x - 1, y + 1))))
+        }
+        return out
+    }
+
+    internal fun solid(open: BooleanArray, validW: Int, validH: Int, least: Int): BooleanArray {
+        val depth = depth(open, validW, validH, LOW)
+        val solid = BooleanArray(open.size)
+        for (y in 0 until validH) for (x in 0 until validW) if (depth[y * LOW + x] > SPLIT_THIN) {
+            for (ny in max(0, y - SPLIT_THIN)..min(validH - 1, y + SPLIT_THIN)) for (nx in max(0, x - SPLIT_THIN)..min(validW - 1, x + SPLIT_THIN)) {
+                if (open[ny * LOW + nx]) solid[ny * LOW + nx] = true
+            }
+        }
+        val seen = BooleanArray(open.size)
+        val queue = IntArray(open.size)
+        for (start in solid.indices) {
+            if (!solid[start] || seen[start]) continue
+            var head = 0
+            var tail = 0
+            queue[tail++] = start
+            seen[start] = true
+            while (head < tail) {
+                val i = queue[head++]
+                val x = i % LOW
+                for (n in intArrayOf(if (x > 0) i - 1 else -1, if (x < LOW - 1) i + 1 else -1, i - LOW, i + LOW)) {
+                    if (n in solid.indices && solid[n] && !seen[n]) { seen[n] = true; queue[tail++] = n }
+                }
+            }
+            if (tail < least) for (k in 0 until tail) solid[queue[k]] = false
+        }
+        return solid
+    }
+
+    internal fun gaps(labels: IntArray, clear: BooleanArray, validW: Int, validH: Int, most: Int = 16): List<Pair<Int, Int>> {
+        val open = BooleanArray(labels.size) { labels[it] < 0 && !clear[it] }
+        val out = ArrayList<Pair<Int, Int>>()
+        while (out.size < most) {
+            val depth = depth(open, validW, validH, 0)
+            var best = -1
+            for (y in 0 until validH) for (x in 0 until validW) if (best < 0 || depth[y * LOW + x] > depth[best]) best = y * LOW + x
+            if (best < 0 || depth[best] < SPLIT_GAP) break
+            val reach = min(depth[best], LOW / 8)
+            val px = best % LOW
+            val py = best / LOW
+            out += px to py
+            for (y in max(0, py - reach)..min(validH - 1, py + reach)) for (x in max(0, px - reach)..min(validW - 1, px + reach)) open[y * LOW + x] = false
+        }
+        return out
+    }
+
+    private fun fill(labels: IntArray, validW: Int, validH: Int, keep: BooleanArray) {
+        val queue = IntArray(labels.size)
+        var head = 0
+        var tail = 0
+        for (i in labels.indices) if (labels[i] >= 0) queue[tail++] = i
+        while (head < tail) {
+            val i = queue[head++]
+            val x = i % LOW
+            val y = i / LOW
+            for (n in intArrayOf(if (x > 0) i - 1 else -1, if (x < validW - 1) i + 1 else -1, i - LOW, if (y < validH - 1) i + LOW else -1)) {
+                if (n >= 0 && labels[n] < 0 && !keep[n]) { labels[n] = labels[i]; queue[tail++] = n }
             }
         }
     }
@@ -817,29 +879,52 @@ internal object SplitLayers {
         return next
     }
 
+    private fun overGrey(p: Int): Int {
+        val a = p ushr 24
+        if (a == 255) return p
+        fun ch(shift: Int) = (((p shr shift) and 0xFF) * a + 128 * (255 - a)) / 255
+        return (0xFF shl 24) or (ch(16) shl 16) or (ch(8) shl 8) or ch(0)
+    }
+
+    private fun clear(argb: IntArray, width: Int, height: Int, validW: Int, validH: Int): BooleanArray = BooleanArray(LOW * LOW) { i ->
+        val x = i % LOW
+        val y = i / LOW
+        x < validW && y < validH && argb[min(height - 1, y * height / validH) * width + min(width - 1, x * width / validW)] ushr 24 == 0
+    }
+
     suspend fun run(context: Context, uri: String, attempt: Int, progress: suspend (Float) -> Unit): SplitResult = withContext(Dispatchers.Default) {
         if (!model.installed(context) && !withContext(Dispatchers.IO) { BundledModels.install(context, model) }) model.download(context) { }
         val (argb, width, height) = withContext(Dispatchers.IO) { decode(context, uri) }
-        val (tensor, valid) = input(argb, width, height)
+        val (tensor, valid) = input(IntArray(argb.size) { overGrey(argb[it]) }, width, height)
         val (rw, rh) = valid
         val validW = ((rw.toFloat() / SIDE) * LOW).roundToInt().coerceIn(1, LOW)
         val validH = ((rh.toFloat() / SIDE) * LOW).roundToInt().coerceIn(1, LOW)
+        val clear = clear(argb, width, height, validW, validH)
         val found = ArrayList<SplitCandidate>()
         val embedding = AiNet.openStrict(context, model, ENCODER_PARAM, ENCODER_BIN).use { encoder ->
             encoder.forward(listOf(Tensor(tensor, SIDE, SIDE, 3)), 1, CHANNELS * EMBED * EMBED).single()
         }
         progress(0.25f)
+        suspend fun ask(decoder: AiNet, x: Float, y: Float, loose: Boolean) {
+            val out = decoder.forward(listOf(embedding, Tensor(floatArrayOf(x, y), 2)), 2, 3 * LOW * LOW + 8)
+            val (masks, scores) = if (out[0].w == LOW) out[0] to out[1] else out[1] to out[0]
+            for (c in candidates(masks.data, scores.data, masks.c, validW, validH, loose)) keep(found, c)
+        }
         AiNet.openStrict(context, model, DECODER_PARAM, DECODER_BIN).use { decoder ->
             val points = points(rw.toFloat(), rh.toFloat(), attempt)
             points.forEachIndexed { i, (px, py) ->
                 coroutineContext.ensureActive()
-                val out = decoder.forward(listOf(embedding, Tensor(floatArrayOf(px, py), 2)), 2, 3 * LOW * LOW + 8)
-                val (masks, scores) = if (out[0].w == LOW) out[0] to out[1] else out[1] to out[0]
-                for (c in candidates(masks.data, scores.data, masks.c, validW, validH)) keep(found, c)
-                progress(0.25f + 0.6f * (i + 1) / points.size)
+                ask(decoder, px, py, false)
+                progress(0.25f + 0.5f * (i + 1) / points.size)
+            }
+            val gaps = gaps(plan(found, validW, validH, clear = clear).labels, clear, validW, validH)
+            gaps.forEachIndexed { i, (x, y) ->
+                coroutineContext.ensureActive()
+                ask(decoder, (x + 0.5f) * SIDE / LOW, (y + 0.5f) * SIDE / LOW, true)
+                progress(0.75f + 0.1f * (i + 1) / gaps.size)
             }
         }
-        val plan = plan(found, validW, validH)
+        val plan = plan(found, validW, validH, clear = clear)
         val labels = refineLabels(fullLabels(plan, width, height, rw.toFloat(), rh.toFloat()), argb, width, height)
         val folder = File(context.cacheDir, "split-${System.nanoTime()}").apply { mkdirs() }
         try {
@@ -856,7 +941,7 @@ internal object SplitLayers {
     }
 
     private suspend fun parts(context: Context, plan: SplitPlan, labels: ByteArray, argb: IntArray, width: Int, height: Int, folder: File, progress: suspend (Float) -> Unit): SplitResult {
-        val named = order(plan, labels, width, height)
+        val named = order(plan, labels, width, height, argb)
         val numbered = named.any { it.background }
         val parts = named.mapIndexed { n, ordered ->
             coroutineContext.ensureActive()
@@ -896,7 +981,7 @@ internal object SplitLayers {
                 val si = srcRow + sx
                 source[dstRow + px] = argb[si]
                 val l = labels[si].toInt()
-                partIndex[dstRow + px] = if (l in labelToPart.indices) labelToPart[l] else -1
+                partIndex[dstRow + px] = if (l in labelToPart.indices && argb[si] ushr 24 != 0) labelToPart[l] else -1
             }
         }
         return SplitPreview(pw, ph, source, partIndex)
@@ -904,20 +989,22 @@ internal object SplitLayers {
 
     class Ordered(val label: Int, val share: Float, val background: Boolean)
 
-    fun order(plan: SplitPlan, labels: ByteArray, width: Int, height: Int): List<Ordered> {
+    fun order(plan: SplitPlan, labels: ByteArray, width: Int, height: Int, argb: IntArray? = null): List<Ordered> {
         val count = IntArray(plan.parts.size + 1)
         val sumY = LongArray(plan.parts.size + 1)
         val sumX = LongArray(plan.parts.size + 1)
         val border = IntArray(plan.parts.size + 1)
         for (y in 0 until height) for (x in 0 until width) {
+            if (argb != null && argb[y * width + x] ushr 24 == 0) continue
             val l = labels[y * width + x].toInt()
             count[l]++; sumY[l] += y.toLong(); sumX[l] += x.toLong()
             if (x == 0 || y == 0 || x == width - 1 || y == height - 1) border[l]++
         }
-        val total = (width * height).toFloat()
+        val total = count.sum().coerceAtLeast(1).toFloat()
+        val cutout = total < width * height * 0.95f
         val edge = 2 * (width + height) - 4
         val widest = border.indices.filter { count[it] > 0 }.maxByOrNull { border[it] }
-        val background = widest?.takeIf { border[it] >= edge * 0.3f } ?: 0.takeIf { count[0] > 0 }
+        val background = widest?.takeIf { border[it] >= edge * 0.3f } ?: 0.takeIf { count[0] > 0 && !cutout }
         val rest = (0..plan.parts.size).filter { count[it] > 0 && it != background }
             .sortedWith(compareBy({ (sumY[it] / count[it]) / max(1, height / 6) }, { sumX[it] / count[it] }))
             .map { Ordered(it, count[it] / total, false) }
@@ -1003,6 +1090,8 @@ internal object SplitLayers {
     }
 }
 
+private const val SPLIT_THIN = 2
+private const val SPLIT_GAP = 7
 internal const val PREVIEW_SIDE = 1024
 internal val SPLIT_PART_TINTS = intArrayOf(
     0xFF3B82F6.toInt(),

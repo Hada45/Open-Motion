@@ -10,6 +10,7 @@ import app.absentmotion.desk.DeskOs
 import app.absentmotion.export.MediaStoreExport
 import app.absentmotion.media.MediaEngine
 import app.absentmotion.platform.readAtMost
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -254,7 +255,7 @@ object DeskVideoDownloader : VideoFetcher {
             process.errorStream.bufferedReader().forEachLine { synchronized(errors) { if (errors.length < 20_000) errors.appendLine(it) } }
         }
         coroutineScope {
-            val guard = launch { try { awaitCancellation() } finally { if (process.isAlive) kill(process) } }
+            val guard = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { if (process.isAlive) kill(process) } }
             try {
                 process.outputStream.close()
                 process.inputStream.bufferedReader().forEachLine(onLine)

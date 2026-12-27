@@ -198,16 +198,29 @@ private fun EmptyText(text: String) {
 }
 
 @Composable
-private fun SubChip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) = Chip(text, selected, crisp, onClick)
+private fun SubChip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) = Chip(text, selected, crisp, onClick = onClick)
 
 @Composable
-internal fun Chip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) {
+internal fun chipSize(labels: List<String>, most: Float, room: androidx.compose.ui.unit.Dp): Float {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Medium))
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(labels, most, room, style, density) {
+        fun wide(label: String, size: Float) = measurer.measure(label, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width
+        val free = with(density) { room.roundToPx() }
+        if (labels.dropLast(1).sumOf { wide(it, most) } + wide(labels.last(), 11f) <= free) most
+        else generateSequence(most) { it - 0.5f }.first { size -> size <= 8f || labels.sumOf { wide(it, size) } <= free }
+    }
+}
+
+@Composable
+internal fun Chip(text: String, selected: Boolean, crisp: Boolean, most: Float = if (crisp) 15f else 18f, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (crisp) 8.dp else 14.dp)
     Box(
         Modifier.height(if (crisp) 36.dp else 40.dp).then(if (crisp) Modifier.border(1.dp, Am.NavyLine, shape) else Modifier.shadow(3.dp, shape)).clip(shape)
             .background(animatedColor(if (selected) Am.Navy else Am.Card)).clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = animatedColor(if (selected) Am.OnNavy else Grey), fontWeight = FontWeight.Medium, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(11.sp, if (crisp) 15.sp else 18.sp, 0.5.sp)) }
+    ) { Text(text, color = animatedColor(if (selected) Am.OnNavy else Grey), fontWeight = FontWeight.Medium, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minOf(11f, most).sp, most.sp, 0.5.sp)) }
 }
 
 @Composable

@@ -4,6 +4,9 @@ package kotlin.text
 
 import java.nio.charset.Charset
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.pow
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.usePinned
@@ -49,6 +52,12 @@ private fun cFormat(spec: String, value: Long): String = ByteArray(128).let { bu
     buffer.toKString()
 }
 
+private fun halfUp(value: Double, decimals: Int): Double {
+    val scale = 10.0.pow(decimals)
+    val shifted = abs(value) * scale
+    return if (shifted < 1e12 && abs(shifted % 1.0 - 0.5) <= 1e-12 * maxOf(1.0, shifted)) (if (value < 0) -1 else 1) * (floor(shifted) + 0.75) / scale else value
+}
+
 private fun group(digits: String, separator: Char): String {
     val negative = digits.startsWith("-")
     val body = digits.removePrefix("-")
@@ -91,7 +100,8 @@ fun jvmFormat(locale: Locale, format: String, args: Array<out Any?>): String {
             }
             "f", "e", "E", "g", "G" -> {
                 val d = (arg as Number).toDouble()
-                val raw = cFormat("%${cFlags}${width}${precision}$conversion", d)
+                val raw = if (d.isFinite()) cFormat("%${cFlags}${width}${precision}$conversion", if (conversion == "f") halfUp(d, precision.drop(1).toIntOrNull() ?: 6) else d)
+                    else (if (d.isNaN()) "NaN" else if (d > 0) "Infinity" else "-Infinity").padStart(w)
                 if (',' in flags) {
                     group(raw.trim(), '\u0001').replace('.', decimal).replace('\u0001', locale.groupingSeparator).padStart(w, ' ')
                 } else if (decimal != '.') raw.replace('.', decimal) else raw

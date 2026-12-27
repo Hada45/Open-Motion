@@ -6,7 +6,7 @@ import android.content.mime
 import android.view.Surface
 import java.nio.ByteBuffer
 
-internal fun notOnIos(what: String): Nothing = throw UnsupportedOperationException("$what is not available on iOS")
+fun notOnIos(what: String): Nothing = throw UnsupportedOperationException("$what is not available on iOS")
 
 class MediaCodec private constructor(val name: String) {
     class BufferInfo {
@@ -300,6 +300,7 @@ open class MediaExtractor {
             if (s.durationUs > 0) setLong(MediaFormat.KEY_DURATION, s.durationUs)
             if (s.bitRate > 0) setInteger(MediaFormat.KEY_BIT_RATE, s.bitRate)
             if (s.language.isNotEmpty()) setString("language", s.language)
+            if (s.title.isNotEmpty()) setString("am-title", s.title)
             if (s.type == "audio") {
                 setInteger(MediaFormat.KEY_SAMPLE_RATE, s.sampleRate)
                 setInteger(MediaFormat.KEY_CHANNEL_COUNT, s.channels)
@@ -450,7 +451,7 @@ open class MediaPlayer {
     }
 }
 
-abstract class Image : AutoCloseable {
+@kotlin.native.ObjCName("DroidImage") abstract class Image : AutoCloseable {
     abstract class Plane {
         abstract val buffer: ByteBuffer
         abstract val rowStride: Int
@@ -498,7 +499,7 @@ class ImageWriter private constructor() : AutoCloseable {
     }
 }
 
-class FaceDetector(val width: Int, val height: Int, val maxFaces: Int) {
+@kotlin.native.ObjCName("DroidFaceDetector") class FaceDetector(val width: Int, val height: Int, val maxFaces: Int) {
     class Face {
         fun confidence(): Float = 0f
         fun eyesDistance(): Float = 0f

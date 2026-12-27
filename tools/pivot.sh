@@ -14,7 +14,7 @@ mkdir -p "$out/obj"
 FLAGS="-std=c++20 -O1 -fPIC -fno-rtti -fno-exceptions -w -DNDEBUG -DSK_DISABLE_TRACING -DXML_STATIC -DU_DISABLE_RENAMING=1 -DU_STATIC_IMPLEMENTATION -DU_USING_ICU_NAMESPACE=0
  -I$cpp -I$skia -I$skia/third_party/externals/expat/expat/lib -I$skia/third_party/externals/icu/source/common"
 export FLAGS cpp out
-for f in camera depth drawing easing effects model motion particles pieces3d scene shapes styles text textanim warp xml; do echo "$f"; done | xargs -P 8 -n 1 sh -c '
+for f in bones camera depth drawing easing effects light model motion particles pieces3d scene scenes3d shapes styles text textanim warp xml; do echo "$f"; done | xargs -P 8 -n 1 sh -c '
   src="$cpp/$0.cpp"; obj="$out/obj/$0.o"
   if [ ! -f "$obj" ] || [ -n "$(find "$cpp" -name "*.h" -newer "$obj" | head -n 1)" ] || [ "$src" -nt "$obj" ]; then clang++ $FLAGS -c "$src" -o "$obj"; fi'
 clang++ $FLAGS -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/darwin" -c tools/pivot/pivot_jni.cpp -o "$out/pivot_jni.o"

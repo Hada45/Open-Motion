@@ -86,6 +86,7 @@ fun EditorState.runTracking(context: Context, mode: TrackMode, scope: CoroutineS
         var partial: (() -> Map<Int, Sim>)? = null
         try {
             withContext(Dispatchers.IO) {
+                val model = MotionTracker.model(context)
                 FrameReader(context, uri).use { reader ->
                     for ((index, run) in runs.withIndex()) {
                         var shown = 0L
@@ -95,7 +96,7 @@ fun EditorState.runTracking(context: Context, mode: TrackMode, scope: CoroutineS
                         val outcome = trackFrames(
                             run.frames, pts, reader.timestamps, run.points, width, height,
                             read = { batch, deliver -> reader.read(batch) { p, yuv -> deliver(p, yuv.luma(trackFactor(yuv.width, yuv.height))) } },
-                            tracker = { MotionTracker(it) }, found = found,
+                            tracker = { MotionTracker(it, model) }, found = found,
                         ) { step, fraction ->
                             val now = System.nanoTime()
                             if (now - shown > LIVE_NS) {

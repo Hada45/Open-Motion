@@ -41,7 +41,7 @@ an internet connection. There is no subscription, no account and no advertising,
 <details>
 <summary><strong>Layers and a timeline</strong></summary>
 
-Shapes, text, images, video, audio, freehand drawings, groups, reusable elements, 3D models, lights and null objects, with trimming, splitting, moving and stretching several clips at once, parenting, groups you can open and ungroup, clipping masks, label colours, bookmarks, slide-to-select and frame-accurate snapping.
+Shapes, text, images, video, audio, freehand drawings, groups, reusable elements, 3D models, lights and null objects, with trimming, splitting, moving and stretching several clips at once, parenting, groups you can open and ungroup, clipping masks, label colours, named markers, slide-to-select and frame-accurate snapping. Choose **Layers** (one line per layer) or **Tracks** (clips share a line, like in a video editor) for each project.
 
 </details>
 
@@ -53,9 +53,9 @@ Any value (position, size, rotation, 3D tilt, skew, opacity, colour, shape and e
 </details>
 
 <details>
-<summary><strong>251 effects</strong></summary>
+<summary><strong>More than 260 effects</strong></summary>
 
-Colour, blur, distort, stylize, noise, keying, Move (Auto-Shake, Oscillate, Swing, Spin, Random Displacement, Random Jitter, Pulse, Echo, Offset, Move Along Path, true motion blur, Parenting Helper, Scale Assist), Repeat (linear, radial, grid, along a path, scatter, with a delay and random variation per copy), 3D objects (cube, sphere, torus, prisms, raster extrude and more), Text (typewriter reveal, per-letter transforms, shaking letters, talking blips, font weight, scramble, count up, timecode), ASCII art, Copy Background (an adjustment layer), VHS, Datamosh, Glass, Displacement Map and many more, with animated previews, presets and a "New" category. More effects come in packs from **More Effects** and the **Community**, made by creators and signed by AbsentMotion. [Check out all the effects](https://absentmotion.com/effects/index.html).
+Colour, blur, distort, stylize, noise, keying, Move (Auto-Shake, Oscillate, Swing, Spin, Random Displacement, Random Jitter, Pulse, Echo, Offset, Move Along Path, true motion blur, Parenting Helper, Scale Assist), Repeat (linear, radial, grid, along a path, scatter, with a delay and random variation per copy), 3D objects (cube, sphere, torus, prisms, raster extrude and more), Text (typewriter reveal, per-letter transforms, shaking letters, talking blips, font weight, scramble, count up, timecode), ASCII art, Copy Background (an adjustment layer), VHS, Datamosh, Glass, Displacement Map, **2D Bones** (bend a picture like a puppet), **Audio React** and **Audio Spectrum** (effects that follow the sound) and many more, with animated previews, presets and a "New" category. More effects come in packs from **More Effects** and the **Community**, made by creators and signed by AbsentMotion. [Check out all the effects](https://absentmotion.com/effects/index.html).
 
 </details>
 
@@ -83,28 +83,30 @@ Text layers with spacing and alignment, 50 fonts built in and 100 more to downlo
 <details>
 <summary><strong>Video tools</strong></summary>
 
-Speed ramps with presets and freeze frames, motion tracking, Face Tracking and Object Tracking (keeps a person, character or car in frame), background removal for photos and videos, **Split into layers** (AI puts each part of a picture on its own layer), **Smooth Slowmo** (AI slow motion down to 0.1x), frame blending and optical-flow slow motion, preview copies for heavy 4K videos, and an in-app camera.
+Speed ramps with presets and freeze frames, motion tracking, Face Tracking and Object Tracking (keeps a person, character or car in frame), background removal for photos and videos, **Split into layers** (AI puts each part of a picture on its own layer), **Smooth Slowmo** (AI slow motion down to 0.1x), frame blending and optical-flow slow motion, preview copies for heavy 4K videos, **Auto reframe** (wide video to tall or square, following the subject), **Depth Map**, and an in-app camera.
 
 </details>
 
 <details>
 <summary><strong>Camera layers</strong></summary>
 
-A 3D camera that works like Alight Motion's, showing the world around the frame, with perspective or orthographic projection, focus blur, fog, motion blur and one-tap Camera Moves (push in, pull out, orbit, pan, dolly zoom, handheld). Layers in 3D sort by their distance from the camera, the camera tilts and orbits around the scene, and Ambient, Directional and Point lights shade 3D models and 3D effects. With **Sort by piece**, the pieces of 3D Scatter and 3D Fracture, the faces of 3D models and 3D particles sort one by one with other layers, so objects pass through each other. 3D objects turn with your fingers.
+A 3D camera that works like Alight Motion's, showing the world around the frame, with perspective or orthographic projection, focus blur, fog, motion blur and one-tap Camera Moves (push in, pull out, orbit, pan, dolly zoom, handheld). Layers in 3D sort by their distance from the camera, the camera tilts and orbits around the scene, and Ambient, Directional and Point lights shade 3D models and 3D effects. With **Sort by piece**, the pieces of 3D Scatter and 3D Fracture, the faces of 3D models and 3D particles sort one by one with other layers, so objects pass through each other. 3D objects turn with your fingers, 3D models can have realistic materials, and **3D view** looks at the whole scene from any side.
 
 </details>
 
 <details>
-<summary><strong>Adobe Animate import</strong></summary>
+<summary><strong>Imports from other programs</strong></summary>
 
-Open `.fla` files from Flash CS5 and later: shapes, symbols, pictures, classic tweens, masks and sounds become layers and keyframes, and a report lists what came over and what was left out.
+Photoshop files (`.psd`, `.psb`) with layers, groups, masks and blend modes, Lottie animations (`.json`, `.lottie`), and timelines from Final Cut Pro (`.fcpxml`), DaVinci Resolve and Premiere (`.edl`, `.otio`).
+
+**Adobe Animate:** open `.fla` files from Flash CS5 and later: shapes, symbols, pictures, classic tweens, masks and sounds become layers and keyframes, and a report lists what came over and what was left out.
 
 </details>
 
 <details>
 <summary><strong>Audio</strong></summary>
 
-Audio layers and the sound of video clips, a waveform view, volume, audio effects (EQ, filters, reverb, echo, compressor, noise gate, limiter, bass boost, with presets and keyframes), volume up to 500%, **Beat Markers** with a live waveform and BPM, **Beat Link** (beats drive a layer's size, shake, rotation or flash) and AI noise reduction.
+Audio layers and the sound of video clips, a waveform view, volume, audio effects (EQ, filters, reverb, echo, compressor, noise gate, limiter, bass boost, with presets and keyframes), volume up to 500%, **Beat Markers** with a live waveform and BPM, **Beat Link** (beats drive a layer's size, shake, rotation or flash), **Split Voice and Music**, voice recording while the project plays, and AI noise reduction.
 
 </details>
 
@@ -118,7 +120,7 @@ Audio layers and the sound of video clips, a waveform view, volume, audio effect
 <details>
 <summary><strong>Export</strong></summary>
 
-MP4, MOV, MKV or WebM video (H.264, HEVC, AV1, VP9 or APV, as the phone supports, and ProRes on computers), transparent WebM and MOV videos, audio settings, audio only (WAV, FLAC, M4A, OGG or MP3), animated GIF, image sequences and single frames, with a time estimate, a storage check, protection when the phone is hot and a check of every finished video and audio file.
+MP4, MOV, MKV or WebM video (H.264, HEVC, AV1, VP9 or APV, as the phone supports, and ProRes on computers), transparent WebM and MOV videos, audio settings, audio only (WAV, FLAC, M4A, OGG or MP3), animated GIF, image sequences and single frames, for the whole project or only a range, with an option to even out the loudness, a time estimate, a storage check, protection when the phone is hot and a check of every finished video and audio file.
 
 </details>
 
@@ -132,7 +134,7 @@ MP4, MOV, MKV or WebM video (H.264, HEVC, AV1, VP9 or APV, as the phone supports
 <details>
 <summary><strong>Tablets, Chromebooks and computers</strong></summary>
 
-Layouts for big tablet screens in portrait and landscape, with panels beside the preview. Chromebooks run the Android app, with their own files for Intel and AMD chips. There is a desktop version for Macs (Apple silicon and Intel), Windows and Linux (`.deb`, AppImage and `.tar.gz` for x86_64): the same editor, effects and export with a mouse timeline, right-click menus, keyboard shortcuts, Quick Effects search (Shift+Space) and drag and drop. The iPhone and iPad app is the same editor too, with iOS's own bars, Photos, Files and the camera.
+Layouts for big tablet screens in portrait and landscape, with panels beside the preview. Chromebooks run the Android app, with their own files for Intel and AMD chips. There is a desktop version for Macs (Apple silicon and Intel), Windows and Linux (`.deb`, AppImage and `.tar.gz` for x86_64): the same editor, effects and export with a mouse timeline, right-click menus, keyboard shortcuts, Quick Effects search (Shift+Space) and drag and drop. The iPhone and iPad app is the same editor too, written in Swift with Liquid Glass, Photos, Files and the camera. **Edit from phone** opens the project from your computer on your phone over your own Wi-Fi, and an AI app can edit projects on a computer through MCP if you turn it on.
 
 </details>
 
@@ -144,16 +146,16 @@ Automatic version history, crash recovery, crash logs that say in one sentence w
 </details>
 
 <details>
-<summary><strong>26 languages</strong></summary>
+<summary><strong>31 languages</strong></summary>
 
-English, Indonesian, Hindi, Portuguese (Brazil), Spanish (Latin America), Spanish (Spain), Filipino, Vietnamese, Thai, Malay, Arabic, Persian, Urdu, Turkish, Russian, Bengali, Japanese, Korean, Chinese (Traditional), Chinese (Simplified), French, German, Italian, Polish, Dutch and Ukrainian, chosen on first start.
+English, English (UK), Indonesian, Hindi, Portuguese (Brazil), Portuguese (Portugal), Spanish (Latin America), Spanish (Spain), Filipino, Vietnamese, Thai, Malay, Arabic, Persian, Urdu, Turkish, Russian, Bengali, Japanese, Korean, Chinese (Traditional), Chinese (Simplified), French, German, Italian, Polish, Dutch, Ukrainian, Tamil, Romanian and Telugu, chosen on first start.
 
 </details>
 
 
 ## Offline use
 
-AbsentMotion works fully offline and nothing in it depends on the internet. It only goes online for optional things you choose: the font library (you can also add your own fonts), downloading the background removal and captions models, checking for updates, and the Video Downloader.
+AbsentMotion works fully offline and nothing in it depends on the internet. It only goes online for optional things you choose: the font library (you can also add your own fonts), downloading the models of the AI tools (background removal, captions and others), checking for updates, and the Video Downloader. **Edit from phone** only uses your own Wi-Fi.
 
 ## Requirements
 
@@ -191,8 +193,9 @@ the new files. Remove it in **Settings** > **Apps**; your projects stay. Updates
 
 ## Install on iPhone and iPad
 
-Download `AbsentMotion-*-ios.ipa` on an iPhone or iPad with iOS or iPadOS 17 or newer. It is the same app. The file is not
-from the App Store, so install it with a sideloading app such as AltStore, SideStore, Sideloadly or Feather.
+Download `AbsentMotion-*-ios.ipa` on an iPhone or iPad with iOS or iPadOS 17 or newer. It is the same app, and an
+iPad with a keyboard or mouse shows the layout of the computers. The file is not from the App Store,
+so install it with a sideloading app such as AltStore, SideStore, Sideloadly or Feather.
 
 ## Install on Linux
 
@@ -257,7 +260,7 @@ On another chip or an older system, build it from source ([`docs/BUILD.md`](docs
 
 [Go here for the full roadmap.](https://absentmotion.com/roadmap.html)
 
-- **6.0:** the iPhone and iPad app rewritten natively in Swift on top of the shared C++ engine, a 16-bit or 24-bit choice for FLAC audio export, voiceover recording while the video plays, loudness normalisation on export, more physics effects, proxy files for 4K editing, a pre-render that updates itself after changes, and a documented Tools API.
+- **Later:** more physics effects, a pre-render that updates itself after changes, and a documented Tools API.
 
 ## Updates to AbsentMotion
 
@@ -325,11 +328,19 @@ Thanks to [dexkaua](https://github.com/dexkaua/AbsentMotionteste/tree/codex/font
 work that informed the font import fixes, and for the [selective Paste Style](https://github.com/dexkaua/AbsentMotion/tree/codex/selective-paste-style)
 work that Paste Style options are based on.
 
-Thanks to [krutkrutaya](https://github.com/krutkrutaya), [sanzydev](https://github.com/sanzydev) and [Hada45](https://github.com/Hada45)
-for the features and fixes they contributed, listed in each release's notes.
+Thanks to [krutkrutaya](https://github.com/krutkrutaya), [sanzydev](https://github.com/sanzydev), [Hada45](https://github.com/Hada45)
+and [Mandrusian](https://github.com/Mandrusian) for the features and fixes they contributed, listed in each release's notes.
+
+Thanks to [Schnitt](https://github.com/fleurdeur/Schnitt), a project based on AbsentMotion, for the ideas behind markers from MIDI files and the swinging bones in
+2D Bones. The code here was written separately.
 
 Thanks to platinumcm ([discord.gg/devizon](https://discord.gg/devizon)) for the preview cache and editing speed-ups they measured
 and shared, and for the ideas behind the sharp paused frame, the Smart Edge mask brush and the proxy storage limit.
+
+Many of the effect pictures use drawings from [Pepper&Carrot](https://www.peppercarrot.com) by David Revoy (CC BY 4.0) and CC0
+photographs. The voice and music splitter uses [Spleeter](https://github.com/deezer/spleeter) models by Deezer, and Depth Map uses
+[Depth Anything V2 Small](https://github.com/DepthAnything/Depth-Anything-V2). Every source is listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Licence
 

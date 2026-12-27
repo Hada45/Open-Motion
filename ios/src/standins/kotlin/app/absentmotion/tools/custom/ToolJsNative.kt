@@ -2,6 +2,7 @@
 
 package app.absentmotion.tools.custom
 
+import app.absentmotion.ios.copied
 import app.absentmotion.ios.engine.TOOL_LIMIT_COUNT
 import app.absentmotion.ios.engine.ToolHost
 import app.absentmotion.ios.engine.ToolRequest
@@ -26,7 +27,7 @@ private fun copyOut(bytes: ByteArray, extra: Int): CPointer<ByteVar>? {
 }
 
 private fun bridgeCall(opaque: COpaquePointer?, index: Int, json: CPointer<ByteVar>?, length: ULong, answerLength: CPointer<size_tVar>?): CPointer<ByteVar>? = try {
-    val args = json?.readBytes(length.toInt()) ?: ByteArray(0)
+    val args = json?.copied(length.toInt()) ?: ByteArray(0)
     val answer = bridgeOf(opaque).host.call(index, args)
     if (answer.isEmpty()) null else copyOut(answer, 1)?.also { answerLength!!.pointed.value = answer.size.convert() }
 } catch (_: Throwable) {
@@ -55,12 +56,12 @@ private fun bridgeFile(opaque: COpaquePointer?, name: CPointer<ByteVar>?, data: 
 
 private fun bridgePrint(opaque: COpaquePointer?, text: CPointer<ByteVar>?, length: ULong) {
     try {
-        bridgeOf(opaque).host.print(text?.readBytes(length.toInt()) ?: ByteArray(0))
+        bridgeOf(opaque).host.print(text?.copied(length.toInt()) ?: ByteArray(0))
     } catch (_: Throwable) {
     }
 }
 
-internal object ToolJsNative {
+object ToolJsNative {
     fun nativeRun(source: ByteArray, function: String, args: ByteArray, calls: Array<String>, host: ToolJsHost, limits: LongArray): ByteArray? {
         if (limits.size != TOOL_LIMIT_COUNT.toInt()) return "Ebad limits".encodeToByteArray()
         if (calls.size > 64) return "Etoo many calls".encodeToByteArray()
@@ -92,7 +93,7 @@ internal object ToolJsNative {
                 request.host = toolHost.ptr
                 val length = alloc<size_tVar>()
                 val answer = tool_run(request.ptr, length.ptr) ?: return@memScoped "Eout of memory".encodeToByteArray()
-                answer.readBytes(length.value.toInt()).also { free(answer) }
+                answer.copied(length.value.toInt()).also { free(answer) }
             }
         } finally {
             bridge.files.forEach { free(it) }

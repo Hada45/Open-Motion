@@ -230,7 +230,35 @@ fun Regex.matchValues(text: CharSequence): Sequence<String> = sequence {
 
 private val PathToken = Regex("[MLHVCSQTAZmlhvcsqtaz]|-?\\d*\\.?\\d+(?:[eE][-+]?\\d+)?")
 
-fun parseSvgPath(d: String): List<Contour> {
+internal object SvgPathCache {
+    private const val MAX_ENTRIES = 128
+    private const val MAX_CHARS = 1_000_000
+    private var chars = 0
+    private val map = LinkedHashMap<String, List<Contour>>(MAX_ENTRIES, 0.75f, true)
+
+    @Synchronized fun get(d: String): List<Contour>? = map[d]
+
+    @Synchronized fun put(d: String, contours: List<Contour>) {
+        if (d.length > MAX_CHARS / 4 || map.put(d, contours) != null) return
+        chars += d.length
+        val oldest = map.keys.iterator()
+        while (map.size > MAX_ENTRIES || chars > MAX_CHARS) {
+            chars -= oldest.next().length
+            oldest.remove()
+        }
+    }
+
+    @Synchronized fun clear() {
+        map.clear()
+        chars = 0
+    }
+
+    @Synchronized fun size(): Int = map.size
+}
+
+fun parseSvgPath(d: String): List<Contour> = SvgPathCache.get(d) ?: parseSvgPathUncached(d).also { SvgPathCache.put(d, it) }
+
+private fun parseSvgPathUncached(d: String): List<Contour> {
     val tokens = PathToken.matchValues(d).take(500_000).toMutableList()
     val out = ArrayList<Contour>()
     var knots = ArrayList<Knot>()

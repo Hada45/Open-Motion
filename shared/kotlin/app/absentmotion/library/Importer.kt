@@ -10,9 +10,22 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.Uri
 import app.absentmotion.compat.EffectMigration
 import app.absentmotion.compat.FlaPart
+import app.absentmotion.compat.LottieError
+import app.absentmotion.compat.PsdError
+import app.absentmotion.compat.isLottieHead
+import app.absentmotion.compat.readLottieBytes
+import app.absentmotion.compat.TimelineError
+import app.absentmotion.compat.TimelineKind
+import app.absentmotion.compat.partSections
+import app.absentmotion.compat.readTimeline
+import app.absentmotion.compat.timelineKind
+import app.absentmotion.compat.copyToTempPsd
 import app.absentmotion.compat.flaPicture
 import app.absentmotion.compat.flaSound
+import app.absentmotion.compat.isPsdHeader
+import app.absentmotion.compat.psdSections
 import app.absentmotion.compat.readFla
+import app.absentmotion.compat.readPsd
 import app.absentmotion.effects.AddedEffectBundleLimit
 import app.absentmotion.effects.AddedEffectMaxBytes
 import app.absentmotion.effects.AddedEffectPrefix
@@ -33,6 +46,7 @@ import app.absentmotion.model.mediaUris
 import app.absentmotion.model.storedMediaUris
 import app.absentmotion.model.withUniqueLayerIds
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Job
@@ -47,6 +61,17 @@ internal fun XmlNode.mapFonts(change: Map<String, String>): XmlNode =
     (this["font"]?.let(change::get)?.let { with("font", it) } ?: this).let { it.copy(children = it.children.map { child -> child.mapFonts(change) }) }
 
 class ImportFailed(val text: UiText) : Exception(text.toString())
+
+internal fun InputStream.readUpTo(limit: Int): ByteArray {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (out.size() < limit) {
+        val n = read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
+}
 
 internal fun InputStream.stoppableImport(job: Job): InputStream = object : FilterInputStream(this) {
     override fun read(): Int {
@@ -112,14 +137,18 @@ class Importer(
     private val fonts: File? = null,
     private val asElement: Boolean? = null,
 ) {
-    fun import(open: () -> InputStream?): List<ImportReport> = import({}, open)
+    fun import(open: () -> InputStream?): List<ImportReport> = import({}, null, open)
 
-    fun import(onProgress: (Float) -> Unit, open: () -> InputStream?): List<ImportReport> = try {
+    fun import(onProgress: (Float) -> Unit, fileName: String? = null, open: () -> InputStream?): List<ImportReport> = try {
         CrashLogs.note("import")
         onProgress(0.05f)
         fun stream() = open() ?: throw ImportFailed(txt(R.string.library_err_no_data))
         val head = stream().use { it.readAtMost(4096) }
-        if (head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) fromPackage(::stream, onProgress)
+        val timeline = if (isPsdHeader(head)) null else timelineKind(head, fileName)
+        if (isPsdHeader(head)) fromPsd(::stream, fileName, onProgress)
+        else if (timeline != null) fromTimeline(timeline, ::stream, fileName, onProgress)
+        else if (isLottieHead(head, fileName)) fromLottie(::stream, fileName, onProgress)
+        else if (head.size >= 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte()) fromPackage(::stream, onProgress)
         else if (head.size >= 4 && head.copyOf(4).contentEquals(byteArrayOf(0xD0.toByte(), 0xCF.toByte(), 0x11, 0xE0.toByte()))) throw ImportFailed(txt(R.string.fla_err_old))
         else {
             if (isModel(head)) throw ImportFailed(txt(R.string.library_err_is_model))
@@ -136,6 +165,85 @@ class Importer(
         }
     } catch (e: OutOfMemoryError) {
         throw ImportFailed(txt(R.string.crash_reason_memory))
+    } catch (e: StackOverflowError) {
+        throw ImportFailed(txt(R.string.library_err_unsupported_type))
+    }
+
+    private fun fromTimeline(kind: TimelineKind, open: () -> InputStream, fileName: String?, onProgress: (Float) -> Unit): List<ImportReport> {
+        if (kind == TimelineKind.Resolve) throw ImportFailed(txt(R.string.tl_err_resolve))
+        val bytes = open().use { it.readAtMost(MaxTimelineBytes + 1) }
+        if (bytes.size > MaxTimelineBytes) throw ImportFailed(txt(R.string.tl_err_too_big))
+        onProgress(0.3f)
+        val title = fileName?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.').orEmpty()
+        val result = try { readTimeline(kind, bytes, title) } catch (e: TimelineError) { throw ImportFailed(e.text) }
+        checkScene(result.root)?.let { throw ImportFailed(it) }
+        onProgress(0.7f)
+        val found = Scene(result.root).media.filter { app.absentmotion.platform.PlatformFeatures.userFiles && MediaRelink.lookupKind(it) != null && !onNetwork(it.uri) && access.allows(it.uri) && exists(it.uri) }
+        return listOf(add(store.newId(), result.root, found.associate { it.uri to it.uri }, partSections(result.counts))).also { onProgress(1f) }
+    }
+
+    private fun fromLottie(open: () -> InputStream, fileName: String?, onProgress: (Float) -> Unit): List<ImportReport> {
+        val bytes = open().use { it.readAtMost(MaxLottieBytes + 1) }
+        if (bytes.size > MaxLottieBytes) throw ImportFailed(txt(R.string.lt_err_too_big))
+        val id = store.newId()
+        val dir = store.mediaDir(id)
+        val marker = File(dir, ImportMarker)
+        var written: List<File> = emptyList()
+        try {
+            marker.parentFile?.mkdirs()
+            marker.createNewFile()
+            onProgress(0.3f)
+            val title = fileName?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.').orEmpty()
+            val result = try { readLottieBytes(bytes, title, dir) } catch (e: LottieError) { throw ImportFailed(e.text) }
+            written = result.files
+            checkScene(result.root)?.let { throw ImportFailed(it) }
+            onProgress(0.8f)
+            val report = add(id, result.root, written.map { it.toURI().toString() }.associateWith { it }, partSections(result.counts))
+            marker.delete()
+            dir.delete()
+            return listOf(report).also { onProgress(1f) }
+        } catch (t: Throwable) {
+            written.forEach { it.delete() }
+            marker.delete()
+            dir.delete()
+            throw t
+        }
+    }
+
+    private fun fromPsd(open: () -> InputStream, fileName: String?, onProgress: (Float) -> Unit): List<ImportReport> {
+        val id = store.newId()
+        val dir = store.mediaDir(id)
+        val marker = File(dir, ImportMarker)
+        var temp: File? = null
+        var written: List<File> = emptyList()
+        try {
+            marker.parentFile?.mkdirs()
+            marker.createNewFile()
+            temp = open().use { copyToTempPsd(it, dir) }
+            onProgress(0.12f)
+            val title = fileName?.substringAfterLast('/')?.substringAfterLast('\\')?.substringBeforeLast('.').orEmpty()
+            val result = try {
+                readPsd(temp, title, dir, onProgress = { onProgress(0.12f + it * 0.78f) })
+            } catch (e: PsdError) {
+                throw ImportFailed(e.text)
+            }
+            written = result.files
+            checkScene(result.root)?.let { throw ImportFailed(it) }
+            val moved = result.media.associate { it.uri to it.uri }
+            onProgress(0.92f)
+            val report = add(id, result.root, moved, psdSections(result.counts))
+            onProgress(1f)
+            marker.delete()
+            dir.delete()
+            return listOf(report)
+        } catch (t: Throwable) {
+            written.forEach { it.delete() }
+            marker.delete()
+            dir.delete()
+            throw t
+        } finally {
+            temp?.delete()
+        }
     }
 
     private fun fromPackage(open: () -> InputStream, onProgress: (Float) -> Unit): List<ImportReport> {
@@ -402,6 +510,8 @@ class Importer(
         const val OwnXml = 64 shl 20
         private const val OwnMark = " am=\"app.absentmotion\""
         private const val MaxFlaMedia = 256 shl 20
+        private const val MaxTimelineBytes = 32 shl 20
+        private const val MaxLottieBytes = 64 shl 20
         private const val MaxThumb = 2 shl 20
         private const val MaxSide = 16384
         private const val MaxFps = 240
@@ -423,7 +533,7 @@ class Importer(
             "id", "label", "startTime", "endTime", "fillType", "fillImage", "fillVideo", "inTime", "outTime", "speed", "blending",
             "parent", "hidden", "lock", "clippingMask", "mediaFillMode", "s", "tag", "align", "font", "size", "wrapWidth", "src", "type", "link",
             "presetId", "templatePPId", "points", "color", "stroke", "style", "scaleLinked", "loop", "loopIn", "mixPieces", "threeD",
-            "noiseId", "retimeLength", "pathLayer", "matteFrame", "matteEdge", "genIn", "genOut", "genLoop", "outlineShape", "outlineMark", "textMetrics", "blendSource", "mediaCrop",
+            "noiseId", "retimeLength", "pathLayer", "matteFrame", "matteEdge", "genIn", "genOut", "genLoop", "outlineShape", "outlineMark", "textMetrics", "blendSource", "mediaCrop", "lookAt",
         )
 
         private fun allLayers(scene: XmlNode): Sequence<XmlNode> = scene.children.asSequence().filter { it.name in Scene.LAYER_TAGS }

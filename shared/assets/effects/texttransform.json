@@ -250,6 +250,22 @@
      0
     ]
    }
+  },
+  {
+   "id": "fade",
+   "label": "Style",
+   "type": "choice",
+   "default": 1,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "legacyDefault": 0,
+   "when": {
+    "fade": [
+     0
+    ]
+   }
   }
  ],
  "presets": [

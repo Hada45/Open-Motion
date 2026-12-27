@@ -1,0 +1,32 @@
+{
+ "id": "quickshake",
+ "name": "Quick Shake",
+ "aliases": [
+  "Camera Shake",
+  "Handheld"
+ ],
+ "category": "move",
+ "since": "6.0.0",
+ "description": "Shakes the layer like a handheld camera, with a little turn. Edges are filled by mirroring the picture, so no background shows.",
+ "params": [
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 50,
+   "min": 0,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "id": "intensity",
+   "label": "Intensity",
+   "type": "float",
+   "default": 50,
+   "min": 0,
+   "max": 100,
+   "step": 1
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float speed;\nuniform float intensity;\nfloat wob(float t, float s) {\n    return (sin(t + s) + 0.6 * sin(t * 2.17 + s * 3.1 + 4.1) + 0.35 * sin(t * 4.71 + s * 1.7 + 0.5) + 0.18 * sin(t * 8.9 + s * 5.3)) / 2.13;\n}\nfloat fold(float v, float s) {\n    float q = mod(v, 2.0 * s);\n    return q > s ? 2.0 * s - q : q;\n}\nhalf4 main(float2 coord) {\n    float k = intensity * 0.01;\n    float t = time * speed * 0.19;\n    float base = min(size.x, size.y);\n    float2 off = float2(wob(t, 0.0), wob(t * 1.07, 7.3)) * k * 0.07 * base;\n    float rot = radians(wob(t * 0.93, 13.1) * k * 2.2);\n    float2 c = size * 0.5;\n    float2 q = coord - c - off;\n    float cs = cos(rot), sn = sin(rot);\n    float2 p = c + float2(cs * q.x + sn * q.y, -sn * q.x + cs * q.y);\n    return image.eval(float2(fold(p.x, size.x), fold(p.y, size.y)));\n}"
+}

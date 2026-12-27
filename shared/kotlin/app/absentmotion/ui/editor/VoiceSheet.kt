@@ -1,5 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import app.absentmotion.ui.theme.scrimClose
 import app.absentmotion.ui.theme.windowFade
@@ -143,7 +145,7 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
                         input()
                         controls()
                     }
-                    Column(Modifier.fillMaxWidth().height(100.dp).padding(vertical = 12.dp)) {
+                    Column(Modifier.fillMaxWidth().heightIn(min = 100.dp * textScale).padding(vertical = 12.dp)) {
                         val note = when {
                             message.isNotEmpty() -> message
                             voices == null -> stringResource(R.string.voice_loading)
@@ -151,7 +153,7 @@ internal fun VoiceSheet(state: EditorState, onClose: () -> Unit) {
                             job != null -> stringResource(R.string.voice_making)
                             else -> ""
                         }
-                        Text(note, Modifier.fillMaxWidth().height(36.dp), color = if (message.isNotEmpty()) Warning else Am.OnDarkDim, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2)
+                        Text(note, Modifier.fillMaxWidth().heightIn(min = 36.dp * textScale), color = if (message.isNotEmpty()) Warning else Am.OnDarkDim, fontSize = 13.sp, lineHeight = 17.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Action(stringResource(R.string.voice_preview), Modifier.weight(1f)) { voice?.let { if (text.isNotBlank()) speech.preview(text.trim(), it, speed / 100f, pitch / 100f) } }
                             Action(stringResource(if (job != null) R.string.cancel else R.string.voice_add), Modifier.weight(1f), primary = true) { job?.cancel() ?: add() }

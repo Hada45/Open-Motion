@@ -44,21 +44,31 @@ struct Mesh {
     SkPoint center;
     float distance;
     bool textured;
-    const SkM44* lens = nullptr;
+    const PieceView* view = nullptr;
     float depthKey = 0;
 
-    float key(V p) const { return lens ? lens->map(p.x, p.y, p.z, 1).z : p.z; }
+    float key(V p) const { return view ? view->lens.map(p.x, p.y, p.z, 1).z : p.z; }
+    V toward(V p) const {
+        if (!view || view->share <= 0) return {0, 0, 1};
+        const V straight{0, 0, 1};
+        return view->orthographic ? straight : straight * (1 - view->share) + unit(V{view->eye.x, view->eye.y, view->eye.z} + p) * view->share;
+    }
     bool project(V p, SkPoint* out) const {
-        if (lens) {
-            const SkV4 h = lens->map(p.x, p.y, p.z, 1);
+        if (!view && p.z <= -distance * 0.95f) return false;
+        const float s = distance / std::max(distance + p.z, distance * 0.05f);
+        *out = {center.x() + p.x * s, center.y() + p.y * s};
+        if (view) {
+            const SkV4 h = view->lens.map(p.x, p.y, p.z, 1);
             if (!(h.z >= 1 && h.w > 0)) return false;
-            *out = {h.x / h.w, h.y / h.w};
-        } else {
-            if (p.z <= -distance * 0.95f) return false;
-            const float s = distance / (distance + p.z);
-            *out = {center.x() + p.x * s, center.y() + p.y * s};
+            const SkPoint seen{h.x / h.w, h.y / h.w};
+            *out = view->share < 1 ? *out + (seen - *out) * view->share : seen;
         }
         return out->isFinite();
+    }
+    bool faces(V normal, V a, V b, V c) const {
+        if (!(dot(normal, toward((a + c) * 0.5f)) < 0)) return false;
+        SkPoint p, q, r;
+        return !view || !project(a, &p) || !project(b, &q) || !project(c, &r) || (q - p).cross(r - p) < 0;
     }
     static Vertex lerp(const Vertex& a, const Vertex& b, float t) {
         auto chan = [&](int shift) {
@@ -70,13 +80,6 @@ struct Mesh {
             {a.uv.x() + (b.uv.x() - a.uv.x()) * t, a.uv.y() + (b.uv.y() - a.uv.y()) * t},
             chan(24) | chan(16) | chan(8) | chan(0),
         };
-    }
-    float nearDist(V p) const {
-        if (lens) {
-            const SkV4 h = lens->map(p.x, p.y, p.z, 1);
-            return std::min(h.z - 1.0f, h.w - 1e-4f);
-        }
-        return p.z + distance * 0.95f;
     }
     void push(const Vertex& a, const Vertex& b, const Vertex& c) {
         SkPoint pa, pb, pc;
@@ -101,9 +104,9 @@ struct Mesh {
             return out;
         };
         std::vector<Vertex> poly = {a, b, c};
-        if (lens) {
-            poly = clipPlane(poly, [&](V p) { return lens->map(p.x, p.y, p.z, 1).z - 1.0f; });
-            poly = clipPlane(poly, [&](V p) { return lens->map(p.x, p.y, p.z, 1).w - 1e-4f; });
+        if (view) {
+            poly = clipPlane(poly, [&](V p) { return view->lens.map(p.x, p.y, p.z, 1).z - 1.0f; });
+            poly = clipPlane(poly, [&](V p) { return view->lens.map(p.x, p.y, p.z, 1).w - 1e-4f; });
         } else {
             poly = clipPlane(poly, [&](V p) { return p.z + distance * 0.95f; });
         }
@@ -120,8 +123,8 @@ struct Mesh {
             if (textured && image) paint.setShader(image->makeShader(SkTileMode::kClamp, SkTileMode::kClamp, SkSamplingOptions(SkFilterMode::kLinear)));
             const int source = pass->add(canvas->getTotalMatrix(), pass->styled(paint));
             for (const Tri& t : triangles) {
-                const float depths[3] = {lens ? t.zs[0] : pass->at(t.zs[0]), lens ? t.zs[1] : pass->at(t.zs[1]), lens ? t.zs[2] : pass->at(t.zs[2])};
-                pass->triangle(source, t.p.data(), textured ? t.uv.data() : nullptr, t.color.data(), lens ? t.z : pass->at(t.z), depths);
+                const float depths[3] = {view ? t.zs[0] : pass->at(t.zs[0]), view ? t.zs[1] : pass->at(t.zs[1]), view ? t.zs[2] : pass->at(t.zs[2])};
+                pass->triangle(source, t.p.data(), textured ? t.uv.data() : nullptr, t.color.data(), view ? t.z : pass->at(t.z), depths);
             }
             return;
         }
@@ -213,7 +216,7 @@ void scatter(Mesh& mesh, const SkRect& area, const SkM44& orientation, const Set
             for (const auto& face : faces) {
                 const V a = map(rot, corners[face[0]]), b = map(rot, corners[face[1]]), c = map(rot, corners[face[2]]);
                 const V n = cross(b - a, c - a);
-                if (n.z >= 0) continue;
+                if (!mesh.faces(n, center + a * size, center + b * size, center + c * size)) continue;
                 const SkColor lit = shadeWithLights(color, lighting(n, light, intensity, shading), lights, view, n, center);
                 mesh.quad(vert(corners[face[0]],lit), vert(corners[face[1]],lit), vert(corners[face[2]],lit), vert(corners[face[3]],lit));
             }
@@ -305,7 +308,7 @@ void fracture(Mesh& mesh, const SkRect& area, const SkM44& orientation, const Se
             const SkPoint p = a[k], q = a[(k+1)%n];
             const V edge = map(rot, {q.x()-p.x(), q.y()-p.y(), 0});
             const V side = cross(edge, map(rot, {0,0,1}));
-            if (side.z >= 0) continue;
+            if (!mesh.faces(side, point(p, 0), point(q, 0), point(q, thickness))) continue;
             const SkColor color = shadeWithLights(SK_ColorWHITE, lighting(side, light, intensity, 0.8f), lights, view, side, origin, fade);
             mesh.quad(vertex(p,0,color), vertex(q,0,color), vertex(q,thickness,color), vertex(p,thickness,color));
         }
@@ -324,7 +327,7 @@ void Draw(SkCanvas* canvas, const std::string& id, const SkRect& area, const SkM
     const bool textured = id == "absent.fracture3d";
     const float perspective = textured ? 0.5f : std::clamp(value("perspective", 0, 0.5f), 0.0f, 1.0f);
     const float distance = std::max(1.0f, std::min(area.width(), area.height()) * 0.5f * (2 + 40 * std::pow(1.0f - perspective, 3.0f)));
-    Mesh mesh{{}, area.center(), distance, textured, view.tilted ? &view.lens : nullptr};
+    Mesh mesh{{}, area.center(), distance, textured, view.tilted ? &view : nullptr};
     if (textured) fracture(mesh, area, orientation, value, width, height, lights, view);
     else scatter(mesh, area, orientation, value, pixels, width, height, lights, view);
     mesh.draw(canvas, image, pass);

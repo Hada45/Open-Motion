@@ -109,7 +109,7 @@ internal fun Scene.colliderOutline(layer: Layer, effect: XmlNode, timeMs: Int): 
     fun number(name: String, fallback: Float) = effect.effectProperty(name)?.valueAt(t)?.finiteFloat() ?: fallback
     val w = number("width", 200f).coerceAtLeast(1f) / 2f
     val h = number("height", 200f).coerceAtLeast(1f) / 2f
-    val local = when (number("shape", 0f).roundToInt()) {
+    val local = effect.fittedOutline(layer.at(timeMs, fps), t) ?: when (number("shape", 0f).roundToInt()) {
         1 -> floatArrayOf(0f, -h, w, h, -w, h)
         2 -> FloatArray(64) { i -> val a = (i / 2) * 2 * PI / 32; if (i % 2 == 0) (cos(a) * w).toFloat() else (sin(a) * h).toFloat() }
         else -> floatArrayOf(-w, -h, w, -h, w, h, -w, h)

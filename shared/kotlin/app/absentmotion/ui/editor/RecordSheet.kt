@@ -46,6 +46,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -89,20 +91,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 
-private enum class TakePhase { Ready, Starting, Recording, Stopping, Review, Saving }
+internal enum class TakePhase { Ready, Starting, Recording, Stopping, Review, Saving }
 
-private enum class TakeCommand { Pause, Resume, Stop }
+internal enum class TakeCommand { Pause, Resume, Stop }
 
-private class TakeRequest {
+internal const val PLAY_ALONG = "recordPlays"
+private const val PLAY_WAIT_MS = 15_000L
+
+internal suspend fun EditorState.playFrom(from: Int): Boolean {
+    playing = false
+    frame = from
+    playing = true
+    return withTimeoutOrNull(PLAY_WAIT_MS) { snapshotFlow { frame }.first { it != from } } != null
+}
+
+internal class TakeRequest {
     val commands = Channel<TakeCommand>(Channel.UNLIMITED)
     val use = Channel<Unit>(Channel.CONFLATED)
     var accumulatedNs = 0L
 }
 
-private class CaptureGate {
+internal class CaptureGate {
     var last: CompletableDeferred<Unit>? = null
 }
 
@@ -136,6 +150,14 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
         else launcher.launch(permission)
     }
 
+    var playAlong by remember { mutableStateOf(prefs.getBoolean(PLAY_ALONG, false)) }
+    val origin = remember { if (state.frame >= state.scene.lastFrame) 0 else state.frame }
+    val shownFrame = remember { state.frame }
+    fun stopProject() {
+        if (!playAlong) return
+        state.playing = false
+        state.frame = shownFrame
+    }
     val capture = remember { CaptureGate() }
     var request by remember { mutableStateOf<TakeRequest?>(null) }
     var phase by remember { mutableStateOf(TakePhase.Ready) }
@@ -251,6 +273,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
 
     fun resetToReady() {
         stopPlayback()
+        stopProject()
         request = null
         reviewFile = null
         reviewDurationMs = 0L
@@ -271,14 +294,21 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
         try {
             prior?.await()
             val audio = withContext(Dispatchers.IO) { start(context.applicationContext).also { take = it } }
+            val opened = System.nanoTime()
             live = audio
             paused = false
             phase = TakePhase.Recording
+            var skipMs = 0
+            if (playAlong && state.playFrom(origin)) {
+                val played = state.scene.frameStart(state.frame) - state.scene.frameStart(origin)
+                skipMs = ((System.nanoTime() - opened) / 1_000_000 - played).toInt().coerceAtLeast(0)
+            }
             var stopped = false
             while (!stopped) {
                 when (current.commands.receive()) {
                     TakeCommand.Pause -> {
                         try {
+                            if (playAlong) state.playing = false
                             withContext(Dispatchers.IO) { audio.pause() }
                         } catch (e: CancellationException) {
                             throw e
@@ -289,6 +319,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
                     }
                     TakeCommand.Resume -> {
                         try {
+                            if (playAlong && state.frame < state.scene.lastFrame) state.playFrom(state.frame)
                             withContext(Dispatchers.IO) { audio.resume() }
                         } catch (e: CancellationException) {
                             throw e
@@ -304,6 +335,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
             }
             live = null
             paused = false
+            stopProject()
             withContext(Dispatchers.IO) { audio.stop() }
             val media = checkNotNull(audio.declaration(context))
             val takeDurationMs = (media.duration / 1000).coerceAtLeast(0L)
@@ -316,7 +348,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
             while (true) {
                 current.use.receive()
                 state.addingMedia = true
-                val added = try { state.addRecording(context, media) } finally { state.addingMedia = false }
+                val added = try { state.addRecording(context, media, skipMs, if (playAlong) origin else state.frame) } finally { state.addingMedia = false }
                 if (added) {
                     close()
                     break
@@ -329,6 +361,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
             Log.w("AMAudio", "Audio recording failed", e)
             if (request === current) {
                 stopPlayback()
+                stopProject()
                 reviewFile = null
                 reviewDurationMs = 0L
                 reviewFailed = false
@@ -442,6 +475,7 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
     fun dismiss() {
         if (phase != TakePhase.Saving) {
             stopPlayback()
+            if (live != null) stopProject()
             close()
         }
     }
@@ -449,12 +483,15 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
     fun fadeClose() {
         if (phase != TakePhase.Saving) {
             stopPlayback()
+            if (live != null) stopProject()
             fade.close()
         }
     }
     Dialog(::fadeClose, sheetDialogProperties()) {
-        PhoneScreen(onDismiss = ::fadeClose, sheet = true) {
-            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(::fadeClose).systemBarsPadding(), if (deskLayout) Alignment.Center else Alignment.BottomCenter) {
+        app.absentmotion.platform.ClearSheet(playAlong && live != null)
+        PhoneScreen(onDismiss = ::fadeClose, sheet = true, clear = playAlong && live != null) {
+            val low by animateFloatAsState(if (!deskLayout || playAlong) 1f else 0f, Motion.fast(), label = "record place")
+            Box(Modifier.fillMaxSize().windowFade(fade).scrimClose(::fadeClose).systemBarsPadding(), androidx.compose.ui.BiasAlignment(0f, low)) {
                 Column(
                     Modifier.fillMaxWidth().clip(SheetShape).background(Am.Panel).clickable(interactionSource = null, indication = null) {}.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -603,6 +640,14 @@ internal fun RecordSheet(state: EditorState, onClose: () -> Unit, start: (Contex
                                 }
                             }
                         }
+                        Box(Modifier.fillMaxWidth().alpha(if (phase == TakePhase.Ready) 1f else DimAlpha)) {
+                            app.absentmotion.ui.editor.panels.SwitchRow(stringResource(R.string.audio_record_play), playAlong) {
+                                if (phase == TakePhase.Ready) {
+                                    playAlong = it
+                                    prefs.edit().putBoolean(PLAY_ALONG, it).apply()
+                                }
+                            }
+                        }
                         Text(if (failed) stringResource(R.string.audio_record_failed) else "", Modifier.height(20.dp), color = Warning, fontSize = 13.sp)
                     }
                 }
@@ -654,7 +699,7 @@ private fun TakeSeekBar(
         modifier.pointerInput(enabled) {
             if (!enabled) return@pointerInput
             val pad = ThumbRadius.toPx()
-            fun at(x: Float) = ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            fun at(x: Float) = takeFraction(x, size.width.toFloat(), pad)
             awaitEachGesture {
                 val down = awaitFirstDown()
                 down.consume()
@@ -669,17 +714,21 @@ private fun TakeSeekBar(
                 }
             }
         },
-    ) {
-        val pad = ThumbRadius.toPx()
-        val thick = BarHeight.toPx()
-        val top = (size.height - thick) / 2
-        val span = (size.width - 2 * pad).coerceAtLeast(0f)
-        val clamped = fraction.coerceIn(0f, 1f)
-        val x = pad + clamped * span
-        drawRoundRect(trackColor, Offset(pad, top), Size(span, thick), CornerRadius(thick / 2))
-        if (enabled) {
-            if (x > pad) drawRoundRect(fillColor, Offset(pad, top), Size(x - pad, thick), CornerRadius(thick / 2))
-            drawCircle(fillColor, ThumbRadius.toPx(), Offset(x, size.height / 2))
-        }
+    ) { drawTakeSeek(fraction, enabled, trackColor, fillColor) }
+}
+
+internal fun DrawScope.drawTakeSeek(fraction: Float, enabled: Boolean, trackColor: Color, fillColor: Color) {
+    val pad = ThumbRadius.toPx()
+    val thick = BarHeight.toPx()
+    val top = (size.height - thick) / 2
+    val span = (size.width - 2 * pad).coerceAtLeast(0f)
+    val clamped = fraction.coerceIn(0f, 1f)
+    val x = pad + clamped * span
+    drawRoundRect(trackColor, Offset(pad, top), Size(span, thick), CornerRadius(thick / 2))
+    if (enabled) {
+        if (x > pad) drawRoundRect(fillColor, Offset(pad, top), Size(x - pad, thick), CornerRadius(thick / 2))
+        drawCircle(fillColor, ThumbRadius.toPx(), Offset(x, size.height / 2))
     }
 }
+
+internal fun takeFraction(x: Float, width: Float, pad: Float): Float = ((x - pad) / (width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)

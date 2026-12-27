@@ -55,13 +55,21 @@ class MotionTrackerJniTest {
         return LumaFrame(640, 360, pixels, factor = 2)
     }
 
-    @Test fun aMovingPatternIsTrackedThroughJniIntoNullKeyframes() = runBlocking {
+    private val model = File(TestData.project, "shared/assets/${MotionTracker.MODEL}").readBytes()
+
+    @Test fun aMovingPatternIsTrackedThroughJniIntoNullKeyframes() = follow(model)
+
+    @Test fun theSameWithoutTheNetwork() = follow(ByteArray(0))
+
+    @Test fun aDamagedNetworkLeavesTheWorkToTheOldTracker() = follow(model.copyOf(1000))
+
+    private fun follow(network: ByteArray) = runBlocking {
         val frames = (0 until 24).toList()
         val pts = frames.map { it * 33_333L }
         val lumas = frames.associate { pts[it] to frame(it) }
         val start = listOf(Pt(420f, 300f), Pt(860f, 420f))
         val outcome = trackFrames(frames, pts, pts.toLongArray(), start, 1280, 720,
-            read = { batch, deliver -> batch.forEach { deliver(it, lumas.getValue(it)) } }, tracker = { MotionTracker(it) })
+            read = { batch, deliver -> batch.forEach { deliver(it, lumas.getValue(it)) } }, tracker = { MotionTracker(it, network) })
         assertNull(outcome.lostAt)
         for (step in outcome.steps) start.zip(step.points).forEach { (s, found) ->
             val truth = moved(s, step.frame)

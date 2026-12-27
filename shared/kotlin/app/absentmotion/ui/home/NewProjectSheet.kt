@@ -1,5 +1,6 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.ui.AppDialog
 import androidx.compose.foundation.rememberScrollState
@@ -112,6 +113,7 @@ import kotlinx.coroutines.withContext
 import app.absentmotion.library.NewProjectChoice
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.model.Scene
+import app.absentmotion.model.withTracksTimeline
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.adaptive.AdaptiveWindow
 import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
@@ -170,7 +172,10 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
     var linked by mutableStateOf(false)
     var fps by mutableIntStateOf(saved.fps)
     var background by mutableIntStateOf(saved.background)
+    var tracks by mutableStateOf(saved.tracks)
     var picked by mutableStateOf<SavedSize?>(null)
+    var image by mutableStateOf<app.absentmotion.platform.Uri?>(null)
+    var addImage by mutableStateOf(true)
     private var ratio = 1f
     private var fit by mutableStateOf<Pair<Int, Int>?>(null)
 
@@ -207,6 +212,14 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
         if (linked) ratio = w.toFloat() / h
     }
 
+    fun fromImage(uri: app.absentmotion.platform.Uri, w: Int, h: Int) {
+        val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(w, h))
+        aspect = CUSTOM
+        pick((w * scale).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE), (h * scale).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE))
+        picked = null
+        image = uri
+    }
+
     fun pick(size: SavedSize) {
         aspect = CUSTOM
         pick(size.width, size.height)
@@ -228,12 +241,12 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
         customH = side(customH).toString()
     }
 
-    fun choice() = (fit ?: (side(customW) to side(customH))).let { (w, h) -> NewProjectChoice(aspect, resolution, w, h, fps, background) }
+    fun choice() = (fit ?: (side(customW) to side(customH))).let { (w, h) -> NewProjectChoice(aspect, resolution, w, h, fps, background, tracks) }
 
     fun scene(): Scene {
         val (w, h) = size
         val title = name.trim().ifEmpty { names.of(element, titles) }
-        val scene = Scene.create(title, w, h, fps, if (element) 0 else background)
+        val scene = Scene.create(title, w, h, fps, if (element) 0 else background).withTracksTimeline(tracks)
         return if (element) Scene(scene.node.with("type", "element")) else scene
     }
 }
@@ -314,9 +327,10 @@ fun NewProjectSheet(
         creating = true
         settings.newProject = form.choice()
         val scene = form.scene()
+        val startImage = form.image?.takeIf { form.addImage && !form.element && form.aspect == CUSTOM }
         scope.launch {
             val id = try {
-                withContext(Dispatchers.IO) { store.create(scene) }
+                withContext(Dispatchers.IO) { store.create(scene).also { store.folders.made(it, initialElement) } }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 creating = false
                 throw e
@@ -325,6 +339,7 @@ fun NewProjectSheet(
                 creating = false
                 return@launch
             }
+            app.absentmotion.ui.editor.StartMedia.uri = startImage
             onClose()
             onOpen(id)
         }
@@ -357,12 +372,13 @@ private fun SheetBody(form: Form, settings: AppSettings, card: Boolean, onClose:
         else Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Am.SheetBg)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).verticalScroll(rememberScrollState()),
     ) {
-        if (card) Row(Modifier.padding(start = 20.dp, top = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (card) Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 32.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Am.Navy)
                 HoldName(stringResource(R.string.cancel))
             }
-            Text(stringResource(R.string.home_new_project), Modifier.padding(start = 4.dp), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(stringResource(R.string.home_new_project), Modifier.padding(start = 4.dp).weight(1f), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            TimelineChoice(form)
         }
         if (pinned) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { ProjectFields(form, settings, card) }
         else ProjectFields(form, settings, card)
@@ -370,12 +386,35 @@ private fun SheetBody(form: Form, settings: AppSettings, card: Boolean, onClose:
         AccentPill(stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project), Modifier.padding(horizontal = 32.dp).fillMaxWidth(), onClick = onCreate)
         Spacer(Modifier.height(if (card) 32.dp else 28.dp))
         if (!card) {
-            Box(
-                Modifier.align(Alignment.CenterHorizontally).size(60.dp).clickable(onClick = onClose),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
-                HoldName(stringResource(R.string.cancel))
+            Box(Modifier.fillMaxWidth().height(60.dp)) {
+                TimelineChoice(form, Modifier.align(Alignment.CenterStart).padding(start = 32.dp))
+                Box(
+                    Modifier.align(Alignment.Center).size(60.dp).clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
+                    HoldName(stringResource(R.string.cancel))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineChoice(form: Form, modifier: Modifier = Modifier) {
+    Column(modifier.width(124.dp)) {
+        Text(stringResource(R.string.timeline_style), color = DimText, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1)
+        Row(Modifier.fillMaxWidth().height(32.dp).clip(FieldShape).background(Am.Card).selectableGroup()) {
+            for (tracks in listOf(false, true)) {
+                val on = form.tracks == tracks
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().background(if (on) Am.Navy else Color.Transparent, FieldShape)
+                        .selectable(selected = on, role = Role.RadioButton) { form.tracks = tracks }.padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(if (tracks) R.string.timeline_style_tracks else R.string.timeline_style_layers), color = if (on) Am.OnNavyAccent else Am.Navy, maxLines = 1,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 13.sp, 0.5.sp))
+                }
             }
         }
     }
@@ -699,7 +738,7 @@ private fun DropdownField(
                 Swatch(swatch)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, Modifier.weight(1f), color = Am.HomeInk, fontSize = 16.sp, maxLines = 1)
+            Text(text, Modifier.weight(1f), color = Am.HomeInk, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 16.sp, 0.5.sp))
             Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.HomeInk)
         }
         RefMenu(open, { open = false }, ListColor, FieldShape, Modifier.width(180.dp), maxHeight = 330.dp, scroll = scroll) { menu { open = false } }
@@ -760,14 +799,14 @@ private fun NumberField(value: String, onChange: (String) -> Unit, onLeave: () -
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, onSaved: () -> Unit) {
+internal fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, onSaved: () -> Unit) {
     var naming by remember { mutableStateOf<Pair<SavedSize?, String>?>(null) }
     Row(
         Modifier.padding(top = 12.dp).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.height(44.dp).clip(FieldShape).border(1.dp, Am.Navy, FieldShape).clickable {
+            Modifier.height(44.dp * textScale).clip(FieldShape).border(1.dp, Am.Navy, FieldShape).clickable {
                 form.commitSides()
                 naming = null to ""
             }.padding(horizontal = 14.dp),
@@ -777,11 +816,11 @@ private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, on
             var menu by remember { mutableStateOf(false) }
             Box {
                 Column(
-                    Modifier.height(44.dp).clip(FieldShape).background(Am.Card)
+                    Modifier.height(44.dp * textScale).clip(FieldShape).background(Am.Card)
                         .combinedClickable(onLongClick = { menu = true }) { form.pick(size.width, size.height) }.padding(horizontal = 14.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(size.name, Modifier.widthIn(max = 150.dp), color = Am.HomeInk, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 1)
+                    Text(size.name, Modifier.widthIn(max = 150.dp * textScale), color = Am.HomeInk, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(size.label, color = DimText, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
                 }
                 RefMenu(menu, { menu = false }, ListColor, FieldShape, Modifier.width(180.dp)) {
@@ -790,6 +829,7 @@ private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, on
                 }
             }
         }
+        FromImageChips(form, 44.dp * textScale)
     }
     naming?.let { (target, initial) ->
         SizeNameDialog(
@@ -835,4 +875,37 @@ internal fun SizeNameDialog(title: String, initial: String, dark: Boolean, onDis
         dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false, editor = dark, onClick = onDismiss) },
         containerColor = if (dark) Am.Field else Am.Card,
     )
+}
+
+@Composable
+internal fun FromImageChips(form: Form, height: androidx.compose.ui.unit.Dp = 44.dp, shape: androidx.compose.ui.graphics.Shape = FieldShape) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = app.absentmotion.platform.rememberLauncherForActivityResult(app.absentmotion.platform.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val size = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeStream(input, null, bounds)
+                        (bounds.outWidth to bounds.outHeight).takeIf { it.first > 0 && it.second > 0 }
+                    }
+                }.getOrNull()
+            }
+            if (size == null) Toast.makeText(context, context.getString(R.string.newproject_image_unreadable), Toast.LENGTH_LONG).show()
+            else form.fromImage(uri, size.first, size.second)
+        }
+    }
+    Box(
+        Modifier.height(height).clip(shape).border(1.dp, Am.Navy, shape).clickable { picker.launch(arrayOf("image/*")) }.padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(stringResource(R.string.newproject_from_image), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+    if (form.image != null && !form.element) Row(
+        Modifier.height(height).clip(shape).background(if (form.addImage) Am.Navy else Am.Card).clickable { form.addImage = !form.addImage }.padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (form.addImage) Text("✓", color = Am.Card, fontSize = 14.sp)
+        Text(stringResource(R.string.newproject_add_image), color = if (form.addImage) Am.Card else Am.HomeInk, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
 }

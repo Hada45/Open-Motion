@@ -19,6 +19,8 @@ import app.absentmotion.model.loopStart
 import app.absentmotion.model.retimedVideo
 import app.absentmotion.model.trimmedTo
 import app.absentmotion.model.videoTimeUs
+import app.absentmotion.R
+import app.absentmotion.ui.editor.effects.titleParts
 import app.absentmotion.videoLayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -304,5 +306,31 @@ class ClipSmoothTest {
         assertEquals("1", restored.node["speed"])
         assertTrue(AiAction.Smooth.offered)
         assertTrue("twixtor" in AiAction.Smooth.aliases)
+    }
+
+    @Test fun quickIsTheLastChoiceUsesOurOwnMotionEngineAndHasNothingToDownload() {
+        assertEquals(listOf(SlowmoModel.Fast, SlowmoModel.Best, SlowmoModel.Quick), SlowmoModel.entries.toList())
+        assertEquals(SlowmoModel.Fast, SlowmoOptions().model)
+        val medium = floatArrayOf(4f, 5f, 6f, 1f, 0.15f, 4f)
+        val quick = SlowmoOptions(model = SlowmoModel.Quick, blur = MotionBlur.Low).smoothing
+        assertEquals(Smoothing(FrameInterpolation.Flow, SmoothLevel.Medium, MotionBlur.Low, slow = true), quick)
+        assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 0f, 1f), quick.flowParams(medium).toList())
+        assertEquals(0L, SlowmoModel.Quick.bytes)
+        assertFalse(SlowmoModel.Quick.ai)
+        for (model in listOf(SlowmoModel.Fast, SlowmoModel.Best)) {
+            assertEquals(Smoothing(FrameInterpolation.Ai, model.level, MotionBlur.Low), SlowmoOptions(model = model, blur = MotionBlur.Low).smoothing)
+            assertEquals(model.aiModel.bytes, model.bytes)
+        }
+    }
+
+    @Test fun aQuickSlowMotionIsNamedAsSuchAndComesOffLikeTheOthers() {
+        val clip = videoLayer(1000, 3000, inTime = 500, outTime = 2500, speed = "1", uri = "raw.mp4")
+        fun slowed(model: SlowmoModel, blur: MotionBlur = MotionBlur.Off) = clip.withSlowmo("slow.mp4", "raw.mp4", SlowmoOptions(model = model, blur = blur), media, clip, 8000)
+        val quick = slowed(SlowmoModel.Quick, MotionBlur.High)
+        assertTrue(quick.aiMarks.single().quick)
+        assertEquals(listOf(R.string.smooth_slowmo, R.string.smooth_slowmo_model_quick, R.string.export_motion_blur), quick.aiMarks.single().titleParts())
+        assertFalse(slowed(SlowmoModel.Fast).aiMarks.single().quick)
+        assertEquals(listOf(R.string.smooth_slowmo, R.string.export_interpolation_ai, R.string.export_level_low), slowed(SlowmoModel.Fast).aiMarks.single().titleParts())
+        assertEquals(clip.mediaFill, quick.withoutAiMark(AiKind.Smooth).mediaFill)
     }
 }

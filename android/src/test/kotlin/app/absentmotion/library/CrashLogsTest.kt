@@ -213,6 +213,17 @@ class CrashLogsTest {
         assertNull(parseHsErr("plain text"))
     }
 
+    @Test fun whatWasBeingDrawnIsOnlyAddedToItsOwnCrash() {
+        val file = java.io.File.createTempFile("drawing", ".txt")
+        try {
+            file.writeText("pid=42\nWhile drawing: sending the preview to the graphics card, picture 7\nNative calls:\n  nvoglv64.dll+0x9ae6b0\n")
+            assertEquals("While drawing: sending the preview to the graphics card, picture 7\nNative calls:\n  nvoglv64.dll+0x9ae6b0", drawingCrash(file, 42))
+            assertEquals(null, drawingCrash(file, 43))
+            assertEquals(null, drawingCrash(file, null))
+        } finally { file.delete() }
+        assertEquals(null, drawingCrash(file, 42))
+    }
+
     @Test fun crashTextHidesTheHomeFolderAndTheReportFitsInADiscordMessage() {
         val folder = Files.createTempDirectory("crashlogs").toFile()
         try {

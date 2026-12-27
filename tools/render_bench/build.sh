@@ -5,9 +5,13 @@ SRC="${1:-$ROOT/shared/cpp}"
 OUT="${2:-$ROOT/build/render_bench/current}"
 EXTRA=""
 grep -q "steady" "$SRC/scene.h" && EXTRA="-DRENDER_BENCH_STEADY"
+grep -q "clocked" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_CLOCKED"
 grep -q "SceneLights" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_DEPTH3D"
 grep -q "pieceOrder" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_PIECES"
 grep -q "SplitSeen" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SPLIT"
+grep -q "SetSmallEffects" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SMALL"
+grep -q "SweepPace" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SWEEP"
+grep -q "SetShownMedia" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SHOWN"
 SKIA="$ROOT/third_party/skia"
 LIBS="$SKIA/out/mac-v2-2-arm64"
 mkdir -p "$OUT/obj"
@@ -17,7 +21,7 @@ FLAGS="-std=c++20 -O2 -fno-rtti -fno-exceptions -w -DNDEBUG -DSK_DISABLE_TRACING
 SELF="$0"
 export FLAGS SRC OUT SELF
 stale() { [ ! -f "$1" ] || [ "$2" -nt "$1" ] || [ "$SELF" -nt "$1" ] || [ -n "$(find "$SRC" -name "*.h" -newer "$1" | head -n 1)" ]; }
-for f in camera depth drawing easing effects model motion particles pieces3d scene shapes styles text textanim warp xml; do [ -f "$SRC/$f.cpp" ] && echo "$f"; done | xargs -P 8 -n 1 sh -c '
+for f in bones camera depth drawing easing effects light model motion particles pieces3d scene scenes3d shapes styles text textanim warp xml; do [ -f "$SRC/$f.cpp" ] && echo "$f"; done | xargs -P 8 -n 1 sh -c '
   src="$SRC/$0.cpp"; obj="$OUT/obj/$0.o"
   if [ ! -f "$obj" ] || [ "$src" -nt "$obj" ] || [ "$SELF" -nt "$obj" ] || [ -n "$(find "$SRC" -name "*.h" -newer "$obj" | head -n 1)" ]; then clang++ $FLAGS -c "$src" -o "$obj"; fi'
 link() {
@@ -36,7 +40,7 @@ program() {
 }
 [ -f "$OUT/obj/gpu_mtl.o" ] && [ "$OUT/obj/gpu_mtl.o" -nt "$ROOT/tools/render_bench/gpu_mtl.mm" ] || clang++ $FLAGS -fobjc-arc -c "$ROOT/tools/render_bench/gpu_mtl.mm" -o "$OUT/obj/gpu_mtl.o"
 program render_bench
-program engine_test
+if grep -q "LargestPicture" "$SRC/scene.h"; then program engine_test; fi
 [ -z "$EXTRA" ] || program steady_test
 if grep -q "struct ValueLink" "$SRC/scene.h"; then program link_test; fi
 echo "built $OUT/render_bench"

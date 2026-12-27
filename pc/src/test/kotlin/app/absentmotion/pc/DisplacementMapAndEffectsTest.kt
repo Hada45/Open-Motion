@@ -51,7 +51,8 @@ class DisplacementMapAndEffectsTest {
             val keys = JSONArray(pack.resolve("index.json").readText())
             for (index in 0 until keys.length()) {
                 val key = keys.getString(index)
-                val def = EffectDefinition.parse(JSONObject(pack.resolve("$key.json").readText())) { pack.resolve(it).inputStream() }
+                val def = EffectDefinition.parse(JSONObject(pack.resolve("$key.json").readText()), ownImages = true)
+                def.pictureFiles.forEach { NativeEngine.effectPicture(it, pack.resolve(it).readBytes()) }
                 native.loadEffect(def.runtimeXml())
             }
             val buf = ByteArray(200 * 200 * 4)
@@ -73,6 +74,15 @@ class DisplacementMapAndEffectsTest {
             assertEquals(0xffffffff.toInt(), argb(80, 100))
             assertEquals(0xffffffff.toInt(), argb(100, 100))
             assertEquals(0xff00ff00.toInt(), argb(120, 100))
+            val still = buf.copyOf()
+            val key = """<property name="map" type="float" value="1"/>"""
+            for ((from, to) in listOf(1 to 1, 1 to 0)) {
+                native.setScene(group1.replace(key, """<property name="map" type="float"><kf t="0" v="$from"/><kf t="1" v="$to"/></property>""").also { assertTrue(it != group1) })
+                native.exportFrame(0.0, 200, 200, buf)
+                native.exportFrame(0.0, 200, 200, buf)
+                val off = still.indices.count { kotlin.math.abs((still[it].toInt() and 255) - (buf[it].toInt() and 255)) > 2 }
+                assertEquals("keyed map $from to $to", 0, off)
+            }
         } finally {
             native.close()
         }

@@ -1,3 +1,6 @@
+import com.android.tools.profgen.ArtProfile
+import com.android.tools.profgen.ArtProfileSerializer
+import com.android.tools.profgen.MetadataVersion
 import java.io.DataOutputStream
 import java.security.MessageDigest
 import java.util.Properties
@@ -208,10 +211,26 @@ val packLanguagesCompat = tasks.register<PackLanguages>("packLanguagesCompat") {
     output.set(layout.buildDirectory.dir("generated/amAssetsCompat"))
 }
 
+abstract class StartProfile : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val compiled: ConfigurableFileCollection
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun write() {
+        val files = compiled.asFileTree.associateBy { it.name }
+        val profile = ArtProfile(files.getValue("baseline.prof"))!!.addMetadata(ArtProfile(files.getValue("baseline.profm"))!!, MetadataVersion.V_002)
+        output.get().file("art-profile/baseline.prof").asFile.apply { parentFile.mkdirs() }.outputStream().use { profile.save(it, ArtProfileSerializer.V0_1_5_S) }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val pack = if (variant.flavorName?.startsWith("compat") == true) packLanguagesCompat else packLanguages
         variant.sources.assets?.addGeneratedSourceDirectory(pack, PackLanguages::output)
+        if (variant.buildType == "release") {
+            val name = variant.name.replaceFirstChar(Char::uppercase)
+            val start = tasks.register<StartProfile>("start${name}Profile") { compiled.from(provider { tasks.named("compile${name}ArtProfile") }) }
+            variant.sources.assets?.addGeneratedSourceDirectory(start, StartProfile::output)
+        }
     }
 }
 
@@ -241,6 +260,7 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
     implementation("com.google.zxing:core:3.5.4")
     implementation("org.brotli:dec:0.1.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")

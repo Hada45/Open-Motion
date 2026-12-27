@@ -16,7 +16,7 @@ import platform.Foundation.localTimeZone
 import platform.Foundation.timeZoneForSecondsFromGMT
 import platform.Foundation.timeZoneWithName
 
-enum class FormatStyle { FULL, LONG, MEDIUM, SHORT }
+@kotlin.native.ObjCName("JavaFormatStyle") enum class FormatStyle { FULL, LONG, MEDIUM, SHORT }
 
 class DecimalStyle private constructor() {
     companion object {

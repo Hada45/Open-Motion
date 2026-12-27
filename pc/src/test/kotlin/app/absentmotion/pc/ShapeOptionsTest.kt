@@ -122,7 +122,7 @@ class ShapeOptionsTest {
             assertTrue(onAllNodesWithText("Tooth Base").fetchSemanticsNodes().isNotEmpty())
             runOnIdle {
                 editor.selectedId = null
-                editor.addShape(ShapeCatalog.all.single { it.id == ".roundrect" })
+                editor.addShape(ShapeCatalog.all.single { it.id == ".roundrect" && it.name == "Rounded Rectangle" })
                 editor.panel = EditorPanel.EditShape
             }
             mainClock.advanceTimeBy(600)

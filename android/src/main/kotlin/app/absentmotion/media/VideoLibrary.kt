@@ -5,11 +5,16 @@ import android.graphics.Bitmap
 import app.absentmotion.ai.AiSmooth
 import app.absentmotion.ai.argb
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import app.absentmotion.R
 import app.absentmotion.engine.EngineThread
+import app.absentmotion.engine.VideoPicture
 import app.absentmotion.export.ExportError
 import app.absentmotion.export.exportCheck
+import app.absentmotion.i18n.AppText
 import app.absentmotion.i18n.txt
 import app.absentmotion.export.FrameInterpolation
 import app.absentmotion.export.MotionBlur
@@ -41,6 +46,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -56,7 +62,7 @@ object DebugFrameInterpolation {
     internal fun params() = floatArrayOf(divisor.toFloat(), levels.toFloat(), iterations.toFloat(), warps.toFloat(), alpha, fuse.toFloat())
 }
 
-internal fun videoUnavailable(name: String, failure: Exception): ExportError = (failure as? ExportError)?.takeIf { it.text.id == R.string.media_error_video_unavailable }
+internal fun videoUnavailable(name: String, failure: Exception?): ExportError = (failure as? ExportError)?.takeIf { it.text.id == R.string.media_error_video_unavailable }
     ?: ExportError(txt(R.string.media_error_video_unavailable, listOf("$name:", (failure as? ExportError)?.text ?: txt(R.string.media_error_read_frames))))
 
 internal class VideoHolds {
@@ -118,6 +124,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
     private val spareLock = Any()
     private val spareDecoders = ArrayDeque<PooledDecoder>()
     private val installed = java.util.concurrent.ConcurrentHashMap<Long, PreviewVideoStamp>()
+    private val unshown = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     @Volatile private var latest: Request? = null
     @Volatile private var paused = false
     @Volatile private var closed = false
@@ -126,7 +133,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
     private data class Request(
         val scene: Scene, val timeMs: Int, val playing: Boolean,
         val smoothing: Smoothing = Smoothing(), val fps: Int = 0, val warm: Boolean = false,
-    ) { val born = System.nanoTime() }
+    ) { val born = System.nanoTime(); var alone = false }
 
     init {
         scope.launch {
@@ -139,6 +146,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                     request.scene.videoUris().forEach { VideoProxies.request(context, it) }
                 }
                 reconcile(request)
+                request.alone = visible(request).oneAt(request.timeMs)
                 for (layer in visible(request)) sessions[layer.layer.id]?.request(request, layer)
             }
         }
@@ -244,6 +252,16 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
         }
     }
 
+    private val freeDecoders: () -> Unit = { runBlocking { rest() } }
+
+    init { VideoProxies.freeDecoders = freeDecoders }
+
+    private suspend fun rest() = lock.withLock {
+        if (holds.held || VideoProxies.playing) return@withLock
+        clearSpareDecoders()
+        sessions.values.forEach { it.rest() }
+    }
+
     fun hold(active: Boolean = false): Job {
         val others = holds.hold(active)
         VideoProxies.paused = true
@@ -299,6 +317,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
 
     suspend fun close() {
         closed = true; latest = null
+        if (VideoProxies.freeDecoders === freeDecoders) VideoProxies.freeDecoders = null
         if (holds.reset()) VideoProxies.paused = false
         requests.close()
         lock.withLock { sessions.values.forEach { it.close() }; sessions.clear(); clearSpareDecoders() }
@@ -309,6 +328,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
         const val MAX_LEAD_MS = 100.0
         const val RETRY_NS = 1_000_000_000L
         const val MAX_RETRIES = 3
+        const val SMALL_KEEP_NS = 250_000_000L
         const val SHARP_AFTER_MS = 200L
         const val SHARP_KEEP_MS = 1500L
         const val MAX_SPARE_DECODERS = 4
@@ -322,6 +342,8 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
         private var decoder: VideoDecoder? = null
         private var sharp: VideoDecoder? = null
         private var publishedSharp = false
+        private var publishedSmall = false
+        private var publishedAt = 0L
         private var source: String? = null
         private var proxy: String? = null
         private var exactCopy: String? = null
@@ -377,11 +399,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                     catch (e: Exception) {
                         Log.w("AMVideo", "Cannot decode $uri layer $id", e)
                         decoderLock.withLock { decoder?.close(); decoder = null; sharp?.close(); sharp = null; retryAt = System.nanoTime() + RETRY_NS }
-                        engine.videoFrameReady()
-                        if (++failures <= MAX_RETRIES) scope.launch {
-                            delay(RETRY_NS / 1_000_000 + 10)
-                            if (!stopped) latest?.let { requests.trySend(it) }
-                        }
+                        failedOnce(request, e)
                     }
                 }
             } finally {
@@ -391,6 +409,17 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                         sharp?.close(); sharp = null
                     }
                 }
+            }
+        }
+
+        private fun failedOnce(request: Request, cause: Exception? = null) {
+            engine.videoFrameReady()
+            if (++failures <= MAX_RETRIES) scope.launch {
+                delay(RETRY_NS / 1_000_000 + 10)
+                if (!stopped) latest?.let { requests.trySend(it) }
+            } else if (publishedPts == null && unshown.add(uri)) {
+                val text = videoUnavailable(request.scene.mediaName(uri), cause).text
+                Handler(Looper.getMainLooper()).post { Toast.makeText(context, AppText.get(text), Toast.LENGTH_LONG).show() }
             }
         }
 
@@ -488,34 +517,34 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
             val ahead = if (request.playing) leadMs * (sample.track.timeAt(request.timeMs.toDouble(), false)?.rate ?: 1.0) else 0.0
             val time = layer.videoTimeUs(minOf(sample.timeMs + ahead, maxOf(sample.timeMs, layer.endTime - 1.0)).toInt(), sample.scene)
             val pts = source.wantedPts(time)
-            if (publishedPts == pts && (publishedSharp || !full)) { ready(); return source }
+            val largeEnough = !publishedSmall || request.playing && System.nanoTime() - publishedAt < SMALL_KEEP_NS
+            if (publishedPts == pts && (publishedSharp || !full) && largeEnough) { ready(); return source }
             val seeks = source.seeks
-            val image = source.frame(time, exact || !request.playing, ::obsolete) ?: (if (exact) source.frame(time, true, ::obsolete) else null) ?: run {
+            val image = source.frame(time, exact || !request.playing, !exact && request.playing && publishedPts != null && request.alone, ::obsolete) ?: (if (exact) source.frame(time, true, obsolete = ::obsolete) else null) ?: run {
                 if (full) return null
                 if (!exact && !obsolete()) {
                     retryAt = System.nanoTime() + RETRY_NS
-                    engine.videoFrameReady()
-                    if (++failures <= MAX_RETRIES) scope.launch {
-                        delay(RETRY_NS / 1_000_000 + 10)
-                        if (!stopped) latest?.let { requests.trySend(it) }
-                    }
+                    failedOnce(request)
                 }
                 exportCheck(!exact) { txt(R.string.media_error_decode_frame, source.timestamps.frameNumber(pts)) }
                 return null
             }
             return image.hardwareBuffer!!.use { buffer ->
-                val accepted = engine.setVideoPicture(uri, buffer, id, exact, source.colorStandard, source.colorRange, image.cropRect) { !obsolete() }
+                val picture = engine.setVideoPicture(uri, buffer, id, exact, source.colorStandard, source.colorRange, image.cropRect, request.playing, image::busy) { !obsolete() }
+                val accepted = picture != VideoPicture.Refused
                 if (exact) exportCheck(accepted) { txt(R.string.media_error_import_frame, source.timestamps.frameNumber(pts), uri) }
                 if (accepted) {
-                    publishedPts = pts
+                    publishedPts = if (source.late) source.shownPts else pts
                     publishedSharp = full
+                    publishedSmall = picture == VideoPicture.Small
+                    publishedAt = System.nanoTime()
                     publishedMix = null
                     publishedMosh = null
                     held.clear()
                     retryAt = 0L
                     failures = 0
                     ready()
-                    if (!exact && request.playing && source.seeks == seeks) leadMs = (leadMs * 0.8 + (System.nanoTime() - request.born) / 1e6 * 0.2).coerceIn(0.0, MAX_LEAD_MS)
+                    if (!exact && request.playing && source.seeks == seeks && !source.late) leadMs = (leadMs * 0.8 + (System.nanoTime() - request.born) / 1e6 * 0.2).coerceIn(0.0, MAX_LEAD_MS)
                 }
                 source.takeIf { accepted }
             }
@@ -591,7 +620,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
             if (from < 0) return false
             for (step in from until pts.size) {
                 if (abandoned()) return true
-                val image = source.frame(times[step], exact, abandoned) ?: run {
+                val image = source.frame(times[step], exact, obsolete = abandoned) ?: run {
                     check(!exact) { "Cannot decode datamosh frame ${pts[step]}" }
                     return true
                 }
@@ -651,6 +680,11 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                 ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also { aiBitmap?.recycle(); aiBitmap = it }
             bitmap.setPixels(out, 0, w, 0, 0, w, h)
             return bitmap
+        }
+
+        suspend fun rest() = decoderLock.withLock {
+            decoder?.close(); decoder = null
+            sharp?.close(); sharp = null
         }
 
         suspend fun close(pool: Boolean = false) {

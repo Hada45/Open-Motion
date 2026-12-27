@@ -100,7 +100,7 @@ $layers
             val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
             try {
                 engine.setScene(app.absentmotion.model.Scene.parse(xml))
-                engine.attachDesktop(this, 1, androidx.compose.ui.unit.IntSize(640, 360))
+                engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(640, 360))
                 kotlinx.coroutines.runBlocking { engine.awaitMedia() }
                 @Suppress("UNCHECKED_CAST")
                 val videos = app.absentmotion.engine.EngineThread::class.java.getDeclaredField("videos").apply { isAccessible = true }.get(engine) as HashMap<String, AutoCloseable>
@@ -140,7 +140,7 @@ ${layer(2, slow, 1000, 1099, 3850)}
         val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
         try {
             engine.setScene(app.absentmotion.model.Scene.parse(xml))
-            engine.attachDesktop(this, 1, androidx.compose.ui.unit.IntSize(320, 180))
+            engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(320, 180))
             kotlinx.coroutines.runBlocking { engine.awaitMedia() }
             @Suppress("UNCHECKED_CAST")
             val videos = app.absentmotion.engine.EngineThread::class.java.getDeclaredField("videos").apply { isAccessible = true }.get(engine) as HashMap<String, AutoCloseable>
@@ -305,7 +305,7 @@ ${layer(2, slow, 1000, 1099, 3850)}
         val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
         try {
             engine.setScene(app.absentmotion.model.Scene.parse(sceneXml(file, w, h)))
-            engine.attachDesktop(this, 1, androidx.compose.ui.unit.IntSize(1280, 1280 * h / w))
+            engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(1280, 1280 * h / w))
             kotlinx.coroutines.runBlocking { engine.awaitMedia() }
             fun showAt(timeMs: Int): Double {
                 val s = System.nanoTime()
@@ -340,6 +340,33 @@ ${layer(2, slow, 1000, 1099, 3850)}
         assertEquals(1280, source.info.width)
         source.close()
         assertEquals("270", DeskMedia.probe(rotated)["rotation"])
+    }
+
+    @Test fun hdrLooksTheSameFromTheGraphicsChipAndTheProcessor() {
+        for ((name, transfer) in listOf("hlg" to "arib-std-b67", "pq" to "smpte2084")) {
+            val clip = out.resolve("tone-$name.mp4")
+            if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=1",
+                "-vf", "format=yuv420p10le,setparams=color_trc=$transfer:color_primaries=bt2020:colorspace=bt2020nc:range=tv", "-c:v", "libx265", "-crf", "8", "-tag:v", "hvc1", "-x265-params",
+                "log-level=error:colorprim=bt2020:transfer=$transfer:colormatrix=bt2020nc", clip.path).start().waitFor() == 0)
+            val source = NativeVideoSource(clip)
+            val handle = DesktopNative.create()
+            try {
+                DesktopNative.setScene(handle, sceneXml(clip, 1280, 720))
+                assertEquals(1, source.show(handle, clip.absolutePath, frameUs(10), true))
+                val ours = DesktopNative.still(handle, 10 * 1000.0 / 30, 1280, 720, true)!!
+                val exact = app.absentmotion.media.MediaEngine.current.videoSource(clip, 1280).use { it.frameExact(10 * 1_000_000L / 30)!!.rgba.copyOf() }
+                var sum = 0.0
+                var shift = 0L
+                for (i in ours.indices) if (i % 4 != 3) { val d = (ours[i].toInt() and 255) - (exact[i].toInt() and 255); sum += d * d; shift += d }
+                val psnr = 10 * log10(255.0 * 255 / (sum / (1280 * 720 * 3)))
+                val mean = shift / (1280.0 * 720 * 3)
+                println("[tone] $name gpu=${DesktopNative.gpuName()} PSNR %.1f dB, mean difference %.3f".format(psnr, mean))
+                assertTrue("$name differs from the processor's picture (PSNR $psnr, mean $mean)", psnr > 42 && kotlin.math.abs(mean) < 0.4)
+            } finally {
+                source.close()
+                DesktopNative.destroy(handle)
+            }
+        }
     }
 
     @Test fun hd() = bench(File("../testdata/media/test-video.mp4"), "720p-h264")

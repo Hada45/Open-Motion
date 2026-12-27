@@ -26,6 +26,18 @@ fun Layer.removeEffect(index: Int): Layer {
     return copy(node = node.copy(children = node.children.filterNot { it.name == "effect" && ++current == index }))
 }
 
+fun Scene.withoutEffect(layer: Long, effect: XmlNode, index: Int): Scene {
+    val all = layer(layer)?.effects.orEmpty()
+    val at = all.indexOfFirst { it === effect }.takeIf { it >= 0 } ?: index.takeIf { all.getOrNull(it)?.get("id") == effect["id"] } ?: return this
+    return update(layer) { it.removeEffect(at) }
+}
+
+fun Layer.withoutEffects(): Layer {
+    if (effects.isEmpty()) return this
+    app.absentmotion.library.CrashLogs.note("removed all effects")
+    return copy(node = node.copy(children = node.children.filterNot { it.name == "effect" }))
+}
+
 fun Layer.duplicateEffect(index: Int): Layer {
     var current = -1
     return copy(node = node.copy(children = node.children.flatMap { if (it.name == "effect" && ++current == index) listOf(it, it.with("gen", null)) else listOf(it) }))

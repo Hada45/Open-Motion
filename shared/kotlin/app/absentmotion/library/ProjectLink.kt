@@ -19,6 +19,7 @@ internal class LinkImportUpdate(
     val detail: String? = null,
     val thumbnail: File? = null,
     val template: Boolean? = null,
+    val report: ImportReport? = null,
 )
 
 internal class LinkProgressReporter(val report: (LinkImportUpdate) -> Unit) :

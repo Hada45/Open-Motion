@@ -83,6 +83,7 @@ class FreehandMode(layerId: Long, created: Boolean, val target: StrokeTarget = S
     var color by mutableIntStateOf(DrawingDefaults.color)
         private set
     var settingsOpen by mutableStateOf(false)
+    var colourOpen by mutableStateOf(false)
     var eyedropper by mutableStateOf(false)
     var layersOpen by mutableStateOf(false)
     var brushesOpen by mutableStateOf(false)

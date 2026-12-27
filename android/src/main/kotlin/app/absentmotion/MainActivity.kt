@@ -78,16 +78,13 @@ import app.absentmotion.library.MediaKeeper
 import app.absentmotion.library.MediaRelink
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.library.TemplateStore
-import app.absentmotion.model.Layer
-import app.absentmotion.model.XmlNode
-import app.absentmotion.model.formatFloats
 import app.absentmotion.model.fontNames
 import app.absentmotion.fonts.FontName
 import kotlinx.coroutines.job
 import app.absentmotion.ui.home.EmbedRequest
+import app.absentmotion.ui.home.embedTemplate
 import app.absentmotion.ui.home.TemplateEditor
 import app.absentmotion.model.Scene
-import app.absentmotion.model.withCopiedLayerIds
 import app.absentmotion.model.ShapeCatalog
 import app.absentmotion.ui.editor.effects.AddedEffectDialogs
 import app.absentmotion.ui.editor.effects.AddedEffectImport
@@ -134,6 +131,7 @@ import java.io.File
 import app.absentmotion.ui.editor.MediaPicks
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.enterZoom
+import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.home.DialogPill
 import app.absentmotion.ui.home.HomeProjectFileTypes
 
@@ -328,6 +326,7 @@ class MainActivity : ComponentActivity() {
             val haptics = remember(systemHaptics) { app.absentmotion.platform.AppHaptics(applicationContext, systemHaptics) { settings.vibration } }
             CompositionLocalProvider(androidx.compose.ui.platform.LocalHapticFeedback provides haptics, LocalIndication provides if (open == null) homePress else editorPress, LocalDensity provides remember(density, fontScale) { Density(density, fontScale.coerceAtMost(UI_FONT_LIMIT)) }) {
                 val first = firstRun
+                val firstPage = remember { firstRun }
                 val outdated = outdatedNow(settings)
                 val screen = when {
                     open != null -> "editing a project"
@@ -336,13 +335,7 @@ class MainActivity : ComponentActivity() {
                     else -> "home"
                 }
                 LaunchedEffect(screen) { CrashLogs.onScreen(screen) }
-                if (open == null && first != null) {
-                    Onboarding(settings, first, { engine }) {
-                        firstRun = null
-                        app.absentmotion.ui.tutorial.Tutorial.firstRunFinished(settings)
-                        if (whatsNew == null) whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this, settings)
-                    }
-                } else if (open == null) {
+                if (open == null && first == null) {
                     LaunchedEffect(settings.autoUpdateCheck) { if (settings.autoUpdateCheck) Updates.atStart(applicationContext, settings) }
                     val returning = remember { cameFromEditor }
                     Box(Modifier.fillMaxSize().then(if (returning) Modifier.enterFade() else Modifier)) {
@@ -381,7 +374,7 @@ class MainActivity : ComponentActivity() {
                         app.absentmotion.ui.export.PresetSharing.preset?.let { app.absentmotion.ui.export.PresetShareScreen(it, engine, settings) { app.absentmotion.ui.export.PresetSharing.preset = null } }
                         LowMemoryNotice()
                     }
-                } else {
+                } else if (open != null) {
                     Box(Modifier.fillMaxSize().enterZoom().editorDrop(open)) {
                         val embed = EmbedRequest.templateId
                         if (embed != null) CompositionLocalProvider(LocalDensity provides dense) { TemplateEditor(embed, engine, settings, onClose = { endEmbed(open) }) { scene -> embedTemplate(open, scene) } }
@@ -392,6 +385,17 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         if (open.exportOpen) ExportScreen(open.exportScene, open.exportFrame, engine, settings, fromProjectList = false, outdated, group = open.inGroup) { open.exportOpen = false }
+                    }
+                }
+                firstPage?.let { page ->
+                    app.absentmotion.ui.theme.Presence(open == null && first != null) {
+                        Box(Modifier.presence()) {
+                            Onboarding(settings, page, { engine }) {
+                                firstRun = null
+                                app.absentmotion.ui.tutorial.Tutorial.firstRunFinished(settings)
+                                if (whatsNew == null) whatsNew = app.absentmotion.ui.home.WhatsNewNotes.pending(this@MainActivity, settings)
+                            }
+                        }
                     }
                 }
                 if ((opening || openingProject) && !addedEffects.handlingProject) OpeningOverlay { openJob?.cancel() }
@@ -498,7 +502,7 @@ class MainActivity : ComponentActivity() {
     @androidx.compose.runtime.Composable
     private fun DeskSheetHost(sheet: DeskSheet, onClose: () -> Unit) {
         when (sheet) {
-            DeskSheet.Settings -> app.absentmotion.ui.home.SettingsPage(settings, onRestored = { projectsChanged++ }, onClose = onClose)
+            DeskSheet.Settings -> CompositionLocalProvider(LocalTablet provides isTablet(LocalConfiguration.current.smallestScreenWidthDp)) { app.absentmotion.ui.home.SettingsPage(settings, onRestored = { projectsChanged++ }, onClose = onClose) }
             DeskSheet.Help -> app.absentmotion.ui.home.HelpScreen(onClose = onClose)
             DeskSheet.Shortcuts -> app.absentmotion.ui.home.HelpScreen("keyboard-shortcuts.html", onClose = onClose)
             DeskSheet.About -> app.absentmotion.ui.home.AboutScreen(settings, onClose)
@@ -516,7 +520,7 @@ class MainActivity : ComponentActivity() {
         MediaPicks.install(
             this,
             { visualPicker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageAndVideo)) },
-            { filePicker.launch(arrayOf("image/*", "video/*", "audio/*")) },
+            { filePicker.launch(MediaPicks.FileTypes) },
             { soundPicker.launch(arrayOf("audio/*", "application/ogg", "application/x-flac")) },
         ) { editor?.projectId }
         app.absentmotion.platform.LinkedMediaTrees.install(this, applicationContext) { treePicker.launch(null) }
@@ -574,7 +578,7 @@ class MainActivity : ComponentActivity() {
         } else if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 && !intent.getBooleanExtra(ImportHandOff.EXTRA_CONSUMED, false)) {
             intent.putExtra(ImportHandOff.EXTRA_CONSUMED, true)
             val fromClip = intent.clipData?.let { clip -> (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } }.orEmpty()
-            fromClip.ifEmpty { intent.getStringArrayListExtra(ImportHandOff.EXTRA_URIS).orEmpty().map(Uri::parse) }
+            fromClip.ifEmpty { intent.getStringArrayListExtra(ImportHandOff.EXTRA_URIS).orEmpty().map(Uri::parse) }.filterNot(::isOwnPrivateFile)
         } else {
             emptyList()
         }
@@ -663,6 +667,7 @@ class MainActivity : ComponentActivity() {
                                 app.absentmotion.export.ImportRun.progress = fraction.coerceIn(0f, 1f)
                                 progress?.report(app.absentmotion.library.LinkImportUpdate(fraction = fraction * 0.88f))
                             },
+                            fileName = app.absentmotion.library.importFileName(applicationContext, uri),
                         ) { contentResolver.openInputStream(uri)?.stoppableImport(job) }
                         withContext(Dispatchers.Main) { addedEffects.confirmImported(items, store) }
                         reports += items.map { it.copy(bundledEffects = emptyMap()) }.mapNotNull {
@@ -679,6 +684,7 @@ class MainActivity : ComponentActivity() {
                                         title = report.title,
                                         detail = report.community?.creator?.takeIf { it.isNotBlank() },
                                         template = report.template,
+                                        report = report,
                                     ),
                                 )
                             }
@@ -756,9 +762,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private suspend fun saveFirstThumbnail(state: EditorState) {
+        val file = store.thumbnailFile(state.projectId)
+        if (withContext(Dispatchers.IO) { file.exists() }) return
+        val temp = java.io.File(file.parentFile, file.name + ".tmp")
+        val drawn = saveThumbnail(state.project, state.timeMs, state.projectId, temp)
+        withContext(Dispatchers.IO) { if (drawn) temp.renameTo(file); temp.delete() }
+    }
+
     private suspend fun saveThumbnail(scene: Scene, timeMs: Int, id: String, file: java.io.File = store.thumbnailFile(id)): Boolean {
         val longSide = maxOf(scene.width, scene.height, 1)
-        return engine.stillPng(scene, timeMs, (256 * scene.width / longSide).coerceAtLeast(1), (256 * scene.height / longSide).coerceAtLeast(1), file)
+        return engine.stillPng(scene, scene.thumbnailTime(timeMs), (512 * scene.width / longSide).coerceAtLeast(1), (512 * scene.height / longSide).coerceAtLeast(1), file)
     }
 
     private fun projectFromTemplate(scene: Scene) {
@@ -789,14 +803,7 @@ class MainActivity : ComponentActivity() {
                 Toast.makeText(this@MainActivity, getString(R.string.template_add_failed), Toast.LENGTH_LONG).show()
                 return@launch
             } finally { opening = false }
-            val start = state.scene.frameStart(state.frame)
-            val id = Layer.newId()
-            val copied = local.withCopiedLayerIds().node
-            val inner = copied.copy(children = copied.children.filterNot { it.name == "media" })
-            val layer = Layer(XmlNode("embedScene", linkedMapOf("id" to "$id", "label" to local.title.ifBlank { getString(R.string.template) }, "startTime" to "$start", "endTime" to "${start + local.totalTime}"),
-                listOf(XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(state.scene.width / 2f, state.scene.height / 2f, 0f)))))), inner)))
-            state.edit { it.add(layer, local.media) }
-            state.selectedId = id
+            state.embedTemplate(local, getString(R.string.template))
             endEmbed(state)
         }
     }
@@ -991,7 +998,7 @@ class MainActivity : ComponentActivity() {
             closing.saver.snapshot(scene)
             engine.audio?.release()
             MultiSelect.clear()
-            if (editor === closing) { editor = null; engine.still = null }
+            if (editor === closing) { editor = null; engine.still = null; engine.lastStill = null }
             closingEditor = false
             addedEffectsOnHome = false
             val id = closing.projectId
@@ -1005,7 +1012,7 @@ class MainActivity : ComponentActivity() {
             if (editor == null) {
                 withContext(kotlinx.coroutines.NonCancellable) { runCatching { engine.forgetMedia() } }
                 freeMemory(TRIM_RUNNING_LOW)
-            }
+            } else engine.trimMemory()
         }
     }
 
@@ -1070,6 +1077,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         if (intent.action == UpdateService.OpenUpdate) Updater.atLaunch(applicationContext, open = true)
         if (BuildConfig.DEBUG && intent.hasExtra("desklayout")) {
             app.absentmotion.platform.DeskDetect.forced = intent.getBooleanExtra("desklayout", false)
@@ -1106,6 +1114,10 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         app.absentmotion.export.ImportRun.visible = false
         editor?.let { it.playing = false; engine.audio?.stop() }
+        if (!isChangingConfigurations && !app.absentmotion.export.ExportRun.running) {
+            app.absentmotion.platform.compileForNextStart(this)
+            editor?.let { state -> lifecycleScope.launch { saveFirstThumbnail(state) } }
+        }
     }
 
     override fun onDestroy() {

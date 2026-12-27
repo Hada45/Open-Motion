@@ -18,6 +18,11 @@ internal class DeskOutput(
         private set
 
     @Synchronized fun open() {
+        if (app.absentmotion.desk.DeskOs.linux && fed > 0) {
+            line?.let { runCatching { it.close() } }
+            line = null
+            base = 0
+        }
         val opened = line ?: run {
             val r = nativeRate
             val format = AudioFormat(r.toFloat(), 16, 2, true, false)
@@ -45,6 +50,7 @@ internal class DeskOutput(
         }
         var off = 0
         var restarted = false
+        var waits = 0
         while (off < frames * 4 && accepting) {
             val n = l.write(bytes, off, frames * 4 - off)
             if (!accepting) return false
@@ -54,6 +60,11 @@ internal class DeskOutput(
                     if (!accepting || line !== l) return false
                     if (!l.isRunning) l.start()
                 }
+                continue
+            }
+            if (n == 0) {
+                check(++waits <= 200) { "Audio output closed" }
+                Thread.sleep(5)
                 continue
             }
             check(n > 0) { "Audio output closed" }
@@ -107,11 +118,17 @@ internal class DeskOutput(
         fun latencyNs(): Long = runCatching { deviceLatencyNs() }.getOrDefault(-1L)
 
         val nativeRate: Int by lazy {
-            runCatching {
+            val listed = runCatching {
                 AudioSystem.getMixerInfo().asSequence().map { AudioSystem.getMixer(it) }.flatMap { it.sourceLineInfo.asSequence() }
-                    .filterIsInstance<DataLine.Info>().flatMap { it.formats.asSequence() }
-                    .map { it.sampleRate }.firstOrNull { it > 0 && it != AudioSystem.NOT_SPECIFIED.toFloat() }?.toInt()
-            }.getOrNull() ?: 48_000
+                    .filterIsInstance<DataLine.Info>().flatMap { it.formats.asSequence() }.map { it.sampleRate }.toList()
+            }.getOrDefault(emptyList())
+            pickRate(listed) { r -> runCatching { AudioSystem.isLineSupported(DataLine.Info(SourceDataLine::class.java, AudioFormat(r.toFloat(), 16, 2, true, false))) }.getOrDefault(false) }
+        }
+
+        internal fun pickRate(listed: List<Float>, plays: (Int) -> Boolean): Int {
+            val fixed = listed.filter { it > 0 && it != AudioSystem.NOT_SPECIFIED.toFloat() }.map { it.toInt() }.distinct()
+            fixed.firstOrNull { it in 44_100..48_000 }?.let { return it }
+            return listOf(48_000, 44_100).firstOrNull(plays) ?: fixed.firstOrNull { it >= 32_000 } ?: 48_000
         }
 
         fun warm() { Thread({ nativeRate }, "am-audio-warm").apply { isDaemon = true; start() } }
@@ -149,7 +166,10 @@ internal class DeskClock(private val startMs: Double, private val rate: Int) {
     @Volatile var submittedFrames = Long.MAX_VALUE
 
     fun observe(frames: Long, nanos: Long) {
-        if (lastFrames >= 0 && frames > lastFrames && (step == 0L || frames - lastFrames < step)) step = frames - lastFrames
+        if (lastFrames >= 0 && frames > lastFrames) {
+            if (finest == 0L || frames - lastFrames < finest) finest = frames - lastFrames
+            step = finest
+        }
         lastFrames = frames
         if (++skipped <= SKIP) return
         leads[seen++ % WINDOW] = frames * 1e9 / rate - nanos
@@ -179,8 +199,9 @@ internal class DeskClock(private val startMs: Double, private val rate: Int) {
         return maxOf(available, reached).also { reached = it }
     }
 
-    private companion object {
-        const val WINDOW = 128
-        const val SKIP = 3
+    internal companion object {
+        private const val WINDOW = 128
+        private const val SKIP = 3
+        @Volatile var finest = 0L
     }
 }

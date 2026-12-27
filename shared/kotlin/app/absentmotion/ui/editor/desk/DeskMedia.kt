@@ -130,7 +130,7 @@ private fun Modifier.libraryDropZone(): Modifier {
     val mine = remember { arrayOf(androidx.compose.ui.geometry.Rect.Zero) }
     DisposableEffect(Unit) { onDispose { if (DeskDrop.library === mine[0]) DeskDrop.library = androidx.compose.ui.geometry.Rect.Zero } }
     return onGloballyPositioned { mine[0] = it.boundsInWindow(); DeskDrop.library = mine[0] }
-        .drawWithContent { drawContent(); if (DeskDrop.outside && DeskDrop.library.contains(DeskDrop.at)) with(DeskDrop) { dropOutline() } }
+        .drawWithContent { drawContent(); if (DeskDrop.outside && DeskDrop.library.contains(DeskDrop.at)) dropOutline() }
 }
 
 @Composable

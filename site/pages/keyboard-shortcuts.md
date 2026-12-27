@@ -57,6 +57,8 @@ These work in the drawing editor, which **Freehand Brush** in the Add menu opens
 | Fit the picture in the view again | {{keys:alt 0}} |
 | Pick a color from the picture | {{keys:alt Click}} |
 
+In **Fix with a brush** for a cut-out, {{keys:LeftBracket}} {{keys:RightBracket}} change the size of the brush, {{keys:X}} switches between **Bring back** and **Remove**, {{keys:Left}} {{keys:Right}} go to the frame before or after, and the picture moves with {{keys:Space}} as above.
+
 While editing the points of a shape, {{keys:Enter}} or {{keys:Esc}} stops adding points and {{keys:Delete}} or {{keys:Backspace}} removes the selected point.
 
 ## Menus, fields and the effect browser

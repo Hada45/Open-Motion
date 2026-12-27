@@ -4,10 +4,11 @@ package app.absentmotion.ios
 
 import app.absentmotion.ios.engine.*
 import kotlinx.cinterop.*
+import platform.posix.memcpy
 
-internal val jniEnv = am_jni_env().also { platform.posix.setlocale(platform.posix.LC_NUMERIC, "C") }
+val jniEnv = am_jni_env().also { platform.posix.setlocale(platform.posix.LC_NUMERIC, "C") }
 
-internal class JniArgs : AutoCloseable {
+class JniArgs : AutoCloseable {
     private val made = ArrayList<CPointer<AmJni>>()
     private val pins = ArrayList<Pinned<*>>()
     private val refs = ArrayList<StableRef<*>>()
@@ -59,9 +60,9 @@ private fun stepCall(context: COpaquePointer?, done: Double): UByte {
     return if (runCatching { call(done) }.getOrDefault(false)) 1u else 0u
 }
 
-internal inline fun <T> jni(block: JniArgs.() -> T): T = JniArgs().use { it.block() }.also { jniRethrow() }
+inline fun <T> jni(block: JniArgs.() -> T): T = JniArgs().use { it.block() }.also { jniRethrow() }
 
-internal fun jniRethrow() {
+fun jniRethrow() {
     val pending = jniText(am_jni_exception()) ?: return
     val message = pending.substringAfter('\t')
     throw when (pending.substringBefore('\t')) {
@@ -72,18 +73,27 @@ internal fun jniRethrow() {
     }
 }
 
-internal fun jniText(value: jstring?): String? = value?.let { v ->
+fun jniText(value: jstring?): String? = value?.let { v ->
     try {
         val p = v.pointed
         if (p.utf8 != 0) p.data?.reinterpret<ByteVar>()?.toKString() ?: ""
-        else CharArray(p.length) { p.data!!.reinterpret<UShortVar>()[it].toInt().toChar() }.concatToString()
+        else CharArray(p.length).also { out -> if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), p.data, (out.size * 2).convert()) } }.concatToString()
     } finally { am_jni_free(v) }
 }
 
-internal fun jniBytes(value: jbyteArray?): ByteArray? = value?.let { v -> try { v.pointed.data?.readBytes(v.pointed.length) ?: ByteArray(0) } finally { am_jni_free(v) } }
-internal fun jniFloats(value: jfloatArray?): FloatArray? = value?.let { v -> try { val d = v.pointed.data?.reinterpret<FloatVar>(); FloatArray(v.pointed.length) { d!![it] } } finally { am_jni_free(v) } }
-internal fun jniDoubles(value: jdoubleArray?): DoubleArray? = value?.let { v -> try { val d = v.pointed.data?.reinterpret<DoubleVar>(); DoubleArray(v.pointed.length) { d!![it] } } finally { am_jni_free(v) } }
-internal fun jniLongs(value: jlongArray?): LongArray? = value?.let { v -> try { val d = v.pointed.data?.reinterpret<LongVar>(); LongArray(v.pointed.length) { d!![it] } } finally { am_jni_free(v) } }
-internal fun jniInts(value: jintArray?): IntArray? = value?.let { v -> try { val d = v.pointed.data?.reinterpret<IntVar>(); IntArray(v.pointed.length) { d!![it] } } finally { am_jni_free(v) } }
-internal fun Boolean.jni(): UByte = if (this) 1u else 0u
-internal fun UByte.jni(): Boolean = this != 0.toUByte()
+fun CPointer<*>.copied(size: Int): ByteArray = ByteArray(size).also { out -> if (size > 0) out.usePinned { memcpy(it.addressOf(0), this, size.convert()) } }
+
+private inline fun <T : Any> jniArray(value: CPointer<AmJni>?, width: Int, make: (Int) -> T, at: Pinned<T>.() -> CPointer<*>): T? = value?.let { v ->
+    try {
+        val size = v.pointed.length
+        make(size).also { out -> if (size > 0) out.usePinned { memcpy(it.at(), v.pointed.data!!, (size.toLong() * width).convert()) } }
+    } finally { am_jni_free(v) }
+}
+
+fun jniBytes(value: jbyteArray?): ByteArray? = jniArray(value, 1, ::ByteArray) { addressOf(0) }
+fun jniFloats(value: jfloatArray?): FloatArray? = jniArray(value, 4, ::FloatArray) { addressOf(0) }
+fun jniDoubles(value: jdoubleArray?): DoubleArray? = jniArray(value, 8, ::DoubleArray) { addressOf(0) }
+fun jniLongs(value: jlongArray?): LongArray? = jniArray(value, 8, ::LongArray) { addressOf(0) }
+fun jniInts(value: jintArray?): IntArray? = jniArray(value, 4, ::IntArray) { addressOf(0) }
+fun Boolean.jni(): UByte = if (this) 1u else 0u
+fun UByte.jni(): Boolean = this != 0.toUByte()

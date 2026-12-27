@@ -115,19 +115,27 @@ internal fun Yuv.argbInto(out: IntArray, outWidth: Int, outHeight: Int, standard
     val ys = if (fullRange) 1f else 255f / 219
     val cs = if (fullRange) 1f else 255f / 224
     val yo = if (fullRange) 0f else 16f
+    val columns = IntArray(outWidth) { ((it + 0.5f) * width / outWidth).toInt().coerceIn(0, width - 1) + left }
     for (j in 0 until outHeight) {
         val sy = ((j + 0.5f) * height / outHeight).toInt().coerceIn(0, height - 1) + top
         val cy = sy / 2
+        var shown = -1
+        var red = 0f
+        var green = 0f
+        var blue = 0f
         for (i in 0 until outWidth) {
-            val sx = ((i + 0.5f) * width / outWidth).toInt().coerceIn(0, width - 1) + left
+            val sx = columns[i]
             val cx = sx / 2
+            if (cx != shown) {
+                shown = cx
+                val cb = ((u.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
+                val cr = ((v.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
+                red = 2 * (1 - kr) * cr
+                blue = 2 * (1 - kb) * cb
+                green = (2 * kr * (1 - kr) * cr + 2 * kb * (1 - kb) * cb) / kg
+            }
             val luma = ((y.get(sy * yRow + sx * yPixel).toInt() and 0xFF) - yo) * ys
-            val cb = ((u.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
-            val cr = ((v.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
-            val r = luma + 2 * (1 - kr) * cr
-            val b = luma + 2 * (1 - kb) * cb
-            val g = luma - (2 * kr * (1 - kr) * cr + 2 * kb * (1 - kb) * cb) / kg
-            out[j * outWidth + i] = (0xFF shl 24) or (channel(r) shl 16) or (channel(g) shl 8) or channel(b)
+            out[j * outWidth + i] = (0xFF shl 24) or (channel(luma + red) shl 16) or (channel(luma - green) shl 8) or channel(luma + blue)
         }
     }
 }
@@ -135,7 +143,7 @@ internal fun Yuv.argbInto(out: IntArray, outWidth: Int, outHeight: Int, standard
 private fun channel(v: Float): Int = v.roundToInt().coerceIn(0, 255)
 
 internal val MatteFollowedEffects = setOf(
-    "absent.autoshake", "absent.bend", "absent.box", "absent.brokenglass", "absent.bulge", "absent.pagecurl", "absent.scatterrepeat",
+    "absent.autoshake", "absent.bend", "absent.bones", "absent.box", "absent.brokenglass", "absent.bulge", "absent.pagecurl", "absent.scatterrepeat",
     "absent.circularripple", "absent.cross", "absent.cube", "absent.curl",
     "absent.cylinder", "absent.puppet", "absent.displacementmap", "absent.echo", "absent.timeslice", "absent.ellipsoid", "absent.facetrack",
     "absent.flip", "absent.fractalwarp", "absent.glass", "absent.glitch",
@@ -152,6 +160,8 @@ internal val MatteFollowedEffects = setOf(
     "absent.swing", "absent.tile", "absent.tilerotate", "absent.tiles",
     "absent.tileshift", "absent.torus", "absent.tunnel", "absent.turbulentdisplace",
     "absent.twirl", "absent.viewer360", "absent.wavewarp",
+    "absent.audioreact", "absent.directionalecho", "absent.fisheye", "absent.flagwave", "absent.popcorn", "absent.quickshake",
+    "absent.book3d", "absent.monitor3d", "absent.phone3d", "absent.tablet3d",
 )
 
 private val MatteTimeAttributes = listOf("startTime", "endTime", "inTime", "outTime", "speed", "loop", "loopIn", "parent")
@@ -164,6 +174,10 @@ private fun keyNumber(name: String, value: String) = XmlNode("property", linkedM
 private fun lumaKey(edge: Boolean) = XmlNode("effect", linkedMapOf("id" to LUMA_KEY, "hidden" to "false"), MatteEdge().key().let { (threshold, softness) ->
     listOf(keyNumber("threshold", if (edge) formatFloats(floatArrayOf(threshold)) else "0.03"), keyNumber("softness", if (edge) formatFloats(floatArrayOf(softness)) else "0.94"))
 })
+
+internal val Layer.keyedMatte: Boolean get() = effects.any { it["id"] == LUMA_KEY }
+
+internal val Layer.codedMatte: Boolean get() = node[MATTE_EDGE] != null
 
 internal val Layer.cutoutMatte: Layer?
     get() = nested?.layers?.getOrNull(1)?.takeIf { matte -> matte.node[MATTE_EDGE] != null && matte.effects.any { it["id"] == LUMA_KEY } && aiMarks.any { it.kind == AiKind.Video } }

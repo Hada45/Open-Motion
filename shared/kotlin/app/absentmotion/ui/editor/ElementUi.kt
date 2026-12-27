@@ -69,6 +69,16 @@ private fun rememberStore(): ProjectStore {
     return remember { ProjectStore(context) }
 }
 
+internal suspend fun saveToMyElementsNotified(state: EditorState, context: android.content.Context, store: ProjectStore) {
+    try {
+        if (state.saveToMyElements(store)) Toast.makeText(context, context.getString(R.string.element_saved_to_my_assets), Toast.LENGTH_SHORT).show()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Toast.makeText(context, context.getString(R.string.element_save_failed), Toast.LENGTH_LONG).show()
+    }
+}
+
 @Composable
 internal fun rememberSaveToMyElements(state: EditorState): (done: () -> Unit) -> Unit {
     val context = LocalContext.current
@@ -76,13 +86,7 @@ internal fun rememberSaveToMyElements(state: EditorState): (done: () -> Unit) ->
     val scope = LocalEditorScope.current
     return { done ->
         scope.launch {
-            try {
-                if (state.saveToMyElements(store)) Toast.makeText(context, context.getString(R.string.element_saved_to_my_assets), Toast.LENGTH_SHORT).show()
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Toast.makeText(context, context.getString(R.string.element_save_failed), Toast.LENGTH_LONG).show()
-            }
+            saveToMyElementsNotified(state, context, store)
             done()
         }
     }

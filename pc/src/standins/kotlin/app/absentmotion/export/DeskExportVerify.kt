@@ -10,11 +10,10 @@ import app.absentmotion.i18n.txt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
-import org.jetbrains.skia.makeFromFileName
 import java.io.File
 import kotlin.math.abs
 
-class FrameLooks(val middleUs: Long, val first: FloatArray, val middle: FloatArray)
+class FrameLooks(val middleUs: Long, val first: FloatArray, val middle: FloatArray, val more: List<Pair<Long, FloatArray>> = emptyList())
 
 data class Expectation(val video: Boolean, val audio: Boolean, val durationUs: Long, val frameUs: Long, val looks: FrameLooks? = null)
 
@@ -57,6 +56,21 @@ internal fun middleLooksRight(drawn: FrameLooks, decodedFirst: FloatArray, decod
     return !(lookDistance(decodedFirst, decodedMiddle) < 0.01f && lookDistance(drawn.first, drawn.middle) > 0.06f)
 }
 
+internal fun flatPixels(rgba: ByteArray, width: Int, height: Int): Boolean {
+    var low = 255
+    var high = 0
+    for (j in 0 until 32) for (i in 0 until 32) {
+        val at = ((height * (2 * j + 1) / 64) * width + width * (2 * i + 1) / 64) * 4
+        val green = rgba[at + 1].toInt() and 255
+        low = minOf(low, green)
+        high = maxOf(high, green)
+        if (high - low > 5) return false
+    }
+    return true
+}
+
+internal fun lookFrames(frames: Int, fps: Int): Set<Int> = setOf(fps / 2, fps * 3 / 2, frames / 4, frames * 3 / 4).filterTo(LinkedHashSet()) { it in 1 until frames && it != frames / 2 }
+
 internal fun rgbaLook(rgba: ByteArray, width: Int, height: Int, premultiplied: Boolean = false): FloatArray {
     val sums = FloatArray(LookCells * LookCells)
     val counts = IntArray(LookCells * LookCells)
@@ -83,7 +97,9 @@ private fun imageLook(image: java.awt.image.BufferedImage): FloatArray {
 internal fun decodedLooks(file: File, looks: FrameLooks): Pair<Boolean?, Boolean?> {
     val first = runCatching { MediaEngine.current.still(file, 0, LookSide) }.getOrNull()?.let(::imageLook) ?: return null to null
     val middle = runCatching { MediaEngine.current.still(file, looks.middleUs / 1000, LookSide) }.getOrNull()?.let(::imageLook)
-    return firstLooksRight(looks, first) to middle?.let { middleLooksRight(looks, first, it) }
+    val right = middle?.let { middleLooksRight(looks, first, it) }
+    val lost = right != false && looks.more.any { (us, drawn) -> runCatching { MediaEngine.current.still(file, us / 1000, LookSide) }.getOrNull()?.let { lostPicture(drawn, imageLook(it)) } == true }
+    return firstLooksRight(looks, first) to if (lost) false else right
 }
 
 internal fun judge(tracks: List<ProbedTrack>, expect: Expectation, firstFrame: Boolean?, lastFrame: Boolean?, middleFrame: Boolean? = null, firstLooks: Boolean? = null): List<UiText> {
@@ -153,7 +169,7 @@ suspend fun verifyExport(context: Context, uri: Uri, expect: Expectation): Verif
 
 internal fun expectationFor(kind: ExportKind, scene: app.absentmotion.model.Scene, s: ExportSettings, hasAudio: Boolean, looks: FrameLooks? = null): Expectation? = when (kind) {
     ExportKind.Video -> Expectation(true, hasAudio, frameCount(scene, s.fps) * 1_000_000L / s.fps, 1_000_000L / s.fps, looks)
-    ExportKind.Audio -> Expectation(false, true, (scene.totalTime + 1) * 1000L, 30_000)
+    ExportKind.Audio -> Expectation(false, true, scene.exportMs * 1000L, 30_000)
     else -> null
 }
 
@@ -175,25 +191,22 @@ suspend fun verifyPicture(context: Context, uri: Uri, expect: PictureExpectation
     val start = SystemClock.elapsedRealtime()
     try {
         val file = uri.toFile()?.takeIf { it.isFile } ?: throw java.io.FileNotFoundException(uri.toString())
-        (runCatching { org.jetbrains.skia.Data.makeFromFileName(file.path) }.getOrNull() ?: org.jetbrains.skia.Data.makeFromBytes(file.readBytes())).use { data ->
-            val codec = runCatching { org.jetbrains.skia.Codec.makeFromData(data) }.getOrNull()
-            val problems = ArrayList<UiText>()
-            var durationUs = 0L
-            if (codec == null) problems += txt(R.string.export_verify_picture)
-            else codec.use {
-                if (it.width != expect.width || it.height != expect.height) problems += txt(R.string.export_verify_size, "${it.width}x${it.height}", "${expect.width}x${expect.height}")
-                if (expect.animated) {
-                    val frames = it.framesInfo
-                    durationUs = frames.sumOf { f -> f.duration.toLong() } * 1000
-                    if (frames.any { f -> !f.isFullyReceived }) problems += txt(R.string.export_verify_picture)
-                    if (frames.size != expect.frames) problems += txt(R.string.export_verify_frames, frames.size.toString(), expect.frames.toString())
-                    if (abs(durationUs - expect.durationUs) > expect.frameUs + 10_000) {
-                        problems += txt(R.string.export_verify_duration, "%.3f".format(java.util.Locale.ROOT, durationUs / 1e6), "%.3f".format(java.util.Locale.ROOT, expect.durationUs / 1e6))
-                    }
+        val found = probePicture(file)
+        val problems = ArrayList<UiText>()
+        var durationUs = 0L
+        if (found == null) problems += txt(R.string.export_verify_picture)
+        else {
+            if (found.width != expect.width || found.height != expect.height) problems += txt(R.string.export_verify_size, "${found.width}x${found.height}", "${expect.width}x${expect.height}")
+            if (expect.animated) {
+                durationUs = found.durationsMs.sumOf { it.toLong() } * 1000
+                if (!found.complete) problems += txt(R.string.export_verify_picture)
+                if (found.durationsMs.size != expect.frames) problems += txt(R.string.export_verify_frames, found.durationsMs.size.toString(), expect.frames.toString())
+                if (abs(durationUs - expect.durationUs) > expect.frameUs + 10_000) {
+                    problems += txt(R.string.export_verify_duration, "%.3f".format(java.util.Locale.ROOT, durationUs / 1e6), "%.3f".format(java.util.Locale.ROOT, expect.durationUs / 1e6))
                 }
             }
-            Verification(problems, durationUs, codec != null, null, SystemClock.elapsedRealtime() - start)
         }
+        Verification(problems, durationUs, found != null, null, SystemClock.elapsedRealtime() - start)
     } catch (e: Exception) {
         Verification(listOf(txt(R.string.export_verify_unreadable, e.message ?: e.javaClass.simpleName)), 0, null, null, SystemClock.elapsedRealtime() - start)
     } catch (e: OutOfMemoryError) {

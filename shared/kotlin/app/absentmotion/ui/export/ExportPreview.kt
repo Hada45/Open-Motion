@@ -354,7 +354,7 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
                 Modifier.weight(1f).fillMaxHeight(),
                 large,
             )
-            Text("${time(positionMs)} / ${time(durationMs)}", Modifier.width(if (large) 132.dp else 92.dp), color = Am.OnScrim, fontSize = if (large) 18.sp else 13.sp, textAlign = TextAlign.Center, maxLines = 1)
+            Text("${time(positionMs)} / ${time(durationMs)}", Modifier.width((if (large) 132.dp else 92.dp) * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)), color = Am.OnScrim, fontSize = if (large) 18.sp else 13.sp, textAlign = TextAlign.Center, maxLines = 1)
         } }
     }
 }

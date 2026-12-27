@@ -17,6 +17,9 @@ private fun nativePresetContours(layer:Layer,sx:Double,sy:Double):List<Contour> 
     }.withHoles()
 }
 
+internal fun outlinePoints(layer: Layer, timeMs: Int, fps: Int): List<Pt>? =
+    collisionContours(layer, 1.0, 1.0, 2, timeMs, fps)?.first?.flatMap { it.points }?.map { Pt(it.x.toFloat(), it.y.toFloat()) }
+
 internal fun collisionContours(layer:Layer, sx:Double, sy:Double, precision:Int, timeMs:Int=0, fps:Int=30, outline:List<Contour>?=null, depth:Int=0): Pair<List<PhysicsContour>,Boolean>? {
     val budget=128*precision.coerceIn(1,4)
     fun point(x:Double,y:Double)=PVertex(x*sx,y*sy)

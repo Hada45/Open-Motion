@@ -7,10 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 object IosSamples {
-    suspend fun install(store: ProjectStore, context: android.content.Context, changed: () -> Unit) = withContext(Dispatchers.IO) {
+    @Throws(Exception::class)
+    suspend fun install(store: ProjectStore, context: android.content.Context, changed: () -> Unit) = fromSwift(Dispatchers.IO) {
         val marker = File(IosOs.dataDir, "samples-installed")
         val bundled = File(IosOs.bundle, "samples")
-        if (marker.exists() || !bundled.isDirectory) return@withContext
+        if (marker.exists() || !bundled.isDirectory) return@fromSwift
         val media = File(context.filesDir, "samples")
         try {
             media.mkdirs()
@@ -18,7 +19,7 @@ object IosSamples {
         } catch (e: Exception) {
             android.util.Log.e("AMSamples", "cannot copy sample media", e)
             media.deleteRecursively()
-            return@withContext
+            return@fromSwift
         }
         val prefix = "file://" + media.absolutePath + "/"
         File(bundled, "scenes").listFiles { f -> f.extension == "xml" }?.sortedByDescending { it.name }?.forEach { file ->

@@ -95,7 +95,7 @@ class ColourKeyImportTest {
         for (id in listOf("effects.lumakey2", "effects.lumakey3")) {
             val plain = migrate(id)
             close(0f, plain.number("threshold"))
-            close(0f, plain.number("softness"))
+            close(if (id == "effects.lumakey2") 0.05f else 0.03225f, plain.number("softness"))
         }
         val oldPlain = migrate("effects.lumakey")
         close(0.5f, oldPlain.number("threshold"))
@@ -121,8 +121,16 @@ class ColourKeyImportTest {
 
     @Test fun keysAndColourMapsGetTheirImportOnlyChoices() {
         val chroma = migrate("effects.chromakey")
-        close(0f, chroma.number("tolerance"))
-        close(0f, chroma.number("softness"))
+        close(0.12f, chroma.number("tolerance"))
+        close(0.04f, chroma.number("softness"))
+        close(0.25f, chroma.number("neutralLuma"))
+        close(2f, chroma.number("style"))
+        val tight = migrate("effects.chromakey", "threshold" to "0.3658")
+        close(0.3858f, tight.number("tolerance"))
+        close(0.04f, tight.number("softness"))
+        val hard = migrate("effects.chromakey", "threshold" to "0.2", "feather" to "0")
+        close(0.2f, hard.number("tolerance"))
+        close(0f, hard.number("softness"))
         val spectral = migrate("spectralmap", "saturation" to "0.25", "squeeze" to "0.31")
         assertEquals("absent.spectralmap", spectral["id"])
         close(0.25f, spectral.number("saturation"))
@@ -137,8 +145,8 @@ class ColourKeyImportTest {
         val replace = migrate("replacecolor")
         close(1f, replace.number("match"))
         close(2f, replace.number("choke"))
-        close(0f, replace.number("tolerance"))
-        close(0f, replace.number("softness"))
+        close(0.25f, replace.number("tolerance"))
+        close(0.25f, replace.number("softness"))
         val swap = migrate("replacecolor", "threshold" to "1.1875", "feather" to "0.6875", "lockLuminance" to "true")
         close(1.1875f, swap.number("tolerance"))
         close(0.6875f, swap.number("softness"))

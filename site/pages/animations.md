@@ -19,8 +19,22 @@ Both write ordinary keyframes and effects that you can edit afterwards, so you c
 
 | | Animations | Duration |
 |---|---|---|
-| **In** and **Out** | Fade, Slide left, Slide right, Slide up, Slide down, Zoom in, Zoom out, Pop, Bounce, Spin, Blur | 0.1 to 2 seconds (default 0.5) |
-| **Loop** | Pulse, Wobble, Float, Rotate | 0.2 to 4 seconds (default 1) |
+| **In** and **Out** | The animations listed by category below | 0.1 to 2 seconds (default 0.5) |
+| **Loop** | Pulse, Wobble, Float, Rotate, Camera Shake, Heartbeat, Flicker, Jitter, Sway, Handheld | 0.2 to 4 seconds (default 1) |
+
+The In and Out animations by category:
+
+- **Basic:** Fade, Slide left, Slide right, Slide up, Slide down, Zoom in, Zoom out, Pop, Spin.
+- **Bounce:** Bounce, Elastic Bounce, Skew Bounce, Swing.
+- **Shake:** X Shake, Y Shake, Twitch, RGB Shake, Jitter, Regular Twitch, 3D Shake, Zoom Shake, Smooth Shake, Side Shake, Bounce Shake, Depth Shake.
+- **Aggressive:** Hard Impact, Impact Flash, Aggressive Twitch, Violent Shake, Slam Shake, Tilt Impact, Stutter.
+- **Glitch:** Glitch, RGB Glitch, Pixel Glitch, Block Glitch, VHS Glitch.
+- **3D:** 3D Flip, 3D Flip Up, 3D Swing, 3D Tumble.
+- **Blur:** Blur, Whip Zoom, Blur Zoom, Focus, Blur Slide Left, Blur Slide Right, Chroma Zoom, Spin Blur, Unblur Zoom, Stretch Blur, Vertical Blur, Echo.
+- **Light & Colour:** Flash Pop, Gamma Punch, Glow Burst, Dark Flash, Color Pop.
+- **Warp:** Bulge Punch, Wave, Twirl, Liquid Wobble, Pinch Pull.
+
+The shakes **Slam Shake**, **Zoom Shake**, **Smooth Shake**, **Side Shake**, **Bounce Shake** and **Depth Shake** mirror the picture's edges so no empty background shows while the layer moves. **Handheld** is a slow, loose camera drift for the whole clip.
 
 An In animation is placed at the start of the clip, an Out animation at its end, and a Loop animation runs for the whole clip. If that end of the clip already has a transition, picking an animation replaces it, and the sheet says so.
 
@@ -36,7 +50,7 @@ A transition blends one clip into the next. They need two visual clips where the
 
 ![The transition sheet: the two clips (1), the transitions (2) and Duration (3).](img/anim-transition.webp)
 
-Available transitions: Cross dissolve, Dip to black, Dip to white, Slide left, Slide right, Slide up, Slide down, Push left, Push right, Push up, Push down, Wipe right, Wipe left, Wipe up, Wipe down, Clock wipe, Zoom in, Zoom out, Spin, Blur, Glow, Swirl, Whip pan, Glitch, Flash, Shake, Pixelate and Noise dissolve. Push, Zoom in, Zoom out and Spin have motion blur. The grid scrolls: swipe it up to see the last ones.
+Available transitions: Cross dissolve, Dip to black, Dip to white, Slide left, Slide right, Slide up, Slide down, Push left, Push right, Push up, Push down, Wipe right, Wipe left, Wipe up, Wipe down, Clock wipe, Zoom in, Zoom out, Spin, Blur, Glow, Swirl, Whip pan, Glitch, Flash, Shake, Pixelate, Noise dissolve, Whip Pan Shake, Zoom Punch, Spin Whip, Glitch Snap, Flash Cut, Slide Bounce, Seamless Left, Seamless Right, Seamless Up, Seamless Down, Seamless Zoom In, Seamless Zoom Out, Seamless Spin, Card Turn, Pinch Cut, Stretch Whip, Impact Cut and Peak Flash. Push, Zoom in, Zoom out and Spin have motion blur. The Seamless transitions, Pinch Cut, Stretch Whip, Impact Cut and Peak Flash cut between the clips with one fast move, zoom, spin, stretch or flash, and mirror the edges of the picture so no empty background shows. The grid scrolls: swipe it up to see the last ones.
 
 ![The transition list scrolled to the end, with the newer transitions Glow (1), Swirl (2), Pixelate (3) and Noise dissolve (4).](img/anim-transition-new.webp)
 

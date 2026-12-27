@@ -58,7 +58,7 @@ object OpenLargeProject {
                 app.engine.awaitMedia()
                 check(app.engine.loadedMediaCount() == Pictures)
                 checkNotNull(app.engine.layerBounds(1, 0)) { "The scene was not installed in the preview engine" }
-                app.engine.attachDesktop(Any(), 1, IntSize(540, 960))
+                app.engine.attachDesktop(Any(), IntSize(540, 960))
                 val view = app.engine.setView(PreviewView(timeMs = 0, scale = 0.5f, dx = 0f, dy = 0f))
                 withTimeout(15_000) { app.engine.rendered.first { it.serial >= view } }
             } finally {

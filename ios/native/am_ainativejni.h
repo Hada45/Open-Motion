@@ -17,7 +17,7 @@ jint Java_app_absentmotion_ai_AiNative_nativeInpaint(JNIEnv * env, jobject a1, j
 jint Java_app_absentmotion_ai_AiNative_nativeUpscale(JNIEnv * env, jobject a1, jlong handle, jintArray input, jint width, jint height, jint netScale, jint outScale, jint tile, jint overlap, jintArray output);
 jint Java_app_absentmotion_ai_AiNative_nativeInterpolate(JNIEnv * env, jobject a1, jlong handle, jintArray first, jintArray second, jint width, jint height, jfloat t, jint padding, jint maxPixels, jintArray output);
 jint Java_app_absentmotion_ai_AiNative_nativeForward(JNIEnv * env, jobject a1, jlong handle, jfloatArray input, jintArray shapes, jfloatArray output, jintArray outShapes);
-jlong Java_app_absentmotion_ai_AiNative_nativeOpenStrict(JNIEnv * env, jobject a1, jstring param, jstring bin);
+jlong Java_app_absentmotion_ai_AiNative_nativeOpenStrict(JNIEnv * env, jobject a1, jstring param, jstring bin, jboolean checked);
 
 #ifdef __cplusplus
 }

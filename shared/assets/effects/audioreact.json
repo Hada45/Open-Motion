@@ -1,0 +1,112 @@
+{
+ "id": "audioreact",
+ "name": "Audio React",
+ "aliases": [
+  "Audio Reactive",
+  "Bass Shake",
+  "Sound React"
+ ],
+ "category": "move",
+ "since": "6.0.0",
+ "native": true,
+ "description": "Moves the layer with the sound of the project: louder sound makes it bigger, turns, moves, shakes or fades it. Follow the whole sound, only the bass, the voices in the middle or the treble. No beat marks needed.",
+ "params": [
+  {
+   "id": "audioSource",
+   "label": "Sound",
+   "type": "text",
+   "default": ""
+  },
+  {
+   "id": "band",
+   "label": "Follow",
+   "type": "choice",
+   "default": 1,
+   "options": [
+    "Volume",
+    "Bass",
+    "Mids",
+    "Treble"
+   ]
+  },
+  {
+   "id": "scale",
+   "label": "Size",
+   "type": "float",
+   "default": 0.25,
+   "min": -1,
+   "max": 5,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "rotation",
+   "label": "Turn",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 1
+  },
+  {
+   "id": "move",
+   "label": "Move",
+   "type": "point",
+   "default": [
+    0,
+    0
+   ],
+   "min": -99999,
+   "max": 99999
+  },
+  {
+   "id": "shake",
+   "label": "Shake",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 2000,
+   "step": 1
+  },
+  {
+   "id": "fade",
+   "label": "Fade When Quiet",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "threshold",
+   "label": "Ignore Below",
+   "type": "float",
+   "default": 0.15,
+   "min": 0,
+   "max": 0.99,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "attack",
+   "label": "Rise",
+   "type": "float",
+   "default": 15,
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "unit": "ms"
+  },
+  {
+   "id": "release",
+   "label": "Fall",
+   "type": "float",
+   "default": 150,
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "unit": "ms"
+  }
+ ]
+}

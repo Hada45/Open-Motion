@@ -1,11 +1,11 @@
 package android.os
 
 object Build {
-    object VERSION { @JvmField val SDK_INT = 36; @JvmField val RELEASE = "desktop"; @JvmField val MEDIA_PERFORMANCE_CLASS = 0 }
+    object VERSION { @JvmField val SDK_INT = 36; @JvmField val RELEASE = System.getProperty("os.version") ?: "iOS"; @JvmField val MEDIA_PERFORMANCE_CLASS = 0 }
     object VERSION_CODES { const val O = 26; const val P = 28; const val Q = 29; const val R = 30; const val S = 31; const val TIRAMISU = 33; const val UPSIDE_DOWN_CAKE = 34; const val VANILLA_ICE_CREAM = 35 }
-    @JvmField val MANUFACTURER = "Desktop"
+    @JvmField val MANUFACTURER = "Apple"
     @JvmField val MODEL = System.getProperty("os.name") ?: "Desktop"
-    @JvmField val BRAND = "Desktop"
+    @JvmField val BRAND = "Apple"
     @JvmField val DEVICE = "desktop"
     @JvmField val HARDWARE = System.getProperty("os.arch") ?: ""
     @JvmField val FINGERPRINT = "desktop/" + (System.getProperty("os.name") ?: "") + "/" + (System.getProperty("os.version") ?: "")
@@ -25,12 +25,12 @@ class Looper private constructor(val main: Boolean, internal val worker: java.ut
     companion object {
         private val mainLooper = Looper(true)
         private val other = Looper(false)
-        internal val otherTimer by lazy { java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "handler").apply { isDaemon = true } } }
+        val otherTimer by lazy { java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "handler").apply { isDaemon = true } } }
         @JvmStatic fun getMainLooper() = mainLooper
         @JvmStatic fun myLooper(): Looper? = if (app.absentmotion.ios.Main.isMain) mainLooper else other
         @JvmStatic fun prepare() {}
         @JvmStatic fun loop() {}
-        internal fun worker(name: String) = Looper(false, java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, name).apply { isDaemon = true } })
+        fun worker(name: String) = Looper(false, java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, name).apply { isDaemon = true } })
     }
     val thread: Thread? get() = null
     fun quitSafely() { worker?.shutdown() }
@@ -69,7 +69,11 @@ class HandlerThread(name: String) : Thread(name) {
     fun quit(): Boolean = true.also { looper.quit() }
 }
 
-object Process {
+object Binder {
+    @JvmStatic fun flushPendingCommands() {}
+}
+
+@kotlin.native.ObjCName("DroidProcess") object Process {
     const val THREAD_PRIORITY_DISPLAY = -4
     const val THREAD_PRIORITY_URGENT_AUDIO = -19
     const val THREAD_PRIORITY_BACKGROUND = 10

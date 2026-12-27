@@ -48,6 +48,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -69,9 +71,9 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.animatedColor
 
-private class Mode(val id: String, @StringRes val name: Int)
+internal class Mode(val id: String, @StringRes val name: Int)
 
-private val Categories: List<Pair<Int, List<Mode>>> = listOf(
+internal val Categories: List<Pair<Int, List<Mode>>> = listOf(
     R.string.blend_cat_normal to listOf(Mode("normal", R.string.blend_normal)),
     R.string.blend_cat_darken to listOf(Mode("multiply", R.string.blend_multiply), Mode("darken", R.string.blend_darken), Mode("darker-color", R.string.blend_darker_color), Mode("color-burn", R.string.blend_color_burn), Mode("linear-burn", R.string.blend_linear_burn)),
     R.string.blend_cat_lighten to listOf(Mode("screen", R.string.blend_screen), Mode("lighten", R.string.blend_lighten), Mode("lighter-color", R.string.blend_lighter_color), Mode("color-dodge", R.string.blend_color_dodge), Mode("linear-dodge", R.string.blend_linear_dodge)),
@@ -207,13 +209,15 @@ private fun Tick() {
 @Composable
 private fun Chevron(open: Boolean) {
     val turn by animateFloatAsState(if (open) 90f else 0f, Motion.fast(), label = "chevron")
-    Canvas(Modifier.size(14.dp).rotate(turn)) {
-        val path = Path().apply {
-            moveTo(size.width * 0.25f, size.height * 0.1f); lineTo(size.width * 0.25f, size.height * 0.9f); lineTo(size.width * 0.85f, size.height * 0.5f)
-            close()
-        }
-        drawPath(path, Am.OnDarkDim)
+    Canvas(Modifier.size(14.dp).rotate(turn)) { drawBlendChevron() }
+}
+
+internal fun DrawScope.drawBlendChevron() {
+    val path = Path().apply {
+        moveTo(size.width * 0.25f, size.height * 0.1f); lineTo(size.width * 0.25f, size.height * 0.9f); lineTo(size.width * 0.85f, size.height * 0.5f)
+        close()
     }
+    drawPath(path, Am.OnDarkDim)
 }
 
 @Composable
@@ -221,39 +225,43 @@ private fun OpacitySlider(state: EditorState, value: Float, modifier: Modifier) 
     val timing = remember { LongArray(2) }
     val context = androidx.compose.ui.platform.LocalContext.current
     Box(
-        modifier.holdAndDoubleTap(timing) { state.setNumber(OpacityRef, 1f); state.endGesture() }.pointerInput(state) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                val knob = 17.px.toPx()
-                val track = (size.width - 2 * knob).coerceAtLeast(1f)
-                fun set(v: Float) = state.setNumber(OpacityRef, v.coerceIn(0f, 1f), "opacity")
-                fun at(x: Float) = (x - knob) / track
-                down.consume()
-                var fine: Boolean? = null
-                var anchor = 0f
-                var base = 0f
-                drag(down.id) { change ->
-                    change.consume()
-                    if (fine == null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
-                        fine = timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
-                        anchor = change.position.x
-                        base = state.selected?.opacity ?: 1f
-                    }
-                    if (fine == true) set(base + (change.position.x - anchor) / track * FINE_FACTOR) else if (fine == false) set(at(change.position.x))
-                }
-                if (fine == null) set(at(down.position.x))
-                state.endGesture()
-                if (fine != null) rulerTip(context)
-            }
-        },
+        modifier.holdAndDoubleTap(timing) { state.setNumber(OpacityRef, 1f); state.endGesture() }.pointerInput(state) { opacityGestures(state, timing) { rulerTip(context) } },
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val y = size.height / 2
-            val knob = 17.px.toPx()
-            val x = knob + (size.width - 2 * knob) * value
-            drawLine(Am.Well, Offset(knob, y), Offset(size.width - knob, y), 6.px.toPx(), StrokeCap.Round)
-            drawLine(SliderMint, Offset(knob, y), Offset(x, y), 6.px.toPx(), StrokeCap.Round)
-            drawCircle(SliderMint, knob, Offset(x, y))
-        }
+        Canvas(Modifier.fillMaxSize()) { drawOpacityTrack(value) }
     }
+}
+
+internal suspend fun PointerInputScope.opacityGestures(state: EditorState, timing: LongArray, ended: () -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val knob = 17.px.toPx()
+        val track = (size.width - 2 * knob).coerceAtLeast(1f)
+        fun set(v: Float) = state.setNumber(OpacityRef, v.coerceIn(0f, 1f), "opacity")
+        fun at(x: Float) = (x - knob) / track
+        down.consume()
+        var fine: Boolean? = null
+        var anchor = 0f
+        var base = 0f
+        drag(down.id) { change ->
+            change.consume()
+            if (fine == null && (change.position - down.position).getDistance() > viewConfiguration.touchSlop) {
+                fine = timing.heldBeforeMoving(change.uptimeMillis, viewConfiguration.longPressTimeoutMillis)
+                anchor = change.position.x
+                base = state.selected?.opacity ?: 1f
+            }
+            if (fine == true) set(base + (change.position.x - anchor) / track * FINE_FACTOR) else if (fine == false) set(at(change.position.x))
+        }
+        if (fine == null) set(at(down.position.x))
+        state.endGesture()
+        if (fine != null) ended()
+    }
+}
+
+internal fun DrawScope.drawOpacityTrack(value: Float) {
+    val y = size.height / 2
+    val knob = 17.px.toPx()
+    val x = knob + (size.width - 2 * knob) * value
+    drawLine(Am.Well, Offset(knob, y), Offset(size.width - knob, y), 6.px.toPx(), StrokeCap.Round)
+    drawLine(SliderMint, Offset(knob, y), Offset(x, y), 6.px.toPx(), StrokeCap.Round)
+    drawCircle(SliderMint, knob, Offset(x, y))
 }

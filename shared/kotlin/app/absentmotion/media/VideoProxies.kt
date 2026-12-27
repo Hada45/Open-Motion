@@ -61,11 +61,14 @@ internal object ProxyRules {
     const val SHORT_SIDE = 540
     val SHORT_SIDES = listOf(360, 540, 720)
     const val MAX_TRIES = 3
-    const val FRAMES_DIFFER = "frames differ"
+    const val FRAMES_DIFFER = "other frame times"
 
-    fun failures(record: String?): Int = when (record) {
-        null -> 0
-        FRAMES_DIFFER -> Int.MAX_VALUE
+    const val FORGET_MS = 24 * 3_600_000L
+
+    fun failures(record: String?, ageMs: Long = 0): Int = when {
+        record == null -> 0
+        record == FRAMES_DIFFER -> Int.MAX_VALUE
+        ageMs !in 0..FORGET_MS -> 0
         else -> record.toIntOrNull() ?: 1
     }
 
@@ -99,8 +102,10 @@ internal object ProxyRules {
         MessageDigest.getInstance("SHA-256").digest("$uri\n$it$mark".toByteArray()).joinToString("") { b -> "%02x".format(b) }.take(32)
     }
 
-    fun sameFrames(source: LongArray, proxy: LongArray): Boolean =
-        source.size == proxy.size && source.indices.all { abs(source[it] - proxy[it]) <= 1_000 }
+    fun sameFrames(source: LongArray, proxy: LongArray): Boolean {
+        val lead = if (proxy.size > source.size && proxy[0] == 0L) 1 else 0
+        return source.size + lead == proxy.size && source.indices.all { abs(source[it] - proxy[it + lead]) <= 1_000 }
+    }
 }
 
 object VideoProxies {
@@ -110,6 +115,9 @@ object VideoProxies {
     const val LIMIT = "proxyLimitGb"
     val LIMITS_GB = listOf(1, 2, 5, 10, 20)
     private const val LIMIT_GB = 2
+    private const val LATE_NS = 100_000_000L
+    private const val STUCK_NS = 1_000_000_000L
+    private const val MISSED_NS = 500_000_000L
     private val scope = CoroutineScope(SupervisorJob() + Executors.newSingleThreadExecutor { Thread(it, "am-proxy").apply { priority = Thread.MIN_PRIORITY } }.asCoroutineDispatcher())
     private val files = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val stateLock = Any()
@@ -132,6 +140,7 @@ object VideoProxies {
     @Volatile private var generation = 0
     private var clearing = 0
     @Volatile private var app: Context? = null
+    @Volatile internal var freeDecoders: (() -> Unit)? = null
     @Volatile internal var paused = false
         set(value) {
             field = value
@@ -142,12 +151,32 @@ object VideoProxies {
     val revision: StateFlow<Int> = made.asStateFlow()
     val settings: StateFlow<Int> = changes.asStateFlow()
     @Volatile var playing = false
+        set(value) {
+            if (field && !value) late = lateNow
+            field = value
+            lateNow = false
+            lateSince = 0L
+        }
+    @Volatile private var late = false
+    @Volatile private var lateNow = false
+    @Volatile private var lateSince = 0L
+    @Volatile private var missedAt = 0L
+    internal val behind: Boolean get() = if (playing) late || lateNow else missedAt.let { it != 0L && System.nanoTime() - it < MISSED_NS }
+
+    private val stuck: Boolean get() = PlatformFeatures.desktopAi && lateSince.let { it != 0L && System.nanoTime() - it > STUCK_NS }
+
+    internal fun showed(onTime: Boolean) {
+        if (!onTime && !playing) missedAt = System.nanoTime()
+        if (onTime || !playing) lateSince = 0L
+        else if (lateSince == 0L) lateSince = System.nanoTime()
+        else if (System.nanoTime() - lateSince > LATE_NS) lateNow = true
+    }
 
     private fun prefs(context: Context) = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun enabled(context: Context): Boolean = prefs(context).getBoolean(SETTING, true)
+    fun enabled(context: Context): Boolean = prefs(context).getBoolean(SETTING, PlatformFeatures.autoProxies)
 
-    fun used(context: Context): Boolean = prefs(context).getBoolean(USE, enabled(context))
+    fun used(context: Context): Boolean = prefs(context).getBoolean(USE, enabled(context) || !PlatformFeatures.autoProxies)
 
     fun shortSide(context: Context): Int = prefs(context).getInt(SIZE, ProxyRules.SHORT_SIDE).takeIf { it in ProxyRules.SHORT_SIDES } ?: ProxyRules.SHORT_SIDE
 
@@ -182,7 +211,7 @@ object VideoProxies {
     fun has(context: Context, uri: String): Boolean =
         synchronized(stateLock) { clearing == 0 && uri !in removing } && ProxyRules.key(uri, mediaVersion(context, uri), shortSide(context))?.let { File(dir(context), "$it.mp4").isFile } == true
 
-    fun makeable(context: Context, uri: String): Boolean = PlatformFeatures.proxies && !alphaVideo(context, uri) && (!PlatformFeatures.desktop || runCatching { !sourceInfo(context, uri).hdr }.getOrDefault(true))
+    fun makeable(context: Context, uri: String): Boolean = PlatformFeatures.proxies && !alphaVideo(context, uri) && (!PlatformFeatures.desktopAi || runCatching { !sourceInfo(context, uri).hdr }.getOrDefault(true))
 
     private fun alphaVideo(context: Context, uri: String): Boolean =
         runCatching { sourceInfo(context, uri).alpha }.getOrDefault(false) || !PlatformFeatures.desktop && runCatching { ffampAlpha(context, Uri.parse(openableUri(uri))) }.getOrDefault(false)
@@ -246,6 +275,7 @@ object VideoProxies {
         var ran = false
         val job = scope.launch(start = CoroutineStart.LAZY) {
             val self = coroutineContext.job
+            while (synchronized(stateLock) { clearing > 0 }) kotlinx.coroutines.delay(50)
             while (synchronized(stateLock) { uri !in forced && queued.keys.any { it != uri && it in forced } }) yield()
             val force = synchronized(stateLock) { uri in forced }
             ran = force
@@ -307,7 +337,7 @@ object VideoProxies {
 
     private fun waitWhilePlaying(cancelled: () -> Boolean): Boolean {
         var waited = false
-        while (playing && !cancelled()) {
+        while (playing && !stuck && !cancelled()) {
             waited = true
             Thread.sleep(50)
         }
@@ -334,6 +364,7 @@ object VideoProxies {
             } finally {
                 synchronized(stateLock) { clearing = (clearing - 1).coerceAtLeast(0) }
                 made.update { it + 1 }
+                changes.update { it + 1 }
             }
         }
     }
@@ -371,15 +402,15 @@ object VideoProxies {
             return
         }
         if (force) off.delete() else if (off.isFile) { synchronized(stateLock) { settled += uri }; return }
-        val failures = ProxyRules.failures(failed.takeIf { it.isFile }?.readText())
+        val failures = ProxyRules.failures(failed.takeIf { it.isFile }?.readText(), System.currentTimeMillis() - failed.lastModified())
         if (done.isFile) kept(key, uri)
         if (done.isFile || failures >= (if (force) Int.MAX_VALUE else ProxyRules.MAX_TRIES)) { synchronized(stateLock) { settled += uri }; return }
         val resized = ProxyRules.SHORT_SIDES.filter { it != short }.mapNotNull { ProxyRules.key(uri, version, it) }.map { File(folder, "$it.mp4") }.filter { it.isFile }
         val info = sourceInfo(context, uri)
-        val sdr by lazy { info.hdr && !PlatformFeatures.desktop && sdrFromHdr(context, uri) }
+        val sdr by lazy { info.hdr && !PlatformFeatures.desktopAi && sdrFromHdr(context, uri) }
         val lighter = !force && (!info.hdr || sdr) && min(info.width, info.height) >= ProxyRules.MAX_SHORT_SIDE && AppSettings.lighterPreview(context)
         val always = force || lighter || resized.isNotEmpty() || synchronized(stateLock) { uri in backward }
-        if (!PlatformFeatures.proxies || PlatformFeatures.desktop && info.hdr || !always && !ProxyRules.needed(info.width, info.height, VideoSources.syncGapUs(context, uri), info.hdr, sdr)) { synchronized(stateLock) { settled += uri }; return }
+        if (!PlatformFeatures.proxies || PlatformFeatures.desktopAi && info.hdr || !always && !ProxyRules.needed(info.width, info.height, VideoSources.syncGapUs(context, uri), info.hdr, sdr)) { synchronized(stateLock) { settled += uri }; return }
         if (reuseEarlier(context, File(folder, "${ProxyRules.earlierKey(uri, version)}.mp4"), done, info, short, always)) {
             kept(key, uri)
             synchronized(stateLock) { settled += uri }
@@ -404,10 +435,21 @@ object VideoProxies {
             making.update { it + (uri to 0f) }
             var shown = 0f
             val progress = { p: Float -> if (p - shown >= 0.01f) { shown = p; making.update { it + (uri to p) } } }
-            val finished = if (PlatformFeatures.desktop) {
+            val finished = if (PlatformFeatures.desktopAi) {
                 val (width, height) = ProxyRules.size(info.width, info.height, short, always)
                 makeProxyOnDesktop(uri, part, width, height, ProxyRules.bitrate(width, height, info.fps), info.durationUs, { waitWhilePlaying(cancelled); cancelled() }, progress)
-            } else transcode(context, uri, part, cancelled, plan = { w, h, fps -> proxyPlan(w, h, fps, short, always) }, rotation = info.rotation, hold = { waitWhilePlaying(cancelled) }, progress = progress)
+            } else {
+                fun copy() = transcode(context, uri, part, cancelled, plan = { w, h, fps -> proxyPlan(w, h, fps, short, always) }, rotation = info.rotation, hold = { waitWhilePlaying(cancelled) }, progress = progress, fromZero = true)
+                try { copy() } catch (e: Exception) {
+                    val free = freeDecoders
+                    if (cancelled() || playing || free == null) throw e
+                    Log.w("AMProxy", "trying the preview copy of $uri again with the preview's decoders closed", e)
+                    free()
+                    part.delete()
+                    shown = 0f
+                    copy()
+                }
+            }
             if (!finished || cancelled()) { part.delete(); return }
             if (!ProxyRules.sameFrames(VideoSources.timestamps(context, uri), VideoSources.timestamps(context, Uri.fromFile(part).toString()))) {
                 part.delete()
@@ -434,7 +476,7 @@ object VideoProxies {
             made.update { it + 1 }
         } catch (e: Exception) {
             part.delete()
-            if (!cancelled()) failed.writeText("${failures + 1}")
+            if (!cancelled() && !playing) failed.writeText("${failures + 1}")
             throw e
         }
     }
@@ -558,7 +600,7 @@ private const val END_SLACK_US = 500_000L
 internal fun transcode(
     context: Context, uri: String, out: File, cancelled: () -> Boolean,
     plan: (visibleWidth: Int, visibleHeight: Int, fps: Int) -> VideoPlan = ::proxyPlan, rotation: Int = 0, sound: AudioCopy? = null,
-    startUs: Long = 0, endUs: Long = Long.MAX_VALUE, progress: (Float) -> Unit, hold: () -> Boolean = { false },
+    startUs: Long = 0, endUs: Long = Long.MAX_VALUE, progress: (Float) -> Unit, hold: () -> Boolean = { false }, fromZero: Boolean = false,
 ): Boolean {
     val extractor = MediaExtractor()
     var decoder: MediaCodec? = null
@@ -592,6 +634,7 @@ internal fun transcode(
         muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
         if (rotation != 0) muxer.setOrientationHint(rotation)
         var nextUs = Long.MIN_VALUE / 2
+        var lead = fromZero
         val info = MediaCodec.BufferInfo()
         val matrix = FloatArray(16)
         var inputDone = false
@@ -651,7 +694,10 @@ internal fun transcode(
                     check(available.tryAcquire(2, TimeUnit.SECONDS)) { "the decoder did not deliver frame $pts" }
                     frames.updateTexImage()
                     frames.getTransformMatrix(matrix)
-                    gl.draw(matrix, (pts - startUs).coerceAtLeast(0) * 1000)
+                    val atUs = (pts - startUs).coerceAtLeast(0)
+                    if (lead && atUs > 1_000) gl.draw(matrix, 0)
+                    lead = false
+                    gl.draw(matrix, atUs * 1000)
                     if (spanUs > 0) progress(((pts - startUs).toFloat() / spanUs).coerceIn(0f, 0.99f))
                 }
                 if (decodeDone) encoder.signalEndOfInputStream()
@@ -791,7 +837,7 @@ internal fun transcodeJoined(
 }
 
 private fun shownFrom(extractor: MediaExtractor, startUs: Long, endUs: Long): Long {
-    val first = firstShownUs(generateSequence { extractor.sampleTime.takeIf { it >= 0 && it <= endUs + END_SLACK_US }?.also { extractor.advance() } }, startUs, endUs)
+    val first = firstShownUs(extractor.sampleTimes().takeWhile { it <= endUs + END_SLACK_US }.filter { it >= 0 }, startUs, endUs)
     extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
     return first
 }

@@ -278,8 +278,11 @@ class PaletteFilesTest {
             {"id":"palette","label":"Palette","type":"text","palette":true,"default":"000000 ffffff","when":{"mix":[1]}},
             {"id":"plain","label":"Plain","type":"float","default":1,"when":{"mix":[0]}},
             {"id":"on","label":"On","type":"switch","default":true},
-            {"id":"later","label":"Later","type":"float","default":1,"when":{"on":[1]}}]}"""))
+            {"id":"later","label":"Later","type":"float","default":1,"when":{"on":[1]}},
+            {"id":"either","label":"Either","type":"float","default":1,"when":{"mix":[1]},"orWhen":{"on":[0]}}]}"""))
         val (mix, palette, plain, _, later) = definition.params
+        val either = definition.params[5]
+        fun off() = XmlNode("effect", mapOf("id" to definition.id), listOf(XmlNode("property", mapOf("name" to "on", "type" to "bool", "value" to "false"))))
         fun instance(value: String?) = XmlNode("effect", mapOf("id" to definition.id),
             if (value == null) emptyList() else listOf(XmlNode("property", mapOf("name" to "mix", "type" to "bool", "value" to value))))
         assertTrue(definition.shown(palette, instance("true"), 0f))
@@ -290,5 +293,8 @@ class PaletteFilesTest {
         assertTrue(definition.shown(plain, instance(null), 0f))
         assertTrue(definition.shown(mix, instance("true"), 0f))
         assertTrue(definition.shown(later, instance(null), 0f))
+        assertTrue(definition.shown(either, instance("true"), 0f))
+        assertFalse(definition.shown(either, instance(null), 0f))
+        assertTrue(definition.shown(either, off(), 0f))
     }
 }

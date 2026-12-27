@@ -27,6 +27,15 @@ internal interface Demuxer {
     fun release()
 }
 
+internal fun sampleTimes(hasSample: () -> Boolean, time: () -> Long, advance: () -> Boolean): Sequence<Long> = sequence {
+    while (hasSample()) {
+        yield(time())
+        if (!advance()) break
+    }
+}
+
+internal fun MediaExtractor.sampleTimes(): Sequence<Long> = sampleTimes({ sampleTrackIndex >= 0 }, { sampleTime }, { advance() })
+
 internal interface FrameGrabber {
     fun extractMetadata(key: Int): String?
     fun scaledFrame(timeUs: Long, option: Int, width: Int, height: Int): Bitmap?
@@ -68,6 +77,27 @@ internal fun soundFound(systemLists: Boolean?, ffampDecodes: () -> Boolean, ffam
 private fun ffampFormats(context: Context, uri: Uri): List<MediaFormat>? = MediaBackend.rescue?.let { readers ->
     runCatching { readers.demuxer(context, uri).run { try { (0 until trackCount).map(::getTrackFormat) } finally { release() } } }.getOrNull()
 }
+
+internal class Sounds<T>(val all: List<T>, val system: List<T>, val playsFirst: Boolean) {
+    val inSystem: Boolean get() = all.size == system.size
+}
+
+internal fun <T> soundsOf(system: List<T>, ffampPlays: Boolean, mayHideSome: () -> Boolean, ffamp: () -> List<T>?): Sounds<T> {
+    val all = (if (system.size != 1 || ffampPlays || mayHideSome()) ffamp() else null)?.takeIf { it.size >= system.size } ?: system
+    return Sounds(all, system, all.size == system.size || ffampPlays)
+}
+
+internal fun soundFormats(context: Context, uri: Uri): Sounds<MediaFormat> {
+    fun sounds(formats: List<MediaFormat>) = formats.filter { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+    val extractor = MediaExtractor()
+    val system = try {
+        extractor.setDataSource(context, uri, null)
+        sounds((0 until extractor.trackCount).map { extractor.getTrackFormat(it) })
+    } catch (_: Exception) { emptyList() } finally { extractor.release() }
+    return soundsOf(system, MediaBackend.ffamp(context, uri, "audio/") != null, { MediaBackend.rescue != null && matroska(context, uri) }) { ffampFormats(context, uri)?.let(::sounds) }
+}
+
+private fun matroska(context: Context, uri: Uri): Boolean = runCatching { context.contentResolver.openInputStream(uri)?.use { it.read() == 0x1A && it.read() == 0x45 } }.getOrNull() == true
 
 internal fun ffampHasTrack(context: Context, uri: Uri, kind: String): Boolean? =
     ffampFormats(context, uri)?.any { it.getString(MediaFormat.KEY_MIME)?.startsWith(kind) == true }
@@ -115,7 +145,7 @@ internal fun openDemuxer(context: Context, uri: Uri, kind: String): Demuxer = ff
 internal fun openGrabber(context: Context, uri: Uri): FrameGrabber = ffampOrSystem(MediaBackend.ffamp(context, uri, "video/"), fellBack(uri), { it.grabber(context, uri) }) {
     val retriever = MediaMetadataRetriever()
     try { retriever.setDataSource(context, uri) } catch (e: Exception) { retriever.release(); throw e }
-    SystemGrabber(retriever)
+    SystemGrabber(retriever, KeyTimes("$uri") { openDemuxer(context, uri, "video/") })
 }
 
 internal fun firstFrame(context: Context, uri: Uri, size: Int): Bitmap? = openGrabber(context, uri).run {
@@ -124,20 +154,41 @@ internal fun firstFrame(context: Context, uri: Uri, size: Int): Bitmap? = openGr
 
 private class SystemDemuxer(private val extractor: MediaExtractor) : Demuxer {
     override val trackCount get() = extractor.trackCount
-    override val sampleTime get() = extractor.sampleTime
-    override val hasSample get() = if (android.os.Build.VERSION.SDK_INT >= 28) extractor.sampleSize >= 0 else extractor.sampleTime >= 0
-    override val sampleFlags get() = extractor.sampleFlags
+    override val sampleTime get() = read { sampleTime }
+    override val hasSample get() = read { if (android.os.Build.VERSION.SDK_INT >= 28) sampleSize >= 0 else sampleTrackIndex >= 0 }
+    override val sampleFlags get() = read { sampleFlags }
     override fun getTrackFormat(index: Int): MediaFormat = extractor.getTrackFormat(index)
     override fun selectTrack(index: Int) = extractor.selectTrack(index)
-    override fun advance() = extractor.advance()
-    override fun readSampleData(buffer: ByteBuffer, offset: Int) = extractor.readSampleData(buffer, offset)
-    override fun seekTo(timeUs: Long, mode: Int) = extractor.seekTo(timeUs, mode)
+    override fun advance() = read { advance() }
+    override fun readSampleData(buffer: ByteBuffer, offset: Int) = read { readSampleData(buffer, offset) }
+    override fun seekTo(timeUs: Long, mode: Int) = read { seekTo(timeUs, mode) }
     override fun release() = extractor.release()
+
+    private inline fun <T> read(ask: MediaExtractor.() -> T): T = extractor.ask().also { android.os.Binder.flushPendingCommands() }
 }
 
-private class SystemGrabber(private val retriever: MediaMetadataRetriever) : FrameGrabber {
+private class SystemGrabber(private val retriever: MediaMetadataRetriever, private val keys: KeyTimes) : FrameGrabber {
     override fun extractMetadata(key: Int): String? = retriever.extractMetadata(key)
     override fun scaledFrame(timeUs: Long, option: Int, width: Int, height: Int): Bitmap? = retriever.scaledFrame(timeUs, option, width, height)
-    override fun tileFrame(timeUs: Long, nearUs: Long, width: Int, height: Int): Bitmap? = retriever.tileFrame(timeUs, nearUs, width, height)
-    override fun release() = retriever.release()
+    override fun tileFrame(timeUs: Long, nearUs: Long, width: Int, height: Int): Bitmap? = retriever.tileFrame(timeUs, nearUs, width, height, keys)
+    override fun release() { keys.release(); retriever.release() }
+}
+
+internal class KeyTimes(private val uri: String, open: () -> Demuxer) {
+    private val reader = lazy {
+        runCatching {
+            open().also { video -> video.selectTrack((0 until video.trackCount).first { video.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }) }
+        }.getOrNull()
+    }
+    var exact: Boolean
+        get() = uri !in keysOnly
+        set(value) { if (value) keysOnly -= uri else keysOnly += uri }
+
+    fun within(timeUs: Long, reachUs: Long): Boolean = runCatching {
+        reader.value?.run { seekTo(timeUs, MediaExtractor.SEEK_TO_CLOSEST_SYNC); hasSample && kotlin.math.abs(sampleTime - timeUs) <= reachUs }
+    }.getOrNull() == true
+
+    fun release() { if (reader.isInitialized()) reader.value?.release() }
+
+    private companion object { val keysOnly: MutableSet<String> = ConcurrentHashMap.newKeySet() }
 }

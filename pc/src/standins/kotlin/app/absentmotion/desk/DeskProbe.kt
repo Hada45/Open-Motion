@@ -8,7 +8,7 @@ class DeskStream(
     val index: Int, val type: String, val codec: String, val profile: String, val sampleRate: Int, val channels: Int,
     val width: Int, val height: Int, val fps: Double, val durationUs: Long, val rotation: Int, val transfer: String,
     val range: String, val primaries: String, val bitRate: Int, val language: String, val startUs: Long = 0, val space: String = "",
-    val pixels: String = "",
+    val pixels: String = "", val title: String = "",
 ) {
     val mime: String get() = MIMES[codec] ?: if (codec.startsWith("pcm_")) "audio/raw" else "$type/$codec"
 
@@ -25,6 +25,8 @@ class DeskStream(
 class DeskProbe(val streams: List<DeskStream>, val durationUs: Long, val tags: Map<String, String>, val startUs: Long = 0) {
     val audio: DeskStream? get() = streams.firstOrNull { it.type == "audio" }
     val video: DeskStream? get() = streams.firstOrNull { it.type == "video" }
+
+    fun shiftUs(sound: DeskStream): Long = ((video ?: sound).startUs - startUs).coerceAtLeast(0)
 
     companion object {
         private val cache = ConcurrentHashMap<String, Pair<String, DeskProbe>>()
@@ -57,7 +59,7 @@ class DeskProbe(val streams: List<DeskStream>, val durationUs: Long, val tags: M
                     s.optString("color_transfer"), s.optString("color_range"), s.optString("color_primaries"),
                     s.optString("bit_rate").toIntOrNull() ?: 0, tags?.optString("language").orEmpty(),
                     s.optString("start_time").toDoubleOrNull()?.takeIf { it.isFinite() }?.let { Math.round(it * 1_000_000) } ?: 0L,
-                    s.optString("color_space"), s.optString("pix_fmt"),
+                    s.optString("color_space"), s.optString("pix_fmt"), tags?.optString("title").orEmpty(),
                 )
             }
             val tags = format?.optJSONObject("tags")?.let { t -> t.keySet().associate { it.lowercase() to t.optString(it) } }.orEmpty()

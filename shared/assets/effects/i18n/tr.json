@@ -175,10 +175,124 @@
     "terminal": "Terminal"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "Sese Duyarlı",
+    "Bas Sarsıntısı",
+    "Ses Tepkisi"
+   ],
+   "description": "Katmanı projenin sesiyle hareket ettirir: ses yükseldikçe katman büyür, döner, hareket eder, sarsılır veya solar. Tüm sesi, yalnızca basları, ortadaki konuşmaları veya tizleri takip edin. Ritim işareti gerekmez.",
+   "name": "Sese Tepki",
+   "params": {
+    "attack": {
+     "label": "Yükseliş"
+    },
+    "audioSource": {
+     "label": "Ses"
+    },
+    "band": {
+     "label": "Takip",
+     "options": [
+      "Ses düzeyi",
+      "Bas",
+      "Ortalar",
+      "Tiz"
+     ]
+    },
+    "fade": {
+     "label": "Sessizken Solsun"
+    },
+    "move": {
+     "label": "Hareket"
+    },
+    "release": {
+     "label": "İniş"
+    },
+    "rotation": {
+     "label": "Dönüş"
+    },
+    "scale": {
+     "label": "Boyut"
+    },
+    "shake": {
+     "label": "Sarsıntı"
+    },
+    "threshold": {
+     "label": "Altını Yok Say"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Görselleştirici",
+    "Ses Görselleştirici",
+    "Ekolayzer Çubukları",
+    "Müzik Çubukları"
+   ],
+   "description": "Projenin sesiyle hareket eden çubuklar, bir çizgi veya bir halka çizer; soldan sağa bastan tize. Hangi sesi takip edeceğini, kaç çubuk olacağını ve çubukların ne kadar hızlı ineceğini seçin. Ses yokken çubuklar durur.",
+   "name": "Ses Spektrumu",
+   "params": {
+    "across": {
+     "label": "Yatayda Renk"
+    },
+    "audioSource": {
+     "label": "Ses"
+    },
+    "color1": {
+     "label": "Renk"
+    },
+    "color2": {
+     "label": "2. Renk"
+    },
+    "count": {
+     "label": "Çubuk"
+    },
+    "gap": {
+     "label": "Boşluk"
+    },
+    "height": {
+     "label": "Yükseklik"
+    },
+    "keep": {
+     "label": "Katmanı Göster"
+    },
+    "radius": {
+     "label": "Halka Boyutu"
+    },
+    "rest": {
+     "label": "Durgun Yükseklik"
+    },
+    "roundness": {
+     "label": "Yuvarlaklık"
+    },
+    "sensitivity": {
+     "label": "Hassasiyet"
+    },
+    "smoothing": {
+     "label": "Yumuşatma"
+    },
+    "style": {
+     "label": "Stil",
+     "options": [
+      "Çubuk",
+      "Aynalı Çubuklar",
+      "Çizgi",
+      "Halka"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "Katmanı belirlenen sınırlar içinde zamanla rastgele hareket ettirir.",
    "name": "Otomatik Sarsıntı",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "angle": {
      "label": "Açı"
     },
@@ -673,6 +787,155 @@
     }
    }
   },
+  "bones": {
+   "aliases": [
+    "Kemik",
+    "Rig",
+    "İskelet",
+    "Karakter Rig'i",
+    "Kukla Kemikleri"
+   ],
+   "description": "Bir görselin, çizimin veya grubun içine iskelet yerleştirir: üzerine kemik çizin, sonra kemikleri döndürün, görsel de onlarla bükülsün. Kemikler bağlı oldukları kemiği izler, bir el tüm kolu çekebilir; saç, kulak veya kuyruk kendi başına sallanabilir.",
+   "name": "2D Kemikler",
+   "params": {
+    "damping": {
+     "label": "Sönümleme"
+    },
+    "detail": {
+     "label": "Ayrıntı"
+    },
+    "drag": {
+     "label": "Hava Direnci"
+    },
+    "gravity": {
+     "label": "Yerçekimi"
+    },
+    "limit": {
+     "label": "En Fazla Salınım"
+    },
+    "physics": {
+     "label": "Salınım",
+     "options": [
+      "Kapalı",
+      "Seçili Kemikler",
+      "Tüm Kemikler"
+     ]
+    },
+    "reach": {
+     "label": "Erim"
+    },
+    "softness": {
+     "label": "Yumuşaklık"
+    },
+    "stiffness": {
+     "label": "Sertlik"
+    },
+    "wind": {
+     "label": "Rüzgâr"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "Fotoğraf Albümü",
+    "Dergi",
+    "Sayfa Çevirme",
+    "Kineograf"
+   ],
+   "description": "Sayfaları çevrilebilen bir kitap. Bir gruba uygulayın: gruptaki her katman bir sayfa olur, en alttaki katman kapaktır. Kitabı açmak ve sayfaları birbiri ardına çevirmek için Sayfa ayarını canlandırın. Tek bir katmanda her sayfada aynı görsel görünür.",
+   "name": "3D Kitap",
+   "params": {
+    "bend": {
+     "label": "Bükülme"
+    },
+    "closes": {
+     "label": "Sonda Kapat"
+    },
+    "color": {
+     "label": "Kapak Rengi"
+    },
+    "cover": {
+     "label": "Kapaktaki Görsel"
+    },
+    "fit": {
+     "label": "Görsel",
+     "options": [
+      "Doldur",
+      "Sığdır",
+      "Esnet"
+     ]
+    },
+    "light": {
+     "label": "Işık Açısı"
+    },
+    "margin": {
+     "label": "Kenar Boşluğu"
+    },
+    "order": {
+     "label": "İlk Sayfa",
+     "options": [
+      "En Alt Katman",
+      "En Üst Katman"
+     ]
+    },
+    "page": {
+     "label": "Sayfa"
+    },
+    "paper": {
+     "label": "Kâğıt Rengi"
+    },
+    "perspective": {
+     "label": "Perspektif"
+    },
+    "position": {
+     "label": "Konum"
+    },
+    "ratio": {
+     "label": "Oran"
+    },
+    "rotX": {
+     "label": "Döndürme X"
+    },
+    "rotY": {
+     "label": "Döndürme Y"
+    },
+    "rotZ": {
+     "label": "Döndürme Z"
+    },
+    "scale": {
+     "label": "Ölçek"
+    },
+    "shading": {
+     "label": "Gölgeleme"
+    },
+    "shadow": {
+     "label": "Gölge"
+    },
+    "shape": {
+     "label": "Sayfa Şekli",
+     "options": [
+      "Görsel Gibi",
+      "Özel Oran"
+     ]
+    },
+    "shine": {
+     "label": "Işıltı"
+    },
+    "softness": {
+     "label": "Gölge Yumuşaklığı"
+    },
+    "spread": {
+     "label": "İki Sayfaya Yay"
+    },
+    "thickness": {
+     "label": "Kalınlık"
+    }
+   },
+   "presets": {
+    "flip-through": "Sayfaları Çevir",
+    "open": "Aç"
+   }
+  },
   "box": {
    "description": "Katmanı, genişliğini, yüksekliğini ve derinliğini seçtiğiniz bir kutunun üzerine sarar.",
    "name": "Kutu",
@@ -798,6 +1061,25 @@
     },
     "width": {
      "label": "Genişlik"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -1240,6 +1522,7 @@
      "label": "Stil",
      "options": [
       "Klasik",
+      "Standart",
       "Standart"
      ]
     },
@@ -1448,9 +1731,12 @@
     "Duvar",
     "Hitbox"
    ],
-   "description": "Sprite Controller ve Metin Fiziği için görünmez bir duvar. Herhangi bir katmana ekleyin (boş katman iyi çalışır) ve her biri kendi genişliği ve yüksekliğiyle kare, üçgen veya daire seçin; katmanla birlikte hareket eder, döner ve ölçeklenir. Dış çizgi yalnızca katman seçiliyken veya kontrolcü açıkken görünür; çarpıştırıcı katmanın görünümünü ve dışa aktarımını asla değiştirmez.",
+   "description": "Sprite Denetleyicisi ve Metin Fiziği için görünmez bir duvar. Herhangi bir katmana ekleyin (boş katman iyi çalışır) ve her biri kendi genişliği ve yüksekliğiyle kare, üçgen veya daire seçin; boyutlandırmak için dış çizgisindeki noktaları sürükleyin ya da katmanın veya görselinin dolu kısmının şeklini izlemesi için Katmana Sığdır'ı açın. Katmanla birlikte hareket eder, döner ve ölçeklenir. Dış çizgi yalnızca katman seçiliyken veya denetleyici açıkken görünür; çarpıştırıcı katmanın görünümünü ve dışa aktarımını asla değiştirmez.",
    "name": "2D Çarpıştırıcı",
    "params": {
+    "fit": {
+     "label": "Katmana Sığdır"
+    },
     "height": {
      "label": "Yükseklik"
     },
@@ -1895,6 +2181,25 @@
     },
     "thickness": {
      "label": "Kalınlık"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -2033,6 +2338,16 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     }
    }
   },
@@ -2180,6 +2495,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -2360,6 +2694,38 @@
     }
    }
   },
+  "directionalecho": {
+   "aliases": [
+    "İz",
+    "Çizgili Yankı"
+   ],
+   "description": "Katmanın tek bir yönde solarak uzanan kopyalarını çizer. Solma, kopyaların ne kadar hızlı kaybolacağını ayarlar; Ölçek Adımı her birini daha büyük veya daha küçük yapar. Kopyalar katmanın arkasında veya önünde durur.",
+   "name": "Yönlü Yankı",
+   "params": {
+    "angle": {
+     "label": "Açı"
+    },
+    "count": {
+     "label": "Sayı"
+    },
+    "fade": {
+     "label": "Solma"
+    },
+    "place": {
+     "label": "Kopyalar",
+     "options": [
+      "Arkada",
+      "Önde"
+     ]
+    },
+    "scaleStep": {
+     "label": "Ölçek Adımı"
+    },
+    "spacing": {
+     "label": "Uzaklık"
+    }
+   }
+  },
   "displacementmap": {
    "description": "Katmanın renklerini, arkasındaki katmanları itmek için kullanır ve sonra kendini gizler; veya Harita Alt Katman olarak ayarlandığında bu katmanı altındaki katmanla iter.",
    "name": "Deplasman Haritası",
@@ -2475,6 +2841,13 @@
     },
     "slack": {
      "label": "Gevşeklik"
+    },
+    "style": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     },
     "zoom": {
      "label": "Ölçek"
@@ -2665,6 +3038,13 @@
    "description": "Katmanın çevresine parlayan, çıtırdayan bir kontur çizer. Kalınlık onu parlayan bir banta genişletir, her Tohum değeri farklı bir desen verir; bu yüzden animasyonlu bir Tohum her karede çıtırdar, Evrim ise onu akıtır. İsteğe bağlı iç kontur çizgileri.",
    "name": "Elektrikli Kenarlar",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -2845,6 +3225,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -3096,6 +3495,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "Fıçı",
+    "Geniş Açı"
+   ],
+   "description": "Tüm katmanda sıkıştırmadan (negatif) şişirmeye (pozitif) tek bir kaydırıcı. Doldurmak İçin Yakınlaştır, sıkıştırırken kenarların dolu kalmasını sağlar.",
+   "name": "Balıkgözü",
+   "params": {
+    "amount": {
+     "label": "Miktar"
+    },
+    "center": {
+     "label": "Merkez"
+    },
+    "zoom": {
+     "label": "Doldurmak İçin Yakınlaştır"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "Kumaş",
+    "Dalgalanan Bayrak"
+   ],
+   "description": "Katmanı rüzgârdaki kumaş gibi dalgalandırır, kıvrımlara yumuşak ışık ve gölge verir. Açı bayrağın dalgalandığı yönü ayarlar, Sabit Kenar ise asılı olduğu kenarı tutar.",
+   "name": "Bayrak Dalgası",
+   "params": {
+    "amount": {
+     "label": "Miktar"
+    },
+    "angle": {
+     "label": "Açı"
+    },
+    "pin": {
+     "label": "Sabit Kenar"
+    },
+    "shading": {
+     "label": "Gölgeleme"
+    },
+    "speed": {
+     "label": "Hız"
+    },
+    "waves": {
+     "label": "Dalga"
+    }
+   }
+  },
   "flicker": {
    "description": "Katmanın opaklığını rastgele titreştirir.",
    "name": "Titreme",
@@ -3241,6 +3687,16 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     }
    }
   },
@@ -3545,6 +4001,7 @@
      "label": "Stil",
      "options": [
       "Klasik",
+      "Standart",
       "Standart"
      ]
     },
@@ -4188,6 +4645,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -4256,6 +4732,13 @@
    "description": "Katmanın ortasını ekranı kaplayan altıgen döşemeler hâlinde tekrarlar.",
    "name": "Altıgen döşeme",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "angle": {
      "label": "Açı"
     },
@@ -4299,6 +4782,9 @@
     },
     "stretch": {
      "label": "Esnetme"
+    },
+    "twirl": {
+     "label": "Döndürme"
     }
    }
   },
@@ -4479,6 +4965,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -4505,7 +5010,7 @@
    }
   },
   "hollowbox": {
-   "description": "Üstü ve altı açık bir kutu: katman dış tarafı kaplar, iç taraf ise iç rengi alır.",
+   "description": "Yüzlerini açabileceğin, delebileceğin veya dışa kaydırabileceğin bir kutu: katman dış tarafı kaplar, iç taraf ise iç rengi alır.",
    "name": "İçi boş kutu",
    "params": {
     "alElev": {
@@ -4628,6 +5133,137 @@
     },
     "width": {
      "label": "Genişlik"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
+    },
+    "outset": {
+     "label": "Dışa taşma"
+    },
+    "frontSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "frontAmount": {
+     "label": "Boyut"
+    },
+    "frontOutset": {
+     "label": "Dışa taşma"
+    },
+    "topSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "topAmount": {
+     "label": "Boyut"
+    },
+    "topOutset": {
+     "label": "Dışa taşma"
+    },
+    "leftSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "leftAmount": {
+     "label": "Boyut"
+    },
+    "leftOutset": {
+     "label": "Dışa taşma"
+    },
+    "rightSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "rightAmount": {
+     "label": "Boyut"
+    },
+    "rightOutset": {
+     "label": "Dışa taşma"
+    },
+    "backSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "backAmount": {
+     "label": "Boyut"
+    },
+    "backOutset": {
+     "label": "Dışa taşma"
+    },
+    "bottomSide": {
+     "label": "Şekil",
+     "options": [
+      "Tam",
+      "Gizli",
+      "Kare delik",
+      "Yuvarlak delik",
+      "Kare",
+      "Daire"
+     ]
+    },
+    "bottomAmount": {
+     "label": "Boyut"
+    },
+    "bottomOutset": {
+     "label": "Dışa taşma"
+    },
+    "sideStyle": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     }
    }
   },
@@ -5119,27 +5755,115 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "Lamba",
+    "Yeniden Işıklandır",
+    "Düşen Gölge"
+   ],
+   "description": "Görselin içinde sürükleyebileceğiniz bir lamba ekler. Kesilen nesne yumuşak bir parlama, kenarlarında ışık ve zeminde ya da duvarda lambadan öteye dönen, lamba alçaktayken uzayan bir gölge alır.",
+   "name": "Işık ve Gölge",
+   "params": {
+    "behind": {
+     "label": "Öznenin Arkasında"
+    },
+    "brightness": {
+     "label": "Parlaklık"
+    },
+    "color": {
+     "label": "Renk"
+    },
+    "distance": {
+     "label": "Işık Uzaklığı"
+    },
+    "fade": {
+     "label": "Gölge Solması"
+    },
+    "flicker": {
+     "label": "Titreme",
+     "options": [
+      "Kapalı",
+      "Ateş",
+      "Ampul",
+      "Neon"
+     ]
+    },
+    "flickerAmount": {
+     "label": "Titreme Miktarı"
+    },
+    "flickerSpeed": {
+     "label": "Titreme Hızı"
+    },
+    "floor": {
+     "label": "Zemin",
+     "options": [
+      "Otomatik",
+      "Elle"
+     ]
+    },
+    "floorAt": {
+     "label": "Zemin Konumu"
+    },
+    "glow": {
+     "label": "Parlama Boyutu"
+    },
+    "light": {
+     "label": "Işık"
+    },
+    "opacity": {
+     "label": "Gölge Gücü"
+    },
+    "seed": {
+     "label": "Tohum"
+    },
+    "shadow": {
+     "label": "Gölge",
+     "options": [
+      "Zemin",
+      "Duvar",
+      "Yok"
+     ]
+    },
+    "softness": {
+     "label": "Gölge Yumuşaklığı"
+    },
+    "subject": {
+     "label": "Özneye Işık"
+    },
+    "tilt": {
+     "label": "Zemin Eğimi"
+    },
+    "wall": {
+     "label": "Duvar Uzaklığı"
+    }
+   },
+   "presets": {
+    "neon": "Neon",
+    "sunset": "Gün Batımı",
+    "warm-lamp": "Sıcak Lamba"
+   }
+  },
   "lightsweep": {
    "description": "Sweeps a soft band of light across the layer.",
    "name": "Light Sweep",
    "params": {
     "angle": {
-     "label": "Angle"
+     "label": "Açı"
     },
     "intensity": {
-     "label": "Intensity"
+     "label": "Şiddet"
     },
     "position": {
-     "label": "Position"
+     "label": "Konum"
     },
     "softness": {
-     "label": "Softness"
+     "label": "Yumuşak"
     },
     "speed": {
-     "label": "Speed"
+     "label": "Hız"
     },
     "width": {
-     "label": "Width"
+     "label": "En"
     }
    }
   },
@@ -5324,6 +6048,13 @@
    "description": "Katmanın koyu (veya açık) kısımlarını kaldırır.",
    "name": "Luma Anahtarı",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "high": {
      "label": "Üst eşik"
     },
@@ -5437,6 +6168,41 @@
     }
    }
   },
+  "metaballs": {
+   "aliases": [
+    "Damlalar",
+    "Lav Lambası",
+    "Jelimsi"
+   ],
+   "description": "Yumuşak damlalar etrafta süzülüp birbirinin içinde erir. Yumuşak ışıklı iki renk kullanır veya damlaların içinde katmanın kendisini gösterir. Damlaların dışındaki her şey saydamdır.",
+   "name": "Metatoplar",
+   "params": {
+    "color1": {
+     "label": "1. Renk"
+    },
+    "color2": {
+     "label": "2. Renk"
+    },
+    "count": {
+     "label": "Sayı"
+    },
+    "goo": {
+     "label": "Pürüzsüzlük"
+    },
+    "light": {
+     "label": "Işık"
+    },
+    "radius": {
+     "label": "Boyut"
+    },
+    "speed": {
+     "label": "Hız"
+    },
+    "useLayer": {
+     "label": "Katmanı Renk Olarak Kullan"
+    }
+   }
+  },
   "mirror": {
    "description": "Görselin bir yarısını açı ve merkez noktasıyla belirlenen ayna çizgisi boyunca yansıtır.",
    "name": "Ayna",
@@ -5458,6 +6224,14 @@
     "center": {
      "label": "Merkez"
     },
+    "cover": {
+     "label": "Kopya",
+     "options": [
+      "Üstüne",
+      "Değiştir",
+      "Altına"
+     ]
+    },
     "offset": {
      "label": "Ofset"
     },
@@ -5467,6 +6241,91 @@
       "Katla",
       "Çevir"
      ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "Bilgisayar",
+    "Ekran",
+    "TV"
+   ],
+   "description": "Katmanı 3D bir monitörün ekranında gerçek renkleriyle gösterir. Elle veya anahtar karelerle döndürün. Görsel, video, metin ve gruplarla çalışır.",
+   "name": "3D Monitör",
+   "params": {
+    "border": {
+     "label": "Kenarlık"
+    },
+    "brightness": {
+     "label": "Çerçeve Parlaklığı"
+    },
+    "color": {
+     "label": "Çerçeve Rengi"
+    },
+    "direction": {
+     "label": "Yön",
+     "options": [
+      "Otomatik",
+      "Dikey",
+      "Yatay"
+     ]
+    },
+    "fit": {
+     "label": "Görsel",
+     "options": [
+      "Doldur",
+      "Sığdır",
+      "Esnet"
+     ]
+    },
+    "lean": {
+     "label": "Geriye Yatır"
+    },
+    "light": {
+     "label": "Işık Açısı"
+    },
+    "perspective": {
+     "label": "Perspektif"
+    },
+    "position": {
+     "label": "Konum"
+    },
+    "ratio": {
+     "label": "Oran"
+    },
+    "reflection": {
+     "label": "Yansıma"
+    },
+    "rotX": {
+     "label": "Döndürme X"
+    },
+    "rotY": {
+     "label": "Döndürme Y"
+    },
+    "rotZ": {
+     "label": "Döndürme Z"
+    },
+    "scale": {
+     "label": "Ölçek"
+    },
+    "screenColor": {
+     "label": "Ekran Rengi"
+    },
+    "shadow": {
+     "label": "Gölge"
+    },
+    "shape": {
+     "label": "Ekran Şekli",
+     "options": [
+      "Görsel Gibi",
+      "Özel Oran"
+     ]
+    },
+    "softness": {
+     "label": "Gölge Yumuşaklığı"
+    },
+    "stand": {
+     "label": "Ayak"
     }
    }
   },
@@ -5541,6 +6400,41 @@
       "Klasik",
       "Standart"
      ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "Gazete",
+    "Eski Baskı"
+   ],
+   "description": "Görseli eski bir gazete gibi basar: kâğıt üzerinde mürekkep noktaları, koyu yerlerde daha büyük. Dört renkli baskı için CMYK'ya geçin. Taşma mürekkep kenarlarını düzensiz yapar, Gren kâğıt lifleri ekler.",
+   "name": "Gazete Baskısı",
+   "params": {
+    "angle": {
+     "label": "Açı"
+    },
+    "bleed": {
+     "label": "Mürekkep Taşması"
+    },
+    "cell": {
+     "label": "Nokta Boyutu"
+    },
+    "contrast": {
+     "label": "Kontrast"
+    },
+    "grain": {
+     "label": "Kâğıt Greni"
+    },
+    "mode": {
+     "label": "Mürekkep",
+     "options": [
+      "Siyah Beyaz",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "Kâğıt Rengi"
     }
    }
   },
@@ -5706,6 +6600,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -5883,6 +6796,13 @@
    "description": "Katmanı bir açı boyunca, derinlikte veya yörüngede ileri geri hareket ettirir.",
    "name": "Salınım",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "angle": {
      "label": "Açı"
     },
@@ -5902,6 +6822,13 @@
     },
     "phase": {
      "label": "Faz"
+    },
+    "style": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     },
     "wave": {
      "label": "Dalga",
@@ -6310,6 +7237,91 @@
     "twinkle": "Pırıltı"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "Akıllı Telefon",
+    "Cep Telefonu",
+    "Mockup"
+   ],
+   "description": "Katmanı 3D bir telefonun ekranında gerçek renkleriyle gösterir. Elle veya anahtar karelerle döndürün. Görsel, video, metin ve gruplarla çalışır.",
+   "name": "3D Telefon",
+   "params": {
+    "border": {
+     "label": "Kenarlık"
+    },
+    "brightness": {
+     "label": "Çerçeve Parlaklığı"
+    },
+    "camera": {
+     "label": "Ön Kamera"
+    },
+    "color": {
+     "label": "Çerçeve Rengi"
+    },
+    "direction": {
+     "label": "Yön",
+     "options": [
+      "Otomatik",
+      "Dikey",
+      "Yatay"
+     ]
+    },
+    "fit": {
+     "label": "Görsel",
+     "options": [
+      "Doldur",
+      "Sığdır",
+      "Esnet"
+     ]
+    },
+    "lean": {
+     "label": "Geriye Yatır"
+    },
+    "light": {
+     "label": "Işık Açısı"
+    },
+    "perspective": {
+     "label": "Perspektif"
+    },
+    "position": {
+     "label": "Konum"
+    },
+    "ratio": {
+     "label": "Oran"
+    },
+    "reflection": {
+     "label": "Yansıma"
+    },
+    "rotX": {
+     "label": "Döndürme X"
+    },
+    "rotY": {
+     "label": "Döndürme Y"
+    },
+    "rotZ": {
+     "label": "Döndürme Z"
+    },
+    "scale": {
+     "label": "Ölçek"
+    },
+    "screenColor": {
+     "label": "Ekran Rengi"
+    },
+    "shadow": {
+     "label": "Gölge"
+    },
+    "shape": {
+     "label": "Ekran Şekli",
+     "options": [
+      "Görsel Gibi",
+      "Özel Oran"
+     ]
+    },
+    "softness": {
+     "label": "Gölge Yumuşaklığı"
+    }
+   }
+  },
   "pixelate": {
    "description": "Katmanı, her biri blok ortasından alınan tek renkten oluşan bloklara çevirir; ızgara katmanın (Ekran Alanı ile karenin) merkezindedir. Esnetme, Ofset ve Açı ızgarayı şekillendirir, Vinyet her bloğu kenarlarına doğru karartır.",
    "name": "Pikselleştir",
@@ -6607,6 +7619,49 @@
     }
    }
   },
+  "popcorn": {
+   "aliases": [
+    "Pop Up",
+    "Çıkartma Patlaması"
+   ],
+   "description": "Katmanın kopyaları rastgele yerlerde art arda belirir; her biri zıplayarak büyür ve hafifçe eğilir, ta ki alan dolana kadar. Sonra baştan başlar. Bir kelimeye, çıkartmaya veya görsele uygulayın.",
+   "name": "Patlamış Mısır",
+   "params": {
+    "area": {
+     "label": "Alan"
+    },
+    "bounce": {
+     "label": "Zıplama"
+    },
+    "count": {
+     "label": "Sayı"
+    },
+    "hold": {
+     "label": "Döngü Öncesi Bekle"
+    },
+    "interval": {
+     "label": "Belirmeler Arası Süre"
+    },
+    "loop": {
+     "label": "Döngü"
+    },
+    "popTime": {
+     "label": "Belirme Süresi"
+    },
+    "seed": {
+     "label": "Tohum"
+    },
+    "sizeVariance": {
+     "label": "Boyut Farkı"
+    },
+    "spin": {
+     "label": "Belirirken Dön"
+    },
+    "tilt": {
+     "label": "Eğim"
+    }
+   }
+  },
   "posterize": {
    "description": "Her renk kanalını belirli sayıda düz Adım'a böler; böylece yumuşak gradyanlar bantlara dönüşür. Ofset, bant kenarlarının yerini değiştirir.",
    "name": "Posterleştir",
@@ -6830,6 +7885,41 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "Kamera Sarsıntısı",
+    "Elde Çekim"
+   ],
+   "description": "Katmanı elde tutulan bir kamera gibi, hafif bir dönüşle sarsar. Kenarlar görsel aynalanarak doldurulur, böylece arka plan görünmez.",
+   "name": "Hızlı Sarsıntı",
+   "params": {
+    "intensity": {
+     "label": "Şiddet"
+    },
+    "speed": {
+     "label": "Hız"
     }
    }
   },
@@ -7178,6 +8268,28 @@
       "Klasik",
       "Standart"
      ]
+    },
+    "widthRatio": {
+     "label": "Genişlik"
+    },
+    "heightRatio": {
+     "label": "Yükseklik"
+    },
+    "fade": {
+     "label": "Solma"
+    },
+    "mixStyle": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "interiorMix": {
+     "label": "İç"
+    },
+    "fadeColor": {
+     "label": "Solma rengi"
     }
    },
    "shortcuts": {
@@ -7237,6 +8349,9 @@
     },
     "color": {
      "label": "Renk"
+    },
+    "grown": {
+     "label": "Ölçek"
     },
     "intensity": {
      "label": "Yoğunluk"
@@ -7411,6 +8526,13 @@
    "description": "Bir rengi başka bir renkle değiştirir. Alfa, değiştirme gücünü kontrol eder; Parlaklığı kilitle, orijinalin ışık ve gölgesini korur.",
    "name": "Rengi değiştir",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -8057,7 +9179,8 @@
      "label": "Stil",
      "options": [
       "Klasik",
-      "Blok"
+      "Blok",
+      "Yuvarlak"
      ]
     }
    }
@@ -8386,6 +9509,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -8567,7 +9709,7 @@
     "Oyun Karakteri"
    ],
    "description": "Bir resim katmanını 2D oyun karakterine dönüştürür. Yerinde durma ile yukarı, aşağı, sola ve sağa yürüme için sprite eklemek üzere Kontrolcüyü Aç'a dokunun, ardından Kayıt'a basıp karakteri joystick ile yönlendirin (bilgisayarda ok tuşları veya WASD, koşmak için Shift). Karakter saniyede piksel cinsinden kendi hızıyla yürür ve yol konum anahtar kareleri olarak saklanır; böylece diğer hareketler gibi oynatılır ve dışa aktarılır. Doğru sprite hareket ederken kendiliğinden oynar. Koş ve Sprint daha yüksek hızlar ekler, 2D Çarpıştırıcı duvarları ise karakteri durdurur.",
-   "name": "2D Sprite Controller",
+   "name": "2D Sprite Denetleyicisi",
    "params": {
     "directions": {
      "label": "Yönler",
@@ -8915,6 +10057,16 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
     }
    }
   },
@@ -9046,6 +10198,25 @@
     },
     "texRepeatY": {
      "label": "Y tekrarı"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -9094,6 +10265,9 @@
     },
     "shift": {
      "label": "Ofset"
+    },
+    "soften": {
+     "label": "Pürüzsüzlük"
     },
     "span": {
      "label": "Esnetme"
@@ -9229,6 +10403,89 @@
       "Sinüs",
       "Üçgen"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "Mockup"
+   ],
+   "description": "Katmanı 3D bir tabletin ekranında gerçek renkleriyle gösterir. Elle veya anahtar karelerle döndürün. Görsel, video, metin ve gruplarla çalışır.",
+   "name": "3D Tablet",
+   "params": {
+    "border": {
+     "label": "Kenarlık"
+    },
+    "brightness": {
+     "label": "Çerçeve Parlaklığı"
+    },
+    "camera": {
+     "label": "Ön Kamera"
+    },
+    "color": {
+     "label": "Çerçeve Rengi"
+    },
+    "direction": {
+     "label": "Yön",
+     "options": [
+      "Otomatik",
+      "Dikey",
+      "Yatay"
+     ]
+    },
+    "fit": {
+     "label": "Görsel",
+     "options": [
+      "Doldur",
+      "Sığdır",
+      "Esnet"
+     ]
+    },
+    "lean": {
+     "label": "Geriye Yatır"
+    },
+    "light": {
+     "label": "Işık Açısı"
+    },
+    "perspective": {
+     "label": "Perspektif"
+    },
+    "position": {
+     "label": "Konum"
+    },
+    "ratio": {
+     "label": "Oran"
+    },
+    "reflection": {
+     "label": "Yansıma"
+    },
+    "rotX": {
+     "label": "Döndürme X"
+    },
+    "rotY": {
+     "label": "Döndürme Y"
+    },
+    "rotZ": {
+     "label": "Döndürme Z"
+    },
+    "scale": {
+     "label": "Ölçek"
+    },
+    "screenColor": {
+     "label": "Ekran Rengi"
+    },
+    "shadow": {
+     "label": "Gölge"
+    },
+    "shape": {
+     "label": "Ekran Şekli",
+     "options": [
+      "Görsel Gibi",
+      "Özel Oran"
+     ]
+    },
+    "softness": {
+     "label": "Gölge Yumuşaklığı"
     }
    }
   },
@@ -9641,6 +10898,13 @@
     "end": {
      "label": "Bitiş"
     },
+    "fade": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "offset": {
      "label": "Faz"
     },
@@ -9808,6 +11072,9 @@
     "angle": {
      "label": "Açı"
     },
+    "growth": {
+     "label": "Örnekleme iç payı"
+    },
     "mirror": {
      "label": "Yansıt"
     },
@@ -9936,9 +11203,12 @@
     "Yarık Tarama",
     "Zaman Kaydırma"
    ],
-   "description": "Kareyi şeritlere veya halkalara böler ve her birinde katmanı farklı bir anda gösterir; böylece hareket dilimler arasında kayar ve izli görünür. Videolarda, resimlerde, metinlerde ve şekillerde çalışır.",
+   "description": "Kareyi şeritlere veya halkalara böler ve her birinde katmanı farklı bir anda gösterir; böylece hareket dilimler arasında kayar ve izli görünür. Açı şeritleri döndürür, Kare Kaydırma her dilimi zamanda kaydırır, Yumuşak Kenar komşu dilimleri harmanlar. Videolarda, görsellerde, metinlerde ve şekillerde çalışır.",
    "name": "Zaman Dilimleme",
    "params": {
+    "angle": {
+     "label": "Açı"
+    },
     "direction": {
      "label": "Yön",
      "options": [
@@ -9950,8 +11220,14 @@
       "Kenarlardan içe"
      ]
     },
+    "feather": {
+     "label": "Yumuşak Kenar"
+    },
     "frames": {
      "label": "Dilim başına kare"
+    },
+    "offset": {
+     "label": "Kare Kaydırma"
     },
     "slices": {
      "label": "Dilimler"
@@ -10078,6 +11354,25 @@
     },
     "thickness": {
      "label": "Kalınlık"
+    },
+    "texTwirl": {
+     "label": "Girdap"
+    },
+    "texFit": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
+    "orientA": {
+     "label": "Yön α"
+    },
+    "orientB": {
+     "label": "Yön β"
+    },
+    "orientG": {
+     "label": "Yön γ"
     }
    }
   },
@@ -10214,6 +11509,9 @@
    "description": "Katmanı yumuşak fraktal gürültüyle iter; ateş, su, ısı bulanıklığı veya pürüzlü doğal kenarlar için.",
    "name": "Türbülanslı kaydırma",
    "params": {
+    "axes": {
+     "label": "Stil"
+    },
     "bias": {
      "label": "Sapma"
     },
@@ -10511,6 +11809,13 @@
    "description": "Katmanı yuvarlak bir şeklin dışında kenarlara doğru karartır; Boyut şekli, Yuvarlaklık yuvarlaklığı, Yumuşatma kenar yumuşaklığını, Güç karanlığı ve Renk tonu renk miktarını belirler. Delik Aç kenarları saydam yapar.",
    "name": "Vinyet",
    "params": {
+    "alight": {
+     "label": "Stil",
+     "options": [
+      "Klasik",
+      "Standart"
+     ]
+    },
     "color": {
      "label": "Renk"
     },

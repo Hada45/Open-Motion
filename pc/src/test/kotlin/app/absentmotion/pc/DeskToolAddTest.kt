@@ -67,7 +67,7 @@ class DeskToolAddTest {
             KeyChange(41, "rotation", listOf(0 to floatArrayOf(0f), 1500 to floatArrayOf(30f))),
             KeyChange(999, "location", listOf(0 to floatArrayOf(1f, 1f))),
         )
-        runBlocking { project.commit(emptyList(), keys) }
+        runBlocking { project.commit(emptyList(), keys, emptyList()) }
         val moved = state.scene.layers.single()
         val location = moved.keyframes(PropRef.Location)
         assertEquals(listOf(0f, 0.5f, 1f), location.map { it.t })

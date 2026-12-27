@@ -96,6 +96,21 @@
      2
     ]
    }
+  },
+  {
+   "id": "alight",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "alight": [
+     2
+    ]
+   }
   }
  ]
 }

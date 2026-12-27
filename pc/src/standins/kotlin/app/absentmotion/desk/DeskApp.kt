@@ -121,6 +121,7 @@ import app.absentmotion.ui.home.OpenFailedDialog
 import app.absentmotion.ui.home.TemplateEditor
 import app.absentmotion.ui.home.VersionHistory
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.Presence
 import app.absentmotion.ui.theme.PressIndication
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -143,6 +144,7 @@ import app.absentmotion.ui.home.DeskStep
 import app.absentmotion.ui.home.Updater
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.enterZoom
+import app.absentmotion.ui.theme.presence
 
 private val PaletteFiles = setOf("gpl", "ase", "act", "pal")
 
@@ -273,7 +275,7 @@ class DeskAppState {
 
     suspend fun saveThumbnail(scene: Scene, timeMs: Int, id: String): Boolean {
         val longSide = maxOf(scene.width, scene.height, 1)
-        return engine.stillPng(scene, timeMs, (256 * scene.width / longSide).coerceAtLeast(1), (256 * scene.height / longSide).coerceAtLeast(1), store.thumbnailFile(id))
+        return engine.stillPng(scene, scene.thumbnailTime(timeMs), (256 * scene.width / longSide).coerceAtLeast(1), (256 * scene.height / longSide).coerceAtLeast(1), store.thumbnailFile(id))
     }
 
     suspend fun load(id: String): Scene? {
@@ -423,7 +425,7 @@ class DeskAppState {
 
     suspend fun openFiles(files: List<File>) {
         DeskLibrary.remember(files)
-        val projects = files.filter(DeskOpen::isProject)
+        val projects = files.filter { DeskOpen.isProject(it) && !(editor != null && DeskOpen.isLayerImport(it)) }
         val media = files - projects.toSet()
         if (projects.isNotEmpty()) {
             val reports = importFiles(projects.map(Uri::fromFile))
@@ -482,6 +484,7 @@ class DeskAppState {
                             onProgress = { fraction ->
                                 progress?.report(app.absentmotion.library.LinkImportUpdate(fraction = fraction * 0.88f))
                             },
+                            fileName = app.absentmotion.library.importFileName(context, uri),
                         ) { (xfl?.inputStream() ?: context.contentResolver.openInputStream(uri))?.stoppableImport(job) }
                         withContext(Dispatchers.Main) { addedEffects.confirmImported(items, store) }
                         reports += items.map { it.copy(bundledEffects = emptyMap()) }.mapNotNull {
@@ -497,6 +500,7 @@ class DeskAppState {
                                         title = report.title,
                                         detail = report.community?.creator?.takeIf { it.isNotBlank() },
                                         template = report.template,
+                                        report = report,
                                     ),
                                 )
                             }
@@ -671,6 +675,7 @@ private fun DeskContent(app: DeskAppState, scale: Float) {
     }
     val open = app.editor
     var firstRun by remember { mutableStateOf(FirstRun.of(app.settings, System.getProperty("am.onboarding"))) }
+    val firstPage = remember { firstRun }
     val context = LocalContext.current
     var whatsNew by remember { mutableStateOf(if (System.getProperty("am.whatsNew") == "off") null else WhatsNewNotes.pending(context, app.settings)) }
     val density = LocalDensity.current
@@ -709,15 +714,7 @@ private fun DeskContent(app: DeskAppState, scale: Float) {
             LocalWide provides wideEditor(config.smallestScreenWidthDp, config.screenWidthDp),
         ) {
             val first = firstRun
-            if (open == null && first != null) {
-                DeskOnboarding(app.settings, first) {
-                    firstRun = null
-                    Tutorial.firstRunFinished(app.settings)
-                    if (System.getProperty("am.whatsNew") != "off" && whatsNew == null) {
-                        whatsNew = WhatsNewNotes.pending(context, app.settings)
-                    }
-                }
-            } else if (open == null) {
+            if (open == null && first == null) {
                 Box(Modifier.fillMaxSize()) {
                     DeskHome(
                         app.store, app.settings, onOpen = { id -> run { app.openNow(id) } }, onExport = { id -> run { app.exportingFromList = app.load(id) } },
@@ -735,12 +732,25 @@ private fun DeskContent(app: DeskAppState, scale: Float) {
                     app.exportingFromList?.let { ExportScreen(it, 0, app.engine, app.settings, fromProjectList = true, null) { app.exportingFromList = null } }
                     PresetSharing.preset?.let { PresetShareScreen(it, app.engine, app.settings) { PresetSharing.preset = null } }
                 }
-            } else {
+            } else if (open != null) {
                 Box(Modifier.fillMaxSize().enterZoom()) {
                     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1.3f))) {
                         key(open) { Ltr { CompositionLocalProvider(LocalImportLink provides { if (!app.opening) app.importLinkOpen = true }) { EditorScreen(open, onExit = { scope.launch { app.closeEditor() } }) } } }
                     }
                     if (open.exportOpen) ExportScreen(open.exportScene, open.exportFrame, app.engine, app.settings, fromProjectList = false, null, group = open.inGroup) { open.exportOpen = false }
+                }
+            }
+            firstPage?.let { page ->
+                Presence(open == null && first != null) {
+                    Box(Modifier.presence()) {
+                        DeskOnboarding(app.settings, page) {
+                            firstRun = null
+                            Tutorial.firstRunFinished(app.settings)
+                            if (System.getProperty("am.whatsNew") != "off" && whatsNew == null) {
+                                whatsNew = WhatsNewNotes.pending(context, app.settings)
+                            }
+                        }
+                    }
                 }
             }
             if (app.opening && !app.addedEffects.handlingProject) OpeningOverlay { app.job?.cancel() }
@@ -885,7 +895,7 @@ private class DeskDrop(private val app: DeskAppState, private val run: (suspend 
             if (app.editor == null) {
                 if (regular.all(DeskOpen::isProject)) app.importFiles(regular.map(Uri::fromFile)) else app.openFiles(regular)
             } else {
-                val (projects, media) = regular.partition(DeskOpen::isProject)
+                val (projects, media) = regular.partition { DeskOpen.isProject(it) && !DeskOpen.isLayerImport(it) }
                 if (projects.isNotEmpty()) app.importFiles(projects.map(Uri::fromFile))
                 if (media.isNotEmpty() && !toLibrary) {
                     frame?.let { f -> app.editor?.frame = f }

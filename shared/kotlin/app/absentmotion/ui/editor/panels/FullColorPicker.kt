@@ -46,6 +46,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -88,21 +91,29 @@ private val GridBg get() = Am.Deepest
 private val CloseBg get() = Am.Panel
 private val Idle get() = Am.Faint
 
-private const val WHEEL = 965f
+internal const val WHEEL = 965f
 private const val RING_MID = 441f
 private const val RING_THICK = 84f
 private const val TICK_FROM = 347f
 private const val TICK_TO = 373f
 private const val HUE_KNOB = 35f
-private const val SLIDER_PAD = 37f
-private const val SLIDER_SPAN = 680f
+internal const val SLIDER_PAD = 37f
+internal const val SLIDER_SPAN = 680f
 
 @Composable
 internal fun FullColorPicker(state: EditorState, request: FullColor, modifier: Modifier = Modifier) =
-    FullColorPicker(state.settings, request, { state.endGesture(); state.fullColor = null }, { state.endGesture() }, modifier)
+    FullColorPicker(state.settings, request, { state.endGesture(); state.fullColor = null }, { state.endGesture() }, modifier) { now ->
+        var picked = now
+        state.endGesture()
+        state.fullColor = null
+        state.pickColour(request.sampled, {
+            state.eyedropper = null
+            state.fullColor = FullColor(picked, request.sampled, request.apply)
+        }) { rgb -> picked = (now and 0xFF000000.toInt()) or (rgb and 0xFFFFFF); request.apply(picked, true) }
+    }
 
 @Composable
-internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, request: FullColor, close: () -> Unit, end: () -> Unit, modifier: Modifier = Modifier) {
+internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, request: FullColor, close: () -> Unit, end: () -> Unit, modifier: Modifier = Modifier, sample: ((Int) -> Unit)? = null) {
     var tab by remember { mutableIntStateOf(0) }
     var argb by remember { mutableIntStateOf(request.start) }
     var held by remember { mutableStateOf<Hsva?>(null) }
@@ -141,7 +152,7 @@ internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, req
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = if (deskLayout) 12.dp else 0.dp), Alignment.Center) {
                 val base = LocalDensity.current
                 val fit = minOf(1f, maxHeight / WHEEL.px, maxWidth / WHEEL.px).coerceAtLeast(.4f)
-                if (tab == 0) CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) { Wheel(hsva, request.start, argb, ::setHsva, end, ::enterHex, ::keepColour) }
+                if (tab == 0) CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) { Wheel(hsva, request.start, argb, ::setHsva, end, ::enterHex, ::keepColour, sample?.let { { it(argb) } }) }
                 else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ColourCard(request.start, argb, 394.px, 197.px, ::keepColour)
                     Spacer(Modifier.height(14.px))
@@ -217,7 +228,7 @@ private fun TopTab(icon: ImageVector, description: String, active: Boolean, modi
 }
 
 @Composable
-private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, onEnd: () -> Unit, onHex: () -> Unit, onSave: () -> Unit) {
+private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, onEnd: () -> Unit, onHex: () -> Unit, onSave: () -> Unit, onSample: (() -> Unit)? = null) {
     val u = with(LocalDensity.current) { 1.px.toPx() }
     Box(Modifier.size(WHEEL.px)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -252,20 +263,20 @@ private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, o
         }
         Box(Modifier.offset(((WHEEL - 197) / 2).px, 405.px)) { ColourCard(start, argb, 197.px, 141.px, onSave) }
         Box(Modifier.offset(0.dp, 560.px)) { HexText(argb, onHex) }
+        if (onSample != null) {
+            val description = stringResource(R.string.a11y_eyedropper)
+            Box(Modifier.align(Alignment.TopStart).size(150.px).clip(RoundedCornerShape(30.px)).background(Am.PanelInset).semantics { contentDescription = description }.clickable(onClick = onSample), Alignment.Center) {
+                PanelIcon(PanelIcons.Eyedropper, Am.OnDark, size = 27.dp)
+                HoldName(description)
+            }
+        }
     }
 }
 
 @Composable
 private fun ColourCard(start: Int, now: Int, width: Dp, height: Dp, onSave: () -> Unit) {
     Box(Modifier.size(width, height).clip(RoundedCornerShape(20.px)).buttonLabel(stringResource(R.string.palette_add)).clickable(onClick = onSave)) {
-        Canvas(Modifier.matchParentSize()) {
-            val half = size.width / 2f
-            clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(20 * 1.px.toPx()))) }) {
-                checker(Offset.Zero, size, 20 * 1.px.toPx())
-                drawRect(Color(start), Offset.Zero, Size(half, size.height))
-                drawRect(Color(now), Offset(half, 0f), Size(half, size.height))
-            }
-        }
+        Canvas(Modifier.matchParentSize()) { drawColourCard(start, now, 1.px.toPx()) }
         HoldName(stringResource(R.string.palette_add))
     }
 }
@@ -285,16 +296,7 @@ private fun SliderRow(
     Box(Modifier.fillMaxWidth().height(124.px)) {
         Box(Modifier.width(140.px).fillMaxHeight(), Alignment.Center) { label() }
         Box(Modifier.offset(163.px, 0.dp).size(754.px, 124.px)) {
-            Canvas(Modifier.fillMaxSize()) {
-                val left = SLIDER_PAD * u
-                val top = (size.height - 34 * u) / 2f
-                val bar = Size(SLIDER_SPAN * u, 34 * u)
-                clipPath(Path().apply { addRoundRect(RoundRect(left, top, left + bar.width, top + bar.height, CornerRadius(17 * u))) }) {
-                    if (checkered) checker(Offset(left, top), bar, 17 * u)
-                    drawRect(Brush.horizontalGradient(track, left, left + bar.width), Offset(left, top), bar)
-                }
-                drawCircle(Color.White, 35 * u, Offset(left + value.coerceIn(0f, 1f) * bar.width, size.height / 2f))
-            }
+            Canvas(Modifier.fillMaxSize()) { drawSliderRow(value, track, checkered, u) }
             DragArea(Modifier.fillMaxSize().sliderSemantics(value, 0f..1f) { onChange(it); onEnd() }, onEnd) { p -> onChange(((p.x - SLIDER_PAD * u) / (SLIDER_SPAN * u)).coerceIn(0f, 1f)) }
         }
         Box(Modifier.offset(932.px, 0.dp).size(138.px, 124.px), Alignment.CenterEnd) {
@@ -306,7 +308,27 @@ private fun SliderRow(
     }
 }
 
-private fun DrawScope.checker(at: Offset, area: Size, cell: Float) {
+internal fun DrawScope.drawColourCard(start: Int, now: Int, u: Float) {
+    val half = size.width / 2f
+    clipPath(Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, CornerRadius(20 * u))) }) {
+        checker(Offset.Zero, size, 20 * u)
+        drawRect(Color(start), Offset.Zero, Size(half, size.height))
+        drawRect(Color(now), Offset(half, 0f), Size(half, size.height))
+    }
+}
+
+internal fun DrawScope.drawSliderRow(value: Float, track: List<Color>, checkered: Boolean, u: Float) {
+    val left = SLIDER_PAD * u
+    val top = (size.height - 34 * u) / 2f
+    val bar = Size(SLIDER_SPAN * u, 34 * u)
+    clipPath(Path().apply { addRoundRect(RoundRect(left, top, left + bar.width, top + bar.height, CornerRadius(17 * u))) }) {
+        if (checkered) checker(Offset(left, top), bar, 17 * u)
+        drawRect(Brush.horizontalGradient(track, left, left + bar.width), Offset(left, top), bar)
+    }
+    drawCircle(Color.White, 35 * u, Offset(left + value.coerceIn(0f, 1f) * bar.width, size.height / 2f))
+}
+
+internal fun DrawScope.checker(at: Offset, area: Size, cell: Float) {
     drawRect(Color(0xFFCCCCCC), at, area)
     for (row in 0..(area.height / cell).toInt()) for (col in 0..(area.width / cell).toInt()) {
         if ((row + col) % 2 == 1) drawRect(Color(0xFF888888), at + Offset(col * cell, row * cell), Size(cell, cell))
@@ -316,43 +338,49 @@ private fun DrawScope.checker(at: Offset, area: Size, cell: Float) {
 @Composable
 internal fun EyedropperLoupe(state: EditorState, modifier: Modifier = Modifier) {
     if (state.eyedropper == null) return
-    var box by remember { mutableStateOf(IntSize.Zero) }
-    var moved by remember { mutableStateOf<Offset?>(null) }
-    val tracker = remember { intArrayOf(0, 0, 0) }
-    fun at() = moved ?: Offset(box.width / 2f, box.height / 2f)
+    BackHandler(enabled = state.eyedropperDone != null) { state.eyedropperDone?.invoke() }
+    val picker = remember(state) { PixelPicker(state) }
+    Canvas(modifier.onSizeChanged { picker.box = it }.pointerInput(picker) { eyedropperGestures(picker) }) { drawLoupe(picker.at) }
+}
+
+internal class PixelPicker(private val state: EditorState) {
+    var box by mutableStateOf(IntSize.Zero)
+    private var moved by mutableStateOf<Offset?>(null)
+    private var asked = 0
+    private var answered = 0
+    private var open = 0
+    val at: Offset get() = moved ?: Offset(box.width / 2f, box.height / 2f)
+
+    fun move(by: Offset) { moved = (at + by).let { Offset(it.x.coerceIn(0f, box.width.toFloat()), it.y.coerceIn(0f, box.height.toFloat())) } }
 
     fun sample(last: Boolean) {
-        if (box.width == 0 || box.height == 0 || (tracker[2] > 0 && !last)) {
+        if (box.width == 0 || box.height == 0 || (open > 0 && !last)) {
             if (last) state.endGesture()
             return
         }
-        val seq = ++tracker[0]
+        val seq = ++asked
         val target = state.eyedropper
-        tracker[2]++
-        readPreviewPixel(state.previewSurface, at().x / box.width, at().y / box.height) { colour ->
-            tracker[2] = (tracker[2] - 1).coerceAtLeast(0)
-            if (colour != null && seq > tracker[1] && state.eyedropper === target) {
-                tracker[1] = seq
+        open++
+        readPreviewPixel(state.previewSurface, at.x / box.width, at.y / box.height) { colour ->
+            open = (open - 1).coerceAtLeast(0)
+            if (colour != null && seq > answered && state.eyedropper === target) {
+                answered = seq
                 target?.invoke(colour)
             }
-            if (last && state.eyedropper === target) state.endGesture()
+            if (last && state.eyedropper === target) { state.endGesture(); state.eyedropperDone?.invoke() }
         }
     }
+}
 
-    Canvas(
-        modifier.onSizeChanged { box = it }.pointerInput(Unit) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                down.consume()
-                drag(down.id) { change ->
-                    moved = (at() + change.positionChange()).let { Offset(it.x.coerceIn(0f, box.width.toFloat()), it.y.coerceIn(0f, box.height.toFloat())) }
-                    change.consume()
-                    sample(false)
-                }
-                sample(true)
-            }
-        },
-    ) { drawLoupe(at()) }
+internal suspend fun PointerInputScope.eyedropperGestures(picker: PixelPicker) = awaitEachGesture {
+    val down = awaitFirstDown()
+    down.consume()
+    drag(down.id) { change ->
+        picker.move(change.positionChange())
+        change.consume()
+        picker.sample(false)
+    }
+    picker.sample(true)
 }
 
 internal fun DrawScope.drawLoupe(c: Offset) {

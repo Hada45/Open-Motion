@@ -9,6 +9,7 @@ import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
 import app.absentmotion.model.cropBox
 import app.absentmotion.model.cropIndex
+import app.absentmotion.model.withoutKeyframes
 import app.absentmotion.model.effects
 import app.absentmotion.model.floats
 import app.absentmotion.model.formatFloats
@@ -42,7 +43,7 @@ fun EditorState.openCrop() {
     if (index < 0) {
         val crop = engine.effects.value.find(CROP_ID)?.takeIf { it.available } ?: return
         editSelected { it.withNewCrop(crop.instance()) }
-        addedNew = true
+        addedNew = (selected?.cropIndex ?: -1) >= 0
     } else if (layer.effects[index]["hidden"] == "true") {
         editSelected { it.withEffect(index) { e -> e.with("hidden", null) } }
     }
@@ -77,6 +78,17 @@ fun EditorState.setCrop(box: CropBox, key: Any? = null) {
 fun EditorState.toggleCropKeyframes() {
     val index = selected?.cropIndex?.takeIf { it >= 0 } ?: return
     editSelected { it.withCropKeyframes(index) }
+}
+
+val EditorState.hasCropKeyframes: Boolean get() {
+    val layer = selected ?: return false
+    val index = layer.cropIndex.takeIf { it >= 0 } ?: return false
+    return layer.effects.getOrNull(index)?.children?.any { it.name == "property" && it.isKeyframed } == true
+}
+
+fun EditorState.deleteCropKeyframes() {
+    val index = selected?.cropIndex?.takeIf { it >= 0 } ?: return
+    editSelected { layer -> layer.withEffect(index) { effect -> effect.copy(children = effect.children.map { if (it.name == "property") it.withoutKeyframes(layer.t) else it }) } }
 }
 
 fun uncropped(id: Long, index: Int): (Scene) -> Scene = { scene ->

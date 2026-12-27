@@ -30,9 +30,11 @@ private fun Layer.timeSliceTrail(timeMs: Double, t: Float, scene: Scene, inOrder
     val effect = effects.firstOrNull { it["id"] == "absent.timeslice" && it["hidden"] != "true" } ?: return null
     val slices = effect.feedbackNumber("slices", t, 12f).roundToInt().coerceIn(1, 64)
     val frames = effect.feedbackNumber("frames", t, -2f).coerceIn(-30f, 30f)
-    if (slices < 2 || frames == 0f) return null
+    val offset = effect.feedbackNumber("offset", t, 0f).coerceIn(-300f, 300f)
+    if (slices < 2 || frames == 0f && offset == 0f) return null
     fun at(away: Float) = (timeMs + 1000.0 * away / scene.fps).roundToInt().coerceIn(startTime, endTime)
     val every = (abs(frames) * (slices - 1)).roundToInt()
+    if (offset != 0f) return (0 until slices).map { at(offset + it * frames) }
     if (inOrder && every in slices..64) return (1..every).map { at(it * sign(frames)) }
     return (1 until slices).map { at(it * frames) }
 }

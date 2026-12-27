@@ -51,7 +51,8 @@ class DeskAlightEffectsTest {
             onAllNodesWithText(catalog.categories.toMap().getValue("color"), substring = false).onFirst().performClick()
             settle()
             shot("browser-color")
-            onAllNodes(hasScrollToIndexAction()).filterToOne(hasAnyDescendant(hasText("Bump Map"))).performScrollToNode(hasText("Light Glow"))
+            val list = onAllNodes(hasScrollToIndexAction()).filterToOne(hasAnyDescendant(hasText("Bump Map"))).fetchSemanticsNode().id
+            onNode(SemanticsMatcher("the same list") { it.id == list }).performScrollToNode(hasText("Light Glow"))
             onAllNodesWithText("Light Glow", substring = false).onFirst().assertExists()
             shot("browser-color-light-glow")
             onNodeWithContentDescription(Strings.get(R.string.topbar_back)).performClick()

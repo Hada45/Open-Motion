@@ -476,6 +476,7 @@ internal fun DeviceSendHost() {
         null -> Unit
     }
     if (DeviceSend.help && PlatformFeatures.desktop) HelpDialog()
+    app.absentmotion.ui.editor.LiveLinkPhoneHost()
 }
 
 @Composable

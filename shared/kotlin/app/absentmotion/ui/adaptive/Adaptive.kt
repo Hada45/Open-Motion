@@ -3,16 +3,9 @@ package app.absentmotion.ui.adaptive
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -33,8 +26,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -69,9 +61,9 @@ internal fun Modifier.scrimTap(onTap: () -> Unit): Modifier {
 }
 
 @Composable
-fun AdaptiveWindow(maxCardWidth: Dp, maxCardHeight: Dp, heightRatio: Float? = null, corner: Dp = 16.dp, onDismiss: (() -> Unit)? = null, content: @Composable () -> Unit) {
+fun AdaptiveWindow(maxCardWidth: Dp, maxCardHeight: Dp, heightRatio: Float? = null, corner: Dp = 16.dp, onDismiss: (() -> Unit)? = null, dim: Float = 0.6f, content: @Composable () -> Unit) {
     BoxWithConstraints(
-        Modifier.fillMaxSize().windowFadeIn().background(Color.Black.copy(alpha = 0.6f))
+        Modifier.fillMaxSize().windowFadeIn().background(Color.Black.copy(alpha = dim))
             .then(if (onDismiss != null) Modifier.scrimTap(onDismiss) else Modifier.pointerInput(Unit) { detectTapGestures { } })
             .systemBarsPadding().padding(24.dp),
         contentAlignment = Alignment.Center,
@@ -87,37 +79,9 @@ fun AdaptiveWindow(maxCardWidth: Dp, maxCardHeight: Dp, heightRatio: Float? = nu
     }
 }
 
-@Composable
-fun AdaptivePanes(
-    modifier: Modifier = Modifier,
-    sideWeight: Float = 0.42f,
-    side: @Composable ColumnScope.() -> Unit,
-    main: @Composable ColumnScope.() -> Unit,
-) {
-    val space = LocalAdaptiveSpace.current
-    if (space != null && space.wide) Row(modifier, horizontalArrangement = Arrangement.spacedBy(Gap)) {
-        Column(Modifier.weight(1f - sideWeight).fillMaxHeight(), content = main)
-        Column(Modifier.weight(sideWeight).fillMaxHeight(), content = side)
-    } else Column(modifier) {
-        main()
-        side()
-    }
-}
-
-@Composable
-fun AdaptiveSections(sections: List<@Composable ColumnScope.() -> Unit>, modifier: Modifier = Modifier) {
-    val columns = LocalAdaptiveSpace.current?.columns ?: 1
-    if (columns <= 1 || sections.size <= 1) Column(modifier) { sections.forEach { it() } }
-    else Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Gap)) {
-        val perColumn = (sections.size + columns - 1) / columns
-        sections.chunked(perColumn).forEach { part -> Column(Modifier.weight(1f)) { part.forEach { it() } } }
-        repeat(columns - (sections.size + perColumn - 1) / perColumn) { Box(Modifier.weight(1f)) }
-    }
-}
-
 private val LogoOrange = Color(0xFFFF5A36)
 
-private val LogoMark: ImageVector = ImageVector.Builder("AbsentMotionLogo", 108.dp, 108.dp, 108f, 108f).apply {
+internal val LogoMark: ImageVector = ImageVector.Builder("AbsentMotionLogo", 108.dp, 108.dp, 108f, 108f).apply {
     listOf(
         "M31.447,45.792 A24,24 0 0 1 74.785,42",
         "M44.238,75.925 A24,24 0 0 1 30.131,56.509",
@@ -136,7 +100,6 @@ fun AppLogo(size: Dp, modifier: Modifier = Modifier) {
 
 @Composable
 fun adaptiveWindowIsWide(): Boolean {
-    val size = LocalWindowInfo.current.containerSize
-    val width = with(LocalDensity.current) { size.width.toDp() }
-    return size.width > size.height && width - 48.dp >= WideFrom
+    val screen = LocalConfiguration.current
+    return screen.screenWidthDp > screen.screenHeightDp && screen.screenWidthDp.dp - 48.dp >= WideFrom
 }

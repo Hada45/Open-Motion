@@ -62,7 +62,7 @@ internal fun problem(id: Int, vararg args: Any): Nothing = throw ToolProblem(txt
 
 enum class Perm(val id: String, val sensitive: Boolean) {
     Media("media", false), Storage("storage", false), Project("project", true), Theme("theme", false), Haptics("haptics", false),
-    Network("network", true), Download("download", true), Clipboard("clipboard", false), Save("save", false)
+    Network("network", true), Download("download", true), Clipboard("clipboard", false), Save("save", false), Ai("ai", false)
 }
 
 data class ToolInput(
@@ -70,12 +70,21 @@ data class ToolInput(
     val default: Any? = null, val min: Double = 0.0, val max: Double = 100.0, val step: Double = 1.0,
 )
 
+data class ToolModelFile(val name: String, val url: String, val bytes: Long, val sha256: String)
+
+data class ToolModel(val id: String, val name: String, val licence: String, val host: String, val files: List<ToolModelFile>, val scale: Int = 0) {
+    val bytes: Long get() = files.sumOf { it.bytes }
+    val param: ToolModelFile get() = files.first { it.name.endsWith(".param") }
+    val bin: ToolModelFile get() = files.first { it.name.endsWith(".bin") }
+}
+
 data class ToolButton(val id: String, val label: String, val place: String, val kinds: Set<String>)
 
 data class ToolManifest(
     val id: String, val name: String, val version: Long, val versionName: String, val api: Int, val minVersion: Int, val creator: String,
     val description: String, val where: Set<String>, val inputs: List<ToolInput>, val settings: List<ToolInput>, val buttons: List<ToolButton>,
     val badge: Boolean, val ticks: Boolean, val perms: Set<Perm>, val hosts: List<String>, val downloadMb: Int, val panel: Boolean = false,
+    val run: String = "", val models: List<ToolModel> = emptyList(),
 )
 
 internal val FileTypes = setOf("video", "image", "audio", "media", "videos")
@@ -86,6 +95,12 @@ private val IdPattern = Regex("[a-z0-9][a-z0-9._-]{0,63}")
 private val FieldPattern = Regex("[A-Za-z][A-Za-z0-9_]{0,31}")
 private val Colour = Regex("#[0-9A-Fa-f]{6}")
 internal const val MAX_DOWNLOAD_MB = 200
+internal const val MAX_MODELS = 3
+internal const val MAX_MODEL_BYTES = 64L shl 20
+internal const val MAX_PARAM_BYTES = 2L shl 20
+internal const val MODELS_MIN_VERSION = 81
+private val ModelId = Regex("[a-z0-9][a-z0-9_-]{0,31}")
+private val Sha256 = Regex("[0-9a-f]{64}")
 private const val MAX_BUTTONS = 8
 
 private val Breaks = setOf(Character.FORMAT, Character.LINE_SEPARATOR, Character.PARAGRAPH_SEPARATOR).map { it.toInt() }
@@ -117,6 +132,39 @@ private fun fields(json: JSONObject, key: String, types: Set<String>): List<Tool
             else -> null
         }
         ToolInput(id, type, label, options, default, min, max, step)
+    }
+}
+
+private fun models(json: JSONObject): List<ToolModel> {
+    val raw = json.opt("models") ?: return emptyList()
+    val list = raw as? JSONArray ?: problem(R.string.ctool_missing_field, "models")
+    if (list.length() > MAX_MODELS) problem(R.string.ctool_missing_field, "models")
+    val seen = HashSet<String>()
+    return List(list.length()) { i ->
+        val o = list.optJSONObject(i) ?: problem(R.string.ctool_missing_field, "models")
+        val id = o.optString("id")
+        if (!ModelId.matches(id) || DeviceName.matches(id) || !seen.add(id)) problem(R.string.ctool_missing_field, "models.$id")
+        val name = plain(o.optString("name").trim(), "models.$id.name")
+        val licence = plain(o.optString("licence").trim(), "models.$id.licence")
+        if (name.isEmpty() || name.length > 40 || licence.isEmpty() || licence.length > 80) problem(R.string.ctool_missing_field, "models.$id")
+        val files = o.optJSONArray("files") ?: problem(R.string.ctool_missing_field, "models.$id.files")
+        if (files.length() != 2) problem(R.string.ctool_missing_field, "models.$id.files")
+        val parsed = List(2) { k ->
+            val f = files.optJSONObject(k) ?: problem(R.string.ctool_missing_field, "models.$id.files")
+            val file = f.optString("name")
+            if (!safeName(file) || !(file.endsWith(".param") || file.endsWith(".bin"))) problem(R.string.ctool_missing_field, "models.$id.files.name")
+            val url = f.optString("url")
+            val bytes = f.optLong("bytes", -1)
+            val sha = f.optString("sha256")
+            if (bytes !in 1..(if (file.endsWith(".param")) MAX_PARAM_BYTES else MAX_MODEL_BYTES) || !Sha256.matches(sha)) problem(R.string.ctool_missing_field, "models.$id.files.$file")
+            ToolModelFile(file, url, bytes, sha)
+        }
+        if (parsed.count { it.name.endsWith(".param") } != 1 || parsed.map { it.name.lowercase() }.distinct().size != 2 || parsed.sumOf { it.bytes } > MAX_MODEL_BYTES) problem(R.string.ctool_missing_field, "models.$id.files")
+        val hosts = parsed.map { modelHost(it.url) ?: problem(R.string.ctool_bad_host, it.url.take(100)) }.distinct()
+        if (hosts.size != 1) problem(R.string.ctool_missing_field, "models.$id.files.url")
+        val scale = o.optInt("scale", 0)
+        if (scale !in setOf(0, 2, 4)) problem(R.string.ctool_missing_field, "models.$id.scale")
+        ToolModel(id, name, licence, hosts.single(), parsed, scale)
     }
 }
 
@@ -167,6 +215,10 @@ internal fun parseManifest(text: String, appVersion: Int): ToolManifest {
         }
     }
     if (Perm.Download in perms && Perm.Network !in perms) problem(R.string.ctool_missing_field, "permissions.network")
+    val models = models(json)
+    if (models.isNotEmpty() && Perm.Ai !in perms) problem(R.string.ctool_missing_field, "permissions.ai")
+    if (models.isEmpty() && Perm.Ai in perms) problem(R.string.ctool_missing_field, "models")
+    if (models.isNotEmpty() && minVersion < MODELS_MIN_VERSION) problem(R.string.ctool_missing_field, "minVersion")
     val buttonList = json.optJSONArray("buttons") ?: JSONArray()
     if (buttonList.length() > MAX_BUTTONS) problem(R.string.ctool_missing_field, "buttons")
     val buttonIds = HashSet<String>()
@@ -191,7 +243,7 @@ internal fun parseManifest(text: String, appVersion: Int): ToolManifest {
     return ToolManifest(
         id, str("name", 40), version, str("versionName", 16, required = false).ifEmpty { version.toString() }, api, minVersion, str("creator", 40),
         str("description", 300, required = false), where, inputs, fields(json, "settings", SettingTypes), buttons, badge, ticks, perms, hosts, downloadMb,
-        panel = window == "panel",
+        panel = window == "panel", run = str("run", 24, required = false), models = models,
     )
 }
 

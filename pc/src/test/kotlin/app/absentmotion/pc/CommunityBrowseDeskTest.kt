@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.unit.Density
@@ -137,7 +138,8 @@ class CommunityBrowseDeskTest {
         try {
             runSkikoComposeUiTest(size = Size(390f, 844f)) {
                 sessionAllowed = false
-                setContent { CommunityTab(Modifier.fillMaxSize().background(Am.HomeBg)) {} }
+                val phone = android.content.res.Configuration().apply { screenWidthDp = 390; screenHeightDp = 844 }
+                setContent { CompositionLocalProvider(LocalConfiguration provides phone) { CommunityTab(Modifier.fillMaxSize().background(Am.HomeBg)) {} } }
                 onNodeWithText("Connect").performClick()
                 onNodeWithText("New").assertIsSelected()
                 onNodeWithContentDescription("Sort").assertIsNotEnabled()

@@ -18,6 +18,11 @@ import androidx.compose.ui.input.key.key
 
 class DropItem(val label: String, val add: () -> Unit)
 
+fun DrawScope.dropOutline() {
+    drawRect(Am.Accent.copy(alpha = 0.1f))
+    drawRect(Am.Accent, style = Stroke(2.dp.toPx()))
+}
+
 object DeskDrop {
     var item by globalState { mutableStateOf<DropItem?>(null) }
     var at by globalState { mutableStateOf(Offset.Unspecified) }
@@ -33,11 +38,6 @@ object DeskDrop {
     }
     var frameAt: (Offset) -> Int? = { null }
     var slotAt: (Offset) -> Int? = { null }
-
-    fun DrawScope.dropOutline() {
-        drawRect(Am.Accent.copy(alpha = 0.1f))
-        drawRect(Am.Accent, style = Stroke(2.dp.toPx()))
-    }
 
     fun clear() {
         item = null

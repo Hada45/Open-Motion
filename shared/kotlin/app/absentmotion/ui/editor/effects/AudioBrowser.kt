@@ -2,6 +2,7 @@ package app.absentmotion.ui.editor.effects
 
 import app.absentmotion.ui.editor.deskSp
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import app.absentmotion.ui.home.HomeIcons
 import app.absentmotion.ui.editor.ChromeIcons
 import androidx.compose.ui.text.font.FontWeight
@@ -45,16 +46,19 @@ private val Palette = listOf(
 
 @Composable
 internal fun AudioBackdrop(modifier: Modifier, seed: Int = 0) {
+    Canvas(modifier) { drawAudioBackdrop(seed) }
+}
+
+internal fun DrawScope.drawAudioBackdrop(seed: Int) {
     val (from, to) = Palette[seed.mod(Palette.size)]
-    Canvas(modifier.background(Brush.linearGradient(listOf(from, to)))) {
-        val cx = size.width / 2
-        val cy = size.height / 2
-        val unit = minOf(size.width, size.height)
-        for (i in -4..4) {
-            val h = unit * (0.05f + 0.2f * (((i + 5) * 37 + seed * 53 + (seed * i) * 11).mod(9)) / 8f)
-            val x = cx + i * unit * 0.06f
-            drawLine(Color.White.copy(alpha = 0.85f), Offset(x, cy - h), Offset(x, cy + h), unit * 0.022f, StrokeCap.Round)
-        }
+    drawRect(Brush.linearGradient(listOf(from, to)))
+    val cx = size.width / 2
+    val cy = size.height / 2
+    val unit = minOf(size.width, size.height)
+    for (i in -4..4) {
+        val h = unit * (0.05f + 0.2f * (((i + 5) * 37 + seed * 53 + (seed * i) * 11).mod(9)) / 8f)
+        val x = cx + i * unit * 0.06f
+        drawLine(Color.White.copy(alpha = 0.85f), Offset(x, cy - h), Offset(x, cy + h), unit * 0.022f, StrokeCap.Round)
     }
 }
 
@@ -86,22 +90,25 @@ internal fun AudioFolderTile(label: String, count: Int, onClick: () -> Unit) {
 
 @Composable
 private fun WaveRow(modifier: Modifier, seed: Int) {
+    Canvas(modifier) { drawWaveRow(seed) }
+}
+
+internal fun DrawScope.drawWaveRow(seed: Int) {
     val (from, to) = Palette[seed.mod(Palette.size)]
-    Canvas(modifier.background(Brush.linearGradient(listOf(from, to)))) {
-        drawRect(Color.Black.copy(alpha = 0.55f))
-        val unit = size.height
-        val cy = size.height / 2
-        val step = unit * 0.95f
-        val reach = (size.width / 2 / step).toInt() + 1
-        for (k in -reach..reach) {
-            val cx = size.width / 2 + k * step
-            val alpha = 0.1f + 0.32f * kotlin.math.abs(k) / reach
-            val wave = seed + k * 7
-            for (i in -4..4) {
-                val h = unit * (0.05f + 0.2f * (((i + 5) * 37 + wave * 53 + (wave * i) * 11).mod(9)) / 8f)
-                val x = cx + i * unit * 0.06f
-                drawLine(Color.White.copy(alpha = alpha), Offset(x, cy - h), Offset(x, cy + h), unit * 0.022f, StrokeCap.Round)
-            }
+    drawRect(Brush.linearGradient(listOf(from, to)))
+    drawRect(Color.Black.copy(alpha = 0.55f))
+    val unit = size.height
+    val cy = size.height / 2
+    val step = unit * 0.95f
+    val reach = (size.width / 2 / step).toInt() + 1
+    for (k in -reach..reach) {
+        val cx = size.width / 2 + k * step
+        val alpha = 0.1f + 0.32f * kotlin.math.abs(k) / reach
+        val wave = seed + k * 7
+        for (i in -4..4) {
+            val h = unit * (0.05f + 0.2f * (((i + 5) * 37 + wave * 53 + (wave * i) * 11).mod(9)) / 8f)
+            val x = cx + i * unit * 0.06f
+            drawLine(Color.White.copy(alpha = alpha), Offset(x, cy - h), Offset(x, cy + h), unit * 0.022f, StrokeCap.Round)
         }
     }
 }

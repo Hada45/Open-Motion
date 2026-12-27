@@ -14,6 +14,8 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -132,6 +134,47 @@ class DeskRecordTest {
         assertFalse(take.file.exists())
         state.undo()
         assertEquals(before, state.scene.layers.size)
+    }
+
+    @Test fun theProjectPlaysAlongAndTheTakeStartsWhereItWasSpoken() {
+        val state = open("record-along")
+        state.frame = 45
+        val take = FakeTake(File("build/record-along-source").also { it.mkdirs() }.resolve("take.wav"), 1.5)
+        val prefs = android.content.Desk.context.getSharedPreferences("camera", android.content.Context.MODE_PRIVATE)
+        prefs.edit().putBoolean("recordPlays", true).apply()
+        try {
+            runSkikoComposeUiTest(size = Size(900f, 700f)) {
+                var shown by mutableStateOf(true)
+                setContent {
+                    CompositionLocalProvider(LocalDeskEditor provides true, LocalWide provides true) {
+                        androidx.compose.runtime.LaunchedEffect(state.playing) {
+                            if (state.playing) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Thread.sleep(400) }
+                            while (state.playing) { state.frame++; androidx.compose.runtime.withFrameNanos { } }
+                        }
+                        if (shown) RecordSheet(state, { shown = false }) { take }
+                    }
+                }
+                mainClock.autoAdvance = false
+                onNodeWithContentDescription(AppText.get(R.string.camera_start_recording)).performClick()
+                until { state.playing && state.frame > 47 }
+                onAllNodes(androidx.compose.ui.test.isRoot()).let { r -> r[r.fetchSemanticsNodes().lastIndex] }.captureToImage().let { image ->
+                    javax.imageio.ImageIO.write(image.toAwtImage(), "png", File("build/record-along.png"))
+                }
+                onNodeWithContentDescription(AppText.get(R.string.stop)).performClick()
+                until { onAllNodes(hasContentDescription(AppText.get(R.string.palette_use)) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+                assertFalse(state.playing)
+                assertEquals(45, state.frame)
+                onNodeWithContentDescription(AppText.get(R.string.palette_use)).performClick()
+                until { !shown && take.closed }
+            }
+        } finally {
+            prefs.edit().remove("recordPlays").apply()
+        }
+        val audio = state.scene.layers.single { it.node.name == "audio" }
+        assertEquals(1500, audio.startTime)
+        val skip = audio.node["inTime"]!!.toInt()
+        assertTrue("skipped $skip", skip in 300..1400)
+        assertTrue("end ${audio.endTime}", abs(audio.endTime - audio.startTime - (1500 - skip)) <= 40)
     }
 
     @Test fun reviewPlaybackPlaysPausesAndStopsOnRetake() {

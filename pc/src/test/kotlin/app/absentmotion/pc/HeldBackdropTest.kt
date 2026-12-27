@@ -69,7 +69,7 @@ class HeldBackdropTest {
         val engine = EngineThread(0xff000000.toInt(), Desk.context)
         try {
             engine.effects.first { it.definitions.isNotEmpty() }
-            engine.attachDesktop(this, 1, IntSize(320, 180))
+            engine.attachDesktop(this, IntSize(320, 180))
             engine.setScene(xml)
             engine.awaitMedia()
             fun show(): Int {

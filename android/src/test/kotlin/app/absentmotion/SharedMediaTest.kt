@@ -29,6 +29,9 @@ class SharedMediaTest {
     @Test fun vagueReportedTypesFallBackToTheFileName() {
         assertEquals("video/mp4", sharedMime("GTA clip.MP4", "application/octet-stream"))
         assertEquals("audio/ogg", sharedMime("song.ogg", null))
+        assertEquals("video/x-flv", sharedMime("old.flv", "application/octet-stream"))
+        assertEquals(SharedMediaKind.Video, sharedMediaKind("camera.mxf", sharedMime("camera.mxf", "application/mxf")))
+        assertEquals(SharedMediaKind.Sound, sharedMediaKind("song.wv", sharedMime("song.wv", "application/octet-stream")))
         assertEquals("audio/ogg", sharedMime("noext", "application/ogg"))
         assertEquals("audio/flac", sharedMime("noext", "application/x-flac"))
         assertEquals("image/png", sharedMime("shot.png", "image/png"))

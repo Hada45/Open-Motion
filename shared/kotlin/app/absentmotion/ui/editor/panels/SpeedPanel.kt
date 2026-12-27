@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -42,7 +43,10 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,10 +56,13 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
@@ -93,25 +100,30 @@ import app.absentmotion.model.SLOWEST_SPEED
 import app.absentmotion.model.SpeedTicks
 import app.absentmotion.model.SpeedRef
 import app.absentmotion.model.videoTiming
+import app.absentmotion.model.shapedByCurve
 import app.absentmotion.model.speedKeyMs
 import app.absentmotion.editor.KeyTarget
 import app.absentmotion.model.layerSpeed
 import app.absentmotion.model.mediaTimed
 import app.absentmotion.model.rulerTick
+import app.absentmotion.model.positionSpeed
+import app.absentmotion.model.rulerPosition
 import app.absentmotion.model.steppedSpeed
-import app.absentmotion.model.tickSpeed
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.ui.editor.effects.AiProgressDialog
+import app.absentmotion.ui.editor.effects.AiSmoothDialog
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Swap
 import app.absentmotion.ui.theme.animatedColor
 import app.absentmotion.ui.theme.fadeBackground
+import java.text.BreakIterator
 import kotlin.math.roundToInt
 import kotlin.math.abs
 import androidx.compose.runtime.SideEffect
 import app.absentmotion.ui.HoldName
+import app.absentmotion.ui.home.HomeIcons
 
 @Composable
 fun SpeedPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
@@ -119,7 +131,7 @@ fun SpeedPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) 
     val scope = rememberCoroutineScope()
     val ai = remember(state, context, scope) { AiTools(context.applicationContext, state, scope) }
     val video = layer.mediaFill?.video == true
-    var tab by remember(layer.id) { mutableIntStateOf(if (layer.remapped && video) 2 else 0) }
+    var tab by remember(layer.id) { mutableIntStateOf(if (layer.remapped && video) 2 else if (layer.shapedByCurve) 1 else 0) }
     var editing by remember(layer.id) { mutableStateOf<List<CurvePoint>?>(null) }
     val target = when {
         layer.remapped -> KeyTarget(RemapRef, "0.000000")
@@ -138,7 +150,10 @@ fun SpeedPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) 
         else Column(Modifier.fillMaxSize()) {
             val locked = layer.remapped && video
             if (locked && tab != 2) SideEffect { tab = 2 }
-            SpeedTabs(tab, if (video) 3 else 2, Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally), locked) { tab = it }
+            Box(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                SpeedTabs(tab, if (video) 3 else 2, Modifier.align(Alignment.Center), locked) { tab = it }
+                if (locked) SmoothButton(layer.aiMarks.any { it.kind == AiKind.Smooth }, ai.running == null, Modifier.align(Alignment.CenterEnd)) { ai.askSmooth() }
+            }
             Swap(tab, Modifier.fillMaxWidth().weight(1f), rise = 0.dp) {
                 when (tab) {
                     1 -> CurvePresets(state, layer, Modifier.fillMaxSize()) { editing = it }
@@ -148,7 +163,18 @@ fun SpeedPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) 
             }
         }
     }
+    AiSmoothDialog(ai, state.scene)
     AiProgressDialog(ai)
+}
+
+@Composable
+private fun SmoothButton(on: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val name = stringResource(R.string.smooth_clip)
+    Box(modifier.padding(end = 4.dp).size(36.dp, 28.dp).alpha(if (enabled) 1f else 0.35f).clip(PanelShape).semantics { selected = on }
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick), Alignment.Center) {
+        PanelIcon(HomeIcons.Slowmo, if (on) Am.Accent else Am.OnDark, size = 20.dp, description = name)
+        HoldName(name)
+    }
 }
 
 @Composable
@@ -192,10 +218,7 @@ private fun RemapTime(state: EditorState, layer: Layer, modifier: Modifier) {
     var picked by remember(layer.id) { mutableIntStateOf(-1) }
     val chosen = picked.takeIf { it in keys.indices }
     val playhead = (local.toFloat() / length).takeIf { length > 0 && state.sampleMs in layer.startTime..layer.endTime }
-    fun scrub(u: Float) {
-        state.playing = false
-        state.frame = state.scene.frameAt(layer.startTime + (u * length).roundToInt()).coerceIn(state.scene.frameAt(layer.startTime), state.scene.frameAt(layer.endTime))
-    }
+    fun scrub(u: Float) = state.scrubTo(layer, layer.startTime + (u * length).roundToInt())
     Column(modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
         RemapGraph(state, layer, remap, keys, top, length / 1000f, chosen, playhead, Modifier.padding(horizontal = 15.dp).fillMaxWidth().weight(1f),
             pick = { i, u -> picked = i ?: -1; scrub(u) }, scrub = ::scrub, move = { state.setRemapKeys(it, "remap-graph") }, drop = state::endGesture)
@@ -210,10 +233,10 @@ private fun RemapTime(state: EditorState, layer: Layer, modifier: Modifier) {
             ) { Text(formatFixed(seconds, 2) + "s", color = Am.OnDark, fontSize = 13.sp, maxLines = 1) }
         }
         Row(Modifier.fillMaxWidth().height(32.dp).padding(horizontal = 15.dp), Arrangement.spacedBy(6.dp)) {
-            if (chosen != null) RampChip(stringResource(R.string.speed_curve_delete_point), chosen in 1 until keys.lastIndex, modifier = Modifier.weight(1f)) {
+            if (chosen != null) RampChip(stringResource(R.string.speed_curve_delete_point), chosen in 1 until keys.lastIndex, modifier = Modifier.weight(1f), narrow = true) {
                 picked = -1
                 state.setRemapKeys(keys.filterIndexed { i, _ -> i != chosen })
-            } else RampChip(stringResource(R.string.speed_curve_add_point), playhead != null && keys.none { abs(it.t - playhead) < CURVE_GAP }, modifier = Modifier.weight(1f)) {
+            } else RampChip(stringResource(R.string.speed_curve_add_point), playhead != null && keys.none { abs(it.t - playhead) < CURVE_GAP }, modifier = Modifier.weight(1f), narrow = true) {
                 if (playhead != null) {
                     val at = keys.indexOfFirst { it.t > playhead }.takeIf { it >= 0 } ?: keys.size
                     state.setRemapKeys(keys.take(at) + Keyframe(playhead, formatNumber(seconds), keys.getOrNull(at)?.e) + keys.drop(at))
@@ -221,8 +244,8 @@ private fun RemapTime(state: EditorState, layer: Layer, modifier: Modifier) {
                 }
             }
             for (preset in RemapPreset.entries) RemapPresetButton(preset) { picked = -1; state.setRemapKeys(preset.keys(clip.takeIf { it > 0f } ?: top)) }
-            RampChip(stringResource(R.string.remap_reverse), true, modifier = Modifier.weight(1f)) { state.reverseRemap() }
-            RampChip(stringResource(R.string.remap_turn_off), true, modifier = Modifier.weight(1f)) { state.turnOffRemap() }
+            RampChip(stringResource(R.string.remap_reverse), true, modifier = Modifier.weight(1f), narrow = true) { state.reverseRemap() }
+            RampChip(stringResource(R.string.remap_turn_off), true, modifier = Modifier.weight(1f), narrow = true) { state.turnOffRemap() }
         }
     }
 }
@@ -232,21 +255,23 @@ private fun RemapPresetButton(preset: RemapPreset, onClick: () -> Unit) {
     val name = stringResource(preset.label)
     Box(Modifier.width(36.dp).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(Am.Button)
         .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = name }, Alignment.Center) {
-        Canvas(Modifier.size(20.dp)) {
-            val k = size.width / 24
-            val line = Path()
-            preset.shape.forEachIndexed { i, v ->
-                val x = (2 + 20f * i / preset.shape.lastIndex) * k
-                val y = (21 - 18 * v) * k
-                if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
-            }
-            drawPath(line, Am.OnDark, style = Stroke(1.8f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        Canvas(Modifier.size(20.dp)) { drawRemapPreset(preset.shape) }
         HoldName(name)
     }
 }
 
-private const val REMAP_SAMPLES = 160
+internal fun DrawScope.drawRemapPreset(shape: List<Float>) {
+    val k = size.width / 24
+    val line = Path()
+    shape.forEachIndexed { i, v ->
+        val x = (2 + 20f * i / shape.lastIndex) * k
+        val y = (21 - 18 * v) * k
+        if (i == 0) line.moveTo(x, y) else line.lineTo(x, y)
+    }
+    drawPath(line, Am.OnDark, style = Stroke(1.8f * k, cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+internal const val REMAP_SAMPLES = 160
 
 @Composable
 private fun RemapGraph(
@@ -262,9 +287,6 @@ private fun RemapGraph(
     val curve = remember(remap) { FloatArray(REMAP_SAMPLES + 1) { (remap.valueAt(it / REMAP_SAMPLES.toFloat())?.finiteFloat() ?: 0f).coerceAtLeast(0f) } }
     val measurer = rememberTextMeasurer(cacheSize = 4)
     val labelStyle = TextStyle(color = PanelCaption, fontSize = deskSp(9f), fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily)
-    val ink = Am.OnDark
-    val accent = Am.Accent
-    val guide = PanelCaption
     val graphLabel = stringResource(R.string.remap_graph)
     val previous = stringResource(R.string.speed_curve_previous_point)
     val next = stringResource(R.string.speed_curve_next_point)
@@ -276,59 +298,66 @@ private fun RemapGraph(
                 CustomAccessibilityAction(previous) { val i = ((chosen ?: keys.size) - 1).coerceAtLeast(0); if (i in keys.indices) onPick(i, keys[i].t); true },
                 CustomAccessibilityAction(next) { val i = ((chosen ?: -1) + 1).coerceAtMost(keys.lastIndex); if (i in keys.indices) onPick(i, keys[i].t); true },
             )
-        }.pointerInput(layer.id) {
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                down.consume()
-                val g = RemapGeo(size.width.toFloat(), size.height.toFloat(), 10.dp.toPx(), ceiling)
-                val start = live
-                val reach = 22.dp.toPx()
-                val near = start.indices.minByOrNull { (g.at(start[it]) - down.position).getDistance() }
-                    ?.takeIf { (g.at(start[it]) - down.position).getDistance() <= reach }
-                onPick(near, near?.let { start[it].t.coerceIn(0f, 1f) } ?: g.t(down.position.x))
-                var moved = false
-                while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    change.consume()
-                    if (!moved && (change.position - down.position).getDistance() < viewConfiguration.touchSlop) continue
-                    moved = true
-                    if (near == null) {
-                        onScrub(g.t(change.position.x))
-                        continue
-                    }
-                    val target = g.at(start[near]) + (change.position - down.position)
-                    onMove(start.remapMoved(near, g.t(target.x), g.seconds(target.y)))
-                }
-                if (moved && near != null) onDrop()
+        }.pointerInput(layer.id) { remapGraphGestures({ live }, { ceiling }, { i, u -> onPick(i, u) }, { onScrub(it) }, { onMove(it) }) { onDrop() } },
+    ) { drawRemapGraph(curve, keys, top, length, chosen, playhead, measurer, labelStyle) }
+}
+
+internal suspend fun PointerInputScope.remapGraphGestures(live: () -> List<Keyframe>, ceiling: () -> Float, onPick: (Int?, Float) -> Unit, onScrub: (Float) -> Unit, onMove: (List<Keyframe>) -> Unit, onDrop: () -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        down.consume()
+        val g = RemapGeo(size.width.toFloat(), size.height.toFloat(), 10.dp.toPx(), ceiling())
+        val start = live()
+        val reach = 22.dp.toPx()
+        val near = start.indices.minByOrNull { (g.at(start[it]) - down.position).getDistance() }
+            ?.takeIf { (g.at(start[it]) - down.position).getDistance() <= reach }
+        onPick(near, near?.let { start[it].t.coerceIn(0f, 1f) } ?: g.t(down.position.x))
+        var moved = false
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            change.consume()
+            if (!moved && (change.position - down.position).getDistance() < viewConfiguration.touchSlop) continue
+            moved = true
+            if (near == null) {
+                onScrub(g.t(change.position.x))
+                continue
             }
-        },
-    ) {
-        val g = RemapGeo(size.width, size.height, 10.dp.toPx(), top)
-        for (s in listOf(top, 0f)) {
-            val y = g.y(s)
-            drawLine(guide.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
-            val text = measurer.measure(formatFixed(s, 1) + "s", labelStyle)
-            drawText(text, topLeft = Offset(4.dp.toPx(), if (s == 0f) y - text.size.height - 1.dp.toPx() else y + 1.dp.toPx()))
+            val target = g.at(start[near]) + (change.position - down.position)
+            onMove(start.remapMoved(near, g.t(target.x), g.seconds(target.y)))
         }
-        val reach = minOf(1f, if (length > 0f) top / length else 1f)
-        drawLine(ink.copy(alpha = 0.6f), Offset(g.x(0f), g.y(0f)), Offset(g.x(reach), g.y(reach * length)), 1.dp.toPx(),
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
-        if (playhead != null) drawLine(ink, Offset(g.x(playhead), 0f), Offset(g.x(playhead), size.height), 1.5.dp.toPx())
-        val path = Path()
-        curve.forEachIndexed { i, s -> val x = g.x(i / REMAP_SAMPLES.toFloat()); if (i == 0) path.moveTo(x, g.y(s)) else path.lineTo(x, g.y(s)) }
-        drawPath(path, accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        keys.forEachIndexed { i, key ->
-            val at = g.at(key)
-            if (i == chosen) {
-                drawCircle(ink, 8.dp.toPx(), at)
-                drawCircle(accent, 6.dp.toPx(), at)
-            } else drawCircle(ink, 5.dp.toPx(), at)
-        }
+        if (moved && near != null) onDrop()
     }
 }
 
-private class RemapGeo(width: Float, height: Float, pad: Float, private val top: Float) {
+internal fun DrawScope.drawRemapGraph(curve: FloatArray, keys: List<Keyframe>, top: Float, length: Float, chosen: Int?, playhead: Float?, measurer: TextMeasurer, labelStyle: TextStyle) {
+    val ink = Am.OnDark
+    val accent = Am.Accent
+    val guide = PanelCaption
+    val g = RemapGeo(size.width, size.height, 10.dp.toPx(), top)
+    for (s in listOf(top, 0f)) {
+        val y = g.y(s)
+        drawLine(guide.copy(alpha = 0.4f), Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
+        val text = measurer.measure(formatFixed(s, 1) + "s", labelStyle)
+        drawText(text, topLeft = Offset(4.dp.toPx(), if (s == 0f) y - text.size.height - 1.dp.toPx() else y + 1.dp.toPx()))
+    }
+    val reach = minOf(1f, if (length > 0f) top / length else 1f)
+    drawLine(ink.copy(alpha = 0.6f), Offset(g.x(0f), g.y(0f)), Offset(g.x(reach), g.y(reach * length)), 1.dp.toPx(),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
+    if (playhead != null) drawLine(ink, Offset(g.x(playhead), 0f), Offset(g.x(playhead), size.height), 1.5.dp.toPx())
+    val path = Path()
+    curve.forEachIndexed { i, s -> val x = g.x(i / REMAP_SAMPLES.toFloat()); if (i == 0) path.moveTo(x, g.y(s)) else path.lineTo(x, g.y(s)) }
+    drawPath(path, accent, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    keys.forEachIndexed { i, key ->
+        val at = g.at(key)
+        if (i == chosen) {
+            drawCircle(ink, 8.dp.toPx(), at)
+            drawCircle(accent, 6.dp.toPx(), at)
+        } else drawCircle(ink, 5.dp.toPx(), at)
+    }
+}
+
+internal class RemapGeo(width: Float, height: Float, pad: Float, private val top: Float) {
     private val left = pad
     private val right = width - pad
     private val upper = pad
@@ -344,22 +373,24 @@ private class RemapGeo(width: Float, height: Float, pad: Float, private val top:
 @Composable
 private fun NormalSpeed(state: EditorState, layer: Layer, ai: AiTools, modifier: Modifier) {
     val timed = layer.mediaTimed
-    val speed = remember(layer.node, state.sampleMs) { (if (timed) layer.videoTiming.let { it.speed(it.localMs(layer.speedKeyMs(state.sampleMs, state.scene.fps))) } else layer.layerSpeed()).coerceIn(SLOWEST_SPEED, FASTEST_SPEED) }
+    val speed = remember(layer.node, state.sampleMs) { shownSpeed(layer, state.sampleMs, state.scene.fps) }
     val inside = state.sampleMs in (layer.startTime + 1) until layer.endTime
     val before = state.sampleMs < layer.startTime
     val past = state.sampleMs > layer.endTime
     val usable = listOf(before, inside, inside, past)
     val held = remember { arrayOfNulls<Layer>(1) }
     val anchor = remember { IntArray(1) }
+    val sent = remember { FloatArray(1) }
     val speedLabel = stringResource(R.string.a11y_speed)
     val secondsLabel = stringResource(R.string.speed_seconds)
     val video = layer.mediaFill?.video == true && ai.running == null
     Column(modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
         if (timed) RetimeButtons(state, usable, Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(36.dp))
         Row(Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
-            EffectRuler(rulerTick(speed).toFloat(), 1f, 1f, SpeedTicks.size.toFloat(), true,
-                { held[0] = state.selected; anchor[0] = state.sampleMs }, { tick -> held[0]?.let { state.setVideoSpeed(tickSpeed(tick.roundToInt()), it, anchor[0]) } }, state::endGesture,
-                Modifier.weight(1f).fillMaxHeight(), rulerTick(1f).toFloat(), state.settings.vibration)
+            EffectRuler(rulerPosition(speed), 1f, 1f, SpeedTicks.size.toFloat(), true,
+                { held[0] = state.selected; anchor[0] = state.sampleMs; sent[0] = speed },
+                { at -> positionSpeed(at).let { next -> held[0]?.takeIf { next != sent[0] }?.let { sent[0] = next; state.setVideoSpeed(next, it, anchor[0]) } } }, state::endGesture,
+                Modifier.weight(1f).fillMaxHeight(), rulerTick(1f).toFloat(), state.settings.vibration, between = true)
             SpeedValue(speed, Modifier.padding(start = 8.dp).width(88.dp).height(40.dp)) {
                 state.askNumber(speedLabel, speed, "x", SLOWEST_SPEED, FASTEST_SPEED) { v -> if (v != speed) state.selected?.let { state.setVideoSpeed(steppedSpeed(v), it); state.endGesture() } }
             }
@@ -371,9 +402,18 @@ private fun NormalSpeed(state: EditorState, layer: Layer, ai: AiTools, modifier:
             RampChip(stringResource(R.string.speed_keep_pitch), layer.soundUri != null, layer.keepPitch) {
                 state.editSelected { it.copy(node = it.node.with("keepPitch", if (it.keepPitch) null else "true")) }
             }
+            RampChip(stringResource(R.string.smooth_clip), video, layer.aiMarks.any { it.kind == AiKind.Smooth }) { ai.askSmooth() }
         }
     }
 }
+
+internal fun EditorState.scrubTo(layer: Layer, ms: Int) {
+    playing = false
+    frame = scene.frameAt(ms).coerceIn(scene.frameAt(layer.startTime), scene.frameAt(layer.endTime))
+}
+
+internal fun shownSpeed(layer: Layer, sampleMs: Int, fps: Int): Float =
+    (if (layer.mediaTimed) layer.videoTiming.let { it.speed(it.localMs(layer.speedKeyMs(sampleMs, fps))) } else layer.layerSpeed()).coerceIn(SLOWEST_SPEED, FASTEST_SPEED)
 
 @Composable
 internal fun SpeedValue(speed: Float, modifier: Modifier, onClick: (() -> Unit)?) {
@@ -388,12 +428,24 @@ internal fun SpeedValue(speed: Float, modifier: Modifier, onClick: (() -> Unit)?
 }
 
 @Composable
-internal fun RampChip(label: String, enabled: Boolean, active: Boolean = false, modifier: Modifier = Modifier, typed: Boolean = false, onClick: () -> Unit) {
+internal fun RampChip(label: String, enabled: Boolean, active: Boolean = false, modifier: Modifier = Modifier, typed: Boolean = false, narrow: Boolean = false, onClick: () -> Unit) {
     Box(modifier.fillMaxHeight().alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(4.dp)).background(if (active) Am.Accent else Am.Button)
         .then(if (typed && PlatformFeatures.desktop) Modifier.typeOnDoubleTap(enabled, onSelect = onClick, onType = onClick) else Modifier.clickable(enabled = enabled, onClick = onClick))
-        .padding(horizontal = 10.dp), Alignment.Center) {
-        Text(label, color = if (active) Am.OnAccent else Am.OnDark, maxLines = 1, softWrap = false, autoSize = TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
+        .padding(horizontal = if (narrow) 2.dp else 10.dp), Alignment.Center) {
+        Text(label, color = if (active) Am.OnAccent else Am.OnDark, textAlign = TextAlign.Center, maxLines = if (narrow) 2 else 1, softWrap = narrow, autoSize = if (narrow) WholeWords else TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
     }
+}
+
+private object WholeWords : TextAutoSize {
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val breaks = BreakIterator.getLineInstance().apply { setText(text.text) }
+        return (24 downTo 13).map { (it / 2f).sp }.firstOrNull { size ->
+            performLayout(constraints, text, size).run { !hasVisualOverflow && (1 until lineCount).all { breaks.isBoundary(getLineStart(it)) } }
+        } ?: 6.sp
+    }
+
+    override fun equals(other: Any?) = other === this
+    override fun hashCode() = 1
 }
 
 @Composable
@@ -427,32 +479,34 @@ internal fun paceIcon(speed: Float) = when {
 
 @Composable
 private fun RetimeGlyph(index: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val k = size.width / 24
-        val start = index < 2
-        val extend = index == 0 || index == 3
-        fun p(x: Float, y: Float) = Offset((if (start) x else 24 - x) * k, y * k)
-        val edge = if (extend) 1f else 12f
-        drawLine(Am.OnDark, p(edge, 1f), p(edge, 23f), k, StrokeCap.Round)
-        val left = if (extend) 4f else 1f
-        val right = if (extend) 23f else 10f
-        val box = Path().apply {
-            moveTo(p(left, 6f).x, p(left, 6f).y); lineTo(p(right, 6f).x, p(right, 6f).y)
-            lineTo(p(right, 18f).x, p(right, 18f).y); lineTo(p(left, 18f).x, p(left, 18f).y); close()
-        }
-        drawPath(box, Am.OnDark, style = Stroke(k))
-        val dx = if (extend) 19f else 18f
-        val diamond = Path().apply {
-            val points = listOf(p(dx, 9f), p(dx + 1.7f, 12f), p(dx, 15f), p(dx - 1.7f, 12f))
-            moveTo(points[0].x, points[0].y); points.drop(1).forEach { lineTo(it.x, it.y) }; close()
-        }
-        drawPath(diamond, Am.OnDark)
-        val ax = if (extend) 8f else 6f
-        drawLine(Am.OnDark, p(ax - 3f, 12f), p(ax + 2f, 12f), k)
-        val tip = if (extend) ax - 3 else ax + 2
-        drawLine(Am.OnDark, p(tip, 12f), p(tip + if (extend) 2 else -2, 10f), k)
-        drawLine(Am.OnDark, p(tip, 12f), p(tip + if (extend) 2 else -2, 14f), k)
+    Canvas(modifier) { drawRetimeGlyph(index) }
+}
+
+internal fun DrawScope.drawRetimeGlyph(index: Int) {
+    val k = size.width / 24
+    val start = index < 2
+    val extend = index == 0 || index == 3
+    fun p(x: Float, y: Float) = Offset((if (start) x else 24 - x) * k, y * k)
+    val edge = if (extend) 1f else 12f
+    drawLine(Am.OnDark, p(edge, 1f), p(edge, 23f), k, StrokeCap.Round)
+    val left = if (extend) 4f else 1f
+    val right = if (extend) 23f else 10f
+    val box = Path().apply {
+        moveTo(p(left, 6f).x, p(left, 6f).y); lineTo(p(right, 6f).x, p(right, 6f).y)
+        lineTo(p(right, 18f).x, p(right, 18f).y); lineTo(p(left, 18f).x, p(left, 18f).y); close()
     }
+    drawPath(box, Am.OnDark, style = Stroke(k))
+    val dx = if (extend) 19f else 18f
+    val diamond = Path().apply {
+        val points = listOf(p(dx, 9f), p(dx + 1.7f, 12f), p(dx, 15f), p(dx - 1.7f, 12f))
+        moveTo(points[0].x, points[0].y); points.drop(1).forEach { lineTo(it.x, it.y) }; close()
+    }
+    drawPath(diamond, Am.OnDark)
+    val ax = if (extend) 8f else 6f
+    drawLine(Am.OnDark, p(ax - 3f, 12f), p(ax + 2f, 12f), k)
+    val tip = if (extend) ax - 3 else ax + 2
+    drawLine(Am.OnDark, p(tip, 12f), p(tip + if (extend) 2 else -2, 10f), k)
+    drawLine(Am.OnDark, p(tip, 12f), p(tip + if (extend) 2 else -2, 14f), k)
 }
 
 @Composable
@@ -471,21 +525,23 @@ private fun StretchRow(state: EditorState, layer: Layer, modifier: Modifier) {
 private fun StretchButton(name: String, enabled: Boolean, inward: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(modifier.alpha(if (enabled) 1f else 0.35f).clip(RoundedCornerShape(4.dp)).background(Am.Button)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick).semantics { contentDescription = name }, Alignment.Center) {
-        Canvas(Modifier.size(23.dp)) {
-            val k = size.width / 24
-            fun p(x: Float, y: Float) = Offset(x * k, y * k)
-            fun line(a: Offset, b: Offset) = drawLine(Am.OnDark, a, b, k, StrokeCap.Round)
-            line(p(12f, 1f), p(12f, 23f))
-            if (inward) {
-                line(p(21f, 12f), p(15f, 12f))
-                line(p(15f, 12f), p(17f, 10f))
-                line(p(15f, 12f), p(17f, 14f))
-            } else {
-                line(p(3f, 12f), p(9f, 12f))
-                line(p(9f, 12f), p(7f, 10f))
-                line(p(9f, 12f), p(7f, 14f))
-            }
-        }
+        Canvas(Modifier.size(23.dp)) { drawStretchGlyph(inward) }
         HoldName(name)
+    }
+}
+
+internal fun DrawScope.drawStretchGlyph(inward: Boolean) {
+    val k = size.width / 24
+    fun p(x: Float, y: Float) = Offset(x * k, y * k)
+    fun line(a: Offset, b: Offset) = drawLine(Am.OnDark, a, b, k, StrokeCap.Round)
+    line(p(12f, 1f), p(12f, 23f))
+    if (inward) {
+        line(p(21f, 12f), p(15f, 12f))
+        line(p(15f, 12f), p(17f, 10f))
+        line(p(15f, 12f), p(17f, 14f))
+    } else {
+        line(p(3f, 12f), p(9f, 12f))
+        line(p(9f, 12f), p(7f, 10f))
+        line(p(9f, 12f), p(7f, 14f))
     }
 }

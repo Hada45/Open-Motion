@@ -29,23 +29,25 @@ import app.absentmotion.ai.AiModel
 import app.absentmotion.ai.AiSmooth
 import app.absentmotion.ai.aiEstimate
 import app.absentmotion.ai.model
+import app.absentmotion.i18n.AppText
 import app.absentmotion.ui.onboarding.PhoneSpeed
 import app.absentmotion.ui.onboarding.phoneCheckResult
+
+internal fun phoneSpeed(report: app.absentmotion.export.DeviceReport): Int = when (phoneCheckResult(report, if (Build.VERSION.SDK_INT >= 31) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0).speed) {
+    PhoneSpeed.Fast -> R.string.onboarding_speed_fast
+    PhoneSpeed.Good -> R.string.onboarding_speed_good
+    PhoneSpeed.Basic -> R.string.onboarding_speed_basic
+}
 
 @Composable
 internal fun SmoothingHelp(color: Color, modifier: Modifier = Modifier) {
     val capabilities = DeviceCapabilities.of(LocalContext.current)
     val report by capabilities.report.collectAsState()
     LaunchedEffect(capabilities) { capabilities.load() }
-    val speed = report?.let { phoneCheckResult(it, if (Build.VERSION.SDK_INT >= 31) Build.VERSION.MEDIA_PERFORMANCE_CLASS else 0).speed }
+    val speed = report?.let(::phoneSpeed)
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (speed != null) {
-            val name = when (speed) {
-                PhoneSpeed.Fast -> R.string.onboarding_speed_fast
-                PhoneSpeed.Good -> R.string.onboarding_speed_good
-                PhoneSpeed.Basic -> R.string.onboarding_speed_basic
-            }
-            Text(stringResource(R.string.export_phone_speed, stringResource(name)), color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.export_phone_speed, stringResource(speed)), color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
         FrameInterpolation.entries.forEach { method ->
             Section(stringResource(method.label), listOfNotNull(method.help, method.levels).map { stringResource(it) }, color)
@@ -75,9 +77,10 @@ internal fun aiSmoothEstimate(gmac: Double, level: SmoothLevel): AiEstimate? {
 }
 
 @Composable
-internal fun aiSmoothNote(estimate: AiEstimate?, level: SmoothLevel, clip: Boolean, idle: Boolean = false): String {
-    val context = LocalContext.current
-    val download = if (AiModel.revision >= 0 && AiSmooth.installed(context, level)) null else stringResource(R.string.ai_download_once, formatBytes(AiSmooth.downloadBytes(level)))
-    val time = if (idle) null else estimate?.let { if (clip) it.text else it.extra } ?: stringResource(R.string.ai_checking_phone)
+internal fun aiSmoothNote(estimate: AiEstimate?, level: SmoothLevel, clip: Boolean, idle: Boolean = false): String = aiSmoothLine(LocalContext.current, estimate, level, clip, idle)
+
+internal fun aiSmoothLine(context: app.absentmotion.platform.Context, estimate: AiEstimate?, level: SmoothLevel, clip: Boolean, idle: Boolean): String {
+    val download = if (AiModel.revision >= 0 && AiSmooth.installed(context, level)) null else AppText.get(R.string.ai_download_once, formatBytes(AiSmooth.downloadBytes(level)))
+    val time = if (idle) null else estimate?.let { if (clip) it.text else it.extra } ?: AppText.get(R.string.ai_checking_phone)
     return listOfNotNull(time, download).joinToString("\n")
 }

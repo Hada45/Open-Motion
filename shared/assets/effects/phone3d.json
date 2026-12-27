@@ -1,0 +1,209 @@
+{
+ "id": "phone3d",
+ "name": "3D Phone",
+ "category": "3d",
+ "since": "6.0.0",
+ "aliases": [
+  "Smartphone",
+  "Cell Phone",
+  "Mockup"
+ ],
+ "description": "Shows the layer in its true colors on the screen of a 3D phone. Turn it by hand or with keyframes. Works with pictures, videos, text and groups.",
+ "native": true,
+ "params": [
+  {
+   "id": "rotX",
+   "label": "Rotation X",
+   "type": "angle",
+   "default": -8,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "rotY",
+   "label": "Rotation Y",
+   "type": "angle",
+   "default": 26,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "rotZ",
+   "label": "Rotation Z",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "position",
+   "label": "Position",
+   "type": "point",
+   "default": [
+    0,
+    0
+   ],
+   "min": -5000,
+   "max": 5000,
+   "step": 1,
+   "pixels": true
+  },
+  {
+   "id": "scale",
+   "label": "Scale",
+   "type": "float",
+   "default": 1,
+   "min": 0.05,
+   "max": 10,
+   "step": 0.01
+  },
+  {
+   "id": "perspective",
+   "label": "Perspective",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "direction",
+   "label": "Direction",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Auto",
+    "Upright",
+    "Sideways"
+   ]
+  },
+  {
+   "id": "fit",
+   "label": "Picture",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Fill",
+    "Fit",
+    "Stretch"
+   ]
+  },
+  {
+   "id": "shape",
+   "label": "Screen Shape",
+   "type": "choice",
+   "default": 1,
+   "options": [
+    "Like the Picture",
+    "Own Ratio"
+   ]
+  },
+  {
+   "id": "ratio",
+   "label": "Ratio",
+   "type": "float",
+   "default": 2.05,
+   "min": 1,
+   "max": 4,
+   "step": 0.01,
+   "when": {
+    "shape": [
+     1
+    ]
+   }
+  },
+  {
+   "id": "color",
+   "label": "Frame Color",
+   "type": "color",
+   "default": "#a4a7ae"
+  },
+  {
+   "id": "camera",
+   "label": "Front Camera",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "reflection",
+   "label": "Reflection",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "shadow",
+   "label": "Shadow",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "light",
+   "label": "Light Angle",
+   "type": "angle",
+   "default": 135,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "light"
+  },
+  {
+   "id": "brightness",
+   "label": "Frame Brightness",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 4,
+   "step": 0.01,
+   "section": "light"
+  },
+  {
+   "id": "softness",
+   "label": "Shadow Softness",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "section": "light"
+  },
+  {
+   "id": "lean",
+   "label": "Lean Back",
+   "type": "angle",
+   "default": 0,
+   "min": -90,
+   "max": 90,
+   "step": 0.1,
+   "section": "advanced"
+  },
+  {
+   "id": "border",
+   "label": "Border",
+   "type": "float",
+   "default": 1,
+   "min": 0.2,
+   "max": 5,
+   "step": 0.01,
+   "section": "advanced"
+  },
+  {
+   "id": "screenColor",
+   "label": "Screen Color",
+   "type": "color",
+   "default": "#000000",
+   "section": "advanced"
+  }
+ ]
+}

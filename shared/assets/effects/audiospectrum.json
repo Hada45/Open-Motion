@@ -1,0 +1,142 @@
+{
+ "id": "audiospectrum",
+ "name": "Audio Spectrum",
+ "aliases": [
+  "Visualizer",
+  "Audio Visualizer",
+  "Equalizer Bars",
+  "Music Bars"
+ ],
+ "category": "procedural",
+ "since": "6.0.0",
+ "description": "Draws bars, a line or a ring that move with the sound of the project, from bass on the left to treble on the right. Choose which sound it follows, how many bars there are and how fast they fall. Without sound the bars rest.",
+ "params": [
+  {
+   "id": "audioSource",
+   "label": "Sound",
+   "type": "text",
+   "default": ""
+  },
+  {
+   "id": "style",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Bars",
+    "Mirrored Bars",
+    "Line",
+    "Ring"
+   ]
+  },
+  {
+   "id": "count",
+   "label": "Bars",
+   "type": "float",
+   "default": 32,
+   "min": 4,
+   "max": 96,
+   "step": 1
+  },
+  {
+   "id": "height",
+   "label": "Height",
+   "type": "float",
+   "default": 0.8,
+   "min": 0,
+   "max": 3,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "rest",
+   "label": "Resting Height",
+   "type": "float",
+   "default": 0.02,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "gap",
+   "label": "Gap",
+   "type": "float",
+   "default": 0.3,
+   "min": 0,
+   "max": 0.95,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "roundness",
+   "label": "Roundness",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "radius",
+   "label": "Ring Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0.05,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "style": [
+     3
+    ]
+   }
+  },
+  {
+   "id": "sensitivity",
+   "label": "Sensitivity",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 5,
+   "step": 0.01,
+   "percent": true
+  },
+  {
+   "id": "smoothing",
+   "label": "Smoothing",
+   "type": "float",
+   "default": 80,
+   "min": 0,
+   "max": 1000,
+   "step": 1,
+   "unit": "ms"
+  },
+  {
+   "id": "color1",
+   "label": "Color",
+   "type": "color",
+   "default": "#ff4dd2ff"
+  },
+  {
+   "id": "color2",
+   "label": "Color 2",
+   "type": "color",
+   "default": "#ffff4dd2"
+  },
+  {
+   "id": "across",
+   "label": "Color Across",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "keep",
+   "label": "Show Layer",
+   "type": "switch",
+   "default": false
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float audioSpectrum[32];\nuniform float style;\nuniform float count;\nuniform float height;\nuniform float rest;\nuniform float gap;\nuniform float roundness;\nuniform float radius;\nuniform float sensitivity;\nuniform float smoothing;\nlayout(color) uniform half4 color1;\nlayout(color) uniform half4 color2;\nuniform float across;\nuniform float keep;\n\nfloat level(float at) {\n    float place = clamp(at, 0.0, 1.0) * 31.0;\n    float sum = 0.0;\n    for (int i = 0; i < 32; i++) sum += audioSpectrum[i] * max(0.0, 1.0 - abs(place - float(i)));\n    return max(rest, sum * sensitivity);\n}\n\nfloat pill(float2 p, float2 half_, float r) {\n    float2 q = abs(p) - half_ + r;\n    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n}\n\nhalf4 main(float2 coord) {\n    half4 src = image.eval(coord);\n    float bars = floor(max(count, 4.0));\n    float ink = 0.0;\n    float along = 0.0;\n    float up = 0.0;\n    if (style > 2.5) {\n        float2 p = coord - size * 0.5;\n        float inner = 0.5 * min(size.x, size.y) * clamp(radius, 0.05, 1.0);\n        float turn = atan(p.x, -p.y) / 6.2831853 + 0.5;\n        float slot = floor(turn * bars);\n        float mirrored = 1.0 - abs((slot + 0.5) / bars * 2.0 - 1.0);\n        along = mirrored;\n        float tall = level(mirrored) * height * inner;\n        float angle = (slot + 0.5) / bars * 6.2831853 - 3.14159265;\n        float2 dir = float2(sin(angle), -cos(angle));\n        float out_ = dot(p, dir);\n        float side = dot(p, float2(-dir.y, dir.x));\n        float wide = 3.14159265 * inner / bars * (1.0 - gap);\n        up = clamp((out_ - inner) / max(tall, 1.0), 0.0, 1.0);\n        ink = 1.0 - smoothstep(-0.75, 0.75, pill(float2(side, out_ - inner - tall * 0.5), float2(wide, tall * 0.5 + 0.5), min(wide, tall * 0.5 + 0.5) * roundness));\n    } else if (style > 1.5) {\n        along = coord.x / max(size.x, 1.0);\n        float y = size.y - level(along) * height * size.y;\n        float slope = (level(along + 0.004) - level(along - 0.004)) * height * size.y / max(0.008 * size.x, 0.001);\n        float thick = max(1.5, size.y * 0.012 * (1.5 - gap));\n        up = clamp((size.y - coord.y) / max(size.y - y, 1.0), 0.0, 1.0);\n        ink = (1.0 - smoothstep(thick - 0.75, thick + 0.75, abs(coord.y - y) / sqrt(1.0 + slope * slope))) * clamp(min(coord.x, size.x - coord.x) + 0.5, 0.0, 1.0);\n    } else {\n        float step_ = size.x / bars;\n        float slot = clamp(floor(coord.x / step_), 0.0, bars - 1.0);\n        along = (slot + 0.5) / bars;\n        float tall = level(along) * height * size.y;\n        float wide = step_ * (1.0 - gap) * 0.5;\n        float middle = style > 0.5 ? size.y * 0.5 : size.y - tall * 0.5;\n        up = style > 0.5 ? clamp(abs(coord.y - middle) / max(tall * 0.5, 1.0), 0.0, 1.0) : clamp((size.y - coord.y) / max(tall, 1.0), 0.0, 1.0);\n        ink = 1.0 - smoothstep(-0.75, 0.75, pill(float2(coord.x - (slot + 0.5) * step_, coord.y - middle), float2(wide, tall * 0.5), min(wide, tall * 0.5) * roundness));\n    }\n    half4 paint = mix(color1, color2, half(across > 0.5 ? along : up));\n    float a = clamp(ink, 0.0, 1.0) * float(paint.a);\n    half4 under = keep > 0.5 ? src : half4(0);\n    return half4(paint.rgb * half(a), half(a)) + under * half(1.0 - a);\n}\n"
+}

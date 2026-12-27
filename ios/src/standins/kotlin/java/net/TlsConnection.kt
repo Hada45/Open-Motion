@@ -2,6 +2,7 @@
 
 package java.net
 
+import app.absentmotion.ios.copied
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -45,7 +46,7 @@ import platform.darwin.dispatch_semaphore_wait
 import platform.darwin.dispatch_time
 import platform.posix.size_tVar
 
-internal class TlsConnection(address: InetAddress, port: Int, val serverName: String, timeoutMs: Int) {
+class TlsConnection(address: InetAddress, port: Int, val serverName: String, timeoutMs: Int) {
     private val queue = dispatch_queue_create("app.absentmotion.tls", null)
     private val connection = nw_connection_create(
         nw_endpoint_create_host(address.hostAddress!!, port.toString()),
@@ -101,7 +102,7 @@ internal class TlsConnection(address: InetAddress, port: Int, val serverName: St
                 val buffer = alloc<COpaquePointerVar>()
                 val size = alloc<size_tVar>()
                 val map = dispatch_data_create_map(content, buffer.ptr, size.ptr)
-                got = buffer.value?.reinterpret<kotlinx.cinterop.ByteVar>()?.readBytes(size.value.toInt())
+                got = buffer.value?.copied(size.value.toInt())
                 map.hashCode()
             }
             if (error != null) problem = "read failed (${errorCode(error)})"
@@ -146,7 +147,7 @@ internal class TlsConnection(address: InetAddress, port: Int, val serverName: St
     }
 }
 
-internal class TlsInput(private val socket: () -> TlsConnection, private val timeout: () -> Int) : InputStream() {
+class TlsInput(private val socket: () -> TlsConnection, private val timeout: () -> Int) : InputStream() {
     override fun read(): Int {
         val one = ByteArray(1)
         return if (read(one, 0, 1) < 0) -1 else one[0].toInt() and 0xFF
@@ -155,12 +156,12 @@ internal class TlsInput(private val socket: () -> TlsConnection, private val tim
     override fun read(b: ByteArray, off: Int, len: Int): Int = socket().read(b, off, len, timeout())
 }
 
-internal class TlsOutput(private val socket: () -> TlsConnection) : OutputStream() {
+class TlsOutput(private val socket: () -> TlsConnection) : OutputStream() {
     override fun write(b: Int) = write(byteArrayOf(b.toByte()), 0, 1)
     override fun write(b: ByteArray, off: Int, len: Int) = socket().write(b, off, len)
 }
 
-internal fun resolveAll(host: String): Array<InetAddress> {
+fun resolveAll(host: String): Array<InetAddress> {
     InetAddress.literal(host)?.let { return arrayOf(it) }
     val found = ArrayList<InetAddress>()
     memScoped {

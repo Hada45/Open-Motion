@@ -39,7 +39,7 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
     private val pictureBudget = runCatching { android.app.ActivityManager.MemoryInfo().also { appContext.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem / 8 }.getOrDefault(0L)
     @Volatile var pinned: Scene? = null
 
-    suspend fun update(scene: Scene) = lock.withLock {
+    suspend fun update(scene: Scene, priority: Set<String> = emptySet()) = lock.withLock {
         val kept = listOfNotNull(scene, pinned)
         val wanted = kept.flatMapTo(HashSet()) { it.node.imageUris() }
         for (uri in loaded.keys - wanted) {
@@ -56,7 +56,7 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
                 models.remove(uri)
             }
         }
-        prepareLocked(scene)
+        prepareLocked(scene, priority)
     }
 
     suspend fun prepare(scene: Scene) = lock.withLock { prepareLocked(scene) }
@@ -69,20 +69,21 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
         return fresh.ifEmpty { null }
     }
 
-    private suspend fun prepareLocked(scene: Scene) {
+    private suspend fun prepareLocked(scene: Scene, priority: Set<String> = emptySet()) {
         val scenes = listOfNotNull(scene, pinned)
         val canvas = scenes.maxOf { maxOf(it.width, it.height) }
         val limit = sharedPictureLimit(pictureLimit(engine.maxPictureSize(), canvas, pinned == null && app.absentmotion.library.AppSettings.lighterPreview(appContext)),
             canvas, scenes.flatMapTo(HashSet()) { it.node.imageUris() }.size, pictureBudget)
         val generation = engine.generation to limit
         val alight = scene.fromAlight
-        loadPictures(scene.node.imageUris(), loaded,
+        loadPictures(priority + scene.node.imageUris(), loaded,
             { uri -> Triple(scene.media(uri) ?: loaded[uri]?.first, versionOf(uri)?.let { if (alight) "$it#alight" else it }, generation) },
             { uri ->
                 withContext(Dispatchers.IO) { decodePicture(resolver, Uri.parse(uri), limit, alightColours = alight) }
                     .also { Log.i("AMMedia", "picture $uri ${it?.width}x${it?.height} limit $limit") }
             },
             forget = { uri -> engine.setPicture(uri, null) },
+            keeps = { old, new -> old.second == new.second && old.third.first == new.third.first },
         ) { uri, bitmap -> try { engine.setPicture(uri, bitmap) } finally { bitmap.recycle() } }
         for (uri in scene.node.imageUris()) engine.publishSource(uri, pictureIdentity(loaded[uri]?.second, loaded[uri]?.third?.first, engine.instance))
         val budget = ModelDetail.budget.value
@@ -100,13 +101,14 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
 
     internal companion object {
         suspend fun <K, P : Any> loadPictures(uris: Iterable<String>, loaded: MutableMap<String, K>, key: suspend (String) -> K,
-                                              decode: suspend (String) -> P?, forget: suspend (String) -> Unit = {}, install: suspend (String, P) -> Boolean) {
+                                              decode: suspend (String) -> P?, forget: suspend (String) -> Unit = {},
+                                              keeps: (old: K, new: K) -> Boolean = { _, _ -> false }, install: suspend (String, P) -> Boolean) {
             for (uri in uris) {
                 val version = key(uri)
                 if (loaded[uri] == version) continue
                 val picture = decode(uri)
                 if (picture == null) {
-                    if (loaded.remove(uri) != null) forget(uri)
+                    if (loaded[uri]?.let { keeps(it, version) } != true && loaded.remove(uri) != null) forget(uri)
                     continue
                 }
                 withContext(NonCancellable) { if (install(uri, picture)) loaded[uri] = version }
@@ -153,7 +155,7 @@ internal fun decodePicture(resolver: ContentResolver, uri: Uri, limit: Int, keep
     null
 } catch (e: OutOfMemoryError) {
     if (keepOutOfMemory) throw e
-    null
+    if (limit > 1024) decodePicture(resolver, uri, limit / 2, alightColours = alightColours) else null
 }
 
 private fun Bitmap.fittedTo(limit: Int): Bitmap = if (maxOf(width, height) <= limit) this else {
@@ -186,13 +188,15 @@ object ModelFactsCache {
 }
 
 private const val MODEL_THUMB = 96
+private const val MODEL_MAP_LIMIT = 1024
 
 internal fun loadModel(resolver: ContentResolver, uri: String, limit: Int, budget: Int = ModelDetail.budget.value): Pair<Mesh, List<Bitmap?>>? = try {
     val source = modelSource(uri)
     val (bytes, open) = modelFiles(resolver, source)
-    val mesh = decimated(parseModel(source.substringAfterLast('/'), bytes, open, modelSkinned(uri), modelLooks(uri)), budget)
+    val mesh = decimated(parseModel(source.substringAfterLast('/'), bytes, open, modelSkinned(uri), modelLooks(uri), modelReal(uri)), budget)
     Log.i("AMMedia", "model $uri ${mesh.triangleCount} triangles ${mesh.textures.size} pictures")
-    val pictures = mesh.textures.map { decodeBytes(it, limit) }
+    val painted = mesh.slots.toHashSet()
+    val pictures = mesh.textures.mapIndexed { slot, bytes -> decodeBytes(bytes, if (slot in painted) limit else minOf(limit, MODEL_MAP_LIMIT)) }
     ModelFactsCache.put(uri, ModelFacts(mesh.materials, mesh.skin?.bones.orEmpty(), pictures.map { picture ->
         picture?.let { val k = minOf(1f, MODEL_THUMB.toFloat() / maxOf(it.width, it.height)); Bitmap.createScaledBitmap(it, (it.width * k).toInt().coerceAtLeast(1), (it.height * k).toInt().coerceAtLeast(1), true).let { thumb -> if (thumb === it) it.copy(Bitmap.Config.ARGB_8888, false) else thumb } }
     }))
@@ -200,7 +204,7 @@ internal fun loadModel(resolver: ContentResolver, uri: String, limit: Int, budge
 } catch (e: Exception) {
     Log.w("AMMedia", "cannot read model $uri", e)
     null
-} catch (_: OutOfMemoryError) { null }
+} catch (_: OutOfMemoryError) { null } catch (_: StackOverflowError) { null }
 
 internal const val MODEL_PICTURE_PREFIX = "texture-"
 
@@ -328,7 +332,11 @@ private fun fallbackThumbnail(context: Context, uri: Uri, isVideo: Boolean): Bit
     if (isVideo) return firstFrame(context, uri, 272)
     val mime = context.contentResolver.getType(uri)
     if (mime == "image/svg+xml" || uri.lastPathSegment.orEmpty().endsWith(".svg", ignoreCase = true)) return null
-    val decoded = decodePicture(context.contentResolver, uri, 272) ?: return null
+    return uprightPicture(context, uri, 272)
+}
+
+internal fun uprightPicture(context: Context, uri: Uri, limit: Int): Bitmap? {
+    val decoded = decodePicture(context.contentResolver, uri, limit) ?: return null
     val turn = exifOrientation(exifTag(context.contentResolver, uri)).first
     if (turn == 0) return decoded
     val rotated = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, Matrix().apply { setRotate(turn.toFloat()) }, false)

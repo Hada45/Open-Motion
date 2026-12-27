@@ -146,10 +146,7 @@ internal suspend fun EditorState.receive(context: Context, incoming: Incoming, f
     if (!layer) return
     frame?.let { this.frame = it.coerceAtLeast(0) }
     val own = inbox.canonicalPath + File.separator
-    addingMedia = true
-    try {
-        for (uri in picked) addPicked(context, uri, alwaysCopy = uri.scheme != "file" || runCatching { File(uri.path.orEmpty()).canonicalPath.startsWith(own) }.getOrDefault(false))
-    } finally { addingMedia = false }
+    addEach(picked) { uri -> addPicked(context, uri, alwaysCopy = uri.scheme != "file" || runCatching { File(uri.path.orEmpty()).canonicalPath.startsWith(own) }.getOrDefault(false)) }
 }
 
 internal suspend fun EditorState.pasteClipboard(context: Context) {

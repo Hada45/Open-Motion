@@ -60,7 +60,7 @@ class DeskSizeEstimateTest {
             check("gif", ExportKind.Gif, gif, 0.15) { measureGif(engine, scene, gif).bytes }
             for (format in AudioFormat.entries) for (kbps in if (format.lossless) listOf(128) else listOf(96, 256)) {
                 val s = ExportSettings(360, 30, audioFormat = format).let { it.copy(audio = it.audio.copy(bitrateKbps = kbps)) }
-                check("audio-${format.name}-$kbps", ExportKind.Audio, s, if (format.lossless && format != AudioFormat.Flac) 0.001 else 0.1) { exporter.measureBytes(ExportKind.Audio, scene, s, 200) }
+                check("audio-${format.name}-$kbps", ExportKind.Audio, s, if (format.lossless && format != AudioFormat.Flac && format != AudioFormat.Flac24) 0.001 else 0.1) { exporter.measureBytes(ExportKind.Audio, scene, s, 200) }
             }
         } finally {
             lines.forEach(::println)

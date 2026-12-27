@@ -1,14 +1,24 @@
 package app.absentmotion.pc
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -31,6 +41,9 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
+import app.absentmotion.audio.BeatHit
+import app.absentmotion.editor.applyBeatMarkers
+import app.absentmotion.editor.beatFrame
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.desk.DeskBack
 import app.absentmotion.desk.DeskKeys
@@ -39,11 +52,18 @@ import app.absentmotion.editor.deleteSelected
 import app.absentmotion.editor.toggleBookmark
 import app.absentmotion.model.Scene
 import app.absentmotion.model.trimmedTo
+import app.absentmotion.model.withTracksTimeline
 import app.absentmotion.ui.editor.DeskDrop
 import app.absentmotion.ui.editor.DeskTimelineControls
 import app.absentmotion.ui.editor.DeskRuler
 import app.absentmotion.ui.editor.LocalWide
+import app.absentmotion.ui.editor.RowPart
+import app.absentmotion.ui.editor.TimeScale
 import app.absentmotion.ui.editor.Timeline
+import app.absentmotion.ui.editor.TimelineIcons
+import app.absentmotion.ui.editor.TimelineStyles
+import app.absentmotion.ui.editor.TimelineView
+import app.absentmotion.ui.editor.drawTimeline
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -94,6 +114,124 @@ class DeskTimelineTest {
             assertTrue("after the edge ${edged.size}", top in edged && edged.size > wheeled.size)
             runOnIdle { state.clearForTest() }
         }
+    }
+
+    @Test fun playingDrawsTheSameTimeline() {
+        System.setProperty("am.data", File("build/timeline-data-glide").absolutePath)
+        val app = DeskAppState()
+        val colours = listOf("", """ tag="+red"""", """ hidden="true"""", """ lock="all"""", """ clippingMask="true"""")
+        val layers = (0 until 24).joinToString("") { n ->
+            val keys = (0..3).joinToString("") { """<kf t="${it / 4f}" v="${100 + 90 * it},${300 - 40 * it},0"/>""" }
+            """<shape id="${9000 + n}" label="Layer $n"${colours[n % 5]} startTime="${n * 180}" endTime="${n * 180 + 899 + 300 * (n % 4)}" fillType="color" mediaFillMode="fill" s=".rect"><transform><location value="0,0,0">$keys</location></transform><fillColor value="#ff1d6bb0"/></shape>"""
+        }
+        val id = app.store.create(Scene.parse("""<?xml version='1.0' encoding='UTF-8' ?><scene title="Glide" width="1080" height="1920" totalTime="5999" fps="30" bgcolor="#ff000000">$layers</scene>"""))
+        val state = runBlocking { app.openNow(id)!! }
+        val shown = mutableListOf<String>()
+        for (tracks in listOf(false, true)) runSkikoComposeUiTest(size = Size(1100f, 640f)) {
+            var kept = 0
+            setContent {
+                val density = LocalDensity.current
+                val scope = rememberCoroutineScope()
+                val view = remember { TimelineView(state, density, scope) }
+                val measurer = rememberTextMeasurer()
+                val icon = rememberVectorPainter(TimelineIcons.Eye)
+                Box(Modifier.fillMaxSize().onSizeChanged { view.resizeViewport(it) }.drawWithCache {
+                    kept++
+                    for (part in listOf(RowPart.Moving, RowPart.Fixed)) obtainGraphicsLayer().record {
+                        drawTimeline(view, measurer, TimelineStyles(null), icon, icon, listOf(icon, icon, icon), Path(), emptyMap(), emptyMap(), emptySet(), time = TimeScale(0f, 500f, 0.1f), part = part)
+                    }
+                    onDrawBehind {}
+                })
+            }
+            runOnIdle { state.edit { it.withTracksTimeline(tracks) }; state.selectedId = 9004L; state.frame = 0; state.playing = true }
+            waitForIdle()
+            val before = kept
+            for (at in 1..12) { runOnIdle { state.frame = at * 7 }; waitForIdle() }
+            runOnIdle { state.playing = false; state.clearForTest() }
+            if (before == 0 || kept != before) shown += "tracks $tracks: drawn ${kept - before} times again while playing"
+        }
+        fun off(a: java.awt.image.BufferedImage, b: java.awt.image.BufferedImage) = (0 until a.width * a.height).count { n ->
+            val p = a.getRGB(n % a.width, n / a.width); val q = b.getRGB(n % a.width, n / a.width)
+            listOf(0, 8, 16).any { kotlin.math.abs((p shr it and 255) - (q shr it and 255)) > 2 }
+        }
+        for (tracks in listOf(false, true)) runSkikoComposeUiTest(size = Size(1100f, 640f)) {
+            setContent {
+                CompositionLocalProvider(LocalWide provides true) {
+                    Box(Modifier.fillMaxSize().background(Am.TimelineBg)) { Timeline(state, Modifier.fillMaxSize()) }
+                }
+            }
+            runOnIdle { state.edit { it.withTracksTimeline(tracks) } }
+            fun picture(): java.awt.image.BufferedImage { waitForIdle(); return onRoot().captureToImage().toAwtImage() }
+            fun settled(): java.awt.image.BufferedImage {
+                var last = picture()
+                for (i in 1..60) { Thread.sleep(60); val next = picture(); if (off(last, next) == 0) return next; last = next }
+                error("the timeline never comes to rest")
+            }
+            for (chosen in listOf(null, 9004L, 9013L)) for (at in listOf(0, 20, 47, 130)) {
+                runOnIdle { state.clearForTest(); state.selectedId = chosen; state.frame = at }
+                val still = settled()
+                runOnIdle { state.playing = true }
+                waitForIdle()
+                repeat(3) {
+                    runOnIdle { state.frame = at + 1 }
+                    waitForIdle()
+                    runOnIdle { state.frame = at }
+                    waitForIdle()
+                }
+                val wrong = off(still, picture())
+                runOnIdle { state.playing = false }
+                if (wrong > 30) shown += "tracks $tracks chosen $chosen frame $at: $wrong pixels"
+            }
+        }
+        assertEquals(emptyList<String>(), shown)
+    }
+
+    @Test fun lightCopyMarksAreNotKeptInTheGlidingStrip() {
+        System.setProperty("am.data", File("build/timeline-data-marks").absolutePath)
+        val app = DeskAppState()
+        val id = app.store.create(Scene.parse("""<?xml version='1.0' encoding='UTF-8' ?><scene title="Marks" width="1080" height="1920" totalTime="2999" fps="30" bgcolor="#ff000000"><shape id="9001" label="Clip" startTime="0" endTime="2999" fillType="media" fillVideo="file:///nowhere/a.mp4" mediaFillMode="fill" s=".rect"/></scene>"""))
+        val state = runBlocking { app.openNow(id)!! }
+        for (tracks in listOf(false, true)) runSkikoComposeUiTest(size = Size(1100f, 300f)) {
+            var part by mutableStateOf(RowPart.Moving)
+            var marked by mutableStateOf(false)
+            setContent {
+                val density = LocalDensity.current
+                val scope = rememberCoroutineScope()
+                val view = remember { TimelineView(state, density, scope) }
+                val measurer = rememberTextMeasurer()
+                val icon = rememberVectorPainter(TimelineIcons.Eye)
+                Canvas(Modifier.fillMaxSize().onSizeChanged { view.resizeViewport(it) }) {
+                    drawTimeline(view, measurer, TimelineStyles(null), icon, icon, listOf(icon, icon, icon), Path(), emptyMap(), emptyMap(), if (marked) setOf("file:///nowhere/a.mp4") else emptySet(), time = TimeScale(0f, 500f, 0.1f), part = part)
+                }
+            }
+            runOnIdle { state.edit { it.withTracksTimeline(tracks) }; state.selectedId = null }
+            fun picture(at: RowPart, proxied: Boolean): List<Int> {
+                runOnIdle { part = at; marked = proxied }
+                waitForIdle()
+                val image = onRoot().captureToImage().toAwtImage()
+                return image.getRGB(0, 0, image.width, image.height, null, 0, image.width).toList()
+            }
+            assertEquals("tracks $tracks: the strip keeps a mark", picture(RowPart.Moving, false), picture(RowPart.Moving, true))
+            assertTrue("tracks $tracks: no mark on top", picture(RowPart.Live, false) != picture(RowPart.Live, true))
+        }
+    }
+
+    @Test fun theBeatsOfAClipAreCountedOnceAndANameStaysWithItsBeat() {
+        System.setProperty("am.data", File("build/beat-marks-data").apply { deleteRecursively() }.absolutePath)
+        val app = DeskAppState()
+        val state = runBlocking { app.openNow(app.store.create(Scene.parse(File("../testdata/scenes/styles.xml").readText())))!! }
+        val layer = state.scene.layers.first()
+        val length = layer.endTime - layer.startTime
+        val beats = ((0..length step 500) + (length + 400)).map { BeatHit(it.toDouble(), 1f) }
+        val shown = beats.count { state.scene.beatFrame(layer, it.atMs) != null }
+        assertTrue(shown in 2 until beats.size)
+        assertEquals(shown, state.applyBeatMarkers(layer, beats))
+        val second = state.scene.bookmarks[1]
+        state.edit { it.withBookmarkDetails(second, "Drop", "#FF0000") }
+        assertEquals(shown, state.applyBeatMarkers(layer, beats))
+        assertEquals("Drop", state.scene.bookmarkMarks.single { it.t == second }.name)
+        state.applyBeatMarkers(layer, beats.filterIndexed { i, _ -> i != 1 })
+        assertTrue(state.scene.bookmarkMarks.none { it.name == "Drop" })
     }
 
     @Test fun mouseEditingAndScreenshots() {
@@ -802,6 +940,41 @@ class DeskTimelineTest {
             assertTrue("video strip contains decoded pixels", colors.size > 20)
         }
         app.engine.close()
+    }
+
+    @Test fun namesOnAudioClipsCanBeHidden() {
+        System.setProperty("am.data", File("build/timeline-names-data").absolutePath)
+        val app = DeskAppState()
+        val sound = File("../testdata/media").listFiles()!!.first { it.extension in setOf("m4a", "wav", "mp3", "ogg") }.canonicalFile
+        val id = app.store.create(Scene.parse("""<?xml version="1.0" encoding="UTF-8"?>
+<scene title="names" width="400" height="400" exportWidth="400" exportHeight="400" bgcolor="#ff000000" totalTime="4000" fps="30" amver="1043017" ffver="107">
+<audio id="1" startTime="0" endTime="4000" label="SOUNDNAME" src="file://${sound.toURI().rawPath}" />
+<shape id="2" startTime="0" endTime="4000" label="SHAPENAME" s=".rect" />
+</scene>"""))
+        val state = runBlocking { app.openNow(id)!! }
+        val rows = state.scene.layers.reversed().map { it.kind }
+        try {
+            runSkikoComposeUiTest(size = Size(1280f, 300f)) {
+                setContent { CompositionLocalProvider(LocalWide provides true) { Box(Modifier.fillMaxSize().background(Am.TimelineBg)) { Timeline(state, Modifier.fillMaxSize()) } } }
+                fun shot(name: String): java.awt.image.BufferedImage {
+                    waitForIdle()
+                    Thread.sleep(2500)
+                    waitForIdle()
+                    return onRoot().captureToImage().toAwtImage().also { ImageIO.write(it, "png", File("build/ui-shots/timeline").also { d -> d.mkdirs() }.resolve("names-$name.png")) }
+                }
+                val on = shot("on")
+                runOnIdle { app.settings.audioClipNames = false }
+                val off = shot("off")
+                val changed = (0 until on.height).filter { y -> (184 until 1270).any { x -> on.getRGB(x, y) != off.getRGB(x, y) } }
+                assertTrue("rows $rows changed $changed", changed.isNotEmpty() && changed.last() - changed.first() < 28)
+                runOnIdle { app.settings.audioClipNames = true }
+                val back = shot("back")
+                assertTrue((184 until 1270).all { x -> changed.all { y -> on.getRGB(x, y) == back.getRGB(x, y) } })
+            }
+        } finally {
+            app.settings.audioClipNames = true
+            app.engine.close()
+        }
     }
 }
 

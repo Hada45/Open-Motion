@@ -28,6 +28,12 @@ class AlightLookMigrationTest {
         val mirror = migrate("""<effect id="com.alightcreative.effects.mirror"><property name="type" type="int" value="1" /><property name="blendMode" type="int" value="1" /><property name="offset" type="float" value="0.5" /><property name="alpha" type="float" value="0.75" /></effect>""")
         assertEquals("absent.mirror", mirror["id"])
         for ((name, value) in mapOf("angle" to 0f, "style" to 1f, "blend" to 1f, "offset" to 0.5f, "alpha" to 0.75f)) assertEquals(name, value, mirror.number(name), 1e-5f)
+        for ((mode, expected) in mapOf(0 to (0f to 1f), 1 to (1f to 0f), 2 to (2f to 0f), 3 to (0f to 0f), 4 to (0f to 2f))) {
+            val imported = migrate("""<effect id="com.alightcreative.effects.mirror"><property name="blendMode" type="int" value="$mode" /></effect>""")
+            assertEquals("blend of $mode", expected.first, imported.number("blend"), 1e-5f)
+            assertEquals("cover of $mode", expected.second, imported.number("cover"), 1e-5f)
+        }
+        assertEquals("a missing mode replaces the picture", 1f, migrate("""<effect id="com.alightcreative.effects.mirror" />""").number("cover"), 0f)
         assertEquals(1f, migrate("""<effect id="com.alightcreative.effects.mirror" />""").number("style"), 0f)
         assertEquals(0f, catalog.definitions.single { it.key == "mirror" }.params.single { it.id == "blend" }.missingDefault.toFloat(), 0f)
     }
@@ -37,7 +43,7 @@ class AlightLookMigrationTest {
             val choke = migrate("""<effect id="$id" />""")
             assertEquals("absent.mattechoker", choke["id"])
             assertEquals(1f, choke.number("method"), 0f)
-            assertEquals(1f, choke.number("blur"), 0f)
+            assertEquals(4.5f, choke.number("blur"), 0f)
         }
         val method = catalog.definitions.single { it.key == "mattechoker" }.params.single { it.id == "method" }
         assertEquals(0f, method.default.toFloat(), 0f)

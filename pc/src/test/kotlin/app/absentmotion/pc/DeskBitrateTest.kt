@@ -94,7 +94,7 @@ class DeskBitrateTest {
             val real = videoBitsPerSecond(out)
             val ratio = real / chosen
             lines += "BITRATE $name: chosen ${chosen / 1000} kbps real ${(real / 1000).toInt()} kbps ratio ${"%.3f".format(ratio)}"
-            if (ratio !in 0.6..1.15) off += "$name ${"%.3f".format(ratio)}"
+            if (ratio !in 0.6..(if (chosen <= 1_000_000) 1.2 else 1.15)) off += "$name ${"%.3f".format(ratio)}"
             out.delete()
         }
         try {

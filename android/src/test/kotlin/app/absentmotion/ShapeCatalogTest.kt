@@ -16,8 +16,8 @@ class ShapeCatalogTest {
 
     private fun layerOf(entry: XmlNode) = Layer(XmlNode("shape", linkedMapOf("id" to "1") + entry.attrs, entry.children))
 
-    @Test fun parametricEntriesOfNineteenKindsThenThirtySevenTemplates() {
-        assertEquals(67, entries.size)
+    @Test fun parametricEntriesOfNineteenKindsThenThirtyEightTemplatesThenThePill() {
+        assertEquals(69, entries.size)
         val parametric = entries.takeWhile { !it["s"].isNullOrEmpty() }
         assertEquals(30, parametric.size)
         val ids = parametric.map { it["s"].orEmpty() }
@@ -28,10 +28,11 @@ class ShapeCatalogTest {
             val stored = entry.children.filter { it.name == "property" }.map { it["name"] }.toSet()
             assertTrue("${entry["name"]}: $stored not in $schema", schema.containsAll(stored))
         }
-        val templates = entries.drop(parametric.size)
+        val templates = entries.drop(parametric.size).dropLast(1)
+        assertEquals("the pill comes after everything, so nothing else moved", "Pill" to ".roundrect", entries.last()["name"] to entries.last()["s"])
         assertTrue("templates have no parametric id", templates.all { it["s"].isNullOrEmpty() })
         val outlines = templates.map { it["outlineShape"].orEmpty() }
-        assertEquals("template ids are unique", 37, outlines.toSet().size)
+        assertEquals("template ids are unique", 38, outlines.toSet().size)
         assertEquals("every template is known to the options schema", ShapeCatalog.templates, outlines.toSet())
         assertEquals("names are unique", entries.size, entries.map { it["name"] }.toSet().size)
         assertTrue("the outline is written when a layer is made, not stored twice", templates.all { it.child("path") == null })
@@ -71,7 +72,7 @@ class ShapeCatalogTest {
             assertTrue("${entry["name"]}: Round Corners never goes below 0", params.first().min == 0f)
         }
         for (id in listOf(".roundrect", ".callout.roundrect", ".stamp")) {
-            val params = ShapeCatalog.paramsFor(layerOf(entries.single { it["s"] == id }))
+            val params = ShapeCatalog.paramsFor(layerOf(entries.first { it["s"] == id }))
             assertEquals("$id keeps its own corner radius as Round Corners", "cornerRadius", params.first().prop)
             assertFalse("$id gets no second rounding", params.any { it.prop == "roundCorners" })
         }

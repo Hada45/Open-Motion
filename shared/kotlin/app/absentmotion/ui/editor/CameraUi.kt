@@ -1,5 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -94,15 +96,15 @@ internal fun CameraMovesSheet(state: EditorState, id: Long, onClose: () -> Unit)
         chosen = move
     }
     MotionSheet(stringResource(R.string.camera_moves), onClose) {
-        Text(stringResource(R.string.camera_moves_start, seconds(span?.first ?: start)), Modifier.fillMaxWidth().height(24.dp),
-            color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(stringResource(R.string.camera_moves_start, seconds(span?.first ?: start)), Modifier.fillMaxWidth().heightIn(min = 24.dp * textScale),
+            color = Am.OnDarkDim, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         TileGrid(CameraMove.entries) { move, modifier ->
             Tile(stringResource(move.label), move == chosen, modifier, { apply(move) }) { drawCameraMove(move, clock.value) }
         }
         DurationLine(ms, CAMERA_MOVE_MIN_MS, CAMERA_MOVE_MAX_MS, { ms = it; chosen?.let { move -> apply(move, "camera-move-duration") } }, state::endGesture)
         val short = span?.let { (from, to) -> to - from < ms } == true
         Text(if (short) stringResource(R.string.camera_moves_shortened, seconds(span.second - span.first)) else "",
-            Modifier.fillMaxWidth().height(40.dp), color = Warning, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2)
+            Modifier.fillMaxWidth().heightIn(min = 40.dp * textScale), color = Warning, fontSize = 13.sp, lineHeight = 17.sp)
     }
 }
 
@@ -125,7 +127,7 @@ private fun shotOf(move: CameraMove, clock: Float): Shot {
     }
 }
 
-private fun DrawScope.drawCameraMove(move: CameraMove, clock: Float) {
+internal fun DrawScope.drawCameraMove(move: CameraMove, clock: Float) {
     val shot = shotOf(move, clock)
     val w = size.width
     val h = size.height

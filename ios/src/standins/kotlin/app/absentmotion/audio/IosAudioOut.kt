@@ -3,6 +3,9 @@
 package app.absentmotion.audio
 
 import kotlinx.cinterop.*
+import platform.AVFAudio.AVAudioSession
+import platform.AVFAudio.outputLatency
+import platform.AVFAudio.setActive
 import platform.AudioToolbox.*
 import platform.CoreAudioTypes.*
 import platform.Foundation.NSCondition
@@ -12,7 +15,7 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.dateWithTimeIntervalSinceNow
 
-internal class IosAudioOut(private val rate: Int) {
+class IosAudioOut(private val rate: Int) {
     private val ring = FloatArray(rate / 2 * 2)
     private var start = 0
     private var filled = 0
@@ -24,6 +27,7 @@ internal class IosAudioOut(private val rate: Int) {
     @Volatile private var running = false
     @Volatile private var interrupted = false
     private var interruptions: platform.darwin.NSObjectProtocol? = null
+    private var unplugged: platform.darwin.NSObjectProtocol? = null
     private var disposed = false
     @Volatile var played = 0L
         private set
@@ -31,6 +35,9 @@ internal class IosAudioOut(private val rate: Int) {
     private var tapBytes = ByteArray(0)
     private var peak = 0f
     private var counted = 0
+    private val buffers = ArrayList<AudioQueueBufferRef>()
+    private val last = FloatArray(2)
+    private var rise = 0
 
     fun start(): Boolean {
         queueLock.lock()
@@ -63,7 +70,17 @@ internal class IosAudioOut(private val rate: Int) {
                     }
                 }
             }
+            if (unplugged == null) unplugged = NSNotificationCenter.defaultCenter.addObserverForName("AVAudioSessionRouteChangeNotification", null, null) { note ->
+                if ((note?.userInfo?.get("AVAudioSessionRouteChangeReasonKey") as? NSNumber)?.unsignedLongValue == 2uL) {
+                    app.absentmotion.ios.Main.post { app.absentmotion.ios.IosHost.state?.editor?.playing = false }
+                }
+            }
             interrupted = false
+            AVAudioSession.sharedInstance().setActive(true, null)
+            if (!running) queue?.let { q ->
+                running = true
+                buffers.forEach { fill(it); AudioQueueEnqueueBuffer(q, it, 0u, null) }
+            }
             running = AudioQueueStart(queue, null) == 0
             return running
         } finally {
@@ -75,7 +92,7 @@ internal class IosAudioOut(private val rate: Int) {
         queueLock.lock()
         try {
             running = false
-            queue?.let { AudioQueuePause(it) }
+            queue?.let { AudioQueueStop(it, true) }
         } finally {
             queueLock.unlock()
         }
@@ -94,6 +111,8 @@ internal class IosAudioOut(private val rate: Int) {
             running = false
             interruptions?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
             interruptions = null
+            unplugged?.let { NSNotificationCenter.defaultCenter.removeObserver(it) }
+            unplugged = null
             queue?.let {
                 AudioQueuePause(it)
                 AudioQueueDispose(it, true)
@@ -148,12 +167,21 @@ internal class IosAudioOut(private val rate: Int) {
         val want = (buffer.pointed.mAudioDataBytesCapacity.toInt() / 8) * 2
         state.lock()
         val n = minOf(want, filled)
-        for (k in 0 until n) data[k] = ring[(start + k) % ring.size]
+        for (k in 0 until n) {
+            val level = if (rise < RISE) (rise + 1f) / RISE else 1f
+            data[k] = ring[(start + k) % ring.size] * level
+            if (k and 1 == 1 && rise < RISE) rise++
+        }
         start = (start + n) % ring.size
         filled -= n
         state.broadcast()
         state.unlock()
-        for (k in n until want) data[k] = 0f
+        if (n >= 2) { last[0] = data[n - 2]; last[1] = data[n - 1] }
+        if (n < want) rise = 0
+        for (k in n until want) {
+            last[k and 1] *= 0.96f
+            data[k] = last[k and 1]
+        }
         if (kotlin.native.Platform.isDebugBinary) measure(data, want)
         played += n / 2
         buffer.pointed.mAudioDataByteSize = (want * 4).toUInt()
@@ -190,20 +218,27 @@ internal class IosAudioOut(private val rate: Int) {
         val made = alloc<AudioQueueRefVar>()
         if (AudioQueueNewOutput(format.ptr, staticCFunction(::refill), self.asCPointer(), null, null, 0u, made.ptr) != 0) return false
         val q = made.value ?: return false
-        repeat(3) {
+        buffers.clear()
+        repeat(BUFFERS) {
             val buffer = alloc<AudioQueueBufferRefVar>()
-            if (AudioQueueAllocateBuffer(q, (rate / 100 * 8).toUInt(), buffer.ptr) == 0) {
-                buffer.value?.let { b -> fill(b); AudioQueueEnqueueBuffer(q, b, 0u, null) }
-            }
+            if (AudioQueueAllocateBuffer(q, (rate / 1000 * BUFFER_MS * 8).toUInt(), buffer.ptr) == 0) buffer.value?.let(buffers::add)
         }
         queue = q
         true
     }
 
-    internal fun refilled(queue: AudioQueueRef?, buffer: AudioQueueBufferRef) = autoreleasepool {
-        if (closed) return@autoreleasepool
+    fun refilled(queue: AudioQueueRef?, buffer: AudioQueueBufferRef) = autoreleasepool {
+        if (closed || !running) return@autoreleasepool
         fill(buffer)
         AudioQueueEnqueueBuffer(queue, buffer, 0u, null)
+    }
+
+    companion object {
+        private const val BUFFERS = 4
+        private const val BUFFER_MS = 20
+        private const val RISE = 96
+
+        fun latencyNs(): Long = (BUFFERS - 1) * BUFFER_MS * 1_000_000L + (AVAudioSession.sharedInstance().outputLatency * 1e9).toLong()
     }
 }
 

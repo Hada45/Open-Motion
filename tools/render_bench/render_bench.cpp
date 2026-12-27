@@ -90,6 +90,12 @@ void SyntheticModel() {
 
 }
 
+template <class Effects, class Runtime>
+void newer(Effects& fx, Runtime& runtime) {
+    if constexpr (requires { fx.overhang; }) fx.overhang = [&](const am::Layer& l, double timeMs) { return runtime.overhang(l, timeMs); };
+    if constexpr (requires { fx.glow; }) fx.glow = [&](const am::Layer& l, double timeMs) { return runtime.glow(l, timeMs); };
+}
+
 int main(int argc, char** argv) {
     if (argc < 7) {
         std::fprintf(stderr, "usage: render_bench effects.txt scene.xml scale runs outdir|- frameMs...\n");
@@ -148,10 +154,21 @@ int main(int argc, char** argv) {
 #ifdef RENDER_BENCH_STEADY
     fx.steady = [&](const am::Layer& l, float from, float to) { return runtime.steady(l, from, to); };
 #endif
+    fx.spills = [&](const am::Layer& l, double t) { return runtime.spills(l, t); };
+    fx.reach = [&](const am::Layer& l, double t) { return runtime.reach(l, t); };
+    fx.wraps = [&](const am::Layer& l) { return runtime.wraps(l); };
+    newer(fx, runtime);
+    fx.turn = [&](const am::Layer& l, double t, SkPoint* corners) { return runtime.turnCorners(l, t, corners); };
+#ifdef RENDER_BENCH_CLOCKED
+    fx.clocked = [&](const am::Layer& l, float t) { return runtime.clocked(l, t); };
+#endif
     long breaks = 0;
     const std::function<void()> each = [&] { breaks++; };
     am::SetCameraView(true);
     am::SetFastShutterBlur(std::getenv("AM_FAST") != nullptr);
+#ifdef RENDER_BENCH_SMALL
+    am::SetSmallEffects(std::getenv("AM_FAST") != nullptr);
+#endif
     std::vector<uint8_t> pixels((size_t)width * height * 4);
     for (int run = 0; run <= runs; run++) {
         std::printf("{\"run\":%d,\"ms\":[", run);

@@ -12,7 +12,7 @@ CATEGORIES = {"color", "drawing", "blur", "distort", "procedural", "3d", "move",
 KINDS = {"float", "angle", "point", "color", "switch", "choice", "text"}
 UNIFORM = re.compile(r"^\s*(?:layout\([^)]*\)\s*)?uniform\s+(\w+)\s+(\w+)\s*;", re.M)
 UNIFORM_TYPES = {"float": {"float"}, "angle": {"float"}, "choice": {"float"}, "switch": {"float"}, "point": {"float2"}, "color": {"float4", "half4"}, "text": set()}
-RESERVED = {"image", "size", "time", "screen", "layer", "fromLayer", "toLayer", "duration", "cycles", "orient", "paletteSize", "paletteSpread", "swatches",
+RESERVED = {"image", "size", "time", "screen", "layer", "fromLayer", "toLayer", "imported", "enlarged", "content", "duration", "cycles", "orient", "paletteSize", "paletteSpread", "swatches",
             "beat", "beatTime", "beatIndex", "glyphCount", "glyphColumns", "glyphCell", "visible", "pixel", "sourceInset", "cropped"}
 
 
@@ -89,9 +89,14 @@ def lint(path, problems, standard):
                 here(f"{pid}: parameter with no uniform in the shader (it does nothing)")
             elif kind in UNIFORM_TYPES and uniforms[pid] not in UNIFORM_TYPES[kind]:
                 here(f"{pid}: {kind} parameter but the uniform is {uniforms[pid]}")
+        if effect.get("sides") and {name: kind for kind, name in UNIFORM.findall(effect["sides"])} != uniforms:
+            here("the shader for its own sides has other inputs")
         for name, kind in uniforms.items():
             if kind != "shader" and name not in ids and name not in standard:
                 here(f"uniform {name} has no parameter and is not a standard input (always 0)")
+        for name in re.findall(r"float (\w+)\(float2 \w+\) \{(?:(?!\n\}).)*?fract\(sin\(", sksl, re.S):
+            if re.search(rf"\b{name}\(\w+ \+ float2\([01][.0]*, [01][.0]*\)\)", sksl):
+                here(f"{name}(i + float2(...)) shows seams on some graphics chips, write {name}(floor(i + float2(...) + 0.5))")
     for preset in effect.get("presets", []):
         for pid, value in preset.get("params", {}).items():
             if pid not in ids:

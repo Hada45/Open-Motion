@@ -79,7 +79,26 @@
      1
     ]
    }
+  },
+  {
+   "id": "cover",
+   "label": "Copy",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Over",
+    "Replace",
+    "Under"
+   ],
+   "when": {
+    "style": [
+     1
+    ],
+    "blend": [
+     0
+    ]
+   }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float angle;\nuniform float2 center;\nuniform float style;\nuniform float alpha;\nuniform float offset;\nuniform float blend;\n\nhalf4 main(float2 coord) {\n    float theta = radians(angle);\n    float2 d = float2(cos(theta), sin(theta));\n    float2 normal = float2(-sin(theta), cos(theta));\n    float2 c = center * size;\n    float2 v = coord - c;\n    if (style > 0.5) {\n        half4 src = image.eval(coord);\n        half4 copy = image.eval(c + reflect(v, normal) - normal * offset * dot(abs(normal), size));\n        half a = half(max(alpha, 0.0));\n        if (blend > 0.5) {\n            half3 base = unpremul(src).rgb;\n            half3 other = unpremul(copy).rgb;\n            half3 mixed = blend < 1.5 ? base * other : base + other - base * other;\n            return half4(clamp(mix(base, mixed, a), 0.0, 1.0) * src.a, src.a);\n        }\n        half4 o = copy * a + src * (1.0 - copy.a * a);\n        half oa = clamp(o.a, 0.0, 1.0);\n        return half4(clamp(o.rgb, 0.0, oa), oa);\n    }\n    float side = dot(v, normal);\n    float2 sc = coord;\n    if (side < 0.0) {\n        sc = c + reflect(v, normal);\n    }\n    return image.eval(sc);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float angle;\nuniform float2 center;\nuniform float style;\nuniform float alpha;\nuniform float offset;\nuniform float blend;\nuniform float cover;\nuniform float imported;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\n\nhalf4 main(float2 coord) {\n    float theta = radians(angle);\n    float2 d = float2(cos(theta), sin(theta));\n    float2 normal = float2(-sin(theta), cos(theta));\n    float2 c = center * size;\n    float2 v = coord - c;\n    if (style > 0.5) {\n        half4 src = image.eval(coord);\n        float2 from = c + reflect(v, normal) - normal * offset * dot(abs(normal), size);\n        if (imported > 0.5) {\n            float2 box = max(layer, float2(1.0));\n            float2 at = (toLayer * float3(coord, 1.0)).xy / box - center;\n            from = (fromLayer * float3((center + reflect(at, normal) - normal * offset) * box, 1.0)).xy;\n        }\n        half4 copy = image.eval(from);\n        half a = half(max(alpha, 0.0));\n        if (blend > 0.5) {\n            half3 base = unpremul(src).rgb;\n            half3 other = unpremul(copy).rgb;\n            half3 mixed = blend < 1.5 ? base * other : base + other - base * other;\n            return half4(clamp(mix(base, mixed, a), 0.0, 1.0) * src.a, src.a);\n        }\n        half4 o = cover > 1.5 ? src + copy * a * (1.0 - src.a) : cover > 0.5 ? mix(src, copy, a) : copy * a + src * (1.0 - copy.a * a);\n        half oa = clamp(o.a, 0.0, 1.0);\n        return half4(clamp(o.rgb, 0.0, oa), oa);\n    }\n    float side = dot(v, normal);\n    float2 sc = coord;\n    if (side < 0.0) {\n        sc = c + reflect(v, normal);\n    }\n    return image.eval(sc);\n}"
 }

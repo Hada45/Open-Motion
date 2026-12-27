@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -74,7 +75,7 @@ fun AppDialog(
         val shown = remember { Animatable(0f) }
         LaunchedEffect(Unit) { shown.animateTo(1f, tween(WindowFadeMs, easing = Motion.EaseOut)) }
         BoxWithConstraints(
-            Modifier.fillMaxSize().pointerInput(outside) { detectTapGestures(onLongPress = {}) { if (outside && Scrims.closes) dismiss() } }.padding(24.dp),
+            Modifier.fillMaxSize().imePadding().pointerInput(outside) { detectTapGestures(onLongPress = {}) { if (outside && Scrims.closes) dismiss() } }.padding(24.dp),
             contentAlignment = Alignment.Center,
         ) {
             val shape = RoundedCornerShape(26.dp)

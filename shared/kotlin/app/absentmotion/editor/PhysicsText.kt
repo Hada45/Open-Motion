@@ -32,7 +32,6 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal const val TEXT_PHYSICS_EFFECT = "absent.textphysics"
 
 internal fun hasTextPhysics(node: XmlNode): Boolean {
     if (node.name == "effect" && node["id"] == TEXT_PHYSICS_EFFECT && node["hidden"] != "true") return true
@@ -155,7 +154,7 @@ internal class PhysicsTextCache(private val maxEntries: Int = 8) {
             else -> return TextPhysicsCollider.ScreenEdges(scene.width.toDouble(), scene.height.toDouble())
         }
         if (colliderLayer == null) return TextPhysicsCollider.Floor(params.floorY)
-        val unlocked = if (colliderLayer.locked) colliderLayer.copy(node = colliderLayer.node.with("locked", null)) else colliderLayer
+        val unlocked = if (colliderLayer.locked) colliderLayer.copy(node = colliderLayer.node.with("lock", null)) else colliderLayer
         val first = scene.frameAt(params.startMs.toInt()).coerceIn(0, scene.lastFrame.coerceAtLeast(0))
         val last = maxOf(first, scene.lastFrame, scene.lastShownFrame(unlocked.endTime)).coerceAtLeast(first)
         val outline = if (unlocked.kind == "text") {
@@ -346,11 +345,11 @@ private val NonPhysicsLayerKinds = setOf("audio", "camera", "light")
 private val BodyTransformNames = setOf("location", "rotation", "scale", "pivot", "tilt", "skew")
 private val BodyShapeKinds = setOf("shape", "drawing", "text", "embedScene")
 
-private fun colliderLocalPart(effect: XmlNode, t: Float, sx: Double, sy: Double): List<PVertex>? {
+private fun colliderLocalPart(layer: Layer, effect: XmlNode, t: Float, sx: Double, sy: Double): List<PVertex>? {
     fun number(name: String, fallback: Float) = effect.effectProperty(name)?.valueAt(t)?.finiteFloat() ?: fallback
     val w = number("width", 200f).coerceAtLeast(1f) / 2.0
     val h = number("height", 200f).coerceAtLeast(1f) / 2.0
-    val raw = when (number("shape", 0f).roundToInt()) {
+    val raw = effect.fittedOutline(layer, t)?.let { p -> List(p.size / 2) { PVertex(p[2 * it] * sx, p[2 * it + 1] * sy) } } ?: when (number("shape", 0f).roundToInt()) {
         1 -> listOf(
             PVertex(0.0, -h * sy),
             PVertex(w * sx, h * sy),
@@ -419,7 +418,7 @@ internal fun physicsBody(scene: Scene, layer: Layer, first: Int, last: Int, outl
         PhysicsPose(q.x - ux * cos(a) + uy * sin(a), q.y - ux * sin(a) - uy * cos(a), q.rot.toDouble())
     }
     if (colliderEffects.isNotEmpty()) {
-        if (colliderEffects.size == 1) {
+        if (colliderEffects.size == 1 && colliderEffects[0].fittedOutline(at, at.t) == null) {
             val effect = colliderEffects[0]
             val shapeKind = (effect.effectProperty("shape")?.valueAt(at.t)?.finiteFloat() ?: 0f).roundToInt()
             val cw = abs((effect.effectProperty("width")?.valueAt(at.t)?.finiteFloat() ?: 200f).coerceAtLeast(1f).toDouble() * place.sx)
@@ -432,7 +431,7 @@ internal fun physicsBody(scene: Scene, layer: Layer, first: Int, last: Int, outl
                 return PhysicsBody(layer.id, PhysicsShape.Circle, cw, cw, x, y, angle, start, end, fixed = true, source = source)
             }
         }
-        val parts = colliderEffects.mapNotNull { colliderLocalPart(it, at.t, place.sx.toDouble(), place.sy.toDouble()) }
+        val parts = colliderEffects.mapNotNull { colliderLocalPart(at, it, at.t, place.sx.toDouble(), place.sy.toDouble()) }
         if (parts.isEmpty()) return null
         val vertices = parts.flatten()
         val mw = vertices.maxOf { it.x } - vertices.minOf { it.x }

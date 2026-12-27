@@ -46,13 +46,17 @@ The catalog has 150 font families. 50 of them are built into the app. The other 
 - **Languages**: All Languages or one of sixteen scripts such as Arabic, Cyrillic, Greek, Hebrew, Japanese, Korean, Chinese, Thai, Vietnamese and Latin.
 - **Import Fonts**.
 
-The search field at the top is labeled "Type here to search". The star on a font marks it as a favorite.
+The search field at the top is labeled "Type here to search". The star on a font marks it as a favorite. The **Recent** chip lists the fonts you chose lately, the most used first, up to 30. Each font in the grid shows the first line of your text (up to 24 characters), so you see your own words in every font. When the text is empty, it shows the sample "Abcdefg".
 
-While you search, a row of chips under the field shows **All**, **Imported**, **App**, **Device** and **Google Fonts**; pick one to see only that source. Results come in this order: your imported fonts, the app's fonts, fonts already on this device, then a line labeled **Google Fonts** with the matching families from all of Google Fonts. The Google Fonts list needs an internet connection the first time (it is then kept for a week); without one, that section is simply missing. Tap a Google Fonts family to download its regular style and use it. Typing in the search is never sent anywhere: only the list and the font you choose are loaded from Google.
+While you search, a row of chips under the field shows **All**, **Recent**, **Imported**, **App**, **Device** and **Google Fonts**; pick one to see only that source. Results come in this order: your imported fonts, the app's fonts, fonts already on this device, then a line labeled **Google Fonts** with the matching families from all of Google Fonts. The Google Fonts list needs an internet connection the first time (it is then kept for a week); without one, that section is simply missing. Tap a Google Fonts family to download its regular style and use it. Typing in the search is never sent anywhere: only the list and the font you choose are loaded from Google.
 
 ### Your own fonts
 
-**Import Fonts** lets you pick font files (TTF, OTF, TTC, WOFF or WOFF2) from your phone. Imported fonts of one family in different weights work together: **Weight** switches between them. If a file cannot be used, a list says which ones failed. You can also pick a .zip file: every font inside it is imported. The font list ends with "Find more fonts on DaFont", which opens the DaFont website in your browser at your current search (AbsentMotion never downloads from DaFont itself): download a font there, import its .zip here, and check its licence before using it in a published video. Press and hold an imported font to remove it.
+**Import Fonts** lets you pick font files (TTF, OTF, TTC, WOFF or WOFF2) from your phone. Imported fonts of one family in different weights work together: **Weight** switches between them. If a file cannot be used, a list says which ones failed. You can also pick a .zip file: every font inside it is imported. The font list ends with **Find more fonts on DaFont**. It searches DaFont inside the app: tap **Add** to download a font and use it at once. Every font has its own licence, so check it before you use the font in a published video. Press and hold an imported font to remove it. Further down, **More fonts on online-fonts.com** opens that website: download a font there, then add it with **Import Fonts**.
+
+### Adjust Text
+
+**Adjust Text** is a tile in the tools of a text layer. It shows one slider for each variable setting of the font: **Weight** first, then others the font has, such as width or slant. The diamond next to a slider adds a keyframe, so the letters can change over time. If the font has nothing to adjust, the panel says "This font has nothing to adjust. Variable fonts do."
 
 ## Animate text
 

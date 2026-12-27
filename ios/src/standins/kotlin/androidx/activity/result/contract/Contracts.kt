@@ -19,7 +19,7 @@ private fun kindOf(request: PickVisualMediaRequest): Int = when (val type = requ
     else -> 0
 }
 
-object ActivityResultContracts {
+@kotlin.native.ObjCName("JavaContractActivityResultContracts") object ActivityResultContracts {
     class OpenDocument : ActivityResultContract<Array<String>, Uri?>() {
         override fun launch(input: Array<String>, done: (Uri?) -> Unit) = IosPick.files(input.toList(), false) { done(it.firstOrNull()) }
     }

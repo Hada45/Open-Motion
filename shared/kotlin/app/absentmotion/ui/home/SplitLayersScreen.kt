@@ -20,6 +20,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +62,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
@@ -499,7 +502,7 @@ internal fun SplitPartsView(
                     if (frame != null) Image(frame.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
                 }
                 val anchor = previewMenu?.second ?: IntOffset.Zero
-                Box(Modifier.offset { anchor }.size(1.dp)) {
+                Box(Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft).absoluteOffset { anchor }.size(1.dp)) {
                     RefMenu(previewMenu != null, { previewMenu = null }, Am.Card, RoundedCornerShape(14.dp), Modifier.width(160.dp)) {
                         val editPart = previewMenu?.first
                         if (editPart != null && currentOnEdit != null) {
@@ -535,40 +538,28 @@ internal fun SplitPartsView(
     }
 }
 
-@Composable
-internal fun SplitPartEditor(
-    session: SplitEditSession,
-    addMode: Boolean,
-    brushSize: Float,
-    onAddModeChange: (Boolean) -> Unit,
-    onBrushSizeChange: (Float) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val part = checkNotNull(session.result).parts[session.partIndex]
-    val tint = Color(SPLIT_PART_TINTS[session.partIndex % SPLIT_PART_TINTS.size])
-    var editTick by remember(session) { mutableIntStateOf(0) }
-    val canvasBitmap = remember(session) { Bitmap.createBitmap(session.displayWidth, session.displayHeight, Bitmap.Config.ARGB_8888) }
-    var image by remember(session) {
+internal class SplitEditView(val session: SplitEditSession) {
+    private val canvasBitmap = Bitmap.createBitmap(session.displayWidth, session.displayHeight, Bitmap.Config.ARGB_8888)
+    var editTick by mutableIntStateOf(0)
+    var image by mutableStateOf(run {
         canvasBitmap.setPixels(session.displayPixels, 0, session.displayWidth, 0, 0, session.displayWidth, session.displayHeight)
-        mutableStateOf(canvasBitmap.asImageBitmap())
-    }
-    LaunchedEffect(session, editTick) {
+        canvasBitmap.asImageBitmap()
+    })
+        private set
+    var zoom by mutableFloatStateOf(1f)
+    var pan by mutableStateOf(Offset.Zero)
+    var spaceHeld by mutableStateOf(false)
+    var cursorPos by mutableStateOf<Offset?>(null)
+    var panning by mutableStateOf(false)
+    var addMode = true
+    var brushSize = 0.055f
+
+    fun refresh() {
         if (editTick > 0) {
             canvasBitmap.setPixels(session.displayPixels, 0, session.displayWidth, 0, 0, session.displayWidth, session.displayHeight)
             image = canvasBitmap.asImageBitmap()
         }
     }
-    var zoom by remember(session) { mutableFloatStateOf(1f) }
-    var pan by remember(session) { mutableStateOf(Offset.Zero) }
-    var spaceHeld by remember { mutableStateOf(false) }
-    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
-    var cursorPos by remember { mutableStateOf<Offset?>(null) }
-    var panning by remember { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
-    if (PlatformFeatures.desktop) LaunchedEffect(session) { runCatching { focusRequester.requestFocus() } }
-    val latestAdd by rememberUpdatedState(addMode)
-    val latestBrush by rememberUpdatedState(brushSize)
-    val latestSpace by rememberUpdatedState(spaceHeld)
 
     fun drawnRect(cw: Float, ch: Float): Rect {
         if (cw <= 0f || ch <= 0f) return Rect.Zero
@@ -594,6 +585,135 @@ internal fun SplitPartEditor(
         zoom = nextZoom
         pan = if (nextZoom <= 1.001f) Offset.Zero else Offset(rawPan.x.coerceIn(-limitX, limitX), rawPan.y.coerceIn(-limitY, limitY))
     }
+}
+
+internal suspend fun PointerInputScope.splitEditGestures(view: SplitEditView) {
+    val session = view.session
+    awaitEachGesture {
+        var first = awaitPointerEvent(PointerEventPass.Initial)
+        while (first.type != PointerEventType.Press) {
+            if (first.type == PointerEventType.Move) view.cursorPos = first.changes.firstOrNull()?.position
+            else if (first.type == PointerEventType.Exit) view.cursorPos = null
+            first = awaitPointerEvent(PointerEventPass.Initial)
+        }
+        val cw = size.width.toFloat()
+        val ch = size.height.toFloat()
+        var navigating = first.buttons.isTertiaryPressed || (view.spaceHeld && first.buttons.isPrimaryPressed) ||
+            first.changes.count { it.pressed && it.type == PointerType.Touch } > 1
+        view.panning = navigating
+        var strokeActive = false
+        var prevNorm: Pair<Float, Float>? = null
+        var lastDrawMs = 0L
+        fun toNorm(p: Offset): Pair<Float, Float>? {
+            val r = view.drawnRect(cw, ch)
+            if (r.width <= 0f || r.height <= 0f) return null
+            return ((p.x - r.left) / r.width) to ((p.y - r.top) / r.height)
+        }
+        if (navigating) {
+            first.changes.forEach { it.consume() }
+        } else if (first.changes.isNotEmpty()) {
+            val startPos = first.changes.first().position
+            view.cursorPos = startPos
+            val startNorm = toNorm(startPos)
+            if (startNorm != null) {
+                session.beginStroke()
+                strokeActive = true
+                prevNorm = startNorm
+                session.paintSegment(startNorm.first, startNorm.second, startNorm.first, startNorm.second, view.brushSize, view.addMode)
+                view.editTick++
+                lastDrawMs = first.changes.first().uptimeMillis
+            }
+            first.changes.forEach { it.consume() }
+        }
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            val pressed = event.changes.filter { it.pressed }
+            val wantNav = navigating || event.buttons.isTertiaryPressed ||
+                pressed.count { it.type == PointerType.Touch } > 1
+            if (wantNav && !navigating) {
+                navigating = true
+                view.panning = true
+                if (strokeActive) {
+                    session.abortStroke()
+                    strokeActive = false
+                    prevNorm = null
+                    view.editTick++
+                }
+            }
+            if (navigating) {
+                val centroid = event.calculateCentroid(useCurrent = false)
+                if (centroid.isSpecified) view.zoomAndPan(centroid, event.calculateZoom(), event.calculatePan(), cw, ch)
+                event.changes.forEach { it.consume() }
+            } else if (strokeActive) {
+                val active = pressed.firstOrNull() ?: event.changes.firstOrNull()
+                if (active != null && active.pressed) {
+                    view.cursorPos = active.position
+                    active.historical.forEach { h ->
+                        val nextNorm = toNorm(h.position)
+                        val prev = prevNorm
+                        if (prev != null && nextNorm != null) {
+                            session.paintSegment(prev.first, prev.second, nextNorm.first, nextNorm.second, view.brushSize, view.addMode)
+                            prevNorm = nextNorm
+                        }
+                    }
+                    val nextNorm = toNorm(active.position)
+                    val prev = prevNorm
+                    if (prev != null && nextNorm != null) {
+                        session.paintSegment(prev.first, prev.second, nextNorm.first, nextNorm.second, view.brushSize, view.addMode)
+                        prevNorm = nextNorm
+                    }
+                    if (active.uptimeMillis - lastDrawMs >= 20L) {
+                        view.editTick++
+                        lastDrawMs = active.uptimeMillis
+                    }
+                    active.consume()
+                }
+            }
+        } while (pressed.isNotEmpty())
+        view.panning = false
+        if (strokeActive) {
+            session.finishStroke()
+            view.editTick++
+        }
+        if (!PlatformFeatures.desktop) view.cursorPos = null
+    }
+}
+
+internal fun DrawScope.drawSplitEdit(view: SplitEditView) {
+    val r = view.drawnRect(size.width, size.height)
+    if (r.width >= 1f && r.height >= 1f) {
+        drawImage(
+            view.image,
+            dstOffset = IntOffset(r.left.roundToInt(), r.top.roundToInt()),
+            dstSize = IntSize(r.width.roundToInt().coerceAtLeast(1), r.height.roundToInt().coerceAtLeast(1)),
+        )
+        val at = view.cursorPos
+        if (at != null && !view.panning) {
+            val radius = view.brushSize * minOf(r.width, r.height) * 0.5f
+            drawCircle(Color.Black.copy(alpha = 0.55f), radius = radius + 1.dp.toPx(), center = at, style = Stroke(2.dp.toPx()))
+            drawCircle(Color.White.copy(alpha = 0.9f), radius = radius, center = at, style = Stroke(1.5.dp.toPx()))
+        }
+    }
+}
+
+@Composable
+internal fun SplitPartEditor(
+    session: SplitEditSession,
+    addMode: Boolean,
+    brushSize: Float,
+    onAddModeChange: (Boolean) -> Unit,
+    onBrushSizeChange: (Float) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val part = checkNotNull(session.result).parts[session.partIndex]
+    val tint = Color(SPLIT_PART_TINTS[session.partIndex % SPLIT_PART_TINTS.size])
+    val view = remember(session) { SplitEditView(session) }
+    LaunchedEffect(session, view.editTick) { view.refresh() }
+    var canvasSize by remember { mutableStateOf(IntSize.Zero) }
+    val focusRequester = remember { FocusRequester() }
+    if (PlatformFeatures.desktop) LaunchedEffect(session) { runCatching { focusRequester.requestFocus() } }
+    view.addMode = addMode
+    view.brushSize = brushSize
 
     Column(
         modifier
@@ -601,7 +721,7 @@ internal fun SplitPartEditor(
             .focusable()
             .onPreviewKeyEvent { event ->
                 if (event.key == Key.Spacebar) {
-                    spaceHeld = event.type == KeyEventType.KeyDown
+                    view.spaceHeld = event.type == KeyEventType.KeyDown
                     true
                 } else false
             },
@@ -610,9 +730,9 @@ internal fun SplitPartEditor(
             Box(Modifier.size(12.dp).clip(CircleShape).background(tint))
             Spacer(Modifier.width(8.dp))
             Text(part.name, Modifier.weight(1f), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            EditorIconButton(ChromeIcons.Undo, stringResource(R.string.draw_undo), session.canUndo) { if (session.undo()) editTick++ }
+            EditorIconButton(ChromeIcons.Undo, stringResource(R.string.draw_undo), session.canUndo) { if (session.undo()) view.editTick++ }
             Spacer(Modifier.width(4.dp))
-            EditorIconButton(ChromeIcons.Redo, stringResource(R.string.draw_redo), session.canRedo) { if (session.redo()) editTick++ }
+            EditorIconButton(ChromeIcons.Redo, stringResource(R.string.draw_redo), session.canRedo) { if (session.redo()) view.editTick++ }
         }
         Box(
             Modifier.weight(1f).fillMaxWidth()
@@ -623,115 +743,11 @@ internal fun SplitPartEditor(
                 .splitCheckerboard(8.dp, Am.homeIsLight)
                 .border(1.dp, Am.HomeLine, RoundedCornerShape(12.dp))
                 .then(if (PlatformFeatures.desktop) previewWheel { delta, at, _, _, _ ->
-                    zoomAndPan(at, exp(-delta.y * 0.12f), Offset.Zero, canvasSize.width.toFloat(), canvasSize.height.toFloat())
+                    view.zoomAndPan(at, exp(-delta.y * 0.12f), Offset.Zero, canvasSize.width.toFloat(), canvasSize.height.toFloat())
                 } else Modifier)
-                .pointerInput(session) {
-                    awaitEachGesture {
-                        var first = awaitPointerEvent(PointerEventPass.Initial)
-                        while (first.type != PointerEventType.Press) {
-                            if (first.type == PointerEventType.Move) cursorPos = first.changes.firstOrNull()?.position
-                            else if (first.type == PointerEventType.Exit) cursorPos = null
-                            first = awaitPointerEvent(PointerEventPass.Initial)
-                        }
-                        val cw = size.width.toFloat()
-                        val ch = size.height.toFloat()
-                        var navigating = first.buttons.isTertiaryPressed || (latestSpace && first.buttons.isPrimaryPressed) ||
-                            first.changes.count { it.pressed && it.type == PointerType.Touch } > 1
-                        panning = navigating
-                        var strokeActive = false
-                        var prevNorm: Pair<Float, Float>? = null
-                        var lastDrawMs = 0L
-                        fun toNorm(p: Offset): Pair<Float, Float>? {
-                            val r = drawnRect(cw, ch)
-                            if (r.width <= 0f || r.height <= 0f) return null
-                            return ((p.x - r.left) / r.width) to ((p.y - r.top) / r.height)
-                        }
-                        if (navigating) {
-                            first.changes.forEach { it.consume() }
-                        } else if (first.changes.isNotEmpty()) {
-                            val startPos = first.changes.first().position
-                            cursorPos = startPos
-                            val startNorm = toNorm(startPos)
-                            if (startNorm != null) {
-                                session.beginStroke()
-                                strokeActive = true
-                                prevNorm = startNorm
-                                session.paintSegment(startNorm.first, startNorm.second, startNorm.first, startNorm.second, latestBrush, latestAdd)
-                                editTick++
-                                lastDrawMs = first.changes.first().uptimeMillis
-                            }
-                            first.changes.forEach { it.consume() }
-                        }
-                        do {
-                            val event = awaitPointerEvent(PointerEventPass.Initial)
-                            val pressed = event.changes.filter { it.pressed }
-                            val wantNav = navigating || event.buttons.isTertiaryPressed ||
-                                pressed.count { it.type == PointerType.Touch } > 1
-                            if (wantNav && !navigating) {
-                                navigating = true
-                                panning = true
-                                if (strokeActive) {
-                                    session.abortStroke()
-                                    strokeActive = false
-                                    prevNorm = null
-                                    editTick++
-                                }
-                            }
-                            if (navigating) {
-                                val centroid = event.calculateCentroid(useCurrent = false)
-                                if (centroid.isSpecified) zoomAndPan(centroid, event.calculateZoom(), event.calculatePan(), cw, ch)
-                                event.changes.forEach { it.consume() }
-                            } else if (strokeActive) {
-                                val active = pressed.firstOrNull() ?: event.changes.firstOrNull()
-                                if (active != null && active.pressed) {
-                                    cursorPos = active.position
-                                    active.historical.forEach { h ->
-                                        val nextNorm = toNorm(h.position)
-                                        val prev = prevNorm
-                                        if (prev != null && nextNorm != null) {
-                                            session.paintSegment(prev.first, prev.second, nextNorm.first, nextNorm.second, latestBrush, latestAdd)
-                                            prevNorm = nextNorm
-                                        }
-                                    }
-                                    val nextNorm = toNorm(active.position)
-                                    val prev = prevNorm
-                                    if (prev != null && nextNorm != null) {
-                                        session.paintSegment(prev.first, prev.second, nextNorm.first, nextNorm.second, latestBrush, latestAdd)
-                                        prevNorm = nextNorm
-                                    }
-                                    if (active.uptimeMillis - lastDrawMs >= 20L) {
-                                        editTick++
-                                        lastDrawMs = active.uptimeMillis
-                                    }
-                                    active.consume()
-                                }
-                            }
-                        } while (pressed.isNotEmpty())
-                        panning = false
-                        if (strokeActive) {
-                            session.finishStroke()
-                            editTick++
-                        }
-                        if (!PlatformFeatures.desktop) cursorPos = null
-                    }
-                },
+                .pointerInput(session) { splitEditGestures(view) },
         ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val r = drawnRect(size.width, size.height)
-                if (r.width >= 1f && r.height >= 1f) {
-                    drawImage(
-                        image,
-                        dstOffset = IntOffset(r.left.roundToInt(), r.top.roundToInt()),
-                        dstSize = IntSize(r.width.roundToInt().coerceAtLeast(1), r.height.roundToInt().coerceAtLeast(1)),
-                    )
-                    val at = cursorPos
-                    if (at != null && !panning) {
-                        val radius = latestBrush * minOf(r.width, r.height) * 0.5f
-                        drawCircle(Color.Black.copy(alpha = 0.55f), radius = radius + 1.dp.toPx(), center = at, style = Stroke(2.dp.toPx()))
-                        drawCircle(Color.White.copy(alpha = 0.9f), radius = radius, center = at, style = Stroke(1.5.dp.toPx()))
-                    }
-                }
-            }
+            Canvas(Modifier.fillMaxSize()) { drawSplitEdit(view) }
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -778,8 +794,7 @@ private fun EditorModePill(label: String, selected: Boolean, modifier: Modifier 
     }
 }
 
-private fun Modifier.splitCheckerboard(cell: Dp, light: Boolean): Modifier = drawWithCache {
-    val c = cell.toPx()
+internal fun DrawScope.drawSplitChecker(c: Float, light: Boolean) {
     val dark = Path()
     for (row in 0 until (size.height / c).toInt() + 1) {
         for (col in 0 until (size.width / c).toInt() + 1) {
@@ -788,11 +803,11 @@ private fun Modifier.splitCheckerboard(cell: Dp, light: Boolean): Modifier = dra
     }
     val a = if (light) Color(0xFFE5E5E5) else Color(0xFF2B2E36)
     val b = if (light) Color(0xFFCCCCCC) else Color(0xFF20232A)
-    onDrawBehind {
-        drawRect(a)
-        drawPath(dark, b)
-    }
+    drawRect(a)
+    drawPath(dark, b)
 }
+
+private fun Modifier.splitCheckerboard(cell: Dp, light: Boolean): Modifier = drawBehind { drawSplitChecker(cell.toPx(), light) }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

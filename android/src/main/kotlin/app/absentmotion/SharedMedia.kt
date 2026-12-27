@@ -44,7 +44,7 @@ import app.absentmotion.ui.home.DialogPill
 
 internal enum class SharedMediaKind { Video, Picture, Sound }
 
-private val projectExtensions = setOf("absproj", "amproj", "fla", "xml", "zip")
+private val projectExtensions = setOf("absproj", "amproj", "fla", "xml", "zip", "psd", "psb", "fcpxml", "edl", "otio", "drp", "drt", "lottie")
 
 internal fun sharedMediaKind(name: String?, mime: String?): SharedMediaKind? = when {
     name?.substringAfterLast('.', "")?.lowercase() in projectExtensions -> null
@@ -57,18 +57,18 @@ internal fun sharedMediaKind(name: String?, mime: String?): SharedMediaKind? = w
 internal class SharedMedia(val uri: Uri, val name: String, val mime: String, val kind: SharedMediaKind)
 
 private val mediaExtensions = mapOf(
-    "mp4" to "video/mp4", "m4v" to "video/mp4", "mov" to "video/quicktime", "mkv" to "video/x-matroska", "webm" to "video/webm", "3gp" to "video/3gpp", "avi" to "video/x-msvideo",
     "jpg" to "image/jpeg", "jpeg" to "image/jpeg", "png" to "image/png", "webp" to "image/webp", "gif" to "image/gif", "heic" to "image/heic", "bmp" to "image/bmp", "svg" to "image/svg+xml",
-    "mp3" to "audio/mpeg", "m4a" to "audio/mp4", "aac" to "audio/aac", "wav" to "audio/wav", "ogg" to "audio/ogg", "opus" to "audio/ogg", "flac" to "audio/flac",
+    "aac" to "audio/aac",
 )
 
 internal fun sharedMime(name: String, reported: String?): String? {
     val mime = when (val type = reported?.lowercase()) {
         "application/ogg" -> "audio/ogg"
         "application/x-flac" -> "audio/flac"
+        "application/mxf" -> "video/mxf"
         else -> type
     }
-    return mime?.takeIf { sharedMediaKind(null, it) != null } ?: mediaExtensions[name.substringAfterLast('.', "").lowercase()]
+    return mime?.takeIf { sharedMediaKind(null, it) != null } ?: mediaExtensions[name.substringAfterLast('.', "").lowercase()] ?: app.absentmotion.library.MediaFiles.mime(name)
 }
 
 internal fun Context.readSharedMedia(uri: Uri): SharedMedia? {

@@ -33,10 +33,12 @@ internal suspend fun runBench(activity: Activity, state: EditorState, seconds: I
         val advanced = run()
         val elapsed = (System.nanoTime() - started) / 1e9
         RenderStats.recording = false
+        val gaps = RenderStats.gaps().drop(1)
         val (renders, distinct) = RenderStats.take()
         val result = JSONObject().put("phase", name).put("seconds", elapsed).put("advanced", advanced)
             .put("renders", renders.size).put("distinct", distinct).put("previewFps", distinct / elapsed)
             .put("renderP50", renders.percentile(50)).put("renderP95", renders.percentile(95)).put("renderMax", renders.maxOrNull() ?: 0.0)
+            .put("gapP50", gaps.percentile(50)).put("gapP95", gaps.percentile(95)).put("gapWorst", gaps.sortedDescending().take(5).joinToString(" ") { "%.0f".format(java.util.Locale.US, it) })
         synchronized(ui) {
             val frames = ui.getValue("ui")
             result.put("uiFrames", frames.size).put("uiSlow", frames.count { it > 1000.0 / 60 })
@@ -75,13 +77,20 @@ internal suspend fun runBench(activity: Activity, state: EditorState, seconds: I
         }
         if (activity.intent.getBooleanExtra("benchselect", false)) state.selectedId = state.scene.layers.lastOrNull { it.kind != "audio" }?.id
         state.engine.awaitMedia()
-        phase("play") {
-            val start = state.frame
-            state.playing = true
-            delay(seconds * 1000L)
-            state.playing = false
-            state.frame - start
+        val live = activity.intent.getBooleanExtra("benchlive", false)
+        val prepared = state.settings.backgroundPreview
+        if (live) state.settings.backgroundPreview = false
+        for (name in listOf("play", "again")) {
+            state.frame = 0
+            phase(name) {
+                state.playing = true
+                delay(seconds * 1000L)
+                state.playing = false
+                state.frame
+            }
+            delay(700)
         }
+        if (live) return state.settings.run { backgroundPreview = prepared }
         delay(1000)
         phase("scrub") {
             val steps = seconds * 60

@@ -1,5 +1,6 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import app.absentmotion.ui.AppDialog
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -562,8 +563,8 @@ internal fun BigButton(label: String, modifier: Modifier = Modifier, icon: Image
     }
 }
 
-@Composable
-private fun LinkKind.label(): String = stringResource(when (this) {
+@get:StringRes
+internal val LinkKind.label: Int get() = when (this) {
     LinkKind.Video -> R.string.downloader_kind_video
     LinkKind.Short -> R.string.downloader_kind_short
     LinkKind.Reel -> R.string.downloader_kind_reel
@@ -573,9 +574,9 @@ private fun LinkKind.label(): String = stringResource(when (this) {
     LinkKind.Playlist -> R.string.downloader_kind_playlist
     LinkKind.Post -> R.string.downloader_kind_post
     LinkKind.Photos -> R.string.downloader_kind_photos
-})
+}
 
-private val SiteSupport: List<Pair<LinkSite, Int?>> = listOf(
+internal val SiteSupport: List<Pair<LinkSite, Int?>> = listOf(
     LinkSite.YouTube to null,
     LinkSite.Pinterest to null,
     LinkSite.Twitch to null,
@@ -596,21 +597,21 @@ private sealed interface Engine {
     data object Ready : Engine
 }
 
-private sealed interface Check {
+internal sealed interface Check {
     data object Idle : Check
     data object Checking : Check
     data class Checked(val url: String, val info: LinkInfo) : Check
     data class Failed(@StringRes val text: Int) : Check
 }
 
-private sealed interface Fetch {
+internal sealed interface Fetch {
     data object Ready : Fetch
     data class Running(val percent: Int) : Fetch
     data class Done(val saved: List<SavedMedia>) : Fetch
     data class Failed(@StringRes val text: Int) : Fetch
 }
 
-private fun problem(e: Exception): Int = (e as? DownloadProblem)?.text ?: R.string.downloader_error_unknown
+internal fun problem(e: Exception): Int = (e as? DownloadProblem)?.text ?: R.string.downloader_error_unknown
 
 @Composable
 internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen: (String) -> Unit, onCompress: (Uri) -> Unit, onClose: () -> Unit) {
@@ -792,8 +793,8 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         }
         Text(
             if (pasteMissed) stringResource(R.string.downloader_nothing_to_paste) else "",
-            Modifier.fillMaxWidth().height(42.dp).padding(top = 6.dp),
-            color = Am.Accent, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2,
+            Modifier.fillMaxWidth().heightIn(min = 42.dp * textScale).padding(top = 6.dp),
+            color = Am.Accent, fontSize = 13.sp, lineHeight = 17.sp,
         )
         LinkCard(link, check, if (engine == Engine.Unavailable) R.string.downloader_engine_unavailable else if (ready) null else R.string.downloader_get_engine_first, typed = text.isNotBlank())
         if (engine != Engine.Ready) {
@@ -831,7 +832,7 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
     }
 }
 
-private fun duration(seconds: Double): String? {
+internal fun duration(seconds: Double): String? {
     if (seconds <= 0) return null
     val total = seconds.roundToInt()
     return if (total >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
@@ -839,11 +840,11 @@ private fun duration(seconds: Double): String? {
 }
 
 @Composable
-private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @StringRes waiting: Int?, typed: Boolean) {
+internal fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @StringRes waiting: Int?, typed: Boolean) {
     val info = (check as? Check.Checked)?.info
     val thumb by produceState<ImageBitmap?>(null, info?.thumbnails) { value = info?.thumbnails?.let { downloader.thumbnail(it) } }
     Row(
-        Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 88.dp * textScale).clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(if (link != null) Am.HomeLine else Am.Card), contentAlignment = Alignment.Center) {
@@ -862,7 +863,7 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
             if (link == null) {
                 Text(
                     stringResource(if (typed) R.string.downloader_unknown else R.string.downloader_waiting),
-                    color = Am.HomeDim, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2,
+                    color = Am.HomeDim, fontSize = 15.sp, lineHeight = 19.sp,
                 )
                 return@Column
             }
@@ -871,10 +872,10 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
             val facts = when {
                 info != null -> listOfNotNull(
                     link.site.title,
-                    if (info.items.size > 1) stringResource(R.string.downloader_items, info.items.size) else link.kind.label(),
+                    if (info.items.size > 1) stringResource(R.string.downloader_items, info.items.size) else stringResource(link.kind.label),
                     duration(info.first?.durationSeconds ?: 0.0).takeIf { info.items.size == 1 },
                 ).joinToString(" · ")
-                else -> link.kind.label()
+                else -> stringResource(link.kind.label)
             }
             val (status, warn) = when {
                 check is Check.Failed -> stringResource(check.text) to true
@@ -882,7 +883,7 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
                 waiting != null -> stringResource(waiting) to false
                 else -> facts to false
             }
-            Text(status, color = if (warn) Am.Accent else Am.HomeMid, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (info != null) 1 else 2, overflow = TextOverflow.Ellipsis)
+            Text(status, color = if (warn) Am.Accent else Am.HomeMid, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (check is Check.Failed || textScale > 1f) Int.MAX_VALUE else if (info != null) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -911,21 +912,21 @@ private fun EngineCard(engine: Engine, onGet: () -> Unit) {
     }
 }
 
-@Composable
-private fun Quality.label(): String {
+internal fun Quality.label(context: android.content.Context): String {
     val main = when {
         side > 0 -> "${side}p" + if (fps > 0) "$fps" else ""
-        kbps > 0 -> stringResource(R.string.downloader_kbps, usualKbps(kbps))
-        else -> stringResource(R.string.downloader_quality_original)
+        kbps > 0 -> context.getString(R.string.downloader_kbps, usualKbps(kbps))
+        else -> context.getString(R.string.downloader_quality_original)
     }
     val bytes = plan.bytes
-    return if (bytes > 0) main + " · " + stringResource(R.string.downloader_about_size, formatBytes(bytes)) else main
+    return if (bytes > 0) main + " · " + context.getString(R.string.downloader_about_size, formatBytes(bytes)) else main
 }
 
 @Composable
 private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, choice: Int, enabled: Boolean, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val usable = single && options.isNotEmpty()
+    val context = LocalContext.current
     Box {
         Row(
             Modifier.fillMaxWidth().height(52.dp).alpha(if (usable && enabled) 1f else 0.6f).clip(RoundedCornerShape(12.dp)).background(Am.Card)
@@ -937,7 +938,7 @@ private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, ch
                 Spacer(Modifier.weight(1f))
             } else {
                 val label = when {
-                    usable -> options.getOrNull(choice)?.label() ?: options.first().label()
+                    usable -> options.getOrNull(choice)?.label(context) ?: options.first().label(context)
                     check is Check.Checked && !single -> stringResource(R.string.downloader_quality_each)
                     check is Check.Checked || check is Check.Failed -> stringResource(R.string.downloader_quality_none)
                     else -> stringResource(R.string.downloader_quality_later)
@@ -949,7 +950,7 @@ private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, ch
         DropdownMenu(open, { open = false }, containerColor = Am.Card, shape = if (app.absentmotion.platform.PlatformFeatures.desktop) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else androidx.compose.material3.MenuDefaults.shape) {
             options.forEachIndexed { i, option ->
                 DropdownMenuItem(
-                    text = { Text(option.label(), color = Am.Navy, fontSize = 16.sp, fontWeight = if (i == choice) FontWeight.Bold else FontWeight.Normal) },
+                    text = { Text(option.label(context), color = Am.Navy, fontSize = 16.sp, fontWeight = if (i == choice) FontWeight.Bold else FontWeight.Normal) },
                     onClick = { open = false; onPick(i) },
                 )
             }
@@ -982,19 +983,19 @@ private fun SupportBlock(onWhy: (LinkSite, Int) -> Unit) {
     }
 }
 
-private fun folderOf(store: app.absentmotion.export.ExportStore, media: SavedMedia): String = store.location(when {
+internal fun folderOf(store: app.absentmotion.export.ExportStore, media: SavedMedia): String = store.location(when {
     media.mime.startsWith("image/") -> Environment.DIRECTORY_PICTURES
     media.mime.startsWith("audio/") -> Environment.DIRECTORY_MUSIC
     else -> Environment.DIRECTORY_MOVIES
 } + "/" + AppFolder)
 
 @Composable
-private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onCancel: () -> Unit, onProject: (SavedMedia) -> Unit, onCompress: (SavedMedia) -> Unit) {
+internal fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onCancel: () -> Unit, onProject: (SavedMedia) -> Unit, onCompress: (SavedMedia) -> Unit) {
     val add = LocalAddToProject.current
     val context = LocalContext.current
     val store = remember { app.absentmotion.export.MediaStoreExport(context) }
     Column(Modifier.fillMaxWidth().background(Am.Card).padding(16.dp)) {
-        Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 44.dp * textScale), contentAlignment = Alignment.CenterStart) {
             when (fetch) {
                 is Fetch.Running -> Column(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.downloader_downloading, fetch.percent), color = Am.Navy, fontSize = 15.sp, maxLines = 1)
@@ -1006,9 +1007,9 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
                 is Fetch.Done -> {
                     val folders = fetch.saved.map { folderOf(store, it) }.distinct().joinToString(" · ")
                     val message = if (fetch.saved.size == 1) stringResource(R.string.compress_saved_to, folders) else stringResource(R.string.downloader_saved_many, fetch.saved.size, folders)
-                    Text(message, color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(message, color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp)
                 }
-                is Fetch.Failed -> Text(stringResource(fetch.text), color = Am.Accent, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                is Fetch.Failed -> Text(stringResource(fetch.text), color = Am.Accent, fontSize = 14.sp, lineHeight = 18.sp)
                 Fetch.Ready -> Unit
             }
         }
@@ -1019,7 +1020,7 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
             when {
                 fetch is Fetch.Running -> BigButton(stringResource(R.string.cancel), Modifier.weight(1f), primary = false, onClick = onCancel)
                 add != null && any != null -> {
-                    BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f), HomeIcons.Plus) { add(any.uri) }
+                    BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f), HomeIcons.Plus) { add(listOf(any.uri)) }
                     if (first != null) BigButton(stringResource(R.string.tools_compress), Modifier.weight(1f), HomeIcons.Compress, primary = false) { onCompress(first) }
                 }
                 first != null -> {
@@ -1033,7 +1034,7 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
     }
 }
 
-private suspend fun projectFrom(context: android.content.Context, store: ProjectStore, settings: AppSettings, saved: SavedMedia): String {
+internal suspend fun projectFrom(context: android.content.Context, store: ProjectStore, settings: AppSettings, saved: SavedMedia): String {
     val media = mediaDeclaration(context, saved.uri) ?: error("unreadable")
     val id = withContext(Dispatchers.IO) { store.newId() }
     val kept = keepCopy(context, settings, store, id, media, null)

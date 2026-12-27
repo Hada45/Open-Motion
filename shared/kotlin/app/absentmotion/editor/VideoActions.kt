@@ -4,13 +4,16 @@ import app.absentmotion.model.*
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-fun EditorState.addVideo(media: MediaDeclaration) {
-    val layer = scene.videoLayer(media, frame) ?: return
+fun EditorState.addVideo(media: MediaDeclaration, cut: IntRange? = null) {
+    val at = landingFrame()
+    val made = scene.videoLayer(media, at, cut) ?: return
+    val layer = if (settings.muteVideosOnAdd) made.copy(node = made.node.withChild("gain", XmlNode("gain", mapOf("value" to formatFloats(floatArrayOf(0f)))))) else made
     edit { it.add(layer, listOf(media)) }
+    if (at != frame) frame = at
     selectedId = layer.id; panel = EditorPanel.Tools; addOpen = false
 }
 
-fun Scene.videoLayer(media: MediaDeclaration, frame: Int): Layer? {
+fun Scene.videoLayer(media: MediaDeclaration, frame: Int, cut: IntRange? = null): Layer? {
     if (media.width <= 0 || media.height <= 0 || media.duration <= 0) return null
     val document = this
     val turned = media.orientation == 90 || media.orientation == 270
@@ -21,10 +24,14 @@ fun Scene.videoLayer(media: MediaDeclaration, frame: Int): Layer? {
         else (w.toLong() * document.height / h).toInt() to document.height
     val raw = if (turned) fitted.second to fitted.first else fitted
     val id = Layer.newId()
-    val duration = (media.duration / 1000).toInt()
+    val length = (media.duration / 1000).toInt()
+    val from = (cut?.first ?: 0).coerceIn(0, length)
+    val to = (cut?.last ?: length).coerceIn(from, length)
+    val duration = to - from
+    if (duration <= 0) return null
     var layer = Layer(XmlNode("shape", linkedMapOf("id" to "$id", "label" to media.title,
         "startTime" to "${document.frameStart(frame)}", "endTime" to "${document.endTimeFor(frame, duration)}",
-        "fillType" to "media", "fillVideo" to media.uri, "outTime" to "$duration", "mediaFillMode" to "fill", "s" to ".rect")))
+        "fillType" to "media", "fillVideo" to media.uri, "outTime" to "$to", "mediaFillMode" to "fill", "s" to ".rect").apply { if (from > 0) put("inTime", "$from") }))
         .withTransform("location", document.width / 2f, document.height / 2f, 0f)
         .withProp("size", "vec2", raw.first / 2f, raw.second / 2f)
     if (media.orientation != 0) layer = layer.withTransform("rotation", media.orientation.toFloat())

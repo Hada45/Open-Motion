@@ -11,13 +11,15 @@ object DeskLayout {
 
     var allowed by globalState { mutableStateOf(true) }
 
+    var always by globalState { mutableStateOf(false) }
+
     var keyboard by globalState { mutableStateOf(false) }
 
     var mouse by globalState { mutableStateOf(false) }
 
     var escaping = false
 
-    val on: Boolean get() = PlatformFeatures.desktop || detected && allowed
+    val on: Boolean get() = PlatformFeatures.desktop || always || detected && allowed
 
     val keys: Boolean get() = PlatformFeatures.desktop || keyboard
 

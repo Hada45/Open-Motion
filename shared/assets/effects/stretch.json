@@ -61,7 +61,16 @@
      1
     ]
    }
+  },
+  {
+   "id": "soften",
+   "label": "Smoothness",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float cutAngle;\nuniform float span;\nuniform float shift;\nuniform float spread;\nuniform float relative;\nuniform float style;\nhalf4 main(float2 coord) {\n    float r = radians(-cutAngle);\n    float2 dir = float2(cos(r), sin(r));\n    float unit = relative > 0.5 ? (abs(size.x * dir.x) + abs(size.y * dir.y)) * 0.001 : 1.0;\n    float d = dot(coord - 0.5 * size, dir) + shift * 1.08 * unit;\n    float gap = 2.16 * max(span, 0.0) * unit;\n    if (style > 0.5) {\n        float k = clamp(spread, 0.0, 1.0) * gap;\n        float x = abs(d) - gap;\n        float h = k > 0.0 ? max(k - abs(x), 0.0) / k : 0.0;\n        float2 at = coord - dir * (d - sign(d) * (max(x, 0.0) + h * h * h * k / 6.0));\n        return image.eval(clamp(at, screen.xy + 0.5, screen.xy + screen.zw - 0.5));\n    }\n    float2 from = abs(d) <= gap ? coord - dir * d + dir * (d / max(gap, 0.001)) * spread : coord - dir * sign(d) * gap;\n    return image.eval(from);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float cutAngle;\nuniform float span;\nuniform float shift;\nuniform float spread;\nuniform float soften;\nuniform float relative;\nuniform float style;\nhalf4 main(float2 coord) {\n    float r = radians(-cutAngle);\n    float2 dir = float2(cos(r), sin(r));\n    float unit = relative > 0.5 ? (abs(size.x * dir.x) + abs(size.y * dir.y)) * 0.001 : 1.0;\n    float d = dot(coord - 0.5 * size, dir) + shift * 1.08 * unit;\n    float gap = 2.16 * max(span, 0.0) * unit;\n    if (style > 0.5) {\n        float k = clamp(spread, 0.0, 1.0) * gap;\n        float x = abs(d) - gap;\n        float h = k > 0.0 ? max(k - abs(x), 0.0) / k : 0.0;\n        float2 at = coord - dir * (d - sign(d) * (max(x, 0.0) + h * h * h * k / 6.0));\n        return image.eval(clamp(at, screen.xy + 0.5, screen.xy + screen.zw - 0.5));\n    }\n    if (soften > 0.0) {\n        float k = clamp(soften, 0.0, 1.0) * gap;\n        float x = abs(d) - gap;\n        float h = k > 0.0 ? max(k - abs(x), 0.0) / k : 0.0;\n        float edge = sign(d) * (max(x, 0.0) + h * h * h * k / 6.0);\n        return image.eval(coord - dir * d + dir * (edge + (abs(d) <= gap ? d / max(gap, 0.001) * spread : 0.0)));\n    }\n    float2 from = abs(d) <= gap ? coord - dir * d + dir * (d / max(gap, 0.001)) * spread : coord - dir * sign(d) * gap;\n    return image.eval(from);\n}"
 }

@@ -119,7 +119,7 @@ class DeskAdaptiveWindowsTest {
                     }
                     when (mode) {
                         0 -> DeskDialog("AbsentMotion", onDismiss = { closes++ }, onConfirm = { enters++ }, content = content)
-                        1 -> DeskSheetHost({ closes++ }, content)
+                        1 -> DeskSheetHost({ closes++ }, content = content)
                         2 -> DeskModal({ closes++ }) { content() }
                         3 -> DeskModal({ closes++ }, 440.dp, onEnter = { enters++ }) { content() }
                         else -> DeskDialog("AbsentMotion", 440.dp, { closes++ }, height = 240.dp, content = content)

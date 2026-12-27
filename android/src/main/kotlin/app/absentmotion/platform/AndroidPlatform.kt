@@ -6,6 +6,7 @@ import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
@@ -16,9 +17,9 @@ import app.absentmotion.export.exportCheck
 import app.absentmotion.i18n.txt
 
 import androidx.compose.ui.graphics.asImageBitmap as androidImageBitmap
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import kotlin.math.roundToInt
 import androidx.compose.runtime.getValue
@@ -32,7 +33,9 @@ import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import app.absentmotion.library.openableUri
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 typealias Context = android.content.Context
 typealias Uri = android.net.Uri
@@ -88,6 +91,8 @@ fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, siz
         val mine = surfaceView?.holder?.surface
         SceneStillCapture(engine, surfaceView, mine, presented, stillKey)
         SceneStillOverlay(engine, mine, presented, divisor, stillKey, createdAt)
+        val hasStill = engine.still?.let { stillKey != null && it.owner == stillKey } == true
+        SceneLoadingOverlay(waiting = !hasStill && (mine == null || presented !== mine), key = stillKey)
     }
 }
 
@@ -102,19 +107,27 @@ private fun SceneStillCapture(
     androidx.compose.runtime.LaunchedEffect(engine, surfaceView, mine, presented === mine, stillKey) {
         val view = surfaceView ?: return@LaunchedEffect
         if (stillKey == null || mine == null || presented !== mine) return@LaunchedEffect
-        engine.rendered.collectLatest {
-            kotlinx.coroutines.delay(300)
-            val shot = engine.shownView ?: return@collectLatest
-            val frame = view.holder.surfaceFrame
-            if (frame.width() <= 0 || frame.height() <= 0 || mine.isValid.not()) return@collectLatest
-            val bitmap = android.graphics.Bitmap.createBitmap(frame.width(), frame.height(), android.graphics.Bitmap.Config.ARGB_8888)
-            runCatching {
-                android.view.PixelCopy.request(view, bitmap, { result ->
-                    if (result == android.view.PixelCopy.SUCCESS) engine.still = app.absentmotion.engine.EngineThread.Still(bitmap, shot, stillKey)
-                }, android.os.Handler(android.os.Looper.getMainLooper()))
-            }
+        var done: Any? = null
+        while (true) {
+            val seen = engine.rendered.first { it !== done }
+            kotlinx.coroutines.delay(250)
+            if (engine.rendered.value !== seen) continue
+            shownStill(engine, view, stillKey)?.let { engine.still = it }
+            done = seen
         }
     }
+}
+
+private suspend fun shownStill(engine: app.absentmotion.engine.EngineThread, view: android.view.SurfaceView, owner: Any): app.absentmotion.engine.EngineThread.Still? {
+    val shot = engine.shownView ?: return null
+    val frame = view.holder.surfaceFrame
+    if (frame.width() <= 0 || frame.height() <= 0 || !view.holder.surface.isValid) return null
+    val bitmap = android.graphics.Bitmap.createBitmap(frame.width(), frame.height(), android.graphics.Bitmap.Config.ARGB_8888)
+    val copied = kotlinx.coroutines.suspendCancellableCoroutine { done ->
+        runCatching { android.view.PixelCopy.request(view, bitmap, { if (done.isActive) done.resumeWith(Result.success(it == android.view.PixelCopy.SUCCESS)) }, android.os.Handler(android.os.Looper.getMainLooper())) }
+            .onFailure { if (done.isActive) done.resumeWith(Result.success(false)) }
+    }
+    return if (copied) app.absentmotion.engine.EngineThread.Still(bitmap, shot, owner) else null
 }
 
 @androidx.compose.runtime.Composable
@@ -126,20 +139,43 @@ private fun SceneStillOverlay(
     stillKey: Any?,
     createdAt: Long,
 ) {
-    val still = engine.still?.takeIf { stillKey != null && it.owner == stillKey }
+    val still = engine.still?.takeIf { stillKey != null && it.owner == stillKey && presented !== mine } ?: return
     val requested by engine.requested.collectAsState()
-    val next = requested.second.takeIf { requested.first > createdAt } ?: still?.view
-    if (still != null && next != null && presented !== mine) {
-        val image = androidx.compose.runtime.remember(still) { still.bitmap.asImageBitmap() }
-        val background = app.absentmotion.ui.theme.Am.PreviewBg
-        androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
-            val k = next.scale / still.view.scale
-            val f = if (divisor > 1) divisor.toFloat() else 1f
-            drawRect(background)
-            drawImage(image,
-                dstOffset = androidx.compose.ui.unit.IntOffset(((next.dx - still.view.dx * k) * f).roundToInt(), ((next.dy - still.view.dy * k) * f).roundToInt()),
-                dstSize = androidx.compose.ui.unit.IntSize((image.width * k * f).roundToInt().coerceAtLeast(1), (image.height * k * f).roundToInt().coerceAtLeast(1)),
-                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+    val next = requested.second.takeIf { requested.first > createdAt } ?: still.view
+    val image = androidx.compose.runtime.remember(still) { still.bitmap.asImageBitmap() }
+    val background = app.absentmotion.ui.theme.Am.PreviewBg
+    androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.fillMaxSize()) {
+        val k = next.scale / still.view.scale
+        val f = if (divisor > 1) divisor.toFloat() else 1f
+        drawRect(background)
+        drawImage(image,
+            dstOffset = androidx.compose.ui.unit.IntOffset(((next.dx - still.view.dx * k) * f).roundToInt(), ((next.dy - still.view.dy * k) * f).roundToInt()),
+            dstSize = androidx.compose.ui.unit.IntSize((image.width * k * f).roundToInt().coerceAtLeast(1), (image.height * k * f).roundToInt().coerceAtLeast(1)),
+            filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+    }
+}
+
+suspend fun previewPicture(state: app.absentmotion.editor.EditorState): app.absentmotion.ui.theme.OldPicture? {
+    val engine = state.engine
+    val from = state.previewArea
+    val view = state.previewSurface as? android.view.SurfaceView
+    val before = engine.presented.value
+    val fresh = view?.takeIf { before != null && it.holder.surface === before }?.let { kotlinx.coroutines.withTimeoutOrNull(100) { shownStill(engine, it, state) } }
+    val still = (fresh?.also { engine.still = it } ?: engine.lastStill)?.takeIf { it.owner == state && from.width > 0f } ?: return null
+    val image = still.bitmap.asImageBitmap()
+    val whole = state.spaceView != null
+    val f = from.width / image.width
+    return app.absentmotion.ui.theme.OldPicture({ state.previewArea }, { engine.presented.value.let { it != null && it !== before } }) { left, alpha ->
+        val area = androidx.compose.ui.geometry.lerp(from, state.previewArea, 1f - left)
+        val next = engine.requested.value.second ?: still.view
+        val k = 1f + (next.scale / still.view.scale - 1f) * (1f - left)
+        val x = area.left + (still.view.dx * (1f - k) + (next.dx - still.view.dx) * (1f - left)) * f
+        val y = area.top + (still.view.dy * (1f - k) + (next.dy - still.view.dy) * (1f - left)) * f
+        val at = androidx.compose.ui.geometry.Offset(x + still.view.dx * f * k, y + still.view.dy * f * k)
+        val seen = if (whole) area else area.intersect(androidx.compose.ui.geometry.Rect(at, androidx.compose.ui.geometry.Size(state.scene.width * still.view.scale * f * k, state.scene.height * still.view.scale * f * k)))
+        if (!seen.isEmpty) clipRect(seen.left, seen.top, seen.right, seen.bottom) {
+            drawImage(image, dstOffset = androidx.compose.ui.unit.IntOffset(x.roundToInt(), y.roundToInt()),
+                dstSize = androidx.compose.ui.unit.IntSize((image.width * f * k).roundToInt(), (image.height * f * k).roundToInt()), alpha = alpha, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
         }
     }
 }
@@ -236,6 +272,7 @@ fun previewWheel(onScroll: (delta: androidx.compose.ui.geometry.Offset, at: andr
 
 fun makeBitmap(width: Int, height: Int): Bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
 fun recycleBitmap(bitmap: Bitmap) = bitmap.recycle()
+fun exportPatience(): Int = 1
 fun exportWork(): Long = runCatching { app.absentmotion.engine.NativeEngine.worked() }.getOrDefault(0L)
 fun encodeRgba(pixels: ByteArray, width: Int, height: Int, settings: app.absentmotion.export.ExportSettings, reuse: Bitmap?, out: java.io.OutputStream) {
     val kind = settings.image
@@ -311,6 +348,22 @@ fun makeProxyOnDesktop(uri: String, out: java.io.File, width: Int, height: Int, 
 
 suspend fun extractAudioOnDesktop(uri: String, job: app.absentmotion.tools.AudioJob, durationUs: Long, out: java.io.File, progress: (Float) -> Unit) = Unit
 
+internal suspend fun extractSoundTrack(context: Context, uri: String, job: app.absentmotion.tools.AudioJob, durationUs: Long, out: java.io.File, progress: (Float) -> Unit) {
+    val late = job.copy && app.absentmotion.media.MediaBackend.rescue != null && app.absentmotion.ffamp.soundStartUs(context, uri, job.track) > app.absentmotion.tools.UNHEARD_US
+    if (job.copy && !late) try {
+        return app.absentmotion.tools.copyRange(context, uri, 0, Long.MAX_VALUE, false, 0, out, progress, durationUs, job.track)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        android.util.Log.w("AMAudio", "sound track ${job.track + 1} of $uri cannot be copied, it is encoded", e)
+    }
+    val lengthUs = app.absentmotion.audio.PcmDecoder(context, uri, job.track).use { sound ->
+        val first = checkNotNull(sound.next()) { app.absentmotion.i18n.AppText.get(app.absentmotion.R.string.ai_no_samples_decoded) }
+        if (sound.durationUs > 0) first.ptsUs + sound.durationUs else durationUs
+    }
+    app.absentmotion.tools.encodeSound(context, uri, lengthUs, job.kbps, out, job.mp3, open = { app.absentmotion.audio.PcmDecoder(context, it, job.track) }, progress = progress)
+}
+
 suspend fun trimCopyOnDesktop(uri: String, startUs: Long, endUs: Long, out: java.io.File, progress: (Float) -> Unit) = Unit
 
 suspend fun mergeOnDesktop(uris: List<String>, clips: List<app.absentmotion.tools.MergeFacts>, job: app.absentmotion.tools.MergeJob, out: java.io.File, progress: (Float) -> Unit) = Unit
@@ -318,7 +371,10 @@ suspend fun mergeOnDesktop(uris: List<String>, clips: List<app.absentmotion.tool
 val platformSdk: Int get() = android.os.Build.VERSION.SDK_INT
 
 object PlatformFeatures {
+    const val stillLayers = true
     const val proxies = true
+    const val autoProxies = true
+    const val fileMedia = false
     const val desktop = false
     const val desktopAi = false
     const val ai = true
@@ -465,6 +521,8 @@ internal fun readPreviewPixel(surface: Any?, x: Float, y: Float, complete: (Int?
     }.onFailure { complete(null) }
 }
 
+internal fun backupSaved(uri: Uri, name: String) = app.absentmotion.i18n.txt(R.string.backup_saved, name)
+
 internal fun captionDownloadDescription(context: Context, name: String, bytes: Long) =
     context.getString(R.string.platform_caption_download, name, app.absentmotion.export.formatBytes(bytes))
 
@@ -545,7 +603,14 @@ fun sheetDialogProperties() = androidx.compose.ui.window.DialogProperties(usePla
 @androidx.compose.runtime.Composable
 fun InstantSheet() {
     val view = androidx.compose.ui.platform.LocalView.current
-    androidx.compose.runtime.SideEffect { (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setWindowAnimations(0) }
+    androidx.compose.runtime.SideEffect { (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.run { setWindowAnimations(0); setDimAmount(0f) } }
+}
+
+@androidx.compose.runtime.Composable
+fun ClearSheet(clear: Boolean) {
+    val window = (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window ?: return
+    val usual = androidx.compose.runtime.remember(window) { window.attributes.dimAmount }
+    androidx.compose.runtime.SideEffect { window.setDimAmount(if (clear) usual * 0.2f else usual) }
 }
 
 internal fun imageQuality(kind: app.absentmotion.export.ImageKind, quality: Int, sdk: Int): Int = when {
@@ -574,25 +639,130 @@ fun EffectPicture(catalog: app.absentmotion.effects.EffectCatalog, path: String?
                 ?.also { if (path != null && it is android.graphics.drawable.BitmapDrawable) effectStills.put(path, it) }
         }
     }
-    androidx.compose.runtime.DisposableEffect(drawable) {
-        val shown = drawable
-        onDispose { if (Build.VERSION.SDK_INT >= 28) (shown as? android.graphics.drawable.AnimatedImageDrawable)?.stop() }
-    }
     val d = cached ?: drawable
     when {
-        Build.VERSION.SDK_INT >= 28 && d is android.graphics.drawable.AnimatedImageDrawable -> androidx.compose.ui.viewinterop.AndroidView({ android.widget.ImageView(it) },
-            androidx.compose.ui.Modifier.fillMaxSize().clipToBounds(), update = { v ->
-                v.scaleType = if (scale == androidx.compose.ui.layout.ContentScale.Crop) android.widget.ImageView.ScaleType.CENTER_CROP else android.widget.ImageView.ScaleType.FIT_CENTER
-                if (v.drawable !== d) {
-                    v.setImageDrawable(d)
-                    d.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
-                    d.start()
-                }
-            })
+        Build.VERSION.SDK_INT >= 28 && d is android.graphics.drawable.AnimatedImageDrawable -> MovingPicture(d, scale)
         d is android.graphics.drawable.BitmapDrawable -> androidx.compose.foundation.Image(d.bitmap.asImageBitmap(), null, androidx.compose.ui.Modifier.fillMaxSize(), contentScale = scale)
         else -> {}
     }
 }
+
+@androidx.annotation.RequiresApi(28)
+@androidx.compose.runtime.Composable
+private fun MovingPicture(picture: android.graphics.drawable.AnimatedImageDrawable, scale: androidx.compose.ui.layout.ContentScale) {
+    var drawn by androidx.compose.runtime.remember(picture) { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(picture) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        picture.callback = object : android.graphics.drawable.Drawable.Callback {
+            override fun invalidateDrawable(who: android.graphics.drawable.Drawable) { drawn++ }
+            override fun scheduleDrawable(who: android.graphics.drawable.Drawable, what: Runnable, at: Long) { main.postAtTime(what, who, at) }
+            override fun unscheduleDrawable(who: android.graphics.drawable.Drawable, what: Runnable) { main.removeCallbacks(what, who) }
+        }
+        picture.repeatCount = android.graphics.drawable.AnimatedImageDrawable.REPEAT_INFINITE
+        picture.start()
+        onDispose { picture.stop(); picture.callback = null }
+    }
+    val painter = androidx.compose.runtime.remember(picture) {
+        picture.setBounds(0, 0, picture.intrinsicWidth, picture.intrinsicHeight)
+        object : androidx.compose.ui.graphics.painter.Painter() {
+            override val intrinsicSize = androidx.compose.ui.geometry.Size(picture.intrinsicWidth.toFloat(), picture.intrinsicHeight.toFloat())
+            override fun androidx.compose.ui.graphics.drawscope.DrawScope.onDraw() {
+                drawn
+                val canvas = drawContext.canvas.nativeCanvas
+                canvas.save()
+                canvas.scale(size.width / picture.intrinsicWidth, size.height / picture.intrinsicHeight)
+                picture.draw(canvas)
+                canvas.restore()
+            }
+        }
+    }
+    androidx.compose.foundation.Image(painter, null, androidx.compose.ui.Modifier.fillMaxSize().clipToBounds(), contentScale = scale)
+}
+
+@androidx.compose.runtime.Composable
+fun EffectMovie(catalog: app.absentmotion.effects.EffectCatalog, path: String, modifier: androidx.compose.ui.Modifier, onShown: () -> Unit) {
+    val bytes by key(path) { androidx.compose.runtime.produceState<ByteArray?>(null, catalog) { value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { catalog.bytes(path) } } }
+    val movie = bytes ?: return
+    key(path) {
+        androidx.compose.ui.viewinterop.AndroidView({ android.view.TextureView(it).apply { isOpaque = false; surfaceTextureListener = MovieLoop(this, movie, onShown) } }, modifier.clipToBounds())
+    }
+}
+
+private class MovieLoop(private val view: android.view.TextureView, private val movie: ByteArray, private val onShown: () -> Unit) : android.view.TextureView.SurfaceTextureListener {
+    private var play: kotlinx.coroutines.Job? = null
+    private var shown = false
+    private var begin = System.nanoTime() / 1000
+
+    override fun onSurfaceTextureAvailable(texture: android.graphics.SurfaceTexture, width: Int, height: Int) {
+        play = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            val surface = android.view.Surface(texture)
+            try { loop(surface) } catch (e: Exception) { if (e is kotlinx.coroutines.CancellationException) throw e else android.util.Log.w("EffectMovie", e) } finally { surface.release(); texture.release() }
+        }
+    }
+
+    override fun onSurfaceTextureSizeChanged(texture: android.graphics.SurfaceTexture, width: Int, height: Int) {}
+
+    override fun onSurfaceTextureUpdated(texture: android.graphics.SurfaceTexture) { if (!shown) { shown = true; onShown() } }
+
+    override fun onSurfaceTextureDestroyed(texture: android.graphics.SurfaceTexture): Boolean {
+        play?.cancel()
+        return play == null
+    }
+
+    private suspend fun loop(surface: android.view.Surface) {
+        val extractor = android.media.MediaExtractor()
+        var codec: android.media.MediaCodec? = null
+        try {
+            extractor.setDataSource(object : android.media.MediaDataSource() {
+                override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
+                    if (position >= movie.size) return -1
+                    val count = minOf(size.toLong(), movie.size - position).toInt()
+                    movie.copyInto(buffer, offset, position.toInt(), position.toInt() + count)
+                    return count
+                }
+                override fun getSize() = movie.size.toLong()
+                override fun close() {}
+            })
+            val format = extractor.getTrackFormat(0)
+            extractor.selectTrack(0)
+            val decoder = MovieDecoders.firstNotNullOfOrNull { runCatching { android.media.MediaCodec.createByCodecName(it) }.getOrNull() } ?: android.media.MediaCodec.createDecoderByType("video/avc")
+            codec = decoder
+            decoder.configure(format, surface, null, 0)
+            decoder.start()
+            val length = format.getLong(android.media.MediaFormat.KEY_DURATION)
+            val info = android.media.MediaCodec.BufferInfo()
+            var turn = 0L
+            while (true) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                val input = decoder.dequeueInputBuffer(0)
+                if (input >= 0) {
+                    val buffer = decoder.getInputBuffer(input)!!
+                    var size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) {
+                        turn++
+                        extractor.seekTo(0, android.media.MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+                        size = extractor.readSampleData(buffer, 0)
+                    }
+                    check(size > 0)
+                    decoder.queueInputBuffer(input, 0, size, turn * length + extractor.sampleTime, 0)
+                    extractor.advance()
+                }
+                val output = decoder.dequeueOutputBuffer(info, 5_000)
+                if (output < 0) continue
+                while (view.windowVisibility != android.view.View.VISIBLE) kotlinx.coroutines.delay(200)
+                val late = System.nanoTime() / 1000 - begin - info.presentationTimeUs
+                if (late > 1_000_000) begin += late
+                kotlinx.coroutines.delay(-late.coerceAtMost(0) / 1000)
+                decoder.releaseOutputBuffer(output, late < 40_000 || late > 1_000_000)
+            }
+        } finally {
+            codec?.release()
+            extractor.release()
+        }
+    }
+}
+
+private val MovieDecoders = listOf("c2.android.avc.decoder", "OMX.google.h264.decoder")
 
 private fun known(value: String?): String = value?.takeUnless { it == android.provider.MediaStore.UNKNOWN_STRING }.orEmpty()
 
@@ -684,6 +854,8 @@ fun releaseFrameImage(image: androidx.compose.ui.graphics.ImageBitmap) = Unit
 
 fun videoDownloader(): app.absentmotion.tools.VideoFetcher = app.absentmotion.tools.VideoDownloader
 
+fun bundledPython(): app.absentmotion.tools.BundledPython? = null
+
 fun bundleStore(context: android.content.Context, folder: String?): app.absentmotion.export.ExportStore? =
     folder?.let { app.absentmotion.export.TreeExport(context, android.net.Uri.parse(it)) }
 
@@ -763,6 +935,10 @@ fun mediaTrouble(context: android.content.Context, uri: android.net.Uri): String
 @Volatile private var layerCopiedAt = 0L
 
 fun markLayerCopy() { layerCopiedAt = System.currentTimeMillis() }
+
+fun canCopyPicture(): Boolean = false
+
+fun copyPictureToClipboard(file: java.io.File): Boolean = false
 
 fun layerCopyOnClipboard(context: Context?): Boolean {
     if (context == null) return false

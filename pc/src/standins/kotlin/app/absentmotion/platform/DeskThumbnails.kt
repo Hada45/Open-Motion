@@ -4,23 +4,38 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.withContext
 import org.jetbrains.skia.Codec
 import org.jetbrains.skia.Data
 
-private class Animation(val frames: List<ImageBitmap>, val durations: IntArray, val bytes: Long)
+private class Animation(val frames: List<ImageBitmap>, val durations: IntArray, val bytes: Long) {
+    private val length = durations.sum().coerceAtLeast(1)
+
+    fun at(now: Long): Int {
+        var left = (now % length).toInt()
+        var at = 0
+        while (at < frames.size - 1 && left >= durations[at]) left -= durations[at++]
+        return at
+    }
+}
 
 private val animations = LinkedHashMap<String, Animation>(64, 0.75f, true)
 
@@ -59,8 +74,18 @@ private fun decode(bytes: ByteArray): Animation? {
     return Animation(frames.map { it.asComposeImageBitmap() }, durations, frames.sumOf { it.width.toLong() * it.height * 4 })
 }
 
+private const val PICTURE_TICK_MS = 80L
 private const val CacheBytes = 48L shl 20
 private const val AnimationBytes = 32L shl 20
+
+private val pictureTime = mutableLongStateOf(0)
+private val pictureClock = flow<Unit> {
+    while (true) {
+        val now = System.nanoTime() / 1_000_000
+        pictureTime.longValue = now
+        delay(PICTURE_TICK_MS - now % PICTURE_TICK_MS)
+    }
+}.shareIn(CoroutineScope(Dispatchers.Default), SharingStarted.WhileSubscribed())
 
 @Composable
 fun EffectPicture(catalog: app.absentmotion.effects.EffectCatalog, path: String?, scale: ContentScale) {
@@ -71,12 +96,31 @@ fun EffectPicture(catalog: app.absentmotion.effects.EffectCatalog, path: String?
         }
     }
     val shown = animation ?: return
-    var frame by remember(shown) { mutableIntStateOf(0) }
-    if (shown.frames.size > 1) LaunchedEffect(shown) {
-        while (true) {
-            delay(shown.durations[frame].toLong())
-            frame = (frame + 1) % shown.frames.size
+    val frame by remember(shown) { derivedStateOf { shown.at(pictureTime.longValue) } }
+    if (shown.frames.size > 1 && androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused) LaunchedEffect(Unit) { pictureClock.collect {} }
+    Image(shown.frames[frame], null, Modifier.fillMaxSize(), contentScale = scale)
+}
+
+@Composable
+fun EffectMovie(catalog: app.absentmotion.effects.EffectCatalog, path: String, modifier: Modifier, onShown: () -> Unit) {
+    var frame by remember(path) { androidx.compose.runtime.mutableStateOf<ImageBitmap?>(null) }
+    val focused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(path, focused) {
+        if (!focused && frame != null) return@LaunchedEffect
+        val file = android.content.AssetManager.root().resolve("effects/$path")
+        withContext(Dispatchers.IO) {
+            if (file.isFile) runCatching { app.absentmotion.media.MediaEngine.current.videoSource(file) }.getOrNull()?.use { movie ->
+                val step = (1000 / movie.info.fps).toLong().coerceAtLeast(10)
+                while (true) {
+                    val now = System.nanoTime() / 1_000_000
+                    val picture = movie.frame(now % movie.info.durationMs.coerceAtLeast(1)) ?: break
+                    val info = org.jetbrains.skia.ImageInfo(picture.width, picture.height, org.jetbrains.skia.ColorType.RGBA_8888, org.jetbrains.skia.ColorAlphaType.OPAQUE)
+                    val image = org.jetbrains.skia.Image.makeRaster(info, picture.rgba, info.minRowBytes).toComposeImageBitmap()
+                    withContext(Dispatchers.Main) { if (frame == null) onShown(); frame = image }
+                    delay(step - System.nanoTime() / 1_000_000 % step)
+                }
+            }
         }
     }
-    Image(shown.frames[frame.coerceIn(0, shown.frames.size - 1)], null, Modifier.fillMaxSize(), contentScale = scale)
+    frame?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }

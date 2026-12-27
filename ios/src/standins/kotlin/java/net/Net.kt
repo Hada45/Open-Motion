@@ -2,6 +2,7 @@
 
 package java.net
 
+import app.absentmotion.ios.copied
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -52,6 +53,7 @@ open class URISyntaxException(val input: String, val reason: String) : Exception
 open class MalformedURLException(message: String?) : IOException(message)
 open class UnknownHostException(message: String? = null) : IOException(message)
 open class SocketException(message: String? = null) : IOException(message)
+open class BindException(message: String? = null) : SocketException(message)
 open class ConnectException(message: String? = null) : SocketException(message)
 open class NoRouteToHostException(message: String? = null) : SocketException(message)
 open class SocketTimeoutException(message: String? = null) : java.io.InterruptedIOException(message)
@@ -163,7 +165,7 @@ class URI(private val text: String) : Comparable<URI> {
             return out.joinToString("/")
         }
 
-        internal fun decode(s: String): String {
+        fun decode(s: String): String {
             if ('%' !in s) return s
             val out = ByteArrayOutputStream()
             var i = 0
@@ -182,7 +184,7 @@ class URI(private val text: String) : Comparable<URI> {
     }
 }
 
-class URL(private val spec: String) {
+@kotlin.native.ObjCName("JavaURL") class URL(private val spec: String) {
     private val uri: URI = try {
         URI(spec)
     } catch (e: URISyntaxException) {
@@ -276,7 +278,7 @@ private class HttpBody(private val task: NSURLSessionDataTask) {
     }
 
     fun received(data: NSData) {
-        val bytes = data.bytes?.reinterpret<kotlinx.cinterop.ByteVar>()?.readBytes(data.length.toInt()) ?: return
+        val bytes = data.bytes?.copied(data.length.toInt()) ?: return
         locked {
             if (closed) return
             chunks.addLast(bytes)
@@ -573,7 +575,7 @@ open class InetAddress internal constructor(val address: ByteArray, private val 
     companion object {
         fun getByName(host: String): InetAddress = literal(host) ?: resolveAll(host).first()
 
-        internal fun literal(host: String): InetAddress? {
+        fun literal(host: String): InetAddress? {
             val v4 = host.split('.').takeIf { it.size == 4 }?.mapNotNull { it.toIntOrNull()?.takeIf { n -> n in 0..255 } }
             if (v4 != null && v4.size == 4) return Inet4Address(ByteArray(4) { v4[it].toByte() }, null)
             if (':' !in host) return null
@@ -650,39 +652,74 @@ class NetworkInterface private constructor(val name: String, private val flags: 
     }
 }
 
-open class Socket : java.io.Closeable {
+open class Socket internal constructor(private var wire: Wire?, from: InetSocketAddress?) : java.io.Closeable {
+    constructor() : this(null, null)
+
     open var soTimeout: Int = 0
     var tcpNoDelay: Boolean = false
-    internal var remote: InetSocketAddress? = null
-    internal var connectTimeout: Int = 0
-    internal var onClose: (() -> Unit)? = null
+        set(value) { field = value; wire?.noDelay(value) }
+    var remote: InetSocketAddress? = from
+        private set
+    var connectTimeout: Int = 0
+        private set
+    var onClose: (() -> Unit)? = null
     @kotlin.concurrent.Volatile private var shut = false
     open val isConnected: Boolean get() = remote != null
     open val isClosed: Boolean get() = shut
     val inetAddress: InetAddress get() = remote?.address ?: throw SocketException("not connected")
+
     open fun connect(address: SocketAddress, timeout: Int = 0) {
-        if (shut) throw SocketException("Socket is closed")
-        remote = address as? InetSocketAddress ?: throw IllegalArgumentException("Unsupported address type")
+        val to = address as? InetSocketAddress ?: throw IllegalArgumentException("Unsupported address type")
+        val host = to.address ?: throw UnknownHostException("no address")
         connectTimeout = timeout
+        val start = System.nanoTime()
+        while (true) {
+            if (shut) throw SocketException("Socket is closed")
+            val made = Wire(host).also { wire = it }
+            if (shut) made.close()
+            val problem = try { made.connect(to, timeout) } catch (e: java.io.IOException) { made.close(); throw e }
+            if (problem == 0) break
+            made.close()
+            val early = timeout > 0 && System.nanoTime() - start < timeout * 1_000_000L && LocalNetwork.unsure(problem, host)
+            if (!early && !LocalNetwork.unanswered(problem, host, start)) throw LocalNetwork.thrown(problem)
+            Thread.sleep(200)
+        }
+        if (tcpNoDelay) wire?.noDelay(true)
+        remote = to
     }
-    open val inputStream: InputStream get() = throw SocketException("Plain sockets are not available on iOS")
-    open val outputStream: OutputStream get() = throw SocketException("Plain sockets are not available on iOS")
+
+    private fun live(): Wire = wire?.takeIf { !shut && remote != null } ?: throw SocketException(if (shut) "Socket is closed" else "Socket is not connected")
+
+    open val inputStream: InputStream get() = WireInput(live()) { soTimeout }
+    open val outputStream: OutputStream get() = WireOutput(live())
     fun getInputStream(): InputStream = inputStream
     fun getOutputStream(): OutputStream = outputStream
-    fun shutdownOutput() = Unit
+    fun shutdownOutput() = live().endOutput()
+
+    internal fun unplug() { wire?.close(); wire = null }
+
     override fun close() {
         shut = true
+        wire?.close()
         onClose?.invoke()
     }
 }
 
 open class ServerSocket(port: Int = 0, backlog: Int = 50, bindAddr: InetAddress? = null) : java.io.Closeable {
+    private val address = bindAddr ?: Inet4Address(ByteArray(4), null)
+    private val wire = Wire(address)
+    @kotlin.concurrent.Volatile private var shut = false
+
     init {
-        throw SocketException("Sockets are not available on iOS yet")
+        try { wire.listen(address, port, backlog) } catch (e: java.io.IOException) { wire.close(); throw e }
     }
-    val localPort: Int get() = -1
+
+    val localPort: Int = wire.localPort()
     var soTimeout: Int = 0
-    val isClosed: Boolean get() = true
-    fun accept(): Socket = throw SocketException("closed")
-    override fun close() = Unit
+    val isClosed: Boolean get() = shut
+    fun accept(): Socket = wire.accept(soTimeout).let { (client, from) -> Socket(client, from) }
+    override fun close() {
+        shut = true
+        wire.close()
+    }
 }

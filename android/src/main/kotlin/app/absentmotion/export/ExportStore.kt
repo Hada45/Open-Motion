@@ -115,7 +115,7 @@ class MediaStoreExport(context: Context) : ExportStore {
             put(MediaStore.MediaColumns.IS_PENDING, 0)
             if (shown != null) put(MediaStore.MediaColumns.DISPLAY_NAME, shown)
         }, null, null)
-        val published = try { publish(null) } catch (_: IllegalStateException) { publish(stampedName(name, System.currentTimeMillis())) }
+        val published = try { publish(null) } catch (_: RuntimeException) { publish(stampedName(name, System.currentTimeMillis())) }
         if (published <= 0) throw ExportError(txt(R.string.export_error_write, name))
         pending.remove(uri.toString())
     }
@@ -130,7 +130,7 @@ class MediaStoreExport(context: Context) : ExportStore {
             put(MediaStore.MediaColumns.RELATIVE_PATH, folderPath(root, folder))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         })
-        val uri = try { insert(name) } catch (_: IllegalStateException) { insert(stampedName(name, System.currentTimeMillis())) }
+        val uri = try { insert(name) } catch (_: RuntimeException) { insert(stampedName(name, System.currentTimeMillis())) }
             ?: throw ExportError(txt(R.string.export_error_create, name, root))
         if (!pending.add(uri.toString())) {
             runCatching { resolver.delete(uri, null, null) }
@@ -157,6 +157,8 @@ class MediaStoreExport(context: Context) : ExportStore {
 
     private fun publishLegacy(part: File, dir: File, name: String, mime: String, collection: Uri, root: String): Uri {
         val target = freeFile(dir, name)
+        @Suppress("DEPRECATION")
+        runCatching { resolver.delete(collection, "${MediaStore.MediaColumns.DATA}=?", arrayOf(target.path)) }
         if (!part.renameTo(target)) throw ExportError(txt(R.string.export_error_write, name))
         pending.remove(part.path)
         val values = ContentValues().apply {

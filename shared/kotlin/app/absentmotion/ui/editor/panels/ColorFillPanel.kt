@@ -86,20 +86,7 @@ internal fun ColorFillPanel(state: EditorState, layer: Layer, mediaTab: Boolean,
     val type = layer.fillType
     val context = LocalContext.current
     val scope = LocalEditorScope.current
-    val picker = rememberMediaPicker(imageOnly = layer.kind == "embedScene") { uri ->
-        if (uri != null) {
-            val persisted = state.settings.keepMediaCopies || runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
-            val id = layer.id
-            val group = state.groupPath
-            scope.launch {
-                val media = mediaDeclaration(context, uri)?.takeIf { !it.type.startsWith("video/") || it.duration > 0 }
-                if (media == null) unsupportedPick(context, uri) else {
-                    val kept = state.keepCopy(context, media, always = !persisted)
-                    if (state.groupPath == group && !app.absentmotion.editor.inCache(context, kept.uri) && (persisted || state.store.inMediaFolder(kept.uri))) state.fillWithMedia(id, kept)
-                }
-            }
-        }
-    }
+    val picker = rememberMediaPicker(imageOnly = layer.kind == "embedScene") { uri -> if (uri != null) state.fillFromPick(context, uri, layer.id, scope) }
     val media = type == "media" || mediaTab
     Box(modifier) {
         FillTabs(state, layer, media, Modifier.offset(28.px, 37.px).size(856.px, 83.px), onMediaTab)
@@ -163,6 +150,18 @@ private fun FillTabs(state: EditorState, layer: Layer, media: Boolean, modifier:
     }
 }
 
+internal fun EditorState.fillFromPick(context: android.content.Context, uri: android.net.Uri, id: Long, scope: kotlinx.coroutines.CoroutineScope) {
+    val persisted = settings.keepMediaCopies || runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
+    val group = groupPath
+    scope.launch {
+        val media = mediaDeclaration(context, uri)?.takeIf { !it.type.startsWith("video/") || it.duration > 0 }
+        if (media == null) unsupportedPick(context, uri) else {
+            val kept = keepCopy(context, media, always = !persisted)
+            if (groupPath == group && !app.absentmotion.editor.inCache(context, kept.uri) && (persisted || store.inMediaFolder(kept.uri))) fillWithMedia(id, kept)
+        }
+    }
+}
+
 private fun EditorState.fillWithMedia(id: Long, media: MediaDeclaration) {
     edit { scene ->
         if (scene.layer(id) == null) scene else scene.withMedia(media).update(id) { it.withMediaFill(media) }
@@ -188,13 +187,16 @@ private fun RowScope.FillTab(icon: ImageVector, description: String, active: Boo
         contentAlignment = Alignment.Center,
     ) {
         val tint = if (active) Am.Accent else Am.OnDark
-        if (icon == PanelIcons.FillGradient) Canvas(Modifier.size(58.px, 48.px)) {
-            val corner = CornerRadius(7.px.toPx())
-            drawRoundRect(Brush.horizontalGradient(listOf(tint, tint.copy(alpha = 0f))), cornerRadius = corner)
-            drawRoundRect(tint, cornerRadius = corner, style = Stroke(1.5.dp.toPx()))
-        } else PanelIcon(icon, tint)
+        if (icon == PanelIcons.FillGradient) Canvas(Modifier.size(58.px, 48.px)) { drawGradientTab(tint) }
+        else PanelIcon(icon, tint)
         HoldName(description)
     }
+}
+
+internal fun DrawScope.drawGradientTab(tint: Color) {
+    val corner = CornerRadius(7.px.toPx())
+    drawRoundRect(Brush.horizontalGradient(listOf(tint, tint.copy(alpha = 0f))), cornerRadius = corner)
+    drawRoundRect(tint, cornerRadius = corner, style = Stroke(1.5.dp.toPx()))
 }
 
 private val IconGrey get() = Am.Caption
@@ -248,17 +250,19 @@ private fun ColumnScope.PickerButton(modifier: Modifier, background: Color, name
 
 @Composable
 private fun MiniPickerIcon(active: Boolean) {
-    Canvas(Modifier.size(67.px, 55.px)) {
-        val u = 1.px.toPx()
-        val line = if (active) Am.Accent else IconGrey
-        val half = 1.5f * u
-        drawRoundRect(
-            if (active) Am.AccentDeep else Am.Inactive, Offset(half, half), Size(size.width - 3 * u, size.height - 3 * u),
-            CornerRadius(9 * u),
-        )
-        drawRoundRect(line, Offset(half, half), Size(size.width - 3 * u, size.height - 3 * u), CornerRadius(9 * u), style = Stroke(3 * u))
-        drawCircle(line, 7 * u, Offset(size.width - 20 * u, 18 * u), style = Stroke(3 * u))
-    }
+    Canvas(Modifier.size(67.px, 55.px)) { drawMiniPickerIcon(active) }
+}
+
+internal fun DrawScope.drawMiniPickerIcon(active: Boolean) {
+    val u = 1.px.toPx()
+    val line = if (active) Am.Accent else IconGrey
+    val half = 1.5f * u
+    drawRoundRect(
+        if (active) Am.AccentDeep else Am.Inactive, Offset(half, half), Size(size.width - 3 * u, size.height - 3 * u),
+        CornerRadius(9 * u),
+    )
+    drawRoundRect(line, Offset(half, half), Size(size.width - 3 * u, size.height - 3 * u), CornerRadius(9 * u), style = Stroke(3 * u))
+    drawCircle(line, 7 * u, Offset(size.width - 20 * u, 18 * u), style = Stroke(3 * u))
 }
 
 @Composable

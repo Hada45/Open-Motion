@@ -83,6 +83,13 @@ class ProjectStoreTest {
         assertFalse(store.mediaDir(a).exists())
     }
 
+    @Test fun everyCopyOfAProjectGetsItsOwnName() {
+        val store = ProjectStore(tmp.newFolder())
+        val a = store.create(scene())
+        val names = List(3) { store.load(store.duplicate(a)!!)!!.title }
+        assertEquals(listOf(names[0], "${names[0]} 2", "${names[0]} 3"), names)
+    }
+
     @Test fun mediaWrittenWithThreeSlashesIsCopiedByDuplicateAndKeptByDelete() {
         val store = ProjectStore(tmp.newFolder())
         val a = store.create(scene())

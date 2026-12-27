@@ -8,6 +8,8 @@ import java.nio.ByteBuffer
 import kotlinx.cinterop.IntVar
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
+import kotlinx.cinterop.allocArray
+import kotlinx.cinterop.toKString
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.reinterpret
@@ -15,9 +17,12 @@ import kotlinx.cinterop.usePinned
 import kotlinx.cinterop.value
 import platform.CoreFoundation.CFDataCreate
 import platform.CoreFoundation.CFDictionaryCreateMutable
+import platform.CoreFoundation.CFDictionaryGetValue
 import platform.CoreFoundation.CFDictionarySetValue
 import platform.CoreFoundation.CFNumberCreate
+import platform.CoreFoundation.CFNumberGetValue
 import platform.CoreFoundation.CFRelease
+import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.kCFBooleanFalse
 import platform.CoreFoundation.kCFBooleanTrue
 import platform.CoreFoundation.kCFNumberIntType
@@ -40,21 +45,49 @@ import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.kCGBitmapByteOrder32Little
 import platform.CoreGraphics.kCGColorSpaceSRGB
 import platform.CoreGraphics.kCGInterpolationHigh
+import platform.ImageIO.CGImageSourceCopyPropertiesAtIndex
 import platform.ImageIO.CGImageSourceCreateThumbnailAtIndex
 import platform.ImageIO.CGImageSourceCreateWithData
+import platform.ImageIO.kCGImagePropertyOrientation
+import platform.ImageIO.kCGImagePropertyPixelHeight
+import platform.ImageIO.kCGImagePropertyPixelWidth
 import platform.ImageIO.kCGImageSourceCreateThumbnailFromImageAlways
 import platform.ImageIO.kCGImageSourceCreateThumbnailWithTransform
 import platform.ImageIO.kCGImageSourceShouldCache
 import platform.ImageIO.kCGImageSourceThumbnailMaxPixelSize
-import org.jetbrains.skia.ColorAlphaType
-import org.jetbrains.skia.ColorType
-import org.jetbrains.skia.EncodedImageFormat
-import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.SamplingMode
-import org.jetbrains.skia.Surface
+import platform.CoreFoundation.CFDataCreateMutable
+import platform.CoreFoundation.CFDataGetBytePtr
+import platform.CoreFoundation.CFDataGetLength
+import platform.CoreFoundation.CFDataRef
+import platform.CoreFoundation.CFDictionaryRef
+import platform.CoreFoundation.CFMutableDictionaryRef
+import platform.CoreFoundation.CFStringCreateWithCString
+import platform.CoreFoundation.kCFNumberDoubleType
+import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.CoreGraphics.CGAffineTransformMake
+import platform.CoreGraphics.CGBitmapContextCreateImage
+import platform.CoreGraphics.CGContextConcatCTM
+import platform.CoreGraphics.CGContextRef
+import platform.CoreGraphics.CGContextScaleCTM
+import platform.CoreGraphics.CGContextTranslateCTM
+import platform.CoreGraphics.CGDataProviderCreateWithCFData
+import platform.CoreGraphics.CGDataProviderRelease
+import platform.CoreGraphics.CGImageCreate
+import platform.CoreGraphics.CGColorRenderingIntent
+import platform.CoreGraphics.kCGInterpolationNone
+import platform.ImageIO.CGImageDestinationAddImage
+import platform.ImageIO.CGImageDestinationCreateWithData
+import platform.ImageIO.CGImageDestinationFinalize
+import platform.ImageIO.CGImageSourceCopyProperties
+import platform.ImageIO.CGImageSourceGetCount
+import platform.ImageIO.CGImageSourceGetType
+import platform.ImageIO.CGImageSourceRef
+import platform.ImageIO.CGImageSourceGetStatusAtIndex
+import platform.ImageIO.kCGImageStatusComplete
+import platform.ImageIO.kCGImageDestinationLossyCompressionQuality
+import platform.posix.memcpy
 
 class Bitmap(val width: Int, val height: Int, internal val pixels: IntArray = IntArray(width * height)) {
-    constructor(skia: org.jetbrains.skia.Bitmap) : this(skia.width, skia.height, argbOf(skia))
     constructor(image: java.awt.image.BufferedImage) : this(image.width, image.height, image.argbData.copyOf())
     var isPremultiplied = true
     val isMutable: Boolean get() = true
@@ -79,12 +112,19 @@ class Bitmap(val width: Int, val height: Int, internal val pixels: IntArray = In
     fun copyPixelsToBuffer(buffer: ByteBuffer) {
         for (c in pixels) { buffer.put((c shr 16).toByte()); buffer.put((c shr 8).toByte()); buffer.put(c.toByte()); buffer.put((c ushr 24).toByte()) }
     }
-    internal fun toSkia(): org.jetbrains.skia.Bitmap = org.jetbrains.skia.Bitmap().also { b ->
-        b.allocPixels(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))
-        if (pixels.isNotEmpty() && pixels.size >= width * height) pixels.pixmap(width, height) { src -> b.peekPixels()?.use { src.readPixels(it) } }
-        b.setImmutable()
+
+    fun cgImage(): CGImageRef? {
+        if (width <= 0 || height <= 0 || pixels.size < width * height) return null
+        val data = pixels.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), byteCount.toLong()) } ?: return null
+        val provider = CGDataProviderCreateWithCFData(data)
+        val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB)
+        val image = CGImageCreate(width.toULong(), height.toULong(), 8uL, 32uL, (width * 4).toULong(), space, CGImageAlphaInfo.kCGImageAlphaFirst.value or kCGBitmapByteOrder32Little, provider, null, true, CGColorRenderingIntent.kCGRenderingIntentDefault)
+        CGColorSpaceRelease(space)
+        CGDataProviderRelease(provider)
+        CFRelease(data)
+        return image
     }
-    val image: org.jetbrains.skia.Image get() = toSkia().use { org.jetbrains.skia.Image.makeFromBitmap(it) }
+
     fun compress(format: CompressFormat, quality: Int, out: OutputStream): Boolean {
         val q = if (format == CompressFormat.WEBP_LOSSLESS) 100 else quality.coerceIn(0, 100)
         val data = if (format == CompressFormat.WEBP || format == CompressFormat.WEBP_LOSSY || format == CompressFormat.WEBP_LOSSLESS) {
@@ -96,13 +136,27 @@ class Bitmap(val width: Int, val height: Int, internal val pixels: IntArray = In
                 rgba[4 * i + 3] = (c ushr 24).toByte()
             }
             app.absentmotion.pc.engine.DesktopNative.encodeWebp(rgba, width, height, q, format == CompressFormat.WEBP_LOSSLESS || (format == CompressFormat.WEBP && q == 100))
-        } else {
-            val kind = if (format == CompressFormat.PNG) EncodedImageFormat.PNG else EncodedImageFormat.JPEG
-            image.use { it.encodeToData(kind, q)?.use { d -> d.bytes } }
-        } ?: return false
-        out.write(data)
+        } else encoded(if (format == CompressFormat.PNG) "public.png" else "public.jpeg", q)
+        out.write(data ?: return false)
         return true
     }
+
+    private fun encoded(type: String, quality: Int): ByteArray? {
+        val image = cgImage() ?: return null
+        val data = CFDataCreateMutable(null, 0)
+        val name = CFStringCreateWithCString(null, type, kCFStringEncodingUTF8)
+        val into = CGImageDestinationCreateWithData(data, name, 1uL, null)
+        val options = cfOptions { number(kCGImageDestinationLossyCompressionQuality, quality / 100.0) }
+        val done = into != null && run { CGImageDestinationAddImage(into, image, options.reinterpretDictionary()); CGImageDestinationFinalize(into) }
+        val bytes = if (done) bytesOf(data?.reinterpret()) else null
+        into?.let { CFRelease(it) }
+        options?.let { CFRelease(it) }
+        name?.let { CFRelease(it) }
+        data?.let { CFRelease(it) }
+        CGImageRelease(image)
+        return bytes
+    }
+
     fun copy(config: Config, mutable: Boolean): Bitmap = Bitmap(width, height, pixels.copyOf())
     fun eraseColor(c: Int) = pixels.fill(c)
 
@@ -110,20 +164,6 @@ class Bitmap(val width: Int, val height: Int, internal val pixels: IntArray = In
     enum class CompressFormat { JPEG, PNG, WEBP, WEBP_LOSSY, WEBP_LOSSLESS }
 
     companion object {
-        internal fun argbOf(skia: org.jetbrains.skia.Bitmap): IntArray = IntArray(skia.width * skia.height).also { copyPixels(skia, it) }
-        internal fun copyPixels(skia: org.jetbrains.skia.Bitmap, out: IntArray) {
-            if (out.isNotEmpty() && out.size >= skia.width * skia.height) out.pixmap(skia.width, skia.height) { dst -> skia.peekPixels()?.use { it.readPixels(dst) } }
-        }
-        internal fun fromImage(image: org.jetbrains.skia.Image): Bitmap = Bitmap(image.width, image.height).also { out ->
-            if (out.pixels.isNotEmpty()) out.pixels.pixmap(out.width, out.height) { image.readPixels(it, 0, 0, false) }
-        }
-        private fun draw(w: Int, h: Int, paint: (org.jetbrains.skia.Canvas) -> Unit): Bitmap {
-            return Surface.makeRasterN32Premul(w.coerceAtLeast(1), h.coerceAtLeast(1)).use { surface ->
-                surface.canvas.clear(0)
-                paint(surface.canvas)
-                surface.makeImageSnapshot().use { fromImage(it) }
-            }
-        }
         @JvmStatic fun createBitmap(w: Int, h: Int, config: Config = Config.ARGB_8888) = Bitmap(w.coerceAtLeast(1), h.coerceAtLeast(1))
         @JvmStatic fun createBitmap(src: Bitmap, x: Int, y: Int, w: Int, h: Int) = Bitmap(w, h).also { out -> src.getPixels(out.pixels, 0, w, x, y, w, h) }
         @JvmStatic fun createBitmap(colors: IntArray, w: Int, h: Int, config: Config) = Bitmap(w, h, colors.copyOf(w * h))
@@ -135,93 +175,126 @@ class Bitmap(val width: Int, val height: Int, internal val pixels: IntArray = In
             val minX = minOf(pts[0], pts[2], pts[4], pts[6]); val minY = minOf(pts[1], pts[3], pts[5], pts[7])
             val outW = Math.round(maxOf(pts[0], pts[2], pts[4], pts[6]) - minX).coerceAtLeast(1); val outH = Math.round(maxOf(pts[1], pts[3], pts[5], pts[7]) - minY).coerceAtLeast(1)
             val v = m.v
-            return part.image.use { img ->
-                draw(outW, outH) { c ->
-                    c.concat(org.jetbrains.skia.Matrix33(v[0], v[1], v[2] - minX, v[3], v[4], v[5] - minY, 0f, 0f, 1f))
-                    c.drawImage(img, 0f, 0f)
-                }
+            val out = Bitmap(outW, outH)
+            val image = part.cgImage() ?: return out
+            painted(outW, outH, out.pixels, filter) { c ->
+                CGContextTranslateCTM(c, 0.0, outH.toDouble())
+                CGContextScaleCTM(c, 1.0, -1.0)
+                CGContextConcatCTM(c, CGAffineTransformMake(v[0].toDouble(), v[3].toDouble(), v[1].toDouble(), v[4].toDouble(), (v[2] - minX).toDouble(), (v[5] - minY).toDouble()))
+                CGContextTranslateCTM(c, 0.0, h.toDouble())
+                CGContextScaleCTM(c, 1.0, -1.0)
+                CGContextDrawImage(c, CGRectMake(0.0, 0.0, w.toDouble(), h.toDouble()), image)
             }
+            CGImageRelease(image)
+            return out
         }
-        @JvmStatic fun createScaledBitmap(src: Bitmap, w: Int, h: Int, filter: Boolean): Bitmap = src.image.use { img ->
-            draw(w, h) { c -> c.drawImageRect(img, org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()), org.jetbrains.skia.Rect.makeWH(w.toFloat(), h.toFloat()), if (filter) org.jetbrains.skia.FilterMipmap(org.jetbrains.skia.FilterMode.LINEAR, org.jetbrains.skia.MipmapMode.NONE) else SamplingMode.DEFAULT, null, true) }
+        @JvmStatic fun createScaledBitmap(src: Bitmap, w: Int, h: Int, filter: Boolean): Bitmap {
+            val out = Bitmap(w.coerceAtLeast(1), h.coerceAtLeast(1))
+            val image = src.cgImage() ?: return out
+            painted(out.width, out.height, out.pixels, filter) { CGContextDrawImage(it, CGRectMake(0.0, 0.0, out.width.toDouble(), out.height.toDouble()), image) }
+            CGImageRelease(image)
+            return out
         }
     }
 }
 
 private const val MAX_PIXELS = 100_000_000L
 
-private inline fun <T> IntArray.pixmap(width: Int, height: Int, block: (org.jetbrains.skia.Pixmap) -> T): T = usePinned { pin ->
-    org.jetbrains.skia.Pixmap.make(ImageInfo(width, height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL), pin.addressOf(0).rawValue, width * 4).use(block)
+private class CfOptions(val into: CFMutableDictionaryRef) {
+    fun flag(key: CFStringRef?, on: Boolean) = CFDictionarySetValue(into, key, if (on) kCFBooleanTrue else kCFBooleanFalse)
+    fun number(key: CFStringRef?, value: Double) = memScoped {
+        CFNumberCreate(null, kCFNumberDoubleType, alloc<kotlinx.cinterop.DoubleVar>().apply { this.value = value }.ptr)?.let { CFDictionarySetValue(into, key, it); CFRelease(it) }
+        Unit
+    }
+}
+
+private fun cfOptions(fill: CfOptions.() -> Unit): CFMutableDictionaryRef? =
+    CFDictionaryCreateMutable(null, 0, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)?.also { CfOptions(it).fill() }
+
+private fun CFMutableDictionaryRef?.reinterpretDictionary(): CFDictionaryRef? = this?.reinterpret()
+
+private fun bytesOf(data: CFDataRef?): ByteArray? {
+    data ?: return null
+    val out = ByteArray(CFDataGetLength(data).toInt())
+    if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), CFDataGetBytePtr(data), out.size.toULong()) }
+    return out
+}
+
+private fun painted(width: Int, height: Int, out: IntArray, smooth: Boolean = true, draw: (CGContextRef) -> Unit): Boolean {
+    if (out.size < width * height || width <= 0 || height <= 0) return false
+    val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB) ?: return false
+    val drawn = out.usePinned { pin ->
+        val context = CGBitmapContextCreate(pin.addressOf(0), width.toULong(), height.toULong(), 8uL, (width * 4).toULong(), space, CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value or kCGBitmapByteOrder32Little)
+        if (context == null) false else {
+            CGContextSetBlendMode(context, CGBlendMode.kCGBlendModeCopy)
+            CGContextSetInterpolationQuality(context, if (smooth) kCGInterpolationHigh else kCGInterpolationNone)
+            draw(context)
+            CGContextRelease(context)
+            true
+        }
+    }
+    CGColorSpaceRelease(space)
+    if (drawn) for (i in 0 until width * height) {
+        val c = out[i]
+        val a = c ushr 24
+        if (a == 0 || a == 255) continue
+        val r = minOf(255, (((c shr 16) and 255) * 255 + a / 2) / a)
+        val g = minOf(255, (((c shr 8) and 255) * 255 + a / 2) / a)
+        val b = minOf(255, ((c and 255) * 255 + a / 2) / a)
+        out[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
+    }
+    return drawn
 }
 
 object BitmapFactory {
-    class Options { var inBitmap: Bitmap? = null; var inScaled = true; var inDensity = 0; var inTargetDensity = 0; var inPremultiplied = true; var inJustDecodeBounds = false; var inSampleSize = 1; var outWidth = 0; var outHeight = 0; var outMimeType: String? = null; var inPreferredConfig: Bitmap.Config? = null; var inPreferredColorSpace: ColorSpace? = null; var inMutable = false }
+    class Options { var inBitmap: Bitmap? = null; var inScaled = true; var inDensity = 0; var inTargetDensity = 0; var inPremultiplied = true; var inJustDecodeBounds = false; var inSampleSize = 1; var outWidth = 0; var outHeight = 0; var inPreferredConfig: Bitmap.Config? = null; var inPreferredColorSpace: ColorSpace? = null; var inMutable = false; var outMimeType: String? = null }
 
-    private fun drawScaled(img: org.jetbrains.skia.Image, outW: Int, outH: Int): Bitmap =
-        Surface.makeRasterN32Premul(outW.coerceAtLeast(1), outH.coerceAtLeast(1)).use { surface ->
-            surface.canvas.clear(0)
-            surface.canvas.drawImageRect(
-                img,
-                org.jetbrains.skia.Rect.makeWH(img.width.toFloat(), img.height.toFloat()),
-                org.jetbrains.skia.Rect.makeWH(outW.coerceAtLeast(1).toFloat(), outH.coerceAtLeast(1).toFloat()),
-                org.jetbrains.skia.FilterMipmap(org.jetbrains.skia.FilterMode.LINEAR, org.jetbrains.skia.MipmapMode.NONE),
-                null,
-                true,
-            )
-            surface.makeImageSnapshot().use { Bitmap.fromImage(it) }
-        }
+    class Frames(val count: Int, val width: Int, val height: Int, val durationsMs: IntArray, val complete: Boolean)
 
-    private fun thumbnail(bytes: ByteArray, side: Int, oriented: Boolean): CGImageRef? {
+    private fun <T> source(bytes: ByteArray, block: (CGImageSourceRef) -> T?): T? {
         if (bytes.isEmpty()) return null
         val data = bytes.usePinned { CFDataCreate(null, it.addressOf(0).reinterpret(), bytes.size.toLong()) } ?: return null
         val source = CGImageSourceCreateWithData(data, null)
         CFRelease(data)
         source ?: return null
-        val options = CFDictionaryCreateMutable(null, 4, kCFTypeDictionaryKeyCallBacks.ptr, kCFTypeDictionaryValueCallBacks.ptr)
-        val max = memScoped { CFNumberCreate(null, kCFNumberIntType, alloc<IntVar>().apply { value = side.coerceAtLeast(1) }.ptr) }
-        if (options != null && max != null) {
-            CFDictionarySetValue(options, kCGImageSourceCreateThumbnailFromImageAlways, kCFBooleanTrue)
-            CFDictionarySetValue(options, kCGImageSourceCreateThumbnailWithTransform, if (oriented) kCFBooleanTrue else kCFBooleanFalse)
-            CFDictionarySetValue(options, kCGImageSourceShouldCache, kCFBooleanFalse)
-            CFDictionarySetValue(options, kCGImageSourceThumbnailMaxPixelSize, max)
-        }
-        val image = if (options != null && max != null) CGImageSourceCreateThumbnailAtIndex(source, 0u, options) else null
-        max?.let { CFRelease(it) }
-        options?.let { CFRelease(it) }
-        CFRelease(source)
-        return image
+        return try { if (CGImageSourceGetCount(source) == 0uL) null else block(source) } finally { CFRelease(source) }
     }
 
-    private fun drawInto(image: CGImageRef, width: Int, height: Int, out: IntArray): Boolean {
-        if (out.size < width * height || width <= 0 || height <= 0) return false
-        val space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB) ?: return false
-        val drawn = out.usePinned { pin ->
-            val context = CGBitmapContextCreate(pin.addressOf(0), width.toULong(), height.toULong(), 8uL, (width * 4).toULong(), space, CGImageAlphaInfo.kCGImageAlphaPremultipliedFirst.value or kCGBitmapByteOrder32Little)
-            if (context == null) false else {
-                CGContextSetBlendMode(context, CGBlendMode.kCGBlendModeCopy)
-                CGContextSetInterpolationQuality(context, kCGInterpolationHigh)
-                CGContextDrawImage(context, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), image)
-                CGContextRelease(context)
-                true
-            }
-        }
-        CGColorSpaceRelease(space)
-        if (drawn) for (i in 0 until width * height) {
-            val c = out[i]
-            val a = c ushr 24
-            if (a == 0 || a == 255) continue
-            val r = minOf(255, (((c shr 16) and 255) * 255 + a / 2) / a)
-            val g = minOf(255, (((c shr 8) and 255) * 255 + a / 2) / a)
-            val b = minOf(255, ((c and 255) * 255 + a / 2) / a)
-            out[i] = (a shl 24) or (r shl 16) or (g shl 8) or b
-        }
-        return drawn
+    private fun number(properties: CFDictionaryRef?, key: CFStringRef?): Double = memScoped {
+        val into = alloc<kotlinx.cinterop.DoubleVar>().apply { value = 0.0 }
+        CFDictionaryGetValue(properties, key)?.let { CFNumberGetValue(it.reinterpret(), kCFNumberDoubleType, into.ptr) }
+        into.value
     }
 
-    private fun decodeScaled(bytes: ByteArray, width: Int, height: Int, out: IntArray): Boolean {
-        val image = thumbnail(bytes, maxOf(width, height), false) ?: return false
-        try { return drawInto(image, width, height, out) } finally { CGImageRelease(image) }
+    private fun sizeOf(source: CGImageSourceRef): IntArray? {
+        val properties = CGImageSourceCopyPropertiesAtIndex(source, 0uL, null) ?: return null
+        val size = intArrayOf(number(properties, kCGImagePropertyPixelWidth).toInt(), number(properties, kCGImagePropertyPixelHeight).toInt())
+        if (rotates(source) && number(properties, kCGImagePropertyOrientation) >= 5) size.reverse()
+        CFRelease(properties)
+        return size.takeIf { it[0] > 0 && it[1] > 0 }
     }
+
+    private fun typeOf(source: CGImageSourceRef): String = CGImageSourceGetType(source)?.let { type ->
+        memScoped {
+            val name = allocArray<kotlinx.cinterop.ByteVar>(128)
+            if (platform.CoreFoundation.CFStringGetCString(type, name, 128, kCFStringEncodingUTF8)) name.toKString() else ""
+        }
+    }.orEmpty()
+
+    private fun rotates(source: CGImageSourceRef): Boolean = typeOf(source).let { it != "public.jpeg" && it != "public.png" && it != "org.webmproject.webp" && it != "com.compuserve.gif" && it != "com.microsoft.bmp" }
+
+    private fun thumbnail(source: CGImageSourceRef, side: Int, oriented: Boolean): CGImageRef? {
+        val options = cfOptions {
+            flag(kCGImageSourceCreateThumbnailFromImageAlways, true)
+            flag(kCGImageSourceCreateThumbnailWithTransform, oriented)
+            flag(kCGImageSourceShouldCache, false)
+            number(kCGImageSourceThumbnailMaxPixelSize, side.coerceAtLeast(1).toDouble())
+        }
+        return CGImageSourceCreateThumbnailAtIndex(source, 0uL, options.reinterpretDictionary()).also { options?.let { o -> CFRelease(o) } }
+    }
+
+    private fun drawInto(image: CGImageRef, width: Int, height: Int, out: IntArray): Boolean =
+        painted(width, height, out) { CGContextDrawImage(it, CGRectMake(0.0, 0.0, width.toDouble(), height.toDouble()), image) }
 
     private const val MAX_ENCODED_BYTES = 128 * 1024 * 1024
 
@@ -243,60 +316,72 @@ object BitmapFactory {
         decodeBytes(bytes, options)
     }
 
-    private fun decodeBytes(bytes: ByteArray, options: Options?): Bitmap? {
-        return runCatching {
-            org.jetbrains.skia.Data.makeFromBytes(bytes).use { data ->
-                org.jetbrains.skia.Codec.makeFromData(data).use { codec ->
-                    options?.apply { outWidth = codec.width; outHeight = codec.height }
-                    if (options?.inJustDecodeBounds == true) return null
-                    if (codec.width.toLong() * codec.height > MAX_PIXELS) return null
-                    val s = options?.inSampleSize?.coerceAtLeast(1) ?: 1
-                    val outW = (codec.width / s).coerceAtLeast(1)
-                    val outH = (codec.height / s).coerceAtLeast(1)
-                    val out = options?.inBitmap?.takeIf { !it.isRecycled && it.width == outW && it.height == outH && it.pixels.size == outW * outH } ?: Bitmap(outW, outH)
-                    if (s == 1) {
-                        org.jetbrains.skia.Bitmap().use { pixels ->
-                            pixels.allocPixels(ImageInfo(codec.width, codec.height, ColorType.BGRA_8888, ColorAlphaType.UNPREMUL))
-                            codec.readPixels(pixels)
-                            Bitmap.copyPixels(pixels, out.pixels)
-                        }
-                    } else if (!decodeScaled(bytes, outW, outH, out.pixels)) {
-                        org.jetbrains.skia.Image.makeFromEncoded(bytes).use { img -> drawScaled(img, outW, outH) }.pixels.copyInto(out.pixels)
-                    }
-                    out
-                }
+    private fun decodeBytes(bytes: ByteArray, options: Options?): Bitmap? = runCatching {
+        source(bytes) { source ->
+            val (w, h) = sizeOf(source) ?: return@source null
+            options?.apply {
+                outWidth = w; outHeight = h
+                outMimeType = when (typeOf(source)) { "public.jpeg" -> "image/jpeg"; "public.png" -> "image/png"; "org.webmproject.webp" -> "image/webp"; "com.compuserve.gif" -> "image/gif"; else -> outMimeType }
             }
-        }.getOrNull()
-    }
+            if (options?.inJustDecodeBounds == true || w.toLong() * h > MAX_PIXELS) return@source null
+            val sample = options?.inSampleSize?.coerceAtLeast(1) ?: 1
+            val outW = (w / sample).coerceAtLeast(1)
+            val outH = (h / sample).coerceAtLeast(1)
+            val oriented = rotates(source)
+            val image = (if (sample == 1 && !oriented) platform.ImageIO.CGImageSourceCreateImageAtIndex(source, 0uL, null) else thumbnail(source, maxOf(outW, outH), oriented)) ?: return@source null
+            try {
+                val out = options?.inBitmap?.takeIf { !it.isRecycled && it.width == outW && it.height == outH && it.pixels.size == outW * outH } ?: Bitmap(outW, outH)
+                out.takeIf { drawInto(image, outW, outH, it.pixels) }
+            } finally { CGImageRelease(image) }
+        }
+    }.getOrNull()
 
     @JvmStatic fun decodeStream(input: InputStream?): Bitmap? = decodeStream(input, null, null)
     @JvmStatic fun decodeFile(path: String, options: Options? = null): Bitmap? = java.io.File(path).takeIf { it.isFile }?.inputStream()?.use { decodeStream(it, null, options) }
-    internal fun decodeThumb(file: java.io.File, side: Int): Bitmap? {
+
+    fun decodeThumb(file: java.io.File, side: Int): Bitmap? {
         if (!file.isFile) return null
-        val target = side.coerceAtLeast(1)
         val bytes = runCatching { file.readBytes() }.getOrNull() ?: return null
         return runCatching {
-            val pixels = org.jetbrains.skia.Data.makeFromBytes(bytes).use { data -> org.jetbrains.skia.Codec.makeFromData(data).use { it.width.toLong() * it.height } }
-            if (pixels <= 0 || pixels > MAX_PIXELS) return null
-            thumbnail(bytes, target, true)?.let { image ->
+            source(bytes) { source ->
+                val (w, h) = sizeOf(source) ?: return@source null
+                if (w.toLong() * h > MAX_PIXELS) return@source null
+                val image = thumbnail(source, side.coerceAtLeast(1), true) ?: return@source null
                 try {
-                    val w = CGImageGetWidth(image).toInt()
-                    val h = CGImageGetHeight(image).toInt()
-                    Bitmap(w.coerceAtLeast(1), h.coerceAtLeast(1)).takeIf { drawInto(image, w, h, it.pixels) }
+                    val outW = CGImageGetWidth(image).toInt().coerceAtLeast(1)
+                    val outH = CGImageGetHeight(image).toInt().coerceAtLeast(1)
+                    Bitmap(outW, outH).takeIf { drawInto(image, outW, outH, it.pixels) }
                 } finally { CGImageRelease(image) }
-            } ?: org.jetbrains.skia.Image.makeFromEncoded(bytes).use { img ->
-                val w = img.width
-                val h = img.height
-                if (w <= 0 || h <= 0) return null
-                val scale = minOf(1f, target.toFloat() / maxOf(w, h))
-                drawScaled(img, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
             }
         }.getOrNull()
     }
+
+    fun orientation(bytes: ByteArray): Int? = source(bytes) { source ->
+        val properties = CGImageSourceCopyPropertiesAtIndex(source, 0uL, null) ?: return@source null
+        number(properties, kCGImagePropertyOrientation).toInt().also { CFRelease(properties) }.takeIf { it in 1..8 && typeOf(source).let { t -> t == "public.jpeg" || t == "public.png" || t == "org.webmproject.webp" } } ?: 1
+    }
+
+    fun frames(bytes: ByteArray): Frames? = source(bytes) { source ->
+        val (w, h) = sizeOf(source) ?: return@source null
+        val count = CGImageSourceGetCount(source).toInt()
+        val gif = CFStringCreateWithCString(null, "{GIF}", kCFStringEncodingUTF8)
+        val unclamped = CFStringCreateWithCString(null, "UnclampedDelayTime", kCFStringEncodingUTF8)
+        val durations = IntArray(count) { i ->
+            val properties = CGImageSourceCopyPropertiesAtIndex(source, i.toULong(), null)
+            val own = properties?.let { CFDictionaryGetValue(it, gif) }
+            val seconds = if (own == null) 0.0 else number(own.reinterpret(), unclamped)
+            properties?.let { CFRelease(it) }
+            Math.round(seconds * 1000).toInt()
+        }
+        gif?.let { CFRelease(it) }
+        unclamped?.let { CFRelease(it) }
+        Frames(count, w, h, durations, (0 until count).all { CGImageSourceGetStatusAtIndex(source, it.toULong()) == kCGImageStatusComplete })
+    }
+
     @JvmStatic fun decodeByteArray(data: ByteArray, offset: Int, length: Int, options: Options? = null): Bitmap? = decodeBytes(if (offset == 0 && length == data.size) data else data.copyOfRange(offset, offset + length), options)
 }
 
-class Matrix {
+@kotlin.native.ObjCName("DroidMatrix") class Matrix {
     val v = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)
     fun reset() { setValues(floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 1f)) }
     fun setValues(a: FloatArray) { a.copyInto(v, 0, 0, 9) }
@@ -343,7 +428,7 @@ class Matrix {
     companion object { const val MSCALE_X = 0; const val MSKEW_X = 1; const val MTRANS_X = 2; const val MSKEW_Y = 3; const val MSCALE_Y = 4; const val MTRANS_Y = 5; const val MPERSP_0 = 6; const val MPERSP_1 = 7; const val MPERSP_2 = 8 }
 }
 
-data class Rect(@JvmField var left: Int = 0, @JvmField var top: Int = 0, @JvmField var right: Int = 0, @JvmField var bottom: Int = 0) {
+@kotlin.native.ObjCName("DroidRect") data class Rect(@JvmField var left: Int = 0, @JvmField var top: Int = 0, @JvmField var right: Int = 0, @JvmField var bottom: Int = 0) {
     fun width() = right - left
     fun height() = bottom - top
 }
@@ -353,7 +438,7 @@ data class RectF(@JvmField var left: Float = 0f, @JvmField var top: Float = 0f, 
     fun height() = bottom - top
 }
 
-object Color {
+@kotlin.native.ObjCName("DroidColor") object Color {
     const val BLACK = -0x1000000; const val WHITE = -1; const val TRANSPARENT = 0; const val RED = -0x10000; const val GREEN = -0xff0100; const val BLUE = -0xffff01
     @JvmStatic fun alpha(c: Int) = c ushr 24
     @JvmStatic fun red(c: Int) = (c shr 16) and 255
@@ -382,7 +467,7 @@ object Color {
 
 class Paint
 
-class Canvas(private val bitmap: Bitmap) {
+@kotlin.native.ObjCName("DroidCanvas") class Canvas(private val bitmap: Bitmap) {
     fun drawColor(color: Int) = bitmap.eraseColor(color)
 
     fun drawBitmap(source: Bitmap, left: Float, top: Float, paint: Paint?) {

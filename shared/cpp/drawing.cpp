@@ -230,7 +230,11 @@ void ParseStrokes(const XmlNode& drawing, Layer* layer) {
 }
 
 void ParsePaint(const XmlNode& node, Layer* layer) {
-    if (const XmlNode* paint = node.child("paint")) ParseStrokeList(*paint, false, &layer->paint);
+    if (const XmlNode* paint = node.child("paint")) {
+        ParseStrokeList(*paint, false, &layer->paint);
+        const char* spill = paint->attr("spill");
+        layer->paintSpill = spill && !strcmp(spill, "true");
+    }
     if (const XmlNode* mask = node.child("brushMask")) {
         ParseStrokeList(*mask, false, &layer->brushMask.strokes);
         const char* on = mask->attr("on");

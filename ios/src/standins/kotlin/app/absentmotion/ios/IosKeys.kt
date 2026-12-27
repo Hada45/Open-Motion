@@ -1,25 +1,40 @@
 package app.absentmotion.ios
 
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.type
 import app.absentmotion.desk.DeskShortcuts
 import app.absentmotion.desk.DeskTyping
+import app.absentmotion.desk.Shortcut
 import app.absentmotion.editor.EditorState
+import app.absentmotion.ui.adaptive.DeskLayout
+import app.absentmotion.ui.editor.DrawingKeys
+
+class KeyChord(val action: Shortcut, val title: String, val code: Long, val command: Boolean, val alt: Boolean, val shift: Boolean, val ctrl: Boolean)
 
 object IosKeys {
-    private fun modal(state: EditorState): Boolean =
-        state.exportOpen || state.effectBrowserOpen || state.historyOpen || state.presetsOpen || state.cameraOpen || state.toolOpen != 0 ||
-            state.drawing != null || state.fullColor != null || state.keypad != null || state.easingHint || state.ungroupAsk ||
-            app.absentmotion.ui.home.DeskModals.open > 0 || app.absentmotion.ui.home.EmbedRequest.templateId != null
+    private var seen: Any? = null
+    private var version = 0
 
-    fun handle(state: EditorState, event: KeyEvent, close: () -> Unit): Boolean {
-        if (event.type == KeyEventType.KeyDown && DeskShortcuts.viewer?.invoke(event) == true) return true
-        if (DeskTyping.active == 0 && app.absentmotion.ui.editor.DrawingKeys.handle(state, event)) return true
-        if (event.type != KeyEventType.KeyDown || DeskTyping.active > 0 || modal(state)) return false
-        val action = DeskShortcuts.find(DeskShortcuts.chord(event)) { !it.global } ?: return false
-        return DeskShortcuts.run(state, action, close)
+    fun version(): Int {
+        val now = DeskShortcuts.custom
+        if (seen !== now) { seen = now; version++ }
+        return version
     }
+
+    fun chords(): List<KeyChord> = Shortcut.entries.filter { !it.global || it == Shortcut.NewProject || it == Shortcut.Settings }.flatMap { action ->
+        DeskShortcuts.keys(action).mapIndexed { index, key -> KeyChord(action, if (index == 0) action.text else "", key.key.keyCode, key.command, key.alt, key.shift, key.ctrl) }
+    }
+
+    fun draw(state: EditorState, code: Long, down: Boolean, command: Boolean, alt: Boolean, shift: Boolean, ctrl: Boolean): Boolean {
+        var taken = false
+        if (DeskTyping.active == 0) Reads.together { taken = DrawingKeys.handle(state, KeyEvent(Key(code), if (down) KeyEventType.KeyDown else KeyEventType.KeyUp, ctrl, shift, alt, command)) }
+        return taken
+    }
+
+    fun open(state: EditorState): Boolean = DeskTyping.active == 0 && !DeskShortcuts.blocked(state)
+
+    fun run(state: EditorState, action: Shortcut, close: () -> Unit) = Reads.together { DeskShortcuts.run(state, action, close) }
 }
 
 object IosSideButtons {
@@ -34,5 +49,28 @@ object IosSideButtons {
         mouse.mouseInput?.auxiliaryButtons?.filterIsInstance<platform.GameController.GCControllerButtonInput>()?.take(2)?.forEachIndexed { index, button ->
             button.pressedChangedHandler = { _, _, pressed -> if (pressed) Main.post { app.absentmotion.ui.editor.DeskTimelineControls.slide?.invoke(index == 1) } }
         }
+    }
+}
+
+object IosDesk {
+    private var roomy = false
+
+    fun watch() {
+        for (name in listOf(
+            platform.GameController.GCKeyboardDidConnectNotification, platform.GameController.GCKeyboardDidDisconnectNotification,
+            platform.GameController.GCMouseDidConnectNotification, platform.GameController.GCMouseDidDisconnectNotification,
+        )) platform.Foundation.NSNotificationCenter.defaultCenter.addObserverForName(name, null, platform.Foundation.NSOperationQueue.mainQueue) { Main.post { refresh() } }
+        refresh()
+    }
+
+    fun resize(width: Double, height: Double) {
+        roomy = width >= 820 && height >= 560
+        refresh()
+    }
+
+    private fun refresh() = Reads.together {
+        DeskLayout.keyboard = platform.GameController.GCKeyboard.coalescedKeyboard != null
+        DeskLayout.mouse = platform.GameController.GCMouse.mice().isNotEmpty()
+        DeskLayout.detected = roomy && (DeskLayout.keyboard || DeskLayout.mouse)
     }
 }

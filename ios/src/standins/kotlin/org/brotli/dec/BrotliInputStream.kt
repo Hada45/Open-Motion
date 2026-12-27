@@ -2,6 +2,7 @@
 
 package org.brotli.dec
 
+import app.absentmotion.ios.copied
 import app.absentmotion.ios.engine.am_jni_brotli
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -29,7 +30,7 @@ class BrotliInputStream(private val source: InputStream) : InputStream() {
             val size = alloc<size_tVar>().apply { value = app.absentmotion.fonts.MAX_FONT_BYTES.toULong() }
             val out = input.usePinned { am_jni_brotli(if (input.isEmpty()) null else it.addressOf(0).reinterpret(), input.size.toULong(), size.ptr) }
                 ?: throw IOException("Broken Brotli data")
-            try { out.readBytes(size.value.toInt()) } finally { platform.posix.free(out) }
+            try { out.copied(size.value.toInt()) } finally { platform.posix.free(out) }
         }
     }
 }

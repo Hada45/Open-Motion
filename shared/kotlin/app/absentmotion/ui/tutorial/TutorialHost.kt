@@ -6,7 +6,6 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -89,17 +88,12 @@ import app.absentmotion.platform.sheetDialogProperties
 import app.absentmotion.ui.adaptive.AdaptiveWindow
 import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
 import app.absentmotion.library.ProjectStore
-import app.absentmotion.model.Scene
 import app.absentmotion.platform.BackHandler
-import app.absentmotion.platform.Log
 import app.absentmotion.ui.editor.ChromeIcons
 import app.absentmotion.ui.editor.TextIcons
 import app.absentmotion.ui.home.CardGap
 import app.absentmotion.ui.home.LinkRow
 import app.absentmotion.ui.theme.Am
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
@@ -120,205 +114,34 @@ fun TutorialHost(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(editor)
+    val open by rememberUpdatedState(onOpen)
+    val closeEditor by rememberUpdatedState(onCloseEditor)
+    val changed by rememberUpdatedState(onChanged)
+    val flow = remember(store, settings) { TourFlow(store, settings, context, scope, { current }, { open(it) }, { closeEditor() }, { changed() }) }
+
+    LaunchedEffect(Unit) { snapshotFlow { Tutorial.request }.collect { if (it != null) flow.answer() } }
+    LaunchedEffect(flow.afterClose, editor == null) { flow.settleClose(editor != null) }
+    LaunchedEffect(flow.replaced, editor?.projectId) { flow.settleReplaced(editor?.projectId) }
+    LaunchedEffect(flow.deleting, editor == null) { flow.settleDeleting(editor != null) }
+
     val tour = Tutorial.tour
-    var switchTo by remember { mutableStateOf<TourRequest?>(null) }
-    var afterClose by remember { mutableStateOf<TourRequest?>(null) }
-    var exitAsk by remember { mutableStateOf(false) }
-    var deleteAsk by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf<String?>(null) }
-    var replaced by remember { mutableStateOf<EditorState?>(null) }
-
-    suspend fun begin(resume: Boolean, course: String) {
-        val saved = settings.tutorialProject?.takeIf { resume && withContext(Dispatchers.IO) { store.exists(it) } }
-        val stale = current?.takeIf { !resume && it.projectId == settings.tutorialProject }
-        if (!resume) settings.tutorialProject?.takeIf { it != current?.projectId }?.let { old ->
-            withContext(Dispatchers.IO) { runCatching { store.delete(old, context.getExternalFilesDir(null)?.resolve("ai")) } }
-        }
-        val id = saved ?: try {
-            withContext(Dispatchers.IO) { store.create(Scene.create(app.absentmotion.i18n.AppText.get(R.string.tutorial_project_name), SIDE, SIDE, FPS, BLACK)) }
-        } catch (e: java.io.IOException) {
-            Log.w("AMTutorial", "cannot create the practice project", e)
-            Toast.makeText(context, app.absentmotion.i18n.AppText.get(R.string.home_create_project_failed), Toast.LENGTH_LONG).show()
-            return
-        }
-        settings.tutorialProject = id
-        settings.tutorialAsk = Tutorial.NEVER
-        Tutorial.offerDismissed = true
-        val chosen = if (resume) settings.tutorialCourse ?: course else course
-        settings.tutorialCourse = chosen
-        Tutorial.tour = Tour(TourSteps.of(chosen), startAt = if (saved != null) settings.tutorialStep else null).also { settings.tutorialStep = it.step.id }
-        if (current?.projectId != id) onOpen(id)
-        if (stale != null) replaced = stale
-    }
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { Tutorial.request }.collect { request ->
-            if (request == null) return@collect
-            Tutorial.request = null
-            val open = current
-            if (open != null && open.projectId != settings.tutorialProject) switchTo = request else begin(request.resume, request.course)
-            Tutorial.request = null
-        }
-    }
-    LaunchedEffect(afterClose, editor == null) {
-        val request = afterClose ?: return@LaunchedEffect
-        if (editor != null) return@LaunchedEffect
-        afterClose = null
-        scope.launch { begin(request.resume, request.course) }
-    }
-    LaunchedEffect(replaced, editor?.projectId) {
-        val old = replaced ?: return@LaunchedEffect
-        if (editor?.projectId == old.projectId) return@LaunchedEffect
-        replaced = null
-        old.saver.flush()
-        withContext(app.absentmotion.library.DiskThread.dispatcher) { runCatching { store.delete(old.projectId, context.getExternalFilesDir(null)?.resolve("ai")) }.onFailure { Log.w("AMTutorial", "cannot delete the practice project", it) } }
-        onChanged()
-    }
-    LaunchedEffect(deleting, editor == null) {
-        val id = deleting ?: return@LaunchedEffect
-        if (editor != null) return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { store.delete(id, context.getExternalFilesDir(null)?.resolve("ai")) }.onFailure { Log.w("AMTutorial", "cannot delete the practice project", it) } }
-        if (settings.tutorialProject == id) settings.tutorialProject = null
-        deleting = null
-        onChanged()
-    }
-
-    fun finish() {
-        Tutorial.tour = null
-        settings.tutorialStep = null
-        deleteAsk = settings.tutorialProject
-    }
-
-    val practice = editor != null && editor.projectId == settings.tutorialProject
-    if (tour != null && editor != null && practice) {
-        TourRunner(tour, editor, settings, onFinished = ::finish, onExit = { exitAsk = true })
-    } else if (tour != null && editor == null && homeFree) {
-        PausedBanner(onContinue = { Tutorial.start(resume = true) }, onExit = { exitAsk = true })
-    } else if (tour == null && editor == null && homeFree && !Tutorial.offerDismissed && settings.tutorialAsk == Tutorial.ASK) {
-        OfferDialog(
-            onStart = { Tutorial.start(resume = false) },
-            onLater = { Tutorial.offerDismissed = true },
-            onNever = { settings.tutorialAsk = Tutorial.NEVER; Tutorial.offerDismissed = true },
-        )
+    when (flow.stage(editor, homeFree)) {
+        TourStage.Run -> if (tour != null && editor != null) TourRunner(tour, editor, settings, onFinished = flow::finish, onExit = flow::askExit)
+        TourStage.Paused -> PausedBanner(onContinue = flow::continueTour, onExit = flow::askExit)
+        TourStage.Offer -> OfferDialog(onStart = flow::offerStart, onLater = flow::offerLater, onNever = flow::offerNever)
+        TourStage.None -> Unit
     }
 
     val dark = editor != null
-    switchTo?.let { request ->
+    flow.switchTo?.let {
         Question(dark, R.string.tutorial_switch_title, R.string.tutorial_switch_body, R.string.tutorial_switch_yes, R.string.cancel,
-            onYes = { switchTo = null; afterClose = request; onCloseEditor() }, onNo = { switchTo = null })
+            onYes = flow::switchYes, onNo = flow::switchNo)
     }
-    if (exitAsk) Question(dark, R.string.tutorial_exit_title, R.string.tutorial_exit_body, R.string.tutorial_exit_leave, R.string.tutorial_exit_stay,
-        onYes = { exitAsk = false; finish() }, onNo = { exitAsk = false })
-    deleteAsk?.let { id ->
+    if (flow.exitAsk) Question(dark, R.string.tutorial_exit_title, R.string.tutorial_exit_body, R.string.tutorial_exit_leave, R.string.tutorial_exit_stay,
+        onYes = flow::leave, onNo = flow::stay)
+    flow.deleteAsk?.let {
         Question(dark, R.string.tutorial_delete_title, R.string.tutorial_delete_body, R.string.delete, R.string.tutorial_delete_keep,
-            onYes = {
-                deleteAsk = null
-                deleting = id
-                if (current?.projectId == id) onCloseEditor()
-            },
-            onNo = {
-                deleteAsk = null
-                if (settings.tutorialProject == id) settings.tutorialProject = null
-            },
-        )
-    }
-}
-
-private data class TourView(
-    val number: Int,
-    val count: Int,
-    val step: TourStep,
-    val note: Int?,
-    val hint: Int?,
-    val targets: List<String>,
-    val allowed: List<String>,
-    val denied: List<String>,
-    val free: Boolean,
-    val canDoIt: Boolean,
-) {
-    val last: Boolean get() = number == count
-
-    companion object {
-        fun of(tour: Tour) = TourView(tour.index + 1, tour.steps.size, tour.step, tour.note, tour.hint(), tour.targets(), tour.allowed(), tour.denied(), tour.free(), tour.canDoIt)
-    }
-}
-
-private class TourDriver(
-    private val tour: Tour,
-    private val editor: EditorState,
-    private val hands: TourHands,
-    private val settings: AppSettings,
-    private val scope: kotlinx.coroutines.CoroutineScope,
-    private val onFinished: () -> Unit,
-) {
-    var view by mutableStateOf(TourView.of(tour))
-        private set
-    var held by mutableStateOf(false)
-        private set
-    val watch = GripWatch { held = it }
-    private var busy = false
-
-    private var notes = 0L
-
-    fun facts(): TourFacts = tourFacts(editor, true).let { facts ->
-        notes = maxOf(notes, facts.undoMark)
-        facts.copy(held = held || Tutorial.pointerHeld, undoMark = notes)
-    }
-
-    private fun settle() {
-        view = TourView.of(tour)
-        if (tour.finished) onFinished() else if (settings.tutorialStep != tour.step.id) settings.tutorialStep = tour.step.id
-    }
-
-    fun feed(facts: TourFacts = facts()) {
-        if (busy || Tutorial.tour !== tour) return
-        val actions = tour.observe(facts)
-        settle()
-        run(actions)
-    }
-
-    private fun run(actions: List<TourAction>) {
-        if (actions.isEmpty()) return
-        busy = true
-        scope.launch {
-            try {
-                for (action in actions) hands.perform(action)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("AMTutorial", "cannot do $actions", e)
-            } finally {
-                busy = false
-            }
-            feed()
-        }
-    }
-
-    fun next() {
-        if (busy) return
-        if (app.absentmotion.ui.adaptive.deskLayout) when (tour.step.id) {
-            "easing" -> editor.easingOpen = false
-            "effect" -> editor.effectBrowserOpen = false
-            "motion", "shake" -> editor.tutorialAnimation = null
-            "export" -> editor.exportOpen = false
-        }
-        tour.next()
-        settle()
-        feed()
-    }
-
-    fun doIt() {
-        if (busy) return
-        val actions = tour.doIt()
-        settle()
-        if (actions.isEmpty()) feed() else run(actions)
-    }
-
-    fun pickerClosed(picked: Boolean) {
-        if (busy) return
-        val actions = tour.pickerClosed(picked)
-        settle()
-        run(actions)
+            onYes = flow::deleteYes, onNo = flow::deleteKeep)
     }
 }
 
@@ -345,25 +168,17 @@ private fun TourRunner(tour: Tour, editor: EditorState, settings: AppSettings, o
         onDispose { if (Tutorial.listener === listener) Tutorial.listener = null }
     }
 
-    val marked = if (view.free) emptyList() else view.targets.flatMap { id -> Tutorial.bounds(id).map { Mark(id, areaOf(it)) } }
-    val marks = marked.map { it.area }
-    val allowed = if (view.free) emptyList() else view.allowed.flatMap(Tutorial::bounds).map(::areaOf)
-    val denied = view.denied.flatMap(Tutorial::bounds).map(::areaOf)
     var frame by remember { mutableStateOf<Area?>(null) }
-    val blocked = if (view.free) emptyList() else frame?.let { GateMath.blocked(it, allowed, denied) }.orEmpty()
-    val shut = if (view.free) null else if (frame == null) listOf(Area(-1e9f, -1e9f, 1e9f, 1e9f)) else blocked
-    SideEffect { Tutorial.shut = shut }
+    val desktop = app.absentmotion.platform.PlatformFeatures.desktop
+    val spot = TourMarks(view, frame, desktop)
+    SideEffect { Tutorial.shut = spot.shut }
     DisposableEffect(driver) { onDispose { Tutorial.shut = null } }
-    val holes = (marks + allowed).distinct()
-    val cardAreas = if (app.absentmotion.platform.PlatformFeatures.desktop) holes else marks
-    val cardHole = if (view.step.union) cardAreas.reduceOrNull { a, b -> Area(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) } else marks.firstOrNull()
-    val passBack = view.free || view.allowed.any { it == "back" || it == "export_close" || it == "effect_browser_close" || it.startsWith("add_") }
-    BackHandler(enabled = !passBack && !app.absentmotion.platform.PlatformFeatures.desktop, onBack = onExit)
+    BackHandler(enabled = !spot.passBack && !desktop, onBack = onExit)
     Box(Modifier.fillMaxSize().onGloballyPositioned { c -> c.positionInWindow().let { frame = Area(it.x, it.y, it.x + c.size.width, it.y + c.size.height) } }) {
-        if (!view.free) InputGate(frame, blocked)
+        if (!view.free) InputGate(frame, spot.blocked)
         Spotlight(
-            frame, holes, marked, denied, cardHole, dim = !view.free && (holes.isNotEmpty() || view.step.centred || view.targets.isNotEmpty()),
-            soft = holes.isEmpty() && !view.step.centred, centred = view.step.centred, reduced = rememberReducedMotion(),
+            frame, spot.holes, spot.marked, spot.denied, spot.cardHole, dim = spot.dim,
+            soft = spot.soft, centred = view.step.centred, reduced = rememberReducedMotion(),
         ) {
             ScaledFonts {
                 if (collapsed) Pill(view) { collapsed = false }
@@ -372,8 +187,6 @@ private fun TourRunner(tour: Tour, editor: EditorState, settings: AppSettings, o
         }
     }
 }
-
-private fun areaOf(r: androidx.compose.ui.geometry.Rect) = Area(r.left, r.top, r.right, r.bottom)
 
 @Composable
 private fun rememberReducedMotion(): Boolean {
@@ -411,7 +224,7 @@ private fun Spotlight(
     val limit = with(LocalDensity.current) { TAP_LIMIT.toPx() }
     val tap = Guide.tapTarget(marks, limit)
     val flight = rememberPointerFlight(Guide.pointerAt(tap, frame != null), reduced)
-    val phase = if (reduced) null else rememberInfiniteTransition(label = "tutorial-guide").animateFloat(0f, 1f, infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing)), label = "pulse")
+    val phase = if (reduced || marks.isEmpty() && tap == null) null else rememberInfiniteTransition(label = "tutorial-guide").animateFloat(0f, 1f, infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing)), label = "pulse")
     val ox = frame?.left ?: 0f
     val oy = frame?.top ?: 0f
     val local = cardHole?.let { Area(it.left - ox, it.top - oy, it.right - ox, it.bottom - oy) }
@@ -704,6 +517,3 @@ private val SCRIM_SOFT = Color.Black.copy(alpha = 0.3f)
 private val RED = Color(0xFFFF3B30)
 private const val PULSE_MS = 1600
 private val TAP_LIMIT = 140.dp
-private const val SIDE = 1080
-private const val FPS = 30
-private const val BLACK = 0xFF000000.toInt()

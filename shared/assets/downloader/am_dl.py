@@ -2,6 +2,7 @@ import copy
 import ctypes
 import json
 import os
+import sys
 import time
 
 import yt_dlp
@@ -18,7 +19,7 @@ _KEEP = 20 * 60
 def call(message):
     global _lib
     if _lib is None:
-        lib = ctypes.CDLL('libampy.so')
+        lib = ctypes.CDLL(None if sys.platform == 'ios' else 'libampy.so')
         lib.am_call.restype = ctypes.c_void_p
         lib.am_call.argtypes = [ctypes.c_char_p]
         lib.am_free.argtypes = [ctypes.c_void_p]

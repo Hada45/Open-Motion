@@ -1,9 +1,11 @@
 #include <sys/resource.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <random>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -16,6 +18,9 @@
 #include "include/core/SkPixmap.h"
 #include "include/core/SkSurface.h"
 #include "include/encode/SkPngEncoder.h"
+#include "include/gpu/ganesh/GrDirectContext.h"
+#include "include/gpu/ganesh/mock/GrMockTypes.h"
+#include "include/utils/SkNoDrawCanvas.h"
 #include "src/core/SkBase64.h"
 
 namespace {
@@ -226,6 +231,249 @@ void FixedGroups() {
     Expect(MostApart(fixedLook, Render(scene, false, 540, 960)) <= 2, "fixed group: an 8192 px group looks like the same group made at 4096 px");
 }
 
+std::vector<uint8_t> Part(const std::string& xml, int left, int top, int width, int height, const std::string& effect = "", int* splitGlow = nullptr, SkCanvas* on = nullptr) {
+    am::Scene scene;
+    am::EffectRuntime runtime;
+    std::string error;
+    Expect(am::ParseScene(xml, &scene, &error), "part of a picture: scene parses");
+    std::istringstream loads(effect);
+    for (std::string one; std::getline(loads, one);) Expect(runtime.load(one) == "ok", "part of a picture: effect loads");
+    const SkImageInfo info = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+    std::vector<uint8_t> rgba((size_t)info.computeMinByteSize());
+    auto surface = SkSurfaces::Raster(info);
+    surface->getCanvas()->translate((float)-left, (float)-top);
+    am::LayerEffects effects;
+    effects.active = [&](const am::Layer& l) { return runtime.active(l); };
+    effects.lifted = effects.wraps = [](const am::Layer&) { return false; };
+    effects.behind = [&](const am::Layer& l) { return runtime.behind(l); };
+    if (splitGlow) effects.glow = [&](const am::Layer& l, double t) { *splitGlow = runtime.glow(l, t); return *splitGlow; };
+    effects.spills = [&](const am::Layer& l, double t) { return runtime.spills(l, t); };
+    effects.reach = [&](const am::Layer& l, double t) { return runtime.reach(l, t); };
+    effects.clocked = [&](const am::Layer& l, float t) { return runtime.clocked(l, t); };
+    effects.draw = [&](SkCanvas* c, const am::Scene& s, const am::Layer& l, double time, const SkRect& area, const SkMatrix& placed,
+                       const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const std::function<void(SkCanvas*)>& over) {
+        return runtime.draw(c, s, l, time, area, placed, source, below, nullptr, nullptr, 0, over);
+    };
+    am::DrawScene(on ? on : surface->getCanvas(), scene, 500, [](const std::string&, int64_t) { return sk_sp<SkImage>(); }, &effects);
+    surface->readPixels(info, rgba.data(), info.minRowBytes(), 0, 0);
+    return rgba;
+}
+
+void BlurAtTheEdge() {
+    const auto draw = [](int pad) {
+        const auto number = [](int v) { return std::to_string(v); };
+        return Part("<scene width=\"" + number(480 + 2 * pad) + "\" height=\"" + number(270 + 2 * pad) + "\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\">"
+                    "<transform><location value=\"" + number(10 + pad) + "," + number(200 + pad) + ",0\"/></transform><fillColor value=\"#ffff4020\"/><property name=\"size\" type=\"vec2\" value=\"160,90\"/>"
+                    "<effect id=\"absent.gaussianblur\"><property name=\"strength\" type=\"float\" value=\"0.2\"/></effect></shape></scene>", pad, pad, 480, 270);
+    };
+    Expect(MostApart(draw(0), draw(150)) <= 3, "blur at the edge: a layer hanging over the picture's edge does not fade there");
+}
+
+void PartOfAGroup() {
+    const auto draw = [](int left, int width) {
+        return Part("<scene width=\"700\" height=\"200\"><embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"350,100,0\"/></transform>"
+                    "<scene width=\"700\" height=\"200\"><shape id=\"2\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".circle\"><transform><location value=\"60,100,0\"/></transform>"
+                    "<fillColor value=\"#ffff4020\"/><property name=\"size\" type=\"vec2\" value=\"60,60\"/><effect id=\"absent.quickshake\"/></shape></scene></embedScene></scene>", left, 0, width, 200,
+                    "<effect id=\"absent.quickshake\" sksl=\"uniform shader image; uniform float2 size; half4 main(float2 p) { float2 q = mod(p, 2.0 * size); return image.eval(min(q, 2.0 * size - q)); }\"/>");
+    };
+    const std::vector<uint8_t> whole = draw(0, 700), part = draw(500, 120);
+    int apart = 0, drawn = 0;
+    for (int y = 0; y < 200; y++) {
+        for (int x = 0; x < 480; x++) {
+            apart = std::max(apart, std::abs((int)whole[((size_t)y * 700 + 500) * 4 + x] - (int)part[(size_t)y * 480 + x]));
+            drawn = std::max(drawn, (int)part[(size_t)y * 480 + x]);
+        }
+    }
+    Expect(drawn > 250 && apart <= 2, "part of a group: mirrored copies far from their layer stay when only they are in view");
+}
+
+void EdgesOfTiles() {
+    const std::vector<uint8_t> drawn = Part(
+        "<scene width=\"200\" height=\"120\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"170,20,0\"/></transform><fillColor value=\"#ffffffff\"/>"
+        "<property name=\"size\" type=\"vec2\" value=\"80,60\"/><effect id=\"absent.tiles\"/><effect id=\"absent.edgeglow\"><property name=\"style\" type=\"float\" value=\"1\"/>"
+        "<property name=\"hardEdges\" type=\"float\" value=\"0.5\"/></effect></shape></scene>", 0, 0, 200, 120,
+        "<effect id=\"absent.tiles\" sksl=\"uniform shader image; uniform float2 size; half4 main(float2 p) { return image.eval(clamp(mod(p, size), float2(0.5), size - 0.5)); }\"/>\n"
+        "<effect id=\"absent.edgeglow\" sksl=\"uniform shader image; half4 main(float2 p) { return half4(abs(image.eval(p + 7.0).aaa - image.eval(p - 7.0).aaa), 1.0); }\"/>");
+    int most = 0;
+    for (size_t i = 0; i < drawn.size(); i += 4) most = std::max(most, (int)drawn[i]);
+    Expect(drawn.size() == 200 * 120 * 4 && drawn[3] == 255 && most <= 2, "edges of tiles: hard edges find no edge where the picture ends");
+}
+
+void WideGlowsAfterTiles() {
+    const auto beside = [](const std::string& settings, const std::string& after) {
+        return (int)Part("<scene width=\"400\" height=\"120\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"200,60,0\"/></transform><fillColor value=\"#ffffffff\"/>"
+                         "<property name=\"size\" type=\"vec2\" value=\"400,120\"/><effect id=\"absent.tiles\"/><effect id=\"absent.edgeglow\">" + settings + "</effect>" + after + "</shape></scene>", 0, 0, 400, 120,
+                         "<effect id=\"absent.tiles\" sksl=\"uniform shader image; half4 main(float2 p) { return half4(1) + 0.0 * image.eval(p + 1.0); }\"/>\n"
+                         "<effect id=\"absent.edgeglow\" sksl=\"uniform shader image; half4 main(float2 p) { return half4(image.eval(p + float2(300.0, 0.0)).aaa, 1.0); }\"/>\n"
+                         "<effect id=\"absent.bulge\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p); }\"/>")[(60 * 400 + 200) * 4];
+    };
+    const std::string wide = "<property name=\"blur\" type=\"float\" value=\"30\"/>", inverted = "<property name=\"invert\" type=\"bool\" value=\"true\"/>", bulge = "<effect id=\"absent.bulge\"/>";
+    Expect(beside(wide, "") < 5 && beside(wide, bulge) > 250, "wide glows after Tiles: with a Bulge behind it the glow reads the whole picture as in 5.7");
+    Expect(beside("", bulge) < 5 && beside(inverted, "") > 250, "wide glows after Tiles: an inverted glow reads the whole picture as in 5.7");
+}
+
+void WallsTheCameraPasses() {
+    struct Noted : SkNoDrawCanvas {
+        float most = 0;
+        Noted() : SkNoDrawCanvas(640, 360) {}
+        SaveLayerStrategy getSaveLayerStrategy(const SaveLayerRec& rec) override {
+            if (rec.fBounds) most = std::max(most, rec.fBounds->width() * rec.fBounds->height());
+            return SkNoDrawCanvas::getSaveLayerStrategy(rec);
+        }
+    } noted;
+    const auto draw = [&](const std::string& effect, SkCanvas* on) {
+        return Part("<scene width=\"640\" height=\"360\"><camera id=\"9\" startTime=\"0\" endTime=\"1000\" type=\"perspective\"><transform><location value=\"320,180,40\"/></transform><fov value=\"60\"/></camera>"
+                    "<shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"324,180,30\"/><tilt value=\"0,90\"/></transform><fillColor value=\"#ffffffff\"/>"
+                    "<property name=\"size\" type=\"vec2\" value=\"60,15\"/>" + effect + "</shape></scene>", 0, 0, 640, 360,
+                    "<effect id=\"absent.twirl\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p); }\"/>", nullptr, on);
+    };
+    const std::string twirl = "<effect id=\"absent.twirl\"/>";
+    const std::vector<uint8_t> plain = draw("", nullptr), twirled = draw(twirl, nullptr);
+    int shown = 0, apart = 0;
+    for (size_t i = 0; i < plain.size(); i += 4) {
+        shown += plain[i] > 128;
+        apart += std::abs((int)plain[i] - (int)twirled[i]) > 128;
+    }
+    Expect(shown > 50000 && apart < 1000, "a wall the camera passes: with an effect its visible part stays");
+    draw(twirl, &noted);
+    std::printf("wall the camera passes: shown %d, apart %d, picture for its effect %.1f million points\n", shown, apart, noted.most / 1e6f);
+    Expect(noted.most > 0 && noted.most < 20e6f, "a wall the camera passes: its effect works on a picture of limited size");
+}
+
+void BordersOfGroups() {
+    struct Noted : SkNoDrawCanvas {
+        int passes = 0, most = 0;
+        Noted() : SkNoDrawCanvas(1280, 720) {}
+        SaveLayerStrategy getSaveLayerStrategy(const SaveLayerRec& rec) override {
+            const SkIRect area = getDeviceClipBounds();
+            passes += rec.fBackdrop != nullptr;
+            if (rec.fBackdrop) most = std::max(most, area.width() * area.height());
+            return SkNoDrawCanvas::getSaveLayerStrategy(rec);
+        }
+    };
+    const auto draw = [](int from, SkCanvas* on) {
+        Part("<scene width=\"1280\" height=\"720\"><embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"640,360,0\"/></transform><scene width=\"1280\" height=\"720\">"
+             "<text id=\"2\" startTime=\"" + std::to_string(from) + "\" endTime=\"1000\" fillType=\"color\" size=\"60\" align=\"center\" wrapWidth=\"400\"><transform><location value=\"640,360,0\"/></transform><fillColor value=\"#ffffffff\"/><content>Text</content></text>"
+             "<shape id=\"3\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"640,360,0\"/><opacity value=\"0\"/></transform><fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"1280,720\"/></shape>"
+             "</scene><border direction=\"centered\"><color value=\"#ff0000ff\"/><size value=\"4\"/></border><border direction=\"outside\"><color value=\"#ffff0000\"/><size value=\"6\"/></border></embedScene></scene>", 0, 0, 1280, 720, "", nullptr, on);
+    };
+    Noted text, nothing;
+    draw(0, &text);
+    draw(600, &nothing);
+    std::printf("borders of a group: %d passes over at most %d of %d pixels, %d when nothing shows\n", text.passes, text.most, 1280 * 720, nothing.passes);
+    Expect(text.passes == 2 && text.most < 1280 * 720 / 6, "borders of a group: only where the group shows something");
+    Expect(nothing.passes == 0, "borders of a group: none when it shows nothing");
+}
+
+void TiltedGroupsOnASmallerChip() {
+    struct Chip : SkNoDrawCanvas {
+        sk_sp<GrDirectContext> context;
+        float widest = 0;
+        explicit Chip(int most) : SkNoDrawCanvas(3840, 2160) {
+            GrMockOptions options;
+            options.fMaxTextureSize = options.fMaxRenderTargetSize = most;
+            context = GrDirectContext::MakeMock(&options);
+        }
+        GrRecordingContext* recordingContext() const override { return context.get(); }
+        SaveLayerStrategy getSaveLayerStrategy(const SaveLayerRec& rec) override {
+            if (rec.fBounds && rec.fPaint && rec.fPaint->getImageFilter()) widest = std::max({widest, rec.fBounds->width(), rec.fBounds->height()});
+            return SkNoDrawCanvas::getSaveLayerStrategy(rec);
+        }
+    };
+    const auto draw = [](int width, int height, const std::string& away, const std::string& fov, const std::string& tilt, const std::string& effect, SkCanvas* on) {
+        const std::string w = std::to_string(width), h = std::to_string(height), middle = std::to_string(width / 2) + "," + std::to_string(height / 2);
+        return Part("<scene width=\"" + w + "\" height=\"" + h + "\"><camera id=\"9\" startTime=\"0\" endTime=\"1000\" type=\"perspective\"><transform><location value=\"" + middle + "," + away + "\"/></transform><fov value=\"" + fov + "\"/></camera>"
+                    "<embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"" + middle + ",0\"/><tilt value=\"0," + tilt + "\"/></transform><scene width=\"" + w + "\" height=\"" + h + "\">"
+                    "<shape id=\"2\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"" + middle + ",0\"/><rotation value=\"3\"/></transform><fillColor value=\"#ffffffff\"/>"
+                    "<property name=\"size\" type=\"vec2\" value=\"30000,40\"/></shape></scene><effect id=\"absent." + effect + "\"/></embedScene></scene>", 0, 0, width, height,
+                    "<effect id=\"absent." + effect + "\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p + float2(1.0, 0.0)); }\"/>", nullptr, on);
+    };
+    Chip phone(8192);
+    draw(3840, 2160, "-10889", "20", "60", "glitch", &phone);
+    Chip small(2048), large(16384);
+    const auto near = [&](Chip& chip) {
+        am::LargestPicture(&chip);
+        return draw(1600, 900, "-1386", "60", "40", "twirl", nullptr);
+    };
+    const std::vector<uint8_t> limited = near(small), whole = near(large);
+    int apart = 0, shown = 0;
+    for (int y = 0; y < 900; y++) {
+        for (int x = 700; x < 900; x++) {
+            shown += whole[((size_t)y * 1600 + x) * 4] > 128;
+            apart = std::max(apart, std::abs((int)whole[((size_t)y * 1600 + x) * 4] - (int)limited[((size_t)y * 1600 + x) * 4]));
+        }
+    }
+    std::printf("tilted group on a smaller chip: picture for its effect %.0f px wide, shown %d, apart %d\n", phone.widest, shown, apart);
+    Expect(phone.widest >= 3840 && phone.widest <= 8192, "a tilted group on a smaller chip: an effect without another scale shows it");
+    Expect(shown > 4000 && apart <= 10, "a tilted group on a smaller chip: with an effect it stays as sharp");
+}
+
+void GlowOfAMovingLayer() {
+    for (int mode = 0; mode < 3; mode++) {
+        const std::string xml = "<scene width=\"300\" height=\"200\" fps=\"30\" bgcolor=\"#ff206080\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform>"
+                                "<location value=\"230,100,0\"/></transform><fillColor value=\"#80f0e040\"/><property name=\"size\" type=\"vec2\" value=\"140,120\"/></shape>"
+                                "<shape id=\"2\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".circle\"><transform><location><kf t=\"0.4\" v=\"60,60,0\"/><kf t=\"0.6\" v=\"240,150,0\"/></location></transform>"
+                                "<fillColor value=\"#ff30a0ff\"/><property name=\"size\" type=\"vec2\" value=\"60,60\"/><effect id=\"absent.motionblur\"/><effect id=\"absent.glow\">"
+                                "<property name=\"radius\" type=\"float\" value=\"100\"/><property name=\"blendMode\" type=\"int\" value=\"" + std::to_string(mode) + "\"/></effect></shape></scene>";
+        const std::string glow = "<effect id=\"absent.glow\" sksl=\"uniform shader image; uniform shader backdrop; half4 main(float2 p) { return image.eval(p); }\"/>";
+        int split = 0;
+        const std::vector<uint8_t> parts = Part(xml, 0, 0, 300, 200, glow, &split), steps = Part(xml, 0, 0, 300, 200, glow);
+        Expect(split == mode + 1, "glow of a moving layer: it is drawn in two blurred parts");
+        int wrong = 0;
+        for (size_t i = 0; i < parts.size(); i++) wrong += std::abs((int)parts[i] - (int)steps[i]) > 6;
+        Expect(MostApart(parts, steps) <= 30 && wrong < 600, "glow of a moving layer: the two blurred parts look like its steps");
+    }
+}
+
+void GlassOfAMovingLayer() {
+    int drawn = 0;
+    const std::function<void()> count = [&] { drawn++; };
+    const auto draw = [&](const std::string& place, const std::string& blur) {
+        return Part("<scene width=\"300\" height=\"200\" fps=\"30\" bgcolor=\"#ff206080\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform>"
+                    "<location value=\"200,100,0\"/></transform><fillColor value=\"#fff0e040\"/><property name=\"size\" type=\"vec2\" value=\"60,120\"/></shape>"
+                    "<shape id=\"2\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".circle\"><transform>" + place + "</transform><fillColor value=\"#ffffffff\"/>"
+                    "<property name=\"size\" type=\"vec2\" value=\"90,90\"/><effect id=\"user.glass\"/>" + blur + "</shape></scene>", 0, 0, 300, 200,
+                    "<effect id=\"user.glass\" sksl=\"uniform shader image; uniform shader backdrop; half4 main(float2 p) { return half4(half3(1) - backdrop.eval(p).rgb, 1) * image.eval(p).a; }\"/>");
+    };
+    am::SetLayerBreak(&count);
+    const std::vector<uint8_t> blurred = draw("<location><kf t=\"0.47\" v=\"60,60,0\"/><kf t=\"0.53\" v=\"240,150,0\"/></location>", "<effect id=\"absent.motionblur\"/>");
+    am::SetLayerBreak(nullptr);
+    std::vector<float> exact(blurred.size());
+    for (int i = 0; i < 128; i++) {
+        const float u = 0.5f + ((i + 0.5f) / 128 - 0.5f) / 1.8f;
+        const std::vector<uint8_t> still = draw("<location value=\"" + std::to_string(60 + 180 * u) + "," + std::to_string(60 + 90 * u) + ",0\"/>", "");
+        for (size_t k = 0; k < still.size(); k++) exact[k] += still[k] / 128.0f;
+    }
+    int wrong = 0;
+    float most = 0;
+    for (size_t k = 0; k < exact.size(); k++) {
+        const float apart = std::fabs(exact[k] - blurred[k]);
+        most = std::max(most, apart);
+        wrong += apart > 8;
+    }
+    std::printf("moving glass: %d steps, highest %.0f, over 8 in %d\n", drawn, most, wrong);
+    Expect(drawn <= 18, "moving glass: a few smeared steps instead of one for every pixel of the way");
+    Expect(most <= 45 && wrong < 2500, "moving glass: the smeared steps look like the average of the whole way");
+}
+
+void ShakesOnTheProcessor() {
+    const auto steps = [](const std::string& keys) {
+        int drawn = 0;
+        const std::function<void()> count = [&] { drawn++; };
+        am::SetLayerBreak(&count);
+        Part("<scene width=\"640\" height=\"360\" fps=\"30\" totalTime=\"1000\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location>" + keys +
+             "</location></transform><fillColor value=\"#ffff4020\"/><property name=\"size\" type=\"vec2\" value=\"60,40\"/><effect id=\"user.light\"/><effect id=\"absent.motionblur\"/></shape></scene>",
+             0, 0, 640, 360, "<effect id=\"user.light\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p).bgra; }\"/>");
+        am::SetLayerBreak(nullptr);
+        return drawn;
+    };
+    const int even = steps("<kf t=\"0\" v=\"100,180,0\"/><kf t=\"1\" v=\"700,180,0\"/>");
+    const int shake = steps("<kf t=\"0.485\" v=\"100,60,0\"/><kf t=\"0.495\" v=\"500,300,0\"/><kf t=\"0.505\" v=\"100,300,0\"/><kf t=\"0.515\" v=\"500,60,0\"/>");
+    std::printf("moving layer on the processor: even %d, shake %d\n", even, shake);
+    Expect(even <= 3, "shake: an even move is drawn once and smeared");
+    Expect(shake >= 8, "shake: a hard shake is drawn in steps on the processor, the smear takes longer there");
+}
+
 void HugeNumbers() {
     am::Scene scene;
     std::string error;
@@ -414,15 +662,43 @@ void SpriteControllers() {
     Expect(Near(At(mrgba, 100, 42, 50), 0, 0, 255) && Near(At(mrgba, 100, 58, 50), 255, 0, 0), "sprite: auto-mirrors right sprite when moving left");
 }
 
+#ifdef RENDER_BENCH_SWEEP
+void SweepPaces() {
+    am::SweepPace pace;
+    for (int i = 0; i < 300; i++) pace.drawn(i % 4 ? 9 : 25, 60);
+    Expect(pace.on(), "zoom blur stays when only some pictures are late");
+    for (int i = 0; i < 300; i++) pace.drawn(30, 30);
+    Expect(pace.on(), "zoom blur stays at 30 fps when 30 ms are enough");
+    for (int i = 0; i < 30; i++) pace.drawn(i % 4 ? 22 : 15, 60);
+    Expect(!pace.on(), "zoom blur goes when most pictures are late");
+    am::SweepPace broken;
+    broken.drawn(5, 0);
+    Expect(broken.on(), "zoom blur with no frame rate");
+}
+#endif
+
 }
 
 int main() {
+#ifdef RENDER_BENCH_SWEEP
+    SweepPaces();
+#endif
     PaintOnLayers();
     BrushLooks();
     BrushMasks();
     FixedGroups();
     AddedEffectImages();
+    WallsTheCameraPasses();
+    BordersOfGroups();
+    TiltedGroupsOnASmallerChip();
     SpinSums();
+    BlurAtTheEdge();
+    PartOfAGroup();
+    EdgesOfTiles();
+    WideGlowsAfterTiles();
+    GlowOfAMovingLayer();
+    GlassOfAMovingLayer();
+    ShakesOnTheProcessor();
     HugeNumbers();
     SpriteControllers();
     std::printf("engine_test: %d failures\n", failures);

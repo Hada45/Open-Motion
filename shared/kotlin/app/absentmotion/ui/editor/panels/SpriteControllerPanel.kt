@@ -73,6 +73,8 @@ import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -122,6 +124,7 @@ import app.absentmotion.ui.home.AccentPill
 import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.floor
@@ -259,6 +262,41 @@ private fun TimeBar(state: EditorState, layer: Layer, recording: Boolean) {
     val last = scene.lastFrame.coerceAtLeast(1)
     val frame = state.playheadFrame.coerceIn(0, last)
     val playing = state.playing || state.countInRemaining > 0
+    val digits = TextStyle(color = Am.OnDark, fontSize = 13.sp, fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
+    Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = !recording) { state.togglePlayback() }, contentAlignment = Alignment.Center) {
+            Icon(if (playing) ChromeIcons.Pause else ChromeIcons.Play, stringResource(if (playing) R.string.play_pause else R.string.play_play), Modifier.size(22.dp),
+                tint = if (recording) Am.Caption else Am.OnDark)
+        }
+        Text(TimelineMath.timecode(frame, fps), Modifier.width(68.dp), style = digits, maxLines = 1)
+        Canvas(Modifier.weight(1f).fillMaxHeight().pointerInput(recording, last) { seekGestures(state, recording, last) }) { drawSpriteTime(state, layer, recording) }
+        Text(TimelineMath.timecode(last, fps), Modifier.width(68.dp), style = digits.copy(color = Am.Caption), maxLines = 1)
+    }
+}
+
+internal suspend fun PointerInputScope.seekGestures(state: EditorState, recording: Boolean, last: Int) {
+    if (recording) return
+    fun seek(x: Float) {
+        state.playing = false
+        state.frame = ((x / size.width).coerceIn(0f, 1f) * last).roundToInt()
+    }
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        seek(down.position.x)
+        down.consume()
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            seek(change.position.x)
+            change.consume()
+        }
+    }
+}
+
+internal fun DrawScope.drawSpriteTime(state: EditorState, layer: Layer, recording: Boolean) {
+    val scene = state.scene
+    val last = scene.lastFrame.coerceAtLeast(1)
+    val frame = state.playheadFrame.coerceIn(0, last)
     val total = scene.frameStart(last).coerceAtLeast(1).toFloat()
     val span = (layer.endTime - layer.startTime).coerceAtLeast(1)
     val keys = layer.keyframes(PropRef.Location)
@@ -268,100 +306,75 @@ private fun TimeBar(state: EditorState, layer: Layer, recording: Boolean) {
     val lit = Am.Button
     val took = Am.Accent
     val head = if (recording) Am.Warning else Am.OnDark
-    val digits = TextStyle(color = Am.OnDark, fontSize = 13.sp, fontFeatureSettings = "tnum", textAlign = TextAlign.Center)
-    Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(36.dp).clip(CircleShape).clickable(enabled = !recording) { state.togglePlayback() }, contentAlignment = Alignment.Center) {
-            Icon(if (playing) ChromeIcons.Pause else ChromeIcons.Play, stringResource(if (playing) R.string.play_pause else R.string.play_play), Modifier.size(22.dp),
-                tint = if (recording) Am.Caption else Am.OnDark)
-        }
-        Text(TimelineMath.timecode(frame, fps), Modifier.width(68.dp), style = digits, maxLines = 1)
-        Canvas(Modifier.weight(1f).fillMaxHeight().pointerInput(recording, last) {
-            if (recording) return@pointerInput
-            fun seek(x: Float) {
-                state.playing = false
-                state.frame = ((x / size.width).coerceIn(0f, 1f) * last).roundToInt()
-            }
-            awaitEachGesture {
-                val down = awaitFirstDown()
-                seek(down.position.x)
-                down.consume()
-                while (true) {
-                    val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    seek(change.position.x)
-                    change.consume()
-                }
-            }
-        }) {
-            val h = 6.dp.toPx()
-            val y = size.height / 2f - h / 2f
-            val w = size.width
-            drawRoundRect(well, Offset(0f, y), Size(w, h), CornerRadius(h / 2f))
-            val from = (layer.startTime / total).coerceIn(0f, 1f) * w
-            val to = (layer.endTime / total).coerceIn(0f, 1f) * w
-            drawRoundRect(lit, Offset(from, y), Size((to - from).coerceAtLeast(h), h), CornerRadius(h / 2f))
-            for ((a, b) in takes) {
-                val x0 = a.coerceIn(0f, 1f) * w
-                val x1 = b.coerceIn(0f, 1f) * w
-                drawRect(took, Offset(x0, y), Size((x1 - x0).coerceAtLeast(1f), h))
-            }
-            val x = frame / last.toFloat() * w
-            drawLine(head, Offset(x, size.height / 2f - 11.dp.toPx()), Offset(x, size.height / 2f + 11.dp.toPx()), 2.dp.toPx())
-            drawCircle(head, 4.dp.toPx(), Offset(x, size.height / 2f - 11.dp.toPx()))
-        }
-        Text(TimelineMath.timecode(last, fps), Modifier.width(68.dp), style = digits.copy(color = Am.Caption), maxLines = 1)
+    val h = 6.dp.toPx()
+    val y = size.height / 2f - h / 2f
+    val w = size.width
+    drawRoundRect(well, Offset(0f, y), Size(w, h), CornerRadius(h / 2f))
+    val from = (layer.startTime / total).coerceIn(0f, 1f) * w
+    val to = (layer.endTime / total).coerceIn(0f, 1f) * w
+    drawRoundRect(lit, Offset(from, y), Size((to - from).coerceAtLeast(h), h), CornerRadius(h / 2f))
+    for ((a, b) in takes) {
+        val x0 = a.coerceIn(0f, 1f) * w
+        val x1 = b.coerceIn(0f, 1f) * w
+        drawRect(took, Offset(x0, y), Size((x1 - x0).coerceAtLeast(1f), h))
     }
+    val x = frame / last.toFloat() * w
+    drawLine(head, Offset(x, size.height / 2f - 11.dp.toPx()), Offset(x, size.height / 2f + 11.dp.toPx()), 2.dp.toPx())
+    drawCircle(head, 4.dp.toPx(), Offset(x, size.height / 2f - 11.dp.toPx()))
 }
 
 @Composable
 private fun RecordLoop(state: EditorState, id: Long, recording: Boolean, done: () -> Unit) {
     LaunchedEffect(recording) {
         if (!recording) return@LaunchedEffect
-        val points = ArrayList<SteerPoint>()
-        SpriteInput.capturing = true
-        try {
-            if (!state.playing) state.playing = true
-            while (state.countInRemaining > 0) withFrameNanos {}
-            if (!state.playing) return@LaunchedEffect
-            val scene = state.scene
-            val first = state.frame
-            val startMs = scene.frameTime(first)
-            val layer = scene.layer(id)?.at(startMs, scene.fps) ?: return@LaunchedEffect
-            val speeds = layer.spriteSpeeds ?: return@LaunchedEffect
-            val world = scene.place(layer, startMs)
-            val own = layer.location
-            val toOwn = scene.layer(id)?.let { scene.screenStepToOwn(it, startMs) } ?: { x: Float, y: Float -> x to y }
-            val box = state.engine.layerBounds(id, startMs)
-            val centreX = box?.let { (it[0] + it[2]) / 2 } ?: world.x
-            val centreY = box?.let { (it[1] + it[3]) / 2 } ?: world.y
-            val radius = (box?.let { min(it[2] - it[0], it[3] - it[1]) / 2 } ?: 50f) * speeds.hitSize
-            var steer = Steer(centreX, centreY)
-            fun point(frame: Int) = toOwn(steer.x - centreX, steer.y - centreY).let { (dx, dy) -> SteerPoint(frame, own[0] + dx, own[1] + dy) }
-            points += point(first)
-            var last = first
-            while (state.playing) {
-                withFrameNanos {}
-                val now = state.frame
-                if (now < last) break
-                for (frame in last + 1..now) {
-                    val ms = scene.frameTime(frame)
-                    val (dx, dy) = SpriteInput.direction()
-                    steer = steer.step(dx, dy, speeds.pick(SpriteInput.running, SpriteInput.sprint), 1f / scene.fps, scene.colliders(ms, id), radius)
-                    points += point(frame)
-                }
-                last = now
-                val shown = points.toList()
-                state.previewChange = { s -> s.update(id) { it.withSteeredPath(shown, s, -1f, live = true) } }
-                if (scene.frameTime(now) > layer.endTime) break
+        try { recordSprite(state, id) } finally { done() }
+    }
+}
+
+internal suspend fun recordSprite(state: EditorState, id: Long) {
+    val points = ArrayList<SteerPoint>()
+    SpriteInput.capturing = true
+    try {
+        if (!state.playing) state.playing = true
+        while (state.countInRemaining > 0) withFrameNanos {}
+        if (!state.playing) return
+        val scene = state.scene
+        val first = state.frame
+        val startMs = scene.frameTime(first)
+        val layer = scene.layer(id)?.at(startMs, scene.fps) ?: return
+        val speeds = layer.spriteSpeeds ?: return
+        val world = scene.place(layer, startMs)
+        val own = layer.location
+        val toOwn = scene.layer(id)?.let { scene.screenStepToOwn(it, startMs) } ?: { x: Float, y: Float -> x to y }
+        val box = state.engine.layerBounds(id, startMs)
+        val centreX = box?.let { (it[0] + it[2]) / 2 } ?: world.x
+        val centreY = box?.let { (it[1] + it[3]) / 2 } ?: world.y
+        val radius = (box?.let { min(it[2] - it[0], it[3] - it[1]) / 2 } ?: 50f) * speeds.hitSize
+        var steer = Steer(centreX, centreY)
+        fun point(frame: Int) = toOwn(steer.x - centreX, steer.y - centreY).let { (dx, dy) -> SteerPoint(frame, own[0] + dx, own[1] + dy) }
+        points += point(first)
+        var last = first
+        while (state.playing) {
+            withFrameNanos {}
+            val now = state.frame
+            if (now < last) break
+            for (frame in last + 1..now) {
+                val ms = scene.frameTime(frame)
+                val (dx, dy) = SpriteInput.direction()
+                steer = steer.step(dx, dy, speeds.pick(SpriteInput.running, SpriteInput.sprint), 1f / scene.fps, scene.colliders(ms, id), radius)
+                points += point(frame)
             }
-        } finally {
-            SpriteInput.capturing = false
-            SpriteInput.clear()
-            state.playing = false
-            state.previewChange = null
-            if (points.size > 1) state.edit { s -> s.update(id) { it.withSteeredPath(points, s, 0.35f) } }
-            done()
+            last = now
+            val shown = points.toList()
+            state.previewChange = { s -> s.update(id) { it.withSteeredPath(shown, s, -1f, live = true) } }
+            if (scene.frameTime(now) > layer.endTime) break
         }
+    } finally {
+        SpriteInput.capturing = false
+        SpriteInput.clear()
+        state.playing = false
+        state.previewChange = null
+        if (points.size > 1) state.edit { s -> s.update(id) { it.withSteeredPath(points, s, 0.35f) } }
     }
 }
 
@@ -384,66 +397,68 @@ private fun SteerPad(layer: Layer, recording: Boolean, height: Dp, stick: Dp, on
 private fun Joystick(live: Boolean, modifier: Modifier) {
     var knobX by remember { mutableFloatStateOf(0f) }
     var knobY by remember { mutableFloatStateOf(0f) }
+    Canvas(modifier.pointerInput(Unit) { joystickGestures { x, y -> knobX = x; knobY = y } }) { drawJoystick(live, knobX, knobY) }
+}
+
+internal suspend fun PointerInputScope.joystickGestures(put: (Float, Float) -> Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        val reach = size.width / 2f * 0.58f
+        fun move(at: Offset) {
+            var x = (at.x - size.width / 2f) / reach
+            var y = (at.y - size.height / 2f) / reach
+            val length = hypot(x, y)
+            if (length > 1f) { x /= length; y /= length }
+            put(x, y)
+            SpriteInput.stickX = x
+            SpriteInput.stickY = y
+        }
+        move(down.position)
+        down.consume()
+        while (true) {
+            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) break
+            move(change.position)
+            change.consume()
+        }
+        put(0f, 0f)
+        SpriteInput.stickX = 0f
+        SpriteInput.stickY = 0f
+    }
+}
+
+internal fun DrawScope.drawJoystick(live: Boolean, knobX: Float, knobY: Float) {
     val held = knobX != 0f || knobY != 0f
-    Canvas(modifier.pointerInput(Unit) {
-        awaitEachGesture {
-            val down = awaitFirstDown()
-            val reach = size.width / 2f * 0.58f
-            fun put(at: Offset) {
-                var x = (at.x - size.width / 2f) / reach
-                var y = (at.y - size.height / 2f) / reach
-                val length = hypot(x, y)
-                if (length > 1f) { x /= length; y /= length }
-                knobX = x
-                knobY = y
-                SpriteInput.stickX = x
-                SpriteInput.stickY = y
-            }
-            put(down.position)
-            down.consume()
-            while (true) {
-                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                put(change.position)
-                change.consume()
-            }
-            knobX = 0f
-            knobY = 0f
-            SpriteInput.stickX = 0f
-            SpriteInput.stickY = 0f
+    val cells = 32
+    val cell = floor(size.minDimension / cells).coerceAtLeast(1f)
+    val left = floor((size.width - cell * cells) / 2f)
+    val top = floor((size.height - cell * cells) / 2f)
+    val ink = if (live) Color(0xFFFFE14D) else Color.White
+    fun dot(cx: Int, cy: Int, color: Color) = drawRect(color, Offset(left + cx * cell, top + cy * cell), Size(cell, cell))
+    val mid = cells / 2f
+    for (cy in 0 until cells) for (cx in 0 until cells) {
+        val d = hypot(cx + 0.5f - mid, cy + 0.5f - mid)
+        when {
+            d < mid - 2.5f -> dot(cx, cy, Color.Black.copy(alpha = 0.55f))
+            d < mid - 0.5f -> dot(cx, cy, ink.copy(alpha = if (held) 1f else 0.85f))
+            d < mid -> dot(cx, cy, Color.Black)
         }
-    }) {
-        val cells = 32
-        val cell = floor(size.minDimension / cells).coerceAtLeast(1f)
-        val left = floor((size.width - cell * cells) / 2f)
-        val top = floor((size.height - cell * cells) / 2f)
-        val ink = if (live) Color(0xFFFFE14D) else Color.White
-        fun dot(cx: Int, cy: Int, color: Color) = drawRect(color, Offset(left + cx * cell, top + cy * cell), Size(cell, cell))
-        val mid = cells / 2f
-        for (cy in 0 until cells) for (cx in 0 until cells) {
-            val d = hypot(cx + 0.5f - mid, cy + 0.5f - mid)
-            when {
-                d < mid - 2.5f -> dot(cx, cy, Color.Black.copy(alpha = 0.55f))
-                d < mid - 0.5f -> dot(cx, cy, ink.copy(alpha = if (held) 1f else 0.85f))
-                d < mid -> dot(cx, cy, Color.Black)
-            }
-        }
-        val arrow = ink.copy(alpha = 0.7f)
-        for (row in 0..2) for (k in 15 - row..16 + row) {
-            dot(k, 4 + row, arrow)
-            dot(k, cells - 5 - row, arrow)
-            dot(4 + row, k, arrow)
-            dot(cells - 5 - row, k, arrow)
-        }
-        val r = 6.5f
-        val kx = mid + knobX * mid * 0.58f
-        val ky = mid + knobY * mid * 0.58f
-        for (cy in 0 until cells) for (cx in 0 until cells) {
-            val d = hypot(cx + 0.5f - kx, cy + 0.5f - ky)
-            when {
-                d < r - 1f -> dot(cx, cy, if (cx + 0.5f - kx + (cy + 0.5f - ky) > r * 0.6f) Color(0xFFBDBDBD) else ink)
-                d < r -> dot(cx, cy, Color.Black)
-            }
+    }
+    val arrow = ink.copy(alpha = 0.7f)
+    for (row in 0..2) for (k in 15 - row..16 + row) {
+        dot(k, 4 + row, arrow)
+        dot(k, cells - 5 - row, arrow)
+        dot(4 + row, k, arrow)
+        dot(cells - 5 - row, k, arrow)
+    }
+    val r = 6.5f
+    val kx = mid + knobX * mid * 0.58f
+    val ky = mid + knobY * mid * 0.58f
+    for (cy in 0 until cells) for (cx in 0 until cells) {
+        val d = hypot(cx + 0.5f - kx, cy + 0.5f - ky)
+        when {
+            d < r - 1f -> dot(cx, cy, if (cx + 0.5f - kx + (cy + 0.5f - ky) > r * 0.6f) Color(0xFFBDBDBD) else ink)
+            d < r -> dot(cx, cy, Color.Black)
         }
     }
 }
@@ -591,7 +606,7 @@ private fun SpriteSetup(state: EditorState, layer: Layer, advanced: Boolean, onA
         val fpsLabel = stringResource(R.string.sprite_fps)
         SettingRow(fpsLabel) {
             Chip("−", chosen.fps > 1f, Modifier.width(48.dp)) { editChosen { it.copy(fps = (it.fps - 1f).coerceAtLeast(1f)) } }
-            Text(String.format(Locale.US, "%.0f", chosen.fps), Modifier.width(56.dp).clickable { state.askNumber(fpsLabel, chosen.fps, fpsLabel, 0.5f, 60f) { v -> editChosen { it.copy(fps = v.coerceIn(0.5f, 60f)) } } }.padding(vertical = 12.dp),
+            Text(String.format(Locale.US, if (chosen.fps % 1f == 0f) "%.0f" else "%.1f", chosen.fps), Modifier.width(56.dp).clickable { state.askNumber(fpsLabel, chosen.fps, fpsLabel, 0.5f, 60f) { v -> editChosen { it.copy(fps = v.coerceIn(0.5f, 60f)) } } }.padding(vertical = 12.dp),
                 color = Am.OnDark, fontSize = 15.sp, textAlign = TextAlign.Center)
             Chip("+", chosen.fps < 60f, Modifier.width(48.dp)) { editChosen { it.copy(fps = (it.fps + 1f).coerceAtMost(60f)) } }
         }
@@ -672,20 +687,32 @@ private fun Choice(label: String, on: Boolean, onClick: () -> Unit) {
     }
 }
 
+internal const val SpriteThumbSide = 256
+private val spriteThumbs = android.util.LruCache<String, ImageBitmap>(48)
+private val spriteDecoding = kotlinx.coroutines.sync.Mutex()
+
+internal fun cachedSpriteImage(uri: String): ImageBitmap? = spriteThumbs.get(uri)
+
+internal suspend fun spriteImage(context: android.content.Context, uri: String, maxSide: Int): ImageBitmap? {
+    fun decode() = runCatching { decodePicture(context.contentResolver, Uri.parse(uri), maxSide)?.asImageBitmap() }.getOrNull()
+    return if (maxSide != SpriteThumbSide) withContext(Dispatchers.IO) { decode() }
+    else spriteThumbs.get(uri) ?: withContext(Dispatchers.IO) {
+        spriteDecoding.withLock { spriteThumbs.get(uri) ?: decode()?.also { spriteThumbs.put(uri, it) } }
+    }
+}
+
 @Composable
-private fun rememberSpriteImage(uri: String, maxSide: Int = 256): ImageBitmap? {
+private fun rememberSpriteImage(uri: String, maxSide: Int = SpriteThumbSide): ImageBitmap? {
     val context = LocalContext.current
-    val image by produceState<ImageBitmap?>(null, uri, maxSide) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { decodePicture(context.contentResolver, Uri.parse(uri), maxSide)?.asImageBitmap() }.getOrNull()
-        }
+    val image by produceState(if (maxSide == SpriteThumbSide) cachedSpriteImage(uri) else null, uri, maxSide) {
+        value = spriteImage(context, uri, maxSide)
     }
     return image
 }
 
 @Composable
 private fun SpriteThumb(frame: SpriteFrame, modifier: Modifier) {
-    val img = rememberSpriteImage(frame.uri, 256) ?: return
+    val img = rememberSpriteImage(frame.uri) ?: return
     Canvas(modifier) {
         val iw = img.width
         val ih = img.height

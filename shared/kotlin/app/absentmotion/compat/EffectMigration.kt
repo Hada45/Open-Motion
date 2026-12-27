@@ -63,6 +63,7 @@ class EffectMigration(
         val bake: Boolean = false,
         val times: String? = null,
         val otherwise: Float? = null,
+        val frame: Boolean = false,
     )
 
     class Turn(val quat: String, val spin: String, val to: List<String>, val inverse: Boolean = false, val sphere: Boolean = false)
@@ -117,13 +118,13 @@ class EffectMigration(
             }
             if (rule == null && node.name == "effect" && node["id"] == "absent.cube") oldAlightCube(node)?.let { renamed = true; return it }
             val here = if (node.name in Scene.LAYER_TAGS) BlendAliases[node["blending"]]?.let { renamed = true; node.with("blending", it) } ?: node else node
-            val inner = if (here.name in Scene.LAYER_TAGS) layerDims(here, dims, media) else dims
+            val inner = if (here.name in Scene.LAYER_TAGS) layerDims(here, dims, media) else if (here.name == "scene") groupFrame(here, dims) else dims
             return if (here.children.isEmpty()) here else here.copy(children = here.children.map { visit(it, inner, here["clippingMask"] == "true") })
         }
         val w = scene.node["width"]?.finiteFloat()?.takeIf { it > 0f } ?: 1080f
         val h = scene.node["height"]?.finiteFloat()?.takeIf { it > 0f } ?: 1080f
-        var root = visit(scene.node, floatArrayOf(w, h, 0f, w, h, w, h))
-        val foreign = root["am"]?.startsWith("com.alightcreative") == true
+        val foreign = scene.node["am"]?.startsWith("com.alightcreative") == true
+        var root = visit(if (foreign) limitedEasing(scene.node) else scene.node, floatArrayOf(w, h, 0f, w, h, w, h, 1f, 1f, w, h, 1f, 1f))
         if (foreign) root = root.copy(attrs = root.attrs + ("am" to "app.absentmotion") + ("alightImport" to "true") + ("alightPivots" to "true"), children = root.children.map { heldGroup(alightStrokes(pixelText(premulBlend(squaredBlendOpacity(it))))) }).let(::pivotPlaced)
         val modified = converted.isNotEmpty() || renamed || foreign
         return Result(if (!modified) scene else Scene(root), converted, dropped, modified)
@@ -158,7 +159,20 @@ class EffectMigration(
             else -> texture
         }
         return floatArrayOf(w, h, dims.getOrElse(2) { 0f } + rotationOf(layer), (size?.get(0) ?: dims.getOrElse(3) { w }) * sx, (size?.get(1) ?: dims.getOrElse(4) { h }) * sy,
-            dims.getOrElse(5) { w }, dims.getOrElse(6) { h }, texel[0], texel[1])
+            dims.getOrElse(5) { w }, dims.getOrElse(6) { h }, texel[0], texel[1], dims[9], dims[10], dims[11] * largestScale(layer, 0), dims[12] * largestScale(layer, 1),
+            if (layer.children.any { it.name == "effect" && it["id"] == LIFT && it["hidden"] != "true" }) minOf(dims.getOrElse(5) { w }, dims.getOrElse(6) { h }) else minOf(w, h),
+            if (sx > 0f && abs(sx - sy) < 0.001f * sx && layer.child("transform")?.child("scale")?.isKeyframed == false) 1 / sx else 1f)
+    }
+
+    private fun largestScale(layer: XmlNode, axis: Int): Float {
+        if (layer.name != "embedScene") return 1f
+        val scale = layer.child("transform")?.child("scale") ?: return 1f
+        return values(scale).maxOfOrNull { v -> v.split(',').let { abs((it.getOrNull(axis) ?: it[0]).trim().finiteFloat() ?: 1f) } }?.takeIf { it > 0f } ?: 1f
+    }
+
+    private fun groupFrame(scene: XmlNode, dims: FloatArray): FloatArray = dims.copyOf().also {
+        it[9] = (scene["width"]?.finiteFloat() ?: dims[5]) * dims[11]
+        it[10] = (scene["height"]?.finiteFloat() ?: dims[6]) * dims[12]
     }
 
     private fun transformOf(layer: XmlNode, name: String): String? =
@@ -206,6 +220,19 @@ class EffectMigration(
         return node.copy(children = node.children.map { if (it === inner) scene else it })
     }
 
+    private val bezier = Regex("""cubicBezier +(\S+) +(\S+) +(\S+) +(\S+)""")
+
+    private fun limitedEasing(node: XmlNode): XmlNode {
+        val easing = node["e"]?.takeIf { node.name == "kf" }?.replace(bezier) { m ->
+            val (x1, y1, x2, y2) = m.destructured
+            val late = (x1.finiteFloat() ?: 0f) > 0.95f
+            val early = (x2.finiteFloat() ?: 1f) < 0.05f
+            if (late || early) "cubicBezier ${if (late) "0.95" else x1} $y1 ${if (early) "0.05" else x2} $y2" else m.value
+        }
+        val limited = if (easing == null) node else node.with("e", easing)
+        return if (node.children.isEmpty()) limited else limited.copy(children = node.children.map(::limitedEasing))
+    }
+
     private fun pixelText(node: XmlNode): XmlNode = when {
         node.name == "text" -> node.with("textMetrics", "pixel")
         node.children.isEmpty() -> node
@@ -227,7 +254,7 @@ class EffectMigration(
     private fun squaredBlendOpacity(node: XmlNode): XmlNode {
         if (node.name !in Scene.LAYER_TAGS) return node
         val layer = if (node.name != "embedScene") node else node.copy(children = node.children.map { s -> if (s.name == "scene") s.copy(children = s.children.map(::squaredBlendOpacity)) else s })
-        if (layer["blending"] !in setOf("multiply", "subtract") && (layer["blending"] !in setOf("screen", "lighten", "darken") || layer.children.any { it.name == "effect" })) return layer
+        if (layer["blending"] !in setOf("multiply", "subtract") && (layer["blending"] !in setOf("screen", "lighten", "darken", "exclude") || layer.children.any { it.name == "effect" })) return layer
         if (layer.children.any { it.name == "effect" && it["id"] in setOf(LIFT, "absent.backdrop") }) return layer
         val square = { v: String -> v.trim().finiteFloat()?.let { formatFloats(floatArrayOf(it * it)) } ?: v }
         return layer.copy(children = layer.children.map { t ->
@@ -242,7 +269,7 @@ class EffectMigration(
         ?.firstOrNull { it.name == "rotation" }?.valueAt(0f)?.split(',')?.firstOrNull()?.trim()?.finiteFloat() ?: 0f
 
     private fun sizeOf(layer: XmlNode): FloatArray? = layer.children.firstOrNull { it.name == "property" && it["name"] == "size" }?.valueAt(0f)
-        ?.split(',')?.mapNotNull { it.trim().finiteFloat() }?.takeIf { it.size >= 2 && it[0] > 0f && it[1] > 0f }?.let { floatArrayOf(2 * it[0], 2 * it[1]) }
+        ?.split(',')?.mapNotNull { it.trim().finiteFloat() }?.takeIf { it.size >= 2 && it[0] != 0f && it[1] != 0f }?.let { floatArrayOf(2 * abs(it[0]), 2 * abs(it[1])) }
 
     private fun convert(effect: XmlNode, rule: Rule, own: EffectDefinition, keep: Boolean, dims: FloatArray, drop: (String) -> Unit): XmlNode {
         val made = linkedMapOf<String, XmlNode>()
@@ -251,9 +278,12 @@ class EffectMigration(
         val turn = rule.turn?.takeIf { t -> t.to.all { id -> own.params.any { it.id == id } } }
         fun enabled(key: String) = effect.children.any { it.name == "property" && it["name"] == key &&
             values(it).any { value -> value == "true" || (value.finiteFloat() ?: 0f) > 0f } }
-        fun sibling(name: String?) = name?.let { n -> effect.children.firstOrNull { it.name == "property" && it["name"] == n } }
+        fun sibling(name: String?) = name?.let { n ->
+            effect.children.firstOrNull { it.name == "property" && it["name"] == n }
+                ?: rule.params[n]?.firstNotNullOfOrNull { it?.absent }?.let { XmlNode("property", mapOf("name" to n, "value" to it)) }
+        }
         fun convertAt(text: String, c: Conversion, component: Int, t: Float, keyed: Boolean = false) = convertValue(text, c, component,
-            (sibling(c.plus)?.valueAt(t)?.finiteFloat() ?: 0f) * c.plusScale, dims, (c.over?.let { length(sibling(it)?.valueAt(t) ?: c.overDefault) } ?: 1f) /
+            ((sibling(c.plus)?.valueAt(t) ?: c.plus?.let { rule.params[it]?.firstNotNullOfOrNull { other -> other?.absent } })?.finiteFloat() ?: 0f) * c.plusScale, dims, (c.over?.let { length(sibling(it)?.valueAt(t) ?: c.overDefault) } ?: 1f) /
                 (c.times?.let { (sibling(it)?.valueAt(t) ?: c.overDefault)?.trim()?.finiteFloat() } ?: 1f), !keyed)
         fun linked(source: XmlNode, name: String, type: String, c: Conversion, component: Int): XmlNode {
             val moving = listOfNotNull(sibling(c.plus), sibling(c.over), sibling(c.times)).filter { it.isKeyframed }
@@ -311,7 +341,7 @@ class EffectMigration(
             if (effect.children.any { it.name == "property" && it["name"] == name }) continue
             for (c in conversions) {
                 val param = c?.absent?.let { c.to?.let { to -> own.params.firstOrNull { it.id == to } } } ?: continue
-                if (param.id !in made) made[param.id] = linked(XmlNode("property", mapOf("value" to c.absent)), param.id, param.type, c, c.component)
+                if (param.id !in made && (!c.frame || effect["locallyApplied"] == "false")) made[param.id] = linked(XmlNode("property", mapOf("value" to c.absent)), param.id, param.type, c, c.component)
             }
         }
         val fixed = rule.set.filterKeys { it !in made }.mapNotNull { (id, value) ->
@@ -388,10 +418,13 @@ class EffectMigration(
         }.let { n -> if (n.size == 1 && component < 0 && c.pad.isNotEmpty()) c.pad.map { if (it.isNaN()) n[0] else it } else n }
         if (c.polar && numbers.size >= 2) return formatFloats(floatArrayOf(Math.toDegrees(atan2(-numbers[1], numbers[0]).toDouble()).toFloat() * c.scale + c.offset))
         val whole = when (c.per) { "width" -> dims[0]; "height" -> dims[1]; "short" -> minOf(dims[0], dims[1]); "spanWidth" -> dims.getOrElse(3) { dims[0] }; "spanHeight" -> dims.getOrElse(4) { dims[1] }
+            "zoom" -> dims.getOrElse(3) { dims[0] } / dims[0]
+            "unzoomed" -> dims.getOrElse(14) { 1f }
+            "picture" -> dims.getOrElse(13) { minOf(dims[0], dims[1]) }
             "screenShort" -> minOf(dims.getOrElse(5) { dims[0] }, dims.getOrElse(6) { dims[1] }); else -> 1f }
         return formatFloats(FloatArray(numbers.size) { i ->
             val axis = (if (component >= 0) component else i) % 2
-            val size = if (c.per == "span") dims.getOrElse(3 + axis) { dims[axis] } else whole
+            val size = if (c.per == "span") dims.getOrElse(3 + axis) { dims[axis] } else if (c.per == "frame") 1f / maxOf(dims[9 + axis], 1f) else whole
             val texel = when (c.per) { "texture" -> dims.getOrElse(7 + axis) { 1f }; "screenMilli" -> minOf(dims.getOrElse(5) { dims[0] }, dims.getOrElse(6) { dims[1] }) / 1000f; else -> 1f }
             val shown = if (c.relative) numbers[i] * texel / dims[axis] + 0.5f else numbers[i]
             val base = shown * c.signs.getOrElse(i) { 1f } + c.pre.getOrElse(i) { 0f }
@@ -477,6 +510,7 @@ class EffectMigration(
             json.optBoolean("bake"),
             json.optString("times").takeIf { it.isNotEmpty() },
             json.optDouble("otherwise").toFloat().takeIf { it.isFinite() },
+            json.optBoolean("frame"),
         )
     }
 }

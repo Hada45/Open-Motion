@@ -10,7 +10,8 @@
     "android": "reference build",
     "macos": "built and used every day; desktop UI tests run here",
     "windows": "builds and the desktop UI tests pass on the Windows PC; per-feature use is untested unless noted",
-    "linux": "arm64 built in Docker on the Mac (Ubuntu 24.04); the desktop tests run there headless (Vulkan through Mesa's software driver) and the .deb and AppImage were installed and run in clean Ubuntu 24.04 and Debian 12 containers; not tried on a Linux desktop yet; x64 is built in WSL on the Windows PC"
+    "linux": "arm64 built in Docker on the Mac (Ubuntu 24.04); the desktop tests run there headless (Vulkan through Mesa's software driver) and the .deb and AppImage were installed and run in clean Ubuntu 24.04 and Debian 12 containers; not tried on a Linux desktop yet; x64 is built in WSL on the Windows PC",
+    "ios": "SwiftUI app on the shared Kotlin logic; built for the iPhone simulator; nothing is marked works until it is used on a device, so the default is untested"
   },
   "features": [
     {
@@ -21,6 +22,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "The Smooth clip and Reverse chips inside it are AI (ai.smooth_clip, ai.reverse) and are not hidden by PlatformFeatures.ai"
     },
     {
@@ -31,6 +33,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -41,6 +44,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "audio effects run in the shared native FX chain (amdesktop); Reduce Noise is ai.noise"
     },
     {
@@ -51,6 +55,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop: the Mixer in the Inspector when nothing is selected stands in for the level line and the left-side meter; Android: phones show the stereo level line only, tablets in the wide layout the line plus the left-side master meter while playing (the tablet Mixer panel was removed on 2026-11-06); mono or stereo is read from the decoder when a layer first plays; not yet tried on a phone or tablet; the master dB number is the highest true peak (4x oversampled) of what is heard, after the master limiter, since playback started, held after stopping like the Control Room meter in DaVinci Resolve, and the bars fall back after stopping instead of vanishing (DeskMeterTest judges it with ffmpeg)"
     },
     {
@@ -61,6 +66,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -71,6 +77,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Desktop: same entries as the phone (Fill & Color bar, full colour picker, effect colour popup); files come through the desktop file dialog and exports go to Documents or Pictures/AbsentMotion. A .gpl, .ase, .act or .pal file dropped on the window is added to the library and chosen. macOS checked by DeskPaletteDepthTest."
     },
     {
@@ -81,6 +88,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -91,6 +99,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -101,6 +110,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "long-press on the tile is right-click on desktop; the number keypad takes the keyboard"
     },
     {
@@ -111,6 +121,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -121,6 +132,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "geometry is drawn by the shared engine on every platform; Windows and Linux builds were not run for this change"
     },
     {
@@ -131,6 +143,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "embedded in the inspector on desktop"
     },
     {
@@ -141,6 +154,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -151,6 +165,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "opened as a full-window dialog; mouse has constant pressure (no stylus pressure)"
     },
     {
@@ -161,6 +176,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "drawn by the shared engine on every platform"
     },
     {
@@ -171,6 +187,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "stamped dabs and grain are drawn by the shared engine; the live line while drawing is an outline preview without grain"
     },
     {
@@ -181,6 +198,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "the mask is drawn by the shared engine; the cut part is a copy of the layer with the mask inverted"
     },
     {
@@ -191,6 +209,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "shared Compose UI; the eyedropper reads the preview with PixelCopy on phones and from the engine on computers, like Alt-click"
     },
     {
@@ -201,6 +220,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "previews and stamped tips are drawn by the shared engine; installed brushes live in the app's files folder; a stroke keeps its tip picture in the layer so projects travel"
     },
     {
@@ -211,6 +231,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "the layer alone is drawn once by the engine and the painted area grows over similar colours inside the brush; the result is saved as filled mask areas"
     },
     {
@@ -221,6 +242,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "Breadcrumb on phone and PC; phone shows a group pill next to a selected layer; double-click a group clip or row name opens it on PC only. Windows (installed app, 2026-11-04): Group from the context menu, double-click the group clip to enter, breadcrumb to leave"
     },
     {
@@ -231,6 +253,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "macOS: desktop UI test FlaRigTest (tile, steps, keyframe, Off, undo) and engine renders. Android: built and JVM-tested, not run on a device yet"
     },
     {
@@ -241,6 +264,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "DeskAppState.startup now sets ElementNav.open (it was never set before, so Open original was disabled)"
     },
     {
@@ -251,7 +275,19 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "shown only for layers carrying a cut-out mark (imported from a phone project); creating one is ai.bg_removal"
+    },
+    {
+      "id": "tool.cutout_fix",
+      "name": "Brush for the AI cut-out",
+      "where": "CutoutFixScreen.kt, ai/CutoutFix.kt, ai/CutoutFixWork.kt",
+      "android": "untested",
+      "macos": "works",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "opens from Cut-out Edge, from the Remove Background row and from the Remove Background dialog"
     },
     {
       "id": "tool.presets",
@@ -261,6 +297,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "browsing and applying work; saving a preset is menu.copy_paste"
     },
     {
@@ -271,6 +308,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Datamosh needs fx.datamosh; the AI category is ai.effects_category"
     },
     {
@@ -281,6 +319,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -291,6 +330,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "saves to the pictures folder through DeskExportStore"
     },
     {
@@ -301,6 +341,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Whole 3D layers sort between 2D layers; individual objects retain their own internal ordering."
     },
     {
@@ -311,6 +352,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Desktop: the Sort row is the last row of Camera View and Mix pieces is the last row of the 3D Scatter, 3D Fracture and Particles (Depth on) cards and of Model options, so no existing desktop control moves. macOS checked by DeskPaletteDepthTest."
     },
     {
@@ -321,6 +363,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Engine only, no new controls. By layer splits flat layers; By piece also splits model faces and 3D pieces. Checked on the host engine by tools/crossing_check.py."
     },
     {
@@ -331,6 +374,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Up to four active ambient, directional or point lights shade each scene."
     },
     {
@@ -341,6 +385,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -351,6 +396,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Model meshes and textures are loaded into the desktop renderer."
     },
     {
@@ -361,6 +407,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -371,6 +418,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -381,6 +429,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -391,6 +440,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "enabled on desktop (PlatformFeatures.ai is true); Mac tested",
       "files": [
         "shared/kotlin/app/absentmotion/effects/EffectCatalog.kt",
@@ -405,6 +455,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Background, Captions, Reverse, Smooth, Enhance and Noise tiles show on desktop; Mac tested",
       "files": [
         "shared/kotlin/app/absentmotion/ui/editor/LayerTools.kt"
@@ -418,6 +469,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "absent_bg model built into the desktop library; photo and video cut-out tested on Mac (DeskAiTest, DeskAiPortsTest)"
     },
     {
@@ -428,6 +480,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "plain Kotlin parsing; the file comes from the system picker (Android) or the file dialog (desktop)"
     },
     {
@@ -438,6 +491,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "whisper.cpp built into the desktop library; model downloaded on first use with consent; Mac tested; the x86_64 Android APK loads the AVX2 caption library only on CPUs with AVX2, FMA and F16C"
     },
     {
@@ -448,17 +502,19 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop path through FFamp (DeskReverse); Mac tested with and without sound"
     },
     {
       "id": "ai.smooth_clip",
-      "name": "Smooth Slowmo (Home tool and Effects AI feature with Standard/Pro RIFE models and Before/After preview)",
+      "name": "Smooth Slowmo (Home tool and Effects AI feature with Standard/Pro RIFE models, Quick without AI, and Before/After preview)",
       "where": "ai/ClipSmooth.kt, ai/AiSmooth.kt, ui/home/SmoothSlowmoScreen.kt, ui/editor/effects/EffectBrowser.kt",
       "android": "works",
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "RIFE 4.25 lite (Standard/Fast) and RIFE 4.26 large (Pro/Best) on both mobile and PC; searchable in Effects and Quick Effects via alias twixtor"
+      "ios": "untested",
+      "note": "RIFE 4.25 lite (Standard/Fast) and RIFE 4.26 large (Pro/Best) on both mobile and PC; Quick uses our own motion engine in interpolation.cpp and needs no download; searchable in Effects and Quick Effects via alias twixtor"
     },
     {
       "id": "ai.enhance",
@@ -468,6 +524,7 @@
       "macos": "works",
       "windows": "partial",
       "linux": "partial",
+      "ios": "untested",
       "note": "ncnn on the CPU; face enhancement uses macOS Vision, so Faces is hidden on Windows and Linux"
     },
     {
@@ -478,6 +535,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "MI-GAN (Light) and LaMa (Strong) through ncnn on the CPU; tapping uses macOS Vision instance masks on macOS 14+, the app's background model elsewhere"
     },
     {
@@ -488,6 +546,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "rnnoise built into the desktop library; Mac tested"
     },
     {
@@ -498,6 +557,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "model rows appear once a model is downloaded; not checked by a test yet"
     },
     {
@@ -508,6 +568,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "inspector header ⋮ button"
     },
     {
@@ -518,6 +579,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "PlayBar is not used on desktop, so the transport bar has its own Copy and paste button; Cut is Cmd/Ctrl+X and the Edit menu"
     },
     {
@@ -528,6 +590,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "A layer copied in AbsentMotion is pasted instead while nothing newer was copied (desktop: a private clipboard marker; Android: the clipboard time). Android needs a keyboard (Ctrl+V); not tried on a device"
     },
     {
@@ -538,6 +601,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "parent button in the inspector header (it was missing: EditorTopBar is not used on desktop)"
     },
     {
@@ -548,6 +612,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "inspector tiles; group, mask, exclude, link parent, delete, align and distribute tiles were missing (only the bottom-bar actions existed)"
     },
     {
@@ -558,6 +623,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -568,6 +634,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "layer name field in the inspector header, project name in the project settings dialog (gear); the timeline right-click Rename also works"
     },
     {
@@ -578,6 +645,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -588,6 +656,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -598,6 +667,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -608,6 +678,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "lists linked folders and picked files instead of the phone gallery; drag to timeline works"
     },
     {
@@ -618,6 +689,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "View all browser in a desktop dialog: Songs, Albums, Artists and Folders (list of groups left, sounds right), sort, search, double-click or + adds, right-click shows the file"
     },
     {
@@ -628,6 +700,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "macOS say, Windows SAPI through PowerShell, Linux espeak-ng; Mac tested (DeskSpeechTest)"
     },
     {
@@ -638,6 +711,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -648,6 +722,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "same as ai.captions"
     },
     {
@@ -658,6 +733,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -668,6 +744,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -678,6 +755,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -688,6 +766,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -698,6 +777,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "OBJ, GLB and glTF models use the desktop model renderer."
     },
     {
@@ -708,6 +788,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -718,6 +799,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "FFamp converts animated GIFs to video with a separate transparency matte."
     },
     {
@@ -728,6 +810,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Webcam dialog with live preview, full-size photos and video through FFamp (AVFoundation on the Mac, Media Foundation on Windows, V4L2 with ALSA or PulseAudio on Linux), device and microphone pickers, the project shape drawn over the picture, grid and timer like the phone, and the same question before a take is thrown away; tested with FFamp's test source, on Windows with files standing in for the camera and microphone, not with a real webcam on Windows or Linux; the system asks for camera permission only when the dialog opens"
     },
     {
@@ -738,6 +821,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop only by design (phone taps to add)"
     },
     {
@@ -748,6 +832,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop only by design (phone reads the gallery)"
     },
     {
@@ -758,6 +843,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop only by design (the phone reads the gallery, so there is nothing to pin)"
     },
     {
@@ -768,6 +854,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -778,6 +865,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Alt+scroll scales the selected layer around the cursor, Shift+Alt+scroll rotates it, Alt+drag a handle rotates; one undo step per scroll gesture; shortcuts are in the Size and Rotate tab tooltips; Compose delivers no trackpad pinch or rotate events, so there is no pinch itself"
     },
     {
@@ -788,6 +876,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "Ctrl/Cmd+wheel zooms at the cursor, wheel pans, dragging empty canvas pans; before this it needed two touch pointers. Windows: zoom buttons and middle-button drag pan checked in the installed app"
     },
     {
@@ -798,6 +887,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "silences the speakers while playing, not the meters or the export; off again when a project opens; only the computer play bar has it (also Android in the computer layout), phones and the tablet play bar do not"
     },
     {
@@ -808,6 +898,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -818,6 +909,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -828,6 +920,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -838,6 +931,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "reads the preview through readPreviewPixel"
     },
     {
@@ -848,6 +942,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "The native tracker reads decoded desktop video frames."
     },
     {
@@ -858,6 +953,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -868,6 +964,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -878,6 +975,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Shift+drag (or Cmd/Ctrl+drag to add) draws a selection box over clips too, and scrolls near the edges; Shift+click still selects rows"
     },
     {
@@ -888,6 +986,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -898,6 +997,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -908,7 +1008,21 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
+    },
+    {
+      "id": "tl.mouse_side_buttons",
+      "name": "Mouse back and forward buttons in the timeline",
+      "where": "ui/editor/Timeline.kt",
+      "android": "missing",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "note": "mouse only",
+      "ios": "missing",
+      "ios_gate": "timelineSideButtons",
+      "ios_note": "PlatformFeatures.timelineSideButtons is false on iPhone, no mouse side buttons"
     },
     {
       "id": "tl.bookmarks",
@@ -918,6 +1032,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -928,6 +1043,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "keyboard shortcut, desktop only by design"
     },
     {
@@ -938,7 +1054,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "phone keeps its swipes and sheets; the dividers are desktop only"
+      "ios": "partial",
+      "note": "phone keeps its swipes and sheets; the dividers are desktop only",
+      "ios_note": "Stretch Timing for several clips, clipping and group Re-timing are there; keys inside the effect browser and rubber-band dividers are not"
     },
     {
       "id": "tl.context_menu",
@@ -948,6 +1066,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "desktop replacement for the phone long-press and bottom bars"
     },
     {
@@ -958,6 +1077,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -968,6 +1088,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "hold Alt to disable on desktop"
     },
     {
@@ -978,6 +1099,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -988,6 +1110,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "ProjectSaver writes on every edit; a crash restore is home.recovery"
     },
     {
@@ -998,7 +1121,10 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "desktop only by design; in the editor a drop on the Media panel only adds to the media list, on the timeline it adds a layer at the drop time, anywhere else at the playhead (DeskPasteDropTest)"
+      "ios": "missing",
+      "note": "desktop only by design; in the editor a drop on the Media panel only adds to the media list, on the timeline it adds a layer at the drop time, anywhere else at the playhead (DeskPasteDropTest)",
+      "ios_gate": "desktop",
+      "ios_note": "the iPad takes media dropped from other apps, see dk.drop_browser"
     },
     {
       "id": "dk.drop_browser",
@@ -1008,7 +1134,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "https links only, at most 512 MB, picture or video types; Android takes drops from other apps (split screen, DeX) anywhere in the editor and adds them at the playhead; the Mac is covered by DeskPasteDropTest with Compose drop events, not a real browser"
+      "ios": "partial",
+      "note": "https links only, at most 512 MB, picture or video types; Android takes drops from other apps (split screen, DeX) anywhere in the editor and adds them at the playhead; the Mac is covered by DeskPasteDropTest with Compose drop events, not a real browser",
+      "ios_note": "Editor/EditorDrop.swift takes pictures, videos and links from other apps and adds them at the playhead; covered with a picture by testAPictureDroppedIntoTheEditorBecomesALayer"
     },
     {
       "id": "export.video",
@@ -1018,6 +1146,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
+      "ios": "untested",
       "note": "encoded by FFamp: H.264 and HEVC by VideoToolbox on the Mac and Media Foundation on Windows, VA-API on Linux when the graphics driver offers it, FFamp's own H.264 encoder where no system encoder takes the size or the system has none (HEVC only through a system encoder), SVT-AV1, libvpx and libopus for AV1, VP9 and Opus; no FFmpeg in any desktop build since 5.5. FFamp's export check writes every combination the export screen offers on the Mac, Windows and Linux and FFmpeg judges them as an outside tool (tests/export_check.py)"
     },
     {
@@ -1028,6 +1157,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "stored as sowt; phones write the picture with MediaMuxer and FFamp joins it with a WAV of the mix, so the 32-bit Compatible build (no FFamp) greys PCM out and keeps AAC"
     },
     {
@@ -1038,6 +1168,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "works",
+      "ios": "untested",
       "note": "Linux: GIF export checked by DeskExportTest in Docker"
     },
     {
@@ -1048,6 +1179,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1058,6 +1190,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1068,6 +1201,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "OGG uses libopus inside FFamp on every computer"
     },
     {
@@ -1078,7 +1212,9 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
-      "note": "Android writes through the Storage Access Framework folder (TreeExport), desktop through a chosen folder (BundleFolder); a folder that cannot be reached falls back to the default one"
+      "ios": "works",
+      "note": "Android writes through the Storage Access Framework folder (TreeExport), desktop through a chosen folder (BundleFolder); a folder that cannot be reached falls back to the default one",
+      "ios_note": "folders are chosen with the Files picker and kept as bookmarks (Settings/SettingsRows.swift, Export/ExportScreen.swift)"
     },
     {
       "id": "export.package",
@@ -1088,6 +1224,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1098,7 +1235,10 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "Desktop export uses shared blend, flow and motion blur, with RIFE for AI interpolation."
+      "ios": "partial",
+      "note": "Desktop export uses shared blend, flow and motion blur, with RIFE for AI interpolation.",
+      "ios_note": "Blend and Optical flow are covered by testBlendAndOpticalFlowFillTheFramesInBetween; the graphics-chip interpolation switch exists on computers only",
+      "ios_gate": "opticalFlow"
     },
     {
       "id": "device.use_anyway",
@@ -1108,6 +1248,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Same shared code on the desktop, which only meets it when it draws through OpenGL or an encoder does not list a size."
     },
     {
@@ -1118,6 +1259,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "DeskUxTest.exportViewer covers it"
     },
     {
@@ -1128,6 +1270,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1138,6 +1281,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "reveals the file in the file manager instead of an OS share sheet"
     },
     {
@@ -1148,6 +1292,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "The export runs on its own engine in an app-level scope, so it survives closing the editor; Keep working button, progress pill, Dock/taskbar progress, finished notification, quitting asks and can keep exporting in a small progress window"
     },
     {
@@ -1158,6 +1303,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1168,6 +1314,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1178,6 +1325,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "The desktop has its own workspace and Home, so a tablet size does not apply there"
     },
     {
@@ -1188,7 +1336,19 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
+    },
+    {
+      "id": "home.folders",
+      "name": "Folders for projects and assets",
+      "where": "library/Folders.kt, FoldersUi.kt, HomeScreen.kt, DeskHome.kt, Home/Folders.swift",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "Dragging a project onto a folder is for computers with a mouse"
     },
     {
       "id": "home.templates",
@@ -1198,6 +1358,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1208,6 +1369,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "DeskCompress runs FFamp. Windows: checked in the installed app"
     },
     {
@@ -1218,6 +1380,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
+      "ios": "untested",
       "note": "Android copies with MediaMuxer and re-encodes with the Compress pipeline; desktop uses FFamp (DeskTools, DeskCompress), stream copy where the container allows it; cancelling leaves no partial file"
     },
     {
@@ -1228,7 +1391,19 @@
       "macos": "works",
       "windows": "works",
       "linux": "partial",
+      "ios": "untested",
       "note": "Android copies the AAC track or encodes through the audio export (LAME for MP3); desktop uses FFamp (DeskTools): AAC is copied or encoded by the system encoder, MP3 by LAME"
+    },
+    {
+      "id": "home.sound_tracks",
+      "name": "Extract Audio from videos with several sound tracks: choice of tracks in the layer menu (one layer each) and on the tool page (one file each)",
+      "where": "SoundTracksDialog.kt, SoundTrackPick.kt, ExtractAudioScreen.kt, tools/SoundTracks.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "works",
+      "linux": "untested",
+      "ios": "untested",
+      "note": "the first track in the editor stays the video itself, every other one becomes a sound file; computers and iPhone write it with FFamp, Android with MediaMuxer or the audio export"
     },
     {
       "id": "home.tools_gif",
@@ -1238,6 +1413,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
+      "ios": "untested",
       "note": "same code on every platform: the frame reader (MediaCodec or FFamp) feeds the GIF export encoder. Windows: checked in the installed app Linux: the GIF tests of DeskToolsTest pass in Docker"
     },
     {
@@ -1248,17 +1424,19 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "same code on every platform; animated WebP is muxed in Kotlin from WebP stills of the platform encoder (Bitmap.compress, Skia on desktop); DeskImageConvertTest converts GIF to animated WebP and back and stills between all four formats on Mac"
     },
     {
       "id": "home.tools_downloader",
       "name": "Tools tab: Video downloader (YouTube, TikTok, Instagram)",
-      "where": "ToolsTab.kt, tools/VideoDownloader.kt, PyEngine.kt",
+      "where": "ToolsTab.kt, tools/VideoDownloader.kt, PyEngine.kt, DeskVideoDownloader.kt",
       "android": "works",
-      "macos": "missing",
-      "windows": "missing",
-      "linux": "missing",
-      "note": "hidden on desktop; needs a bundled yt-dlp instead of the Android Python bundle; also hidden in the x86_64 Android APK (ChromeOS), whose Python bundle would be the x86_64-linux-android build"
+      "macos": "works",
+      "windows": "works",
+      "linux": "works",
+      "ios": "works",
+      "note": "computers run the official yt-dlp program, downloaded at first use; hidden in the x86_64 Android APK (ChromeOS), whose Python bundle would be the x86_64-linux-android build; iPhone and iPad have Python inside the app (ios/python.sh) and download yt-dlp only"
     },
     {
       "id": "home.new_project",
@@ -1268,6 +1446,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1278,6 +1457,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Collect media was missing on desktop; DeskAppState.collectMedia copies linked files into the project"
     },
     {
@@ -1288,7 +1468,20 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
+    },
+    {
+      "id": "home.device_send",
+      "name": "Send to device: send projects between phone and computer with a code or QR picture",
+      "where": "ui/home/DeviceSend.kt, HomeImport.kt, HomeScreen.kt, ToolsTab.kt, SettingsPage.kt",
+      "android": "works",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "note": "",
+      "ios": "works",
+      "ios_note": "Sharing/DeviceSending.swift and QrScanner.swift; sending and receiving checked against the computer app"
     },
     {
       "id": "import.fla",
@@ -1298,6 +1491,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Same Kotlin importer on every platform; the desktop also takes an .xfl file by packing its folder. Checked with JVM tests and 36 real files rendered by the host engine; the desktop app was not run on an imported file. Rig frames are checked by the desktop render test FlaRigTest"
     },
     {
@@ -1308,6 +1502,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Same engine code on every platform (host renders on the Mac match Alight's measured behaviour); the effect panel was not opened in the desktop app"
     },
     {
@@ -1318,6 +1513,7 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Pure Kotlin conversion, covered by JVM unit tests; the desktop app was not run on an imported project"
     },
     {
@@ -1328,6 +1524,7 @@
       "macos": "partial",
       "windows": "partial",
       "linux": "untested",
+      "ios": "untested",
       "note": "Command-line files, the macOS open-file event and a one-instance socket on Windows and Linux feed one queue (project files import and open, media files open in the open project or a new one). macOS: Finder picks the installed app for .absproj (checked 2026-11-03); the end-to-end test DeskParityRoundTest.filesFromTheSystemOpenOrImport still hangs, so this stays partial. Windows: opening a file from the command line works, and the one-instance socket now answers (before 2026-11-04 readLines() closed the socket, so a second instance never forwarded); opening from Explorer through the installer's file association is untested Linux: the .deb's menu entry passes files (%F) and registers .absproj; under Xvfb a second start handed a scene to the running app, which opened it; DeskParityRoundTest.filesFromTheSystemOpenOrImport hangs headless on Linux"
     },
     {
@@ -1338,6 +1535,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1348,6 +1546,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "a restart is needed on desktop"
     },
     {
@@ -1358,6 +1557,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Help > Keyboard shortcuts in the menu opens the Keyboard shortcuts page with the computer's own system picked (macOS, Windows and Linux tabs)"
     },
     {
@@ -1368,6 +1568,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1378,6 +1579,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "the phone screens were checked in desktop UI tests at phone width (DeskChangelogTest), not yet on a phone; the desktop has the Home button and the About button, and its Settings window keeps its own Updates page"
     },
     {
@@ -1388,6 +1590,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "CrashLogs.install now runs at start (it never did, so the page was always empty); the 'closed unexpectedly' notice for a crash is not shown"
     },
     {
@@ -1398,6 +1601,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1408,6 +1612,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "DeskAppState.startup installs RecoveryHandler and offers Recovery.pending (ProjectSaver wrote recovery files but nothing asked for them)"
     },
     {
@@ -1418,6 +1623,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "DeskAppState.maintain now runs the weekly backup and the storage sweeps (only MainActivity ran them, so the Weekly backup switch did nothing on desktop)"
     },
     {
@@ -1428,7 +1634,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "Downloads the installer or update file of the release for this system, checks it against the signed list (update-manifest.json) and, on Windows, macOS, the Linux user install, AppImage and .deb, offers Install and restart (the app saves, closes, installs and opens again); other installs open the file as before. macOS verified end to end with a local test feed 2026-11-09; Windows and Linux follow the Windows round 66 report."
+      "ios": "missing",
+      "note": "Downloads the installer or update file of the release for this system, checks it against the signed list (update-manifest.json) and, on Windows, macOS, the Linux user install, AppImage and .deb, offers Install and restart (the app saves, closes, installs and opens again); other installs open the file as before. macOS verified end to end with a local test feed 2026-11-09; Windows and Linux follow the Windows round 66 report.",
+      "ios_note": "an iPhone app cannot install itself; it says that a newer version is out and opens the website"
     },
     {
       "id": "home.onboarding",
@@ -1438,6 +1646,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "Desktop-sized welcome: language list, then the update check choice; the phone speed check is not needed. Windows: checked in the installed app"
     },
     {
@@ -1448,26 +1657,29 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "The guided tour runs on the desktop workspace with its own steps (library dock, inspector, timeline, ruler); Tutorial page in Settings starts, continues and restarts it"
     },
     {
       "id": "home.missing_fonts",
-      "name": "Offer to download missing Google fonts when opening a project",
-      "where": "DeskApp.kt offerFonts",
+      "name": "Missing Google fonts are downloaded when a project opens",
+      "where": "MainActivity.kt installFonts, DeskApp.kt, IosApp.kt open",
       "android": "works",
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "DeskApp offers to download missing Google fonts when a project opens, once per project and session"
+      "ios": "works",
+      "note": "Runs in the background when a project opens and tries once more later if a font could not be fetched"
     },
     {
       "id": "home.save_failed",
       "name": "Warn when the project cannot be saved on close",
-      "where": "DeskApp.kt closeEditor",
+      "where": "DeskApp.kt closeEditor, IosApp.kt close, Core/Root.swift",
       "android": "works",
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Closing a project or quitting with unsaved changes asks Try Again or Close Without Saving; quitting waits for the answer"
     },
     {
@@ -1478,6 +1690,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1488,6 +1701,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1498,6 +1712,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1508,6 +1723,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "macOS draws Apple Color Emoji (DeskEmojiTest); Windows and Linux rely on the system emoji font or the bundled one"
     },
     {
@@ -1518,7 +1734,10 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "shared code; the default 2 GB is the old fixed budget"
+      "ios": "partial",
+      "note": "shared code; the default 2 GB is the old fixed budget",
+      "ios_note": "automatic light copies are off by default on iPhone; making, using and removing one is covered by testALightCopyShowsTheSameVideoUntilItIsRemoved",
+      "ios_gate": "autoProxies"
     },
     {
       "id": "set.preview_quality",
@@ -1528,7 +1747,21 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
+    },
+    {
+      "id": "set.media_reader",
+      "name": "Playback setting: Media reader (FFamp or standard)",
+      "where": "SettingsDrawer.kt, media/MediaBackend.kt, export/DeviceCapabilities.kt",
+      "android": "untested",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "note": "",
+      "ios": "missing",
+      "ios_gate": "ffamp",
+      "ios_note": "PlatformFeatures.ffamp is false on iPhone, AVFoundation reads the media"
     },
     {
       "id": "set.keep_media",
@@ -1538,6 +1771,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": ""
     },
     {
@@ -1548,7 +1782,21 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "not applicable: hidden on desktop by design"
+    },
+    {
+      "id": "set.drag_past_edge",
+      "name": "Drag past the edge of the timeline to scroll it",
+      "where": "SettingsDrawer.kt, ui/editor/Timeline.kt, DesktopPlatform.kt dragPastEdge",
+      "android": "missing",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "note": "mouse only: computers read the pointer outside the window",
+      "ios": "missing",
+      "ios_gate": "dragPastEdge",
+      "ios_note": "PlatformFeatures.dragPastEdge is false on iPhone, touch has no pointer outside the screen"
     },
     {
       "id": "set.graphics",
@@ -1558,7 +1806,10 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "not applicable: hidden on desktop (Metal on macOS, Vulkan on Windows and Linux)"
+      "ios": "missing",
+      "note": "not applicable: hidden on desktop (Metal on macOS, Vulkan on Windows and Linux)",
+      "ios_gate": "graphicsChoice",
+      "ios_note": "PlatformFeatures.graphicsChoice is false on iPhone, Metal is the only graphics API"
     },
     {
       "id": "fx.datamosh",
@@ -1568,6 +1819,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Desktop video frames use the shared optical-flow datamosh renderer."
     },
     {
@@ -1578,6 +1830,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Smooth Clip renders blend or flow frames for desktop preview."
     },
     {
@@ -1588,6 +1841,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Shared SkSL renders all textures on macOS. Alight import is covered by JVM tests."
     },
     {
@@ -1598,6 +1852,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "all compiled into the desktop library except interpolation and model upload"
     },
     {
@@ -1608,6 +1863,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "macOS reads the CoreAudio output latency; Windows and Linux use the Java mixer latency. Windows: Java Sound over DirectSound; the engine primes three blocks there (with two, the DirectSound clock ran about 0.5% slow); DeskAudioTest clock and mix checks pass (about 140 ppm, under 1.5 ms jitter); not yet checked by ear Linux: needs a real sound device; in Docker with a PulseAudio null sink the output clock is right, but the mix check (28.9 dB, needs 50) and the sound preview position fail, so check on a desktop"
     },
     {
@@ -1618,6 +1874,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
+      "ios": "untested",
       "note": "FFamp on every computer: VideoToolbox on the Mac, Media Foundation on Windows, VA-API on Linux where the driver has the codec, FFamp's own decoders otherwise (VideoDecodeTest, FfampFormatsTest)"
     },
     {
@@ -1628,6 +1885,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "untested",
+      "ios": "untested",
       "note": "Metal on macOS; Vulkan on Windows and Linux; Linux: the Vulkan path runs on Mesa's software driver (llvmpipe) in Docker and the desktop tests pass on it; real GPUs untested; with no Vulkan driver the CPU fallback draws, but frame blending, optical-flow and motion blur smoothing and Datamosh fail because they need a GPU Windows: Vulkan on an AMD Radeon 780M; the Compose UI itself draws through Skiko's Direct3D 12"
     },
     {
@@ -1638,6 +1896,7 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
+      "ios": "untested",
       "note": "Linux: built in Docker (Ubuntu 24.04, arm64) with linux/skia.sh, linux/build.sh and linux.cmake; runs on glibc 2.35 and newer (checked on Debian 12)"
     },
     {
@@ -1648,7 +1907,9 @@
       "macos": "works",
       "windows": "works",
       "linux": "works",
-      "note": "the macOS bundle is codesigned by macos/build.sh; Linux: linux/package.sh makes the .deb (/opt/absentmotion, menu entry, .absproj file type) and an AppImage; both installed or run in clean Ubuntu 24.04 and Debian 12 containers, and the window opened under Xvfb; not tried on a Linux desktop, and the AppImage was run unpacked (no FUSE in Docker) Windows: packageMsi makes a per-user MSI (no administrator prompt) with Start menu and desktop shortcuts and a folder choice; it installs silently with msiexec /qn and the app runs; icudtl.dat ships in app/resources and no FFmpeg file is in the package"
+      "ios": "missing",
+      "note": "the macOS bundle is codesigned by macos/build.sh; Linux: linux/package.sh makes the .deb (/opt/absentmotion, menu entry, .absproj file type) and an AppImage; both installed or run in clean Ubuntu 24.04 and Debian 12 containers, and the window opened under Xvfb; not tried on a Linux desktop, and the AppImage was run unpacked (no FUSE in Docker) Windows: packageMsi makes a per-user MSI (no administrator prompt) with Start menu and desktop shortcuts and a folder choice; it installs silently with msiexec /qn and the app runs; icudtl.dat ships in app/resources and no FFmpeg file is in the package",
+      "ios_note": "the app is built and installed with Xcode, there is no installer"
     },
     {
       "id": "plat.menu_bar",
@@ -1658,7 +1919,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "one menu model (File, Edit, View, Playback, Help) shown as the native menu bar on macOS and as the burger menu in the window bar on every desktop; Playback has Previous and Next Bookmark (Alt+Left and Alt+Right); burger menu checked by DeskWindowTest on macOS"
+      "ios": "partial",
+      "note": "one menu model (File, Edit, View, Playback, Help) shown as the native menu bar on macOS and as the burger menu in the window bar on every desktop; Playback has Previous and Next Bookmark (Alt+Left and Alt+Right); burger menu checked by DeskWindowTest on macOS",
+      "ios_note": "the iPad computer layout has the File, Edit, View, Playback and Help menu with changeable keys behind one button; no native menu bar"
     },
     {
       "id": "plat.window_bar",
@@ -1668,7 +1931,10 @@
       "macos": "untested",
       "windows": "untested",
       "linux": "untested",
-      "note": "JetBrains Runtime custom title bar: traffic lights on macOS, system buttons on Windows, drawn buttons on Linux when the runtime supports it; system title bar plus the same app bar with plain OpenJDK or the Use system title bar setting; the Android app has no window; layout checked by DeskWindowTest screenshots, real windows not tried yet"
+      "ios": "missing",
+      "note": "JetBrains Runtime custom title bar: traffic lights on macOS, system buttons on Windows, drawn buttons on Linux when the runtime supports it; system title bar plus the same app bar with plain OpenJDK or the Use system title bar setting; the Android app has no window; layout checked by DeskWindowTest screenshots, real windows not tried yet",
+      "ios_gate": "desktop",
+      "ios_note": "computer-only, no iPhone counterpart"
     },
     {
       "id": "plat.file_dialogs",
@@ -1678,6 +1944,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "One entry point, DeskPicker. macOS: FileDialog (NSOpenPanel/NSSavePanel). Windows: the Common Item Dialog (IFileOpenDialog/IFileSaveDialog, folders with FOS_PICKFOLDERS, owned by the app window), FileDialog or a Swing folder chooser if COM fails. Linux: the XDG Desktop Portal FileChooser over D-Bus (libdbus loaded at run time), then kdialog on KDE or zenity, then a Swing chooser. Reveal uses open -R, explorer /select, and on Linux org.freedesktop.FileManager1.ShowItems with xdg-open as fallback; exports go to the folders xdg-user-dir names. The new Windows and Linux dialogs are compiled and unit-tested on the Mac only, not yet run on Windows or a Linux desktop"
     },
     {
@@ -1688,6 +1955,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Cmd on macOS, Ctrl on Windows and Linux; AltGr is ignored on Windows; Cut (X) was added"
     },
     {
@@ -1698,7 +1966,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
-      "note": "effect details, font delete and pre-render remove only answered to a held click before"
+      "ios": "untested",
+      "note": "effect details, font delete and pre-render remove only answered to a held click before",
+      "ios_note": "a right click does what holding does (Core/Press.swift) and opens the menu of a media tile; not tried with a real mouse"
     },
     {
       "id": "plat.system_fonts",
@@ -1708,6 +1978,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "untested outside macOS Linux: fallback fonts for Arabic and Hebrew come from fontconfig (checked in renders); CJK needs a CJK font installed"
     },
     {
@@ -1718,7 +1989,9 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "missing",
       "note": "not applicable: desktop exports and decodes through FFamp; the stubs throw if an Android-only path is entered by mistake",
+      "ios_note": "not applicable: iPhone uses its own codec classes",
       "standins": [
         "pc/src/standins/kotlin/app/absentmotion/export/DeskVideoExport.kt",
         "pc/src/standins/kotlin/app/absentmotion/engine/DeskEngineThread.kt",
@@ -1734,7 +2007,20 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Shared effect controls and renderer; deterministic seed, zero legacy defaults, 256 copies when new controls are active. Host renders checked at three times for all four repeats."
+    },
+    {
+      "id": "fx.text_physics",
+      "name": "Text Physics effect",
+      "where": "effects/EffectCatalog.kt, shared/assets/effects/textphysics.json, editor/Physics*.kt",
+      "android": "works",
+      "macos": "untested",
+      "windows": "untested",
+      "linux": "untested",
+      "note": "",
+      "ios": "works",
+      "ios_note": "own rigid body code with the numbers of dyn4j (PhonePhysicsMatchesTest, testTextPhysicsFallsAsOnAComputer)"
     },
     {
       "id": "home.saved_sizes",
@@ -1744,6 +2030,7 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Phone: saved sizes are tiles on a second page of the aspect row, hold a tile for Rename or Delete; any number can be saved. PC: chips, right-click"
     },
     {
@@ -1754,7 +2041,25 @@
       "macos": "works",
       "windows": "untested",
       "linux": "untested",
+      "ios": "untested",
       "note": "Effects with a bigger controller page: on-screen joystick (arrow keys or WASD and Shift on computers), Record writes position keyframes at the character's speed, colliders block and slide; 4-way, 2-way and keyframed states, sprite sheet slicing and crisp pixel-art sampling in the C++ renderer."
+    },
+    {
+      "id": "plat.still_layers",
+      "name": "Covered and still parts of the editor are kept as finished pictures while playing (less work for the processor)",
+      "where": "ui/editor/StillLayer.kt",
+      "android": "works",
+      "macos": "missing",
+      "windows": "missing",
+      "linux": "missing",
+      "ios": "missing",
+      "note": "Android draws with one render thread per window, which redrew the whole editor for every played frame. Not needed on computers: Skia there redraws only what changed, and the measured load is already low.",
+      "ios_gate": "stillLayers",
+      "ios_note": "PlatformFeatures.stillLayers is false on iPhone",
+      "gate": "stillLayers",
+      "files": [
+        "shared/kotlin/app/absentmotion/ui/editor/StillLayer.kt"
+      ]
     }
   ],
   "android_only": {

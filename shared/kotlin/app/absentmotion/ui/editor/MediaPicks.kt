@@ -13,6 +13,8 @@ import app.absentmotion.model.withEffect
 import app.absentmotion.model.withEffectProperty
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.addAudio
+import app.absentmotion.editor.inARow
+import app.absentmotion.model.tracksTimeline
 import app.absentmotion.editor.keepCopy
 import app.absentmotion.editor.copyLater
 import app.absentmotion.i18n.AppText
@@ -21,6 +23,7 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.Uri
 
 internal object MediaPicks {
+    val FileTypes = arrayOf("image/*", "video/*", "audio/*", "application/mxf", "image/vnd.adobe.photoshop", "image/x-photoshop", "application/json", "application/zip", "application/octet-stream")
     private const val FRESH_MS = 120_000L
 
     private var owner: Any? = null
@@ -69,7 +72,8 @@ internal object MediaPicks {
     val waiting: Int get() = pictures.size + sounds.size + shared.size + pastes.size + drops.size
 
     fun waitingFor(projectId: String): Int {
-        val own = if (target == null || target == projectId) pictures.size + sounds.size else 0
+        val picked = pictures.size + sounds.size
+        val own = if (target == null || target == projectId) picked else 0
         return own + shared.count { it.project == projectId } + pastes.count { it.first == projectId } + drops.count { it.project == projectId }
     }
 
@@ -122,8 +126,20 @@ internal object MediaPicks {
 
 internal suspend fun EditorState.addPictures(context: Context, uris: List<Uri>) {
     keepAccess(context, uris)
+    addEach(uris) { addPicked(context, it) }
+}
+
+internal suspend fun <T> EditorState.addEach(items: List<T>, add: suspend (T) -> Unit) {
+    val fresh = ArrayList<Long>()
     addingMedia = true
-    try { uris.forEach { addPicked(context, it) } } finally { addingMedia = false }
+    try {
+        for (item in items) {
+            val before = scene.layers.mapTo(HashSet()) { it.id }
+            add(item)
+            scene.layers.mapNotNullTo(fresh) { layer -> layer.id.takeIf { it !in before } }
+        }
+    } finally { addingMedia = false }
+    if (items.size > 1 && project.tracksTimeline) edit { it.inARow(fresh) }
 }
 
 internal suspend fun EditorState.addSounds(context: Context, uris: List<Uri>) {

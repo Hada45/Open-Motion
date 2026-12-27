@@ -31,6 +31,10 @@ object RedTeamChild {
         thread(isDaemon = true) { Thread.sleep(stopAfterMs); host.stop = true }
         val outcome = ToolJs.run(source, "{}", listOf("echo"), host, JsLimits(ticksBetweenCalls = 2_000, ticksTotal = 20_000, msBetweenCalls = 3_000))
         println("OUTCOME $outcome")
+        fun left() = Thread.getAllStackTraces().keys.count { it.name == "tool" }
+        val until = System.nanoTime() + 5_000_000_000
+        while (left() > 0 && System.nanoTime() < until) Thread.sleep(50)
+        println("LEFT ${left()}")
         System.out.flush()
         exitProcess(0)
     }
@@ -98,6 +102,25 @@ class ToolRedTeamTest {
 
 
 
+
+    @Test fun stopMustEndTheThreadOfOneHugeCall() {
+        val scripts = listOf(
+            "'a'.repeat(1.2e7).indexOf('a'.repeat(6e6) + 'b')",
+            "'a'.repeat(1.2e7).lastIndexOf('a'.repeat(6e6) + 'b')",
+            "'a'.repeat(1.2e7).split('a'.repeat(6e6) + 'b')",
+            "'a'.repeat(1.2e7).replaceAll('a'.repeat(6e6) + 'b', '')",
+            "const p = 'x'.repeat(1e7), a = p + 'a', b = p + 'b'; a.charCodeAt(1); b.charCodeAt(1); Array.from({length: 100000}, (_, k) => k % 2 ? a : b).sort()",
+            "('\\u0301\\u0323'.repeat(1.5e6)).normalize('NFD')",
+            "const h = []; h.length = 60000000; [].concat(...Array(60000).fill(h))",
+            "const o = {}; for (let k = 0; k < 300000; k++) o['k' + k] = 1; Object.assign({}, ...Array(60000).fill(o))",
+            "JSON.stringify(Array(1000000).fill({}), Array.from({length: 200000}, (_, k) => 'k' + k))",
+            "new RegExp('[\\\\p{L}\\\\P{L}]'.repeat(4e6), 'u')",
+        )
+        for (s in scripts) {
+            val c = child("function run(i, am) { $s }", 30, stopAfterMs = 500)
+            assertTrue("a stopped tool still kept a processor core busy: $s\n" + c.summary(), c.ok() && "LEFT 0" in c.output)
+        }
+    }
 
     @Test fun localHeadersMustAgreeWithTheCentralDirectory() {
         val manifest = manifestJson().toByteArray()

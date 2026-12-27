@@ -43,6 +43,7 @@ class ModderPackCheckTest {
         } finally {
             work.deleteRecursively()
         }
+        out.resolve("times.tsv").writeText(times.joinToString("\n", postfix = "\n"))
         out.resolve("check.tsv").writeText(lines.joinToString("\n", postfix = "\n"))
         check(failed.isEmpty()) { "${failed.size} of ${lines.size} effects failed, see ${out.resolve("check.tsv")}: ${failed.joinToString()}" }
     }
@@ -78,6 +79,7 @@ class ModderPackCheckTest {
             val changed = changedNode?.let { listOf(render(it, photo, ".changed"), render(it, STAR, ".star.changed")) }
             engine.setScene(scene(node, photo, photo, under))
             engine.still(T, hero, hero)?.let { ImageIO.write(image(it, hero), "png", renders.resolve("$key.hero.png")) }
+            times += "$key\t${"%.1f".format(java.util.Locale.US, pace(engine))}"
             val same = { a: List<ByteArray>, b: List<ByteArray>, limit: Double -> a.indices.all { change(a[it], b[it]) < limit } }
             return when {
                 base[0].indices.step(4).all { base[0][it + 3].toInt() == 0 } -> "transparent"
@@ -90,6 +92,14 @@ class ModderPackCheckTest {
             engine.loadEffect(XmlNode("effect", mapOf("id" to definition.id, "remove" to "true")).toXml())
         }
     }
+
+    private val times = mutableListOf<String>()
+
+    private fun pace(engine: NativeEngine): Double = (0..6).map { k ->
+        val started = System.nanoTime()
+        engine.still(T + k * 33, 1080, 1080)
+        (System.nanoTime() - started) / 1e6
+    }.drop(2).sorted()[2]
 
     private fun scene(effect: XmlNode?, picture: String, photo: String, under: Boolean): String {
         val c = PROJECT / 2

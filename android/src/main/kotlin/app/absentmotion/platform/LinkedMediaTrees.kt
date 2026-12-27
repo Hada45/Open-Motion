@@ -84,7 +84,7 @@ internal object LinkedTreeStore {
         val lower = mime?.trim()?.lowercase() ?: return null
         return when {
             lower == DIRECTORY_MIME -> null
-            lower.startsWith("video/") -> MediaKind.Video
+            lower.startsWith("video/") || lower == "application/mxf" -> MediaKind.Video
             lower.startsWith("image/") -> MediaKind.Image
             lower.startsWith("audio/") || lower == "application/ogg" || lower == "application/x-flac" -> MediaKind.Audio
             else -> null

@@ -1,5 +1,7 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.layout.heightIn
 import android.net.Uri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -39,6 +41,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
@@ -66,7 +69,7 @@ import app.absentmotion.ui.HoldName
 import app.absentmotion.ui.editor.panels.TypedValue
 import app.absentmotion.editor.KeypadField
 
-private enum class Handle { Start, End }
+internal enum class Handle { Start, End }
 
 private const val FRAMES_IN_STRIP = 8
 private const val STEP_US = 100_000L
@@ -90,21 +93,12 @@ internal fun RangePicker(
         videoStills(context, uri, listOf(shownAt), 640, exact = true).firstOrNull()?.let { value = it }
     }
 
-    fun place(which: Handle, timeUs: Long) {
-        val current = rangeNow
-        val clamped = timeUs.coerceIn(0, durationUs)
-        val next = if (which == Handle.Start) {
-            val target = if (snapNow) snapStart(clamped, keysNow ?: LongArray(0), current.endUs) else clamped
-            moveStart(current, target, durationUs, maxSpanUs)
-        } else moveEnd(current, clamped, durationUs, maxSpanUs)
-        if (next != current) send(next)
-    }
+    val edit = remember(durationUs, maxSpanUs) { RangeEdit(durationUs, maxSpanUs, { rangeNow }, { keysNow }, { snapNow }, { send(it) }) }
+    fun place(which: Handle, timeUs: Long) = edit.place(which, timeUs)
 
     fun step(which: Handle, forward: Boolean) {
         active = which
-        val from = if (which == Handle.Start) range.startUs else range.endUs
-        val moved = if (which == Handle.Start && snap && keys != null && keys.isNotEmpty()) stepKeyframe(from, keys, forward) else from + if (forward) STEP_US else -STEP_US
-        place(which, moved)
+        edit.step(which, forward)
     }
 
     val view = androidx.compose.ui.platform.LocalView.current
@@ -156,22 +150,7 @@ internal fun RangePicker(
                     }
                 }
             }
-            Canvas(Modifier.fillMaxSize()) {
-                val dim = Color.Black.copy(alpha = 0.6f)
-                val x0 = range.startUs.toFloat() / durationUs * size.width
-                val x1 = range.endUs.toFloat() / durationUs * size.width
-                val edge = 3.dp.toPx()
-                val grip = 14.dp.toPx()
-                drawRect(dim, Offset.Zero, Size(x0, size.height))
-                drawRect(dim, Offset(x1, 0f), Size(size.width - x1, size.height))
-                drawRect(Am.Accent, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(0f), edge))
-                drawRect(Am.Accent, Offset(x0, size.height - edge), Size((x1 - x0).coerceAtLeast(0f), edge))
-                for ((x, left) in listOf(x0 to true, x1 to false)) {
-                    val at = if (left) x else x - grip
-                    drawRoundRect(Am.Accent, Offset(at, 0f), Size(grip, size.height), CornerRadius(4.dp.toPx()))
-                    drawRoundRect(Am.OnAccent, Offset(at + grip / 2 - 1.dp.toPx(), size.height / 2 - 9.dp.toPx()), Size(2.dp.toPx(), 18.dp.toPx()), CornerRadius(1.dp.toPx()))
-                }
-            }
+            Canvas(Modifier.fillMaxSize()) { drawRangeStrip(range, durationUs) }
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -179,16 +158,55 @@ internal fun RangePicker(
             Stepper(stringResource(R.string.tools_end), range.endUs, durationUs, enabled, active == Handle.End, { step(Handle.End, false) }, { step(Handle.End, true) }, { active = Handle.End; place(Handle.End, (it * 1e6).toLong()) }, Modifier.weight(1f))
         }
         Text(
-            stringResource(R.string.tools_length, clock(range.lengthUs)), Modifier.fillMaxWidth().padding(top = 8.dp).height(20.dp),
+            stringResource(R.string.tools_length, clock(range.lengthUs)), Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 20.dp),
             color = Am.HomeMid, fontSize = 14.sp, fontWeight = FontWeight.Bold,
         )
     }
 }
 
+internal fun DrawScope.drawRangeStrip(range: TrimRange, durationUs: Long) {
+    val dim = Color.Black.copy(alpha = 0.6f)
+    val x0 = range.startUs.toFloat() / durationUs * size.width
+    val x1 = range.endUs.toFloat() / durationUs * size.width
+    val edge = 3.dp.toPx()
+    val grip = 14.dp.toPx()
+    drawRect(dim, Offset.Zero, Size(x0, size.height))
+    drawRect(dim, Offset(x1, 0f), Size(size.width - x1, size.height))
+    drawRect(Am.Accent, Offset(x0, 0f), Size((x1 - x0).coerceAtLeast(0f), edge))
+    drawRect(Am.Accent, Offset(x0, size.height - edge), Size((x1 - x0).coerceAtLeast(0f), edge))
+    for ((x, left) in listOf(x0 to true, x1 to false)) {
+        val at = if (left) x else x - grip
+        drawRoundRect(Am.Accent, Offset(at, 0f), Size(grip, size.height), CornerRadius(4.dp.toPx()))
+        drawRoundRect(Am.OnAccent, Offset(at + grip / 2 - 1.dp.toPx(), size.height / 2 - 9.dp.toPx()), Size(2.dp.toPx(), 18.dp.toPx()), CornerRadius(1.dp.toPx()))
+    }
+}
+
+internal class RangeEdit(
+    private val durationUs: Long, private val maxSpanUs: Long, private val range: () -> TrimRange, private val keys: () -> LongArray?, private val snap: () -> Boolean, private val send: (TrimRange) -> Unit,
+) {
+    fun place(which: Handle, timeUs: Long) {
+        val current = range()
+        val clamped = timeUs.coerceIn(0, durationUs)
+        val next = if (which == Handle.Start) {
+            val target = if (snap()) snapStart(clamped, keys() ?: LongArray(0), current.endUs) else clamped
+            moveStart(current, target, durationUs, maxSpanUs)
+        } else moveEnd(current, clamped, durationUs, maxSpanUs)
+        if (next != current) send(next)
+    }
+
+    fun step(which: Handle, forward: Boolean) {
+        val current = range()
+        val keys = keys()
+        val from = if (which == Handle.Start) current.startUs else current.endUs
+        val moved = if (which == Handle.Start && snap() && keys != null && keys.isNotEmpty()) stepKeyframe(from, keys, forward) else from + if (forward) STEP_US else -STEP_US
+        place(which, moved)
+    }
+}
+
 @Composable
-private fun Stepper(label: String, timeUs: Long, durationUs: Long, enabled: Boolean, selected: Boolean, onLess: () -> Unit, onMore: () -> Unit, onTyped: (Float) -> Unit, modifier: Modifier) {
+internal fun Stepper(label: String, timeUs: Long, durationUs: Long, enabled: Boolean, selected: Boolean, onLess: () -> Unit, onMore: () -> Unit, onTyped: (Float) -> Unit, modifier: Modifier) {
     Row(
-        modifier.height(52.dp).alpha(if (enabled) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(if (selected) Am.HomeLine else Am.Card),
+        modifier.heightIn(min = 52.dp * textScale).alpha(if (enabled) 1f else 0.5f).clip(RoundedCornerShape(12.dp)).background(if (selected) Am.HomeLine else Am.Card),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).clickable(enabled = enabled, onClick = onLess), contentAlignment = Alignment.Center) {
@@ -197,8 +215,8 @@ private fun Stepper(label: String, timeUs: Long, durationUs: Long, enabled: Bool
         }
         TypedValue(KeypadField(label, timeUs / 1e6f, "s", 0f, durationUs / 1e6f), Modifier.weight(1f), enabled, onTyped) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(label, color = Am.HomeDim, fontSize = 12.sp, lineHeight = 14.sp, maxLines = 1)
-                Text(clock(timeUs), color = Am.Navy, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(label, color = Am.HomeDim, lineHeight = 14.sp, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
+                Text(clock(timeUs), color = Am.Navy, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(10.sp, 16.sp, 0.5.sp))
             }
         }
         Box(Modifier.size(48.dp).clickable(enabled = enabled, onClick = onMore), contentAlignment = Alignment.Center) {

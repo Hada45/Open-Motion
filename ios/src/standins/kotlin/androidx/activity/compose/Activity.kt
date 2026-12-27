@@ -15,9 +15,6 @@ fun <I, O> rememberLauncherForActivityResult(contract: ActivityResultContract<I,
     return remember { ActivityResultLauncher { input -> shown.launch(input) { result -> app.absentmotion.ios.Main.post { latest(result) } } } }
 }
 
-@Composable
-fun BackHandler(enabled: Boolean = true, onBack: () -> Unit) = app.absentmotion.ios.IosBack.Handler(enabled, onBack)
-
 class DeskActivity { fun shouldShowRequestPermissionRationale(permission: String) = false; fun recreate() {}; fun finish() {} }
 
 val LocalActivity = staticCompositionLocalOf<DeskActivity?> { DeskActivity() }

@@ -76,7 +76,7 @@ interface Flushable {
     fun flush()
 }
 
-internal fun posixError(what: String): String = "$what: " + (strerror(errno)?.toKString() ?: "error $errno")
+fun posixError(what: String): String = "$what: " + (strerror(errno)?.toKString() ?: "error $errno")
 
 class FileDescriptor internal constructor(internal var fd: Int) {
     constructor() : this(-1)
@@ -898,7 +898,7 @@ class RandomAccessFile(file: File, mode: String) : Closeable, DataInput, DataOut
     }
 }
 
-abstract class Reader : Closeable {
+@kotlin.native.ObjCName("JavaReader") abstract class Reader : Closeable {
     abstract fun read(cbuf: CharArray, off: Int, len: Int): Int
     open fun read(): Int {
         val one = CharArray(1)
@@ -1043,7 +1043,7 @@ open class BufferedReader(private val source: Reader, size: Int = 8192) : Reader
     override fun close() = source.close()
 }
 
-abstract class Writer : Appendable, Closeable, Flushable {
+@kotlin.native.ObjCName("JavaWriter") abstract class Writer : Appendable, Closeable, Flushable {
     abstract fun write(cbuf: CharArray, off: Int, len: Int)
     open fun write(str: String) = write(str.toCharArray(), 0, str.length)
     open fun write(str: String, off: Int, len: Int) = write(str.toCharArray(off, off + len), 0, len)

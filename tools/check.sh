@@ -87,7 +87,7 @@ ui-contract|python3 tools/ui_contract_check.py|update the contract or the UI
 remaining-contract|python3 tools/remaining_contract_check.py|update the contract or the code
 tool-regressions|python3 tools/bug_regression_check.py|the tool scripts regressed
 tier|python3 tools/compat/tier_check.py|gate the feature with Tier.has or Tier.choice (shared/kotlin/app/absentmotion/Tier.kt)
-parity|python3 tools/parity_check.py|list the desktop gap in tools/parity.json, or build the feature for the desktop
+parity|python3 tools/parity_check.py|list the gap in tools/parity.json (desktop) or tools/parity_ios.json (iPhone), or build the feature; for a changed screen update the Swift file, then run python3 tools/parity_check.py --accept-ios <path>
 cutout-clean|sh tools/cutout_clean.sh|the cut-out clean-up host test
 textanim|sh tools/textanim.sh|the text animation host tests
 particles|sh tools/particles.sh|the particle host tests

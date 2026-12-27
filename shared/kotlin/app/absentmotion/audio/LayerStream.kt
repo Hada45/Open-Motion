@@ -13,8 +13,9 @@ internal fun MutableMap<Long, LayerStream>.dropFailed() {
     values.removeAll { stream -> stream.failed.also { if (it) stream.close() } }
 }
 
-internal fun MutableMap<Long, LayerStream>.keepFor(clips: List<AudioClip>, t0: Double, silent: (String) -> Boolean, open: (AudioClip) -> PcmSource) {
+internal fun MutableMap<Long, LayerStream>.keepFor(clips: List<AudioClip>, t0: Double, silent: (String) -> Boolean, soonMs: Double = LayerStream.AHEAD_MS, later: Int = 0, open: (AudioClip) -> PcmSource) {
     val wanted = HashSet<Long>()
+    var spare = later
     for (clip in clips) {
         if (t0 + LayerStream.AHEAD_MS < clip.startMs || t0 > clip.endMs + LayerStream.BEHIND_MS || silent(clip.uri)) continue
         wanted += clip.id
@@ -22,9 +23,9 @@ internal fun MutableMap<Long, LayerStream>.keepFor(clips: List<AudioClip>, t0: D
         val loopMs = clip.inMs.takeIf { clip.loop }
         var s = this[clip.id]
         var tries = 0
-        if (s != null && (s.uri != clip.uri || s.loopMs != loopMs || s.retryDue())) { if (s.failed && s.uri == clip.uri) tries = s.tries + 1; s.close(); s = null }
-        if (s == null) this[clip.id] = LayerStream(clip.uri, pos - LayerStream.LEAD_MS, loopMs, tries) { open(clip) }
-        else if (early) s.prepare(pos)
+        if (s != null && (s.uri != clip.uri || s.loopMs != loopMs || s.retryDue())) { if (s.failed && s.uri == clip.uri) tries = s.tries + 1; s.close(); remove(clip.id); s = null }
+        if (s != null) { if (early) s.prepare(pos) }
+        else if (clip.startMs <= t0 + soonMs || spare-- > 0) this[clip.id] = LayerStream(clip.uri, pos - LayerStream.LEAD_MS, loopMs, tries) { open(clip) }
     }
     keys.filter { it !in wanted }.forEach { remove(it)?.close() }
 }
@@ -330,6 +331,8 @@ internal class LayerStream(val uri: String, startMs: Double, val loopMs: Double?
         const val LEAD_MS = 100.0
         const val AHEAD_MS = 1500.0
         const val BEHIND_MS = 300.0
+        const val FIRST_MS = 300.0
+        const val SOON_MS = 800.0
         const val RETRY_NS = 500_000_000L
         const val MAX_TRIES = 3
         private const val HEAD_MS = 1000

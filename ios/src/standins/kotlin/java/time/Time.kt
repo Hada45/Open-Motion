@@ -23,7 +23,7 @@ open class ZoneId internal constructor(internal val ns: NSTimeZone) {
     override fun toString(): String = id
     override fun equals(other: Any?): Boolean = other is ZoneId && other.id == id
     override fun hashCode(): Int = id.hashCode()
-    internal fun offsetSeconds(millis: Long): Int = ns.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)).toInt()
+    fun offsetSeconds(millis: Long): Int = ns.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(millis / 1000.0)).toInt()
 
     companion object {
         fun systemDefault(): ZoneId = ZoneId(NSTimeZone.localTimeZone)
@@ -146,7 +146,7 @@ class LocalDateTime internal constructor(private val date: LocalDate, val hour: 
 
     companion object {
         fun now(): LocalDateTime = Instant.now().atZone(ZoneId.systemDefault()).toLocalDateTime()
-        internal fun ofLocalMillis(local: Long): LocalDateTime {
+        fun ofLocalMillis(local: Long): LocalDateTime {
             val day = Math.floorDiv(local, 86_400_000L)
             val inDay = local - day * 86_400_000L
             return LocalDateTime(LocalDate.ofEpochDay(day), (inDay / 3_600_000).toInt(), (inDay / 60_000 % 60).toInt(), (inDay / 1000 % 60).toInt(), (inDay % 1000 * 1_000_000).toInt())
@@ -173,7 +173,7 @@ class OffsetDateTime private constructor(private val instant: Instant, internal 
     }
 }
 
-class Duration private constructor(private val millis: Long) {
+@kotlin.native.ObjCName("JavaDuration") class Duration private constructor(private val millis: Long) {
     fun toMillis(): Long = millis
     val seconds: Long get() = millis / 1000
 

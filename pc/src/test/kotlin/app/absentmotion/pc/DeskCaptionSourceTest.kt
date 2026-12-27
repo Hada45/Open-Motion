@@ -52,7 +52,8 @@ class DeskCaptionSourceTest {
             fun settle() { mainClock.advanceTimeBy(500); waitForIdle() }
             fun click(text: String) { onAllNodesWithText(text).filter(hasClickAction()).onFirst().performClick(); settle() }
             fun shown(text: String) = onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-            waitUntil(timeoutMillis = 10_000) { editor.missingMedia.isNotEmpty() }
+            waitUntil(timeoutMillis = 40_000) { editor.missingMedia.isNotEmpty() }
+            waitUntil(timeoutMillis = 40_000) { shown("OK") }
             click("OK")
             editor.captionsOpen = true
             settle()

@@ -539,11 +539,14 @@ internal fun AddedEffectDialogs(importer: AddedEffectImport, showImport: Boolean
             onDismissRequest = cancel,
             title = { Text(stringResource(addedEffectQuestion(previews.size)), color = Am.Navy) },
             text = {
-                LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(previews) { preview ->
-                        AddedEffectPreviewRow(preview, categories, catalog.find(preview.effect.definition.id), actions.size > 1)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (previews.size > 1 && working.isNotEmpty()) EffectTotal(working.size, action == AddedEffectAction.Add)
+                    LazyColumn(Modifier.heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        items(previews) { preview ->
+                            AddedEffectPreviewRow(preview, categories, catalog.find(preview.effect.definition.id), actions.size > 1)
+                        }
+                        error?.let { item { Text(it.text(), color = Am.HomeMid) } }
                     }
-                    error?.let { item { Text(it.text(), color = Am.HomeMid) } }
                 }
             },
             confirmButton = {
@@ -595,18 +598,22 @@ internal fun AddedEffectDialogs(importer: AddedEffectImport, showImport: Boolean
     }
 }
 
+@Composable
+private fun EffectTotal(count: Int, adding: Boolean) =
+    Text(pluralStringResource(if (adding) R.plurals.effects_will_be_added else R.plurals.effects_count, count, count.toString()), color = Am.Navy)
+
 internal data class PackLoading(val title: String, val count: Int, val done: Int)
 
 internal fun addedEffectQuestion(count: Int) = if (count > 1) R.string.added_effect_pack_question else R.string.added_effect_question
 
-private fun AddedEffectAction.label(count: Int): Int = when (this) {
+internal fun AddedEffectAction.label(count: Int): Int = when (this) {
     AddedEffectAction.Add -> if (count > 1) R.string.added_effect_pack_add else R.string.added_effect_add
     AddedEffectAction.Update -> R.string.added_effect_update
     AddedEffectAction.AddAgain -> R.string.added_effect_again
     AddedEffectAction.Replace -> R.string.added_effect_replace
 }
 
-private fun EffectCatalog.action(effect: AddedEffect) =
+internal fun EffectCatalog.action(effect: AddedEffect) =
     addedEffectAction(effect.definition.addedVersion, find(effect.definition.id)?.addedVersion, sameAddedAuthor(effect.definition))
 
 @Composable
@@ -657,12 +664,16 @@ private fun ProjectEffectsDialog(prompt: ProjectEffectPrompt, answer: (ProjectEf
             onDismissRequest = open,
             title = { Text(stringResource(R.string.added_effect_community_question), color = Am.Navy) },
             text = {
-                Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                    for ((pack, missing) in prompt.packs) {
-                        val creator = pack.creator.ifBlank { stringResource(R.string.added_effect_other_creators) }
-                        Column {
-                            Text(stringResource(R.string.added_effect_community_pack, pack.title.ifBlank { pack.name }, creator, formatBytes(pack.bytes)), color = Am.Navy)
-                            Text(missing.joinToString(", ") { it.name }, color = Am.HomeMid)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    val total = prompt.packs.keys.sumOf { it.contents.size }
+                    if (total > 1) EffectTotal(total, !prompt.update)
+                    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
+                        for ((pack, missing) in prompt.packs) {
+                            val creator = pack.creator.ifBlank { stringResource(R.string.added_effect_other_creators) }
+                            Column {
+                                Text(stringResource(R.string.added_effect_community_pack, pack.title.ifBlank { pack.name }, creator, formatBytes(pack.bytes)), color = Am.Navy)
+                                Text(missing.joinToString(", ") { it.name }, color = Am.HomeMid)
+                            }
                         }
                     }
                 }

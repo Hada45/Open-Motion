@@ -48,6 +48,24 @@ class DeskAiPortsTest {
         } finally { output.file.delete() }
     }
 
+    @Test fun theGraphicsChipCheckKnowsAWrongPicture() = runBlocking {
+        val asked = probePicture(32)
+        assertTrue(probeLooksRight(asked, asked))
+        assertTrue(!probeLooksRight(asked, IntArray(asked.size) { if ((it % 32 / 4 + it / 32 / 4) % 4 < 2) 0xff000000.toInt() else asked[it] }))
+        for (model in listOf(AiModel.Detail, AiModel.Cartoon, AiModel.DetailMax, AiModel.CartoonMax)) {
+            if (model.installed(context)) AiNet.open(context, model, gpu = false).use { net ->
+                val seen = net.upscale(asked, 32, 32, 1)
+                println("${model.folder}: " + asked.indices.sumOf { i -> (0..2).sumOf { c -> kotlin.math.abs((asked[i] shr (c * 8) and 255) - (seen[i] shr (c * 8) and 255)) } } / (asked.size * 3.0))
+                assertTrue(model.folder, probeLooksRight(asked, seen))
+            }
+        }
+        for (level in SmoothLevel.entries) if (level.model.installed(context)) AiNet.open(context, level.model, gpu = false).use { net ->
+            val input = probePicture(level.padding)
+            assertTrue(level.name, probeLooksRight(input, net.interpolate(input, input, level.padding, level.padding, 0.5f, level.padding)))
+            println("${level.name}: checked")
+        }
+    }
+
     @Test fun maxModelsEnhanceSmallImagesWhenInstalled() = runBlocking {
         for (model in listOf(AiModel.DetailMax, AiModel.CartoonMax)) {
             assumeTrue(model.installed(context))

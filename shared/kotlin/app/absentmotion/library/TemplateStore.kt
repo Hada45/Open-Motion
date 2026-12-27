@@ -49,6 +49,7 @@ class TemplateStore(private val root: File, private val open: (String) -> InputS
         while (true) {
             id = "t$n"
             if (File(root, id).mkdir()) break
+            if (!File(root, id).exists()) throw IOException("Cannot create the template folder")
             n++
         }
         try {

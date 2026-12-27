@@ -1,6 +1,6 @@
 package java.math
 
-enum class RoundingMode { UP, DOWN, CEILING, FLOOR, HALF_UP, HALF_DOWN, HALF_EVEN, UNNECESSARY }
+@kotlin.native.ObjCName("JavaRoundingMode") enum class RoundingMode { UP, DOWN, CEILING, FLOOR, HALF_UP, HALF_DOWN, HALF_EVEN, UNNECESSARY }
 
 class MathContext(val precision: Int, val roundingMode: RoundingMode = RoundingMode.HALF_UP)
 

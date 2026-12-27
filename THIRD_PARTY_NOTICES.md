@@ -17,7 +17,7 @@ dependency is added, removed or upgraded, update this file in the same change.
 **Contents**
 
 1. Engine libraries (C and C++): Skia and the libraries it links, whisper.cpp and ggml, RNNoise, ncnn, glslang, the RIFE warp layer, LAME, FFamp with its codec libraries (macOS app: Opus, LAME, mpg123, libvorbis, libogg, OpenAPV, libvpx, dav1d, SVT-AV1; Windows and Linux apps: the same plus libde265, vo-aacenc and OpenCORE AMR, and on Linux libjpeg-turbo and the libva headers; 64-bit Android apps: none), the AppImage runtime (Linux AppImage only), and the video downloader add-on (CPython and yt-dlp, downloaded at run time)
-2. Machine learning models: OpenAI Whisper weights, RIFE and Real-ESRGAN weights, the AI background removal 2.0 model, the DPDFNet and DeepFilterNet3 noise reduction weights, the MI-GAN and LaMa object removal weights and the MobileSAM Split into layers weights (all downloaded at run time), the built-in background removal model
+2. Machine learning models: OpenAI Whisper weights, RIFE and Real-ESRGAN weights, the AI background removal 2.0 model, the DPDFNet and DeepFilterNet3 noise reduction weights, the MI-GAN and LaMa object removal weights, the MobileSAM Split into layers weights, the Spleeter Split Voice and Music weights and the Depth Anything V2 Small depth weights (all downloaded at run time), the built-in background removal model, the built-in beat model
 3. Kotlin and Compose libraries, including those bundled in the desktop apps (OpenJDK, Compose Desktop, Skiko, kotlinx)
 4. Fonts, icons and effect thumbnails, and the effect packs downloaded from Community
 5. Appendix: licence texts
@@ -400,7 +400,7 @@ FFamp's H.264 decoder is built with NASM, a build tool that is not part of the a
 ### Video downloader add-on (downloaded on request, not part of the app)
 
 The Video Downloader in Tools needs an add-on that the user downloads once, after the app has shown its size. Nothing
-of it is in the APK except AbsentMotion's own small bridge library, `libampy.so` (Apache-2.0, The AbsentMotion authors),
+of it is in the app, except for CPython on iPhone and iPad (below) and AbsentMotion's own small bridge library, `libampy.so` (Apache-2.0, The AbsentMotion authors),
 which loads the downloaded Python at run time, and the Python glue `assets/downloader/am_dl.py` (Apache-2.0). Settings
 can remove the add-on.
 
@@ -420,6 +420,25 @@ can remove the add-on.
 - URL: https://www.python.org/downloads/android/
 - Used in: the Video Downloader, which runs yt-dlp inside the app's own process through `libampy.so`.
 
+#### CPython in the iPhone and iPad app
+
+- Version: 3.14.11, from the `Python-3.14-iOS-support.b15.tar.gz` package of BeeWare's Python-Apple-support (SHA-256 in
+  `ios/python.sh`). iOS apps may not load downloaded programs, so `Python.framework`, its extension modules (one small
+  framework each) and the standard library are inside the app. Tests, IDLE, Tk, the SQLite module and the headers are left out.
+- Licence: Python Software Foundation License Version 2 (PSF-2.0); the full text is in the app as `python/LICENSE.txt`. OpenSSL
+  3.5 (Apache-2.0), libffi (MIT), bzip2 (bzip2 licence), XZ Utils (0BSD), Zstandard (BSD-3-Clause), mpdecimal (BSD-2-Clause),
+  Expat (MIT) and HACL* (MIT) are linked into the modules that use them and keep their own licences; zlib is the system's.
+  The packaging scripts of Python-Apple-support are BSD-3-Clause and are not part of the app.
+- Copyright: Copyright (c) 2001 Python Software Foundation; All Rights Reserved.
+- URL: https://github.com/beeware/Python-Apple-support
+- Used in: the Video Downloader on iPhone and iPad.
+
+#### Mozilla CA certificate list in the iPhone and iPad app
+
+- Version: `cacert-2026-12-03.pem` from https://curl.se/docs/caextract.html (SHA-256 in `ios/python.sh`), unchanged.
+- Licence: Mozilla Public License 2.0; the file is also its own source form.
+- Used in: the Video Downloader on iPhone and iPad, to check the certificates of the websites it contacts.
+
 #### yt-dlp
 
 - Version: the latest release of yt-dlp's official `yt-dlp` file (a zip of the Python sources), downloaded from
@@ -429,7 +448,7 @@ can remove the add-on.
 - Copyright: none claimed (public domain); see https://github.com/yt-dlp/yt-dlp/blob/master/LICENSE.
 - URL: https://github.com/yt-dlp/yt-dlp
 - Used in: the Video Downloader (reading links, finding the qualities a link has and downloading them). Video and
-  sound files are joined with Android's own `MediaMuxer`; no FFmpeg is used.
+  sound files are joined with Android's own `MediaMuxer`, and on iPhone and iPad with FFamp; no FFmpeg is used.
 
 #### yt-dlp-ejs (inside the yt-dlp file)
 
@@ -437,7 +456,7 @@ can remove the add-on.
 - Licence: The Unlicense. Its solver script bundles meriyah (ISC, Copyright (c) 2019 and later, KFlash and others) and
   astring (MIT, Copyright (c) 2015, David Bonnet); the licence texts are in the header of the bundled script.
 - URL: https://github.com/yt-dlp/ejs
-- Used in: YouTube links. The script runs in the phone's own Android System WebView, so no JavaScript runtime is
+- Used in: YouTube links. The script runs in the phone's own Android System WebView or WKWebView, so no JavaScript runtime is
   downloaded or bundled.
 
 ---
@@ -603,6 +622,29 @@ can remove the add-on.
 - Used in: Split into layers. The model is **not** part of the app: it is downloaded the first time Split into layers
   runs, after the app has shown its size, checked against its SHA-256, and removable in Settings.
 
+### Split Voice and Music models (Spleeter)
+
+- Version: the `2stems` weights of https://github.com/deezer/spleeter, taken from the ONNX files in the
+  `source-separation-models` release of https://github.com/k2-fsa/sherpa-onnx and converted to ncnn (fp16) as `spleeter-2stems-voice.param`, `spleeter-2stems-voice.bin`, `spleeter-2stems-rest.param` and
+  `spleeter-2stems-rest.bin`. The sound is taken apart and put together by AbsentMotion's own code. Published as assets of
+  this repository's `ai-models-10` release.
+- Licence: MIT (text in appendix A.39).
+- Copyright: Copyright (c) 2019-present, Deezer SA.
+- URL: https://github.com/deezer/spleeter
+- Used in: Split Voice and Music. The models are **not** part of the app: they are downloaded the first time the tool runs,
+  after the app has shown their size, checked against their SHA-256, and removable in Settings.
+
+### Depth Map model (Depth Anything V2 Small)
+
+- Version: `depth-anything/Depth-Anything-V2-Small-hf` at commit `5426e4f0f365`, converted to ncnn (fp16) for pictures of
+  392 by 392 pixels as `depth-anything-v2-small-392.param` and `depth-anything-v2-small-392.bin`. Published as assets of
+  this repository's `ai-models-10` release.
+- Licence: Apache-2.0 (text in appendix A.21). Only the Small model is used; the larger ones have another licence.
+- Copyright: the Depth Anything V2 authors (Lihe Yang and others).
+- URL: https://github.com/DepthAnything/Depth-Anything-V2
+- Used in: Depth Map. The model is **not** part of the app: it is downloaded the first time the tool runs, after the app has
+  shown its size, checked against its SHA-256, and removable in Settings.
+
 ### Face detection model (built in)
 
 - Version: `shared/assets/faces/face_detection_yunet_2023mar.onnx` (232,589 bytes, SHA-256
@@ -625,6 +667,36 @@ can remove the add-on.
 - Copyright: Copyright (c) Honglin Chu and the SiamTrackers contributors (no copyright line is given upstream).
 - URL: https://github.com/HonglinChu/SiamTrackers/tree/master/NanoTrack
 - Used in: the Object Tracking effect. It runs on the device and nothing is downloaded.
+
+### Point tracking model (built in)
+
+- Version: `shared/assets/tracking/point_tracker.net` (3,537,192 bytes, SHA-256
+  `188b635f3bc8fe5ca19af68b35735c22f5cf3c0f523f84ebcbf5f3c57fd26eb3`), a small network trained for AbsentMotion; weights stored as 8-bit integers and expanded on load. Its inference
+  code, `shared/cpp/tracker/`, is part of AbsentMotion.
+- Licence: Apache-2.0. The Apache-2.0 text is in appendix A.21.
+- Copyright: The AbsentMotion authors.
+- Used in: Track Motion. It runs on the device and nothing is downloaded.
+
+### Beat model (built in)
+
+- Version: the `small0` model of Beat This! 1.1.0 (https://github.com/CPJKU/beat_this at commit
+  `b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c`, checkpoint SHA-256
+  `6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b`), with the same weights stored in half precision for ncnn
+  in two parts by `tools/beat_model.py`:
+  `shared/assets/beats/front.param` (17,653 bytes, SHA-256
+  `4e777a1d5d559225cc5e88b63b1827c6fca6a97e879b777cc43b3b715658c966`),
+  `shared/assets/beats/front.weights` (1,835,632 bytes, SHA-256
+  `3621e43a78d8bea037c3acfa12ee35e86d66d6d5d293077eb77581eb5123da3f`),
+  `shared/assets/beats/main.param` (66,728 bytes, SHA-256
+  `2d42d3445a64e55a70e811f2c583348f994603296d3744bff89d10283cdf0e0a`),
+  `shared/assets/beats/main.weights` (2,473,376 bytes, SHA-256
+  `50aa63b905c4402b309d71b2b35a953c8c9f3c55f8499b4b3fb1e7d351d35517`). The sound is prepared and the marks are placed by
+  AbsentMotion's own code; no Beat This! code is included.
+- Licence: MIT for the code and the published weights (text in appendix A.40).
+- Copyright: Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria; Beat This! by Francesco Foscarin, Jan
+  Schlüter and Gerhard Widmer, "Beat this! Accurate beat tracking without DBN postprocessing", ISMIR 2024.
+- URL: https://github.com/CPJKU/beat_this
+- Used in: Beats and Beat Link. It runs on the device and nothing is downloaded.
 
 ---
 
@@ -973,16 +1045,17 @@ The icon sets used in the user interface, and their licences, are listed in `doc
 
 ### Preset placeholder pictures
 
-The placeholder pictures of My Presets (`shared/assets/presets/placeholders/*.webp`) are drawn by
-`tools/preset_placeholders.py` from code: gradients, circles, rectangles and lines, with no photographs and no third-party
-art. They are original to AbsentMotion and covered by its own licence, so no notice or credit is needed.
+The placeholder pictures of My Presets (`shared/assets/presets/placeholders/*.webp`) are made by
+`tools/preset_placeholders.py`. Three are crops of CC0 1.0 photographs listed below: "Ruby Mountain refected in Diablo
+Lake" (hills), "Seattle Kerry Park Skyline" (city) and "Sunset rolling waves" (ocean). `shapes.webp` is drawn from code:
+circles, rectangles and lines, original to AbsentMotion and covered by its own licence.
 
 ### Effect thumbnail photos
 
 The effect thumbnails (`shared/assets/effects/thumb/*.webp`, 192 x 192 pixels) are rendered by
-`tools/effect_thumbs.py` from the six photographs below, all from Wikimedia Commons. Each author released the photograph
+`tools/effect_thumbs.py` from the seven photographs below, all from Wikimedia Commons. Each author released the photograph
 under CC0 1.0, a public domain dedication (https://creativecommons.org/publicdomain/zero/1.0/), so no credit is required;
-they are listed for the record. The licence of each was checked on 2026-10-19 on the file's Commons page and in its
+they are listed for the record. The licence of each was checked on 2026-10-19 (Seattle: 2026-12-22) on the file's Commons page and in its
 metadata (`License`: `cc0`, `Credit`: own work); the script checks it again whenever it downloads a photograph. Only the
 small thumbnails and one photograph ship: `shared/assets/effects/sample.webp` (512 x 512 pixels), a crop of "Ara ararauna
 portrait Rhodes" made by `tools/effect_thumbs.py --sample`, on which the app previews added and downloaded effects. The
@@ -1013,30 +1086,42 @@ two screenshots.
   https://commons.wikimedia.org/wiki/File:Ara_ararauna_portrait_Rhodes.jpg
 - "Fleabane With Black Background" by Tfbybyhf, own work, CC0 1.0,
   https://commons.wikimedia.org/wiki/File:Fleabane_With_Black_Background.jpg
+- "Seattle Kerry Park Skyline" by CommunistSquared, own work, CC0 1.0,
+  https://commons.wikimedia.org/wiki/File:Seattle_Kerry_Park_Skyline.jpg
 
-The thumbnails and large pictures (`*.hero.avif`) of Broken Glass, Stabilizer and Warm Glow are rendered by the same
-script from the three pictures below, also from Wikimedia Commons, under Creative Commons Attribution licences, so they
-are credited here. The licence of each was checked on 2026-12-03 on the file's Commons page and in its metadata; the
+The thumbnails of 3D Book also show "Hot Air Balloon over Lake", CC0 1.0, listed below with the animation tiles.
+
+The thumbnails and large pictures (`*.hero.avif` and `*.loop.mp4`) of 53 effects are rendered by the same
+script from the four pictures below, also from Wikimedia Commons, under Creative Commons Attribution licences, so they
+are credited here. The licence of each was checked on 2026-12-03 and 2026-12-21 on the file's Commons page and in its metadata; the
 script accepts a CC BY picture only when `tools/effect_showcase.json` records its credit. Each was cropped and scaled and
 the effect applied; the pictures themselves are not in the repository or the app.
 
 - "2021-10-10 Pepper" (Pepper&Carrot) by David Revoy, www.peppercarrot.com, CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/), https://commons.wikimedia.org/wiki/File:2021-10-10_Pepper_by-David-Revoy.jpg;
-  cropped and scaled; effect applied (Broken Glass).
+  cropped and scaled; effect applied (Broken Glass, Flag Wave).
 - "Big.Buck.Bunny.-.Landscape", a still of the film "Big Buck Bunny", (c) copyright 2008, Blender Foundation,
   www.bigbuckbunny.org (screenshot by Church of emacs), CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/),
-  https://commons.wikimedia.org/wiki/File:Big.Buck.Bunny.-.Landscape.png; cropped and scaled; effect applied (Stabilizer).
+  https://commons.wikimedia.org/wiki/File:Big.Buck.Bunny.-.Landscape.png; cropped and scaled; effect applied (Stabilizer); behind the cat (2D Bones).
 - "2023-11-22 Cozy" (Pepper&Carrot) by David Revoy, www.peppercarrot.com, CC BY 4.0
   (https://creativecommons.org/licenses/by/4.0/), https://commons.wikimedia.org/wiki/File:2023-11-22_Cozy_by-David-Revoy.jpg;
-  cropped and scaled; effect applied (Warm Glow).
+  cropped and scaled; effect applied (Warm Glow, Quick Shake).
+- "Carrot from Pepper&Carrot" by David Revoy, www.peppercarrot.com, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/),
+  https://commons.wikimedia.org/wiki/File:Carrot_from_Pepper%26Carrot.jpg; cut out of its background, cropped and
+  scaled; effect applied (2D Bones, Audio React, Auto-Shake, Contour Gradient, Contour Lines, Directional Echo, Drop
+  Shadow, Echo Keyframes, Electric Edges, Feather, Grid Repeat, Inner Blur, Inner Glow, Light & Shadow, Linear Repeat,
+  Linear Streaks, Long Shadow, Matte Choker, Motion Blur, Move Along Path, Offset, Oscillate, Outline, Parenting Helper,
+  Popcorn, Pulse Opacity, Pulse Size, Radial Repeat, Radial Shadow, Random Displacement, Random Jitter, Raster Transform,
+  Repeat, Repeat Along Path, Roughen Edges, Scale Assist, Scatter Field, Scatter Repeat, Smooth Bevel, Spin, Spin
+  Streaks, Stretch Axis, Swing, Time Quantization, Time Slice, True Motion Blur, Turbulent Displace, Zoom Streaks).
 
 The pictures behind the animation and transition tiles (`shared/assets/motions/*.webp`, 256 x 256 pixels) are crops of
-eleven photographs and pictures, made by `tools/motion_pictures.py` with the same download and licence check. Eight are
-the ones listed above: the six CC0 photographs, and "2023-11-22 Cozy" by David Revoy, www.peppercarrot.com, CC BY 4.0, and
+eleven photographs and pictures, made by `tools/motion_pictures.py` with the same download and licence check. Nine are
+the ones listed above: the seven CC0 photographs, and "2023-11-22 Cozy" by David Revoy, www.peppercarrot.com, CC BY 4.0, and
 "Big.Buck.Bunny.-.Landscape", (c) copyright 2008, Blender Foundation, www.bigbuckbunny.org, CC BY 3.0, each cropped and
-scaled. The other three are CC0 1.0 (checked on 2026-12-09), so no credit is required; they are listed for the record:
+scaled. The other two are CC0 1.0 (checked on 2026-12-09), so no credit is required; they are listed for the record:
 
-- "Neon streets (Unsplash)" by Jindong H, CC0 1.0, https://commons.wikimedia.org/wiki/File:Neon_streets_(Unsplash).jpg
 - "Waikiki Aquarium Jellyfish" by Jackhill, own work, CC0 1.0,
   https://commons.wikimedia.org/wiki/File:Waikiki_Aquarium_Jellyfish.jpg
 - "Hot Air Balloon over Lake" by Bonnie Moreland (ISO Republic), CC0 1.0,
@@ -1053,6 +1138,8 @@ only when a user adds a pack and keep their own licences:
   these effects' shader code, is under the same licence; it is a build tool and not part of the app.
 - Ultra Motion: effects collected by Ultra Motion from many modders (https://github.com/Hibandd122/AlightMotionUltra); no
   licence is given.
+- Gold Motion: effects written new by the AbsentMotion project under CC BY 4.0, inspired by Gold Motion and its creator; the
+  pack holds no files or code of Gold Motion. The logo on its tile belongs to Gold Motion and only names it.
 
 ---
 
@@ -7012,4 +7099,60 @@ From `LICENSE` of https://github.com/microsoft/Cream (TinyViT, used inside Mobil
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
+~~~~
+
+### A.39 Spleeter (MIT)
+
+From `LICENSE` of https://github.com/deezer/spleeter.
+
+~~~~text
+MIT License
+
+Copyright (c) 2019-present, Deezer SA.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+~~~~
+
+### A.40 Beat This! (MIT)
+
+From `LICENSE` of https://github.com/CPJKU/beat_this at commit `b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c`.
+
+~~~~text
+MIT License
+
+Copyright (c) 2024 Institute of Computational Perception, JKU Linz, Austria
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~

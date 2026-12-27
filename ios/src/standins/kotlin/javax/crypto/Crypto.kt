@@ -2,6 +2,7 @@
 
 package javax.crypto
 
+import app.absentmotion.ios.copied
 import java.security.GeneralSecurityException
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.cinterop.addressOf
@@ -9,8 +10,9 @@ import kotlinx.cinterop.convert
 import kotlinx.cinterop.usePinned
 import platform.CoreCrypto.CCHmac
 import platform.CoreCrypto.kCCHmacAlgSHA256
+import platform.Foundation.dataWithBytes
 
-interface Key {
+@kotlin.native.ObjCName("JavaKey") interface Key {
     val algorithm: String
     val encoded: ByteArray
 }
@@ -63,19 +65,39 @@ class Mac private constructor(val algorithm: String) {
 }
 
 class Cipher private constructor(val algorithm: String) {
+    private var mode = 0
+    private var key: ByteArray? = null
+    private var nonce = ByteArray(0)
+    private val extra = java.io.ByteArrayOutputStream()
+
     fun init(mode: Int, key: Key, spec: Any?) {
-        throw UnsupportedOperationException("$algorithm is not available on iOS yet")
+        val gcm = spec as? javax.crypto.spec.GCMParameterSpec ?: throw GeneralSecurityException("$algorithm needs a nonce")
+        if (gcm.tLen != 128 || gcm.iv.size != 12 || key.encoded.size !in setOf(16, 24, 32)) throw GeneralSecurityException("unsupported key or nonce size")
+        this.mode = mode
+        this.key = key.encoded
+        nonce = gcm.iv.copyOf()
+        extra.reset()
     }
-    fun init(mode: Int, key: Key) = init(mode, key, null)
-    fun updateAAD(aad: ByteArray) = Unit
-    fun update(input: ByteArray): ByteArray = throw UnsupportedOperationException(algorithm)
-    fun doFinal(input: ByteArray, offset: Int, length: Int): ByteArray = throw UnsupportedOperationException(algorithm)
-    fun doFinal(input: ByteArray): ByteArray = throw UnsupportedOperationException(algorithm)
-    fun doFinal(): ByteArray = throw UnsupportedOperationException(algorithm)
+
+    fun updateAAD(aad: ByteArray) = extra.write(aad)
+
+    fun doFinal(input: ByteArray, offset: Int, length: Int): ByteArray {
+        val secret = key ?: throw IllegalStateException("Cipher not initialized")
+        key = null
+        val native = app.absentmotion.ios.IosHost.native ?: throw GeneralSecurityException("no encryption available")
+        val body = if (offset == 0 && length == input.size) input else input.copyOfRange(offset, offset + length)
+        val made = kotlinx.cinterop.autoreleasepool { native.aesGcm(mode == ENCRYPT_MODE, secret.data(), nonce.data(), extra.toByteArray().data(), body.data())?.let { it.bytes?.copied(it.length.toInt()) ?: ByteArray(0) } }
+        return made ?: throw AEADBadTagException("Tag mismatch")
+    }
+
+    fun doFinal(input: ByteArray): ByteArray = doFinal(input, 0, input.size)
 
     companion object {
         const val ENCRYPT_MODE = 1
         const val DECRYPT_MODE = 2
-        fun getInstance(algorithm: String): Cipher = Cipher(algorithm)
+        fun getInstance(algorithm: String): Cipher = if (algorithm == "AES/GCM/NoPadding") Cipher(algorithm) else throw java.security.NoSuchAlgorithmException(algorithm)
+
+        private fun ByteArray.data(): platform.Foundation.NSData =
+            if (isEmpty()) platform.Foundation.NSData() else usePinned { platform.Foundation.NSData.dataWithBytes(it.addressOf(0), size.convert()) }
     }
 }

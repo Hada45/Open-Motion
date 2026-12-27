@@ -99,6 +99,7 @@ fun fitBitrate(s: ExportSettings, fits: (ExportSettings) -> Boolean): ExportSett
 fun audioFormatChoices(hasEncoder: (String) -> Boolean): List<Choice<AudioFormat>> = AudioFormat.entries.map { f ->
     val mime = when (f) {
         AudioFormat.Flac -> "audio/flac"
+        AudioFormat.Flac24 -> "audio/flac-24"
         AudioFormat.M4a -> AudioCodec.Aac.mime
         AudioFormat.Ogg -> AudioCodec.Opus.mime
         else -> null

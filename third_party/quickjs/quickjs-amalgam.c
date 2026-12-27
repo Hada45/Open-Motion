@@ -9774,7 +9774,7 @@ enum {
 
 /* must be large enough to have a negligible runtime cost and small
    enough to call the interrupt callback often. */
-#define JS_INTERRUPT_COUNTER_INIT 10000
+#define JS_INTERRUPT_COUNTER_INIT 1000
 
 struct JSContext {
     JSGCObjectHeader header; /* must come first */
@@ -21763,7 +21763,7 @@ static int JS_TryGetPropertyInt64(JSContext *ctx, JSValueConst obj, int64_t idx,
     }
     val = JS_EXCEPTION;
     present = -1;
-    prop = JS_NewAtomInt64(ctx, idx);
+    prop = js_poll_interrupts(ctx) ? JS_ATOM_NULL : JS_NewAtomInt64(ctx, idx);
     if (likely(prop != JS_ATOM_NULL)) {
         present = JS_HasProperty(ctx, obj, prop);
         if (present > 0) {
@@ -57232,6 +57232,9 @@ static int js_array_cmp_generic(const void *a, const void *b, void *opaque) {
                 goto exception;
             bp->str = JS_VALUE_GET_STRING(str);
         }
+        ctx->interrupt_counter -= min_int(ap->str->len, bp->str->len) >> 8;
+        if (ctx->interrupt_counter <= 0 && __js_poll_interrupts(ctx))
+            goto exception;
         cmp = js_string_compare(ap->str, bp->str);
     }
     if (cmp != 0)
@@ -59776,18 +59779,34 @@ static int string_indexof_char(JSString *p, int c, int from)
     return -1;
 }
 
-static int string_indexof(JSString *p1, JSString *p2, int from)
+static int string_cmp_poll(JSContext *ctx, JSString *p1, JSString *p2, int x1, int len)
+{
+    int i, n;
+    if (len && string_get(p1, x1) != string_get(p2, 0))
+        return 1;
+    for (i = 0; i < len; i += n) {
+        if ((i || !(x1 & 15)) && js_poll_interrupts(ctx))
+            return -1;
+        n = min_int(len - i, 4096);
+        if (string_cmp(p1, p2, x1 + i, i, n))
+            return 1;
+    }
+    return 0;
+}
+
+static int string_indexof(JSContext *ctx, JSString *p1, JSString *p2, int from)
 {
     /* assuming 0 <= from <= p1->len */
-    int c, i, j, len1 = p1->len, len2 = p2->len;
+    int c, i, j, d, len1 = p1->len, len2 = p2->len;
     if (len2 == 0)
         return from;
     for (i = from, c = string_get(p2, 0); i + len2 <= len1; i = j + 1) {
         j = string_indexof_char(p1, c, i);
         if (j < 0 || j + len2 > len1)
             break;
-        if (!string_cmp(p1, p2, j + 1, 1, len2 - 1))
-            return j;
+        d = string_cmp_poll(ctx, p1, p2, j, len2);
+        if (d <= 0)
+            return d ? -2 : j;
     }
     return -1;
 }
@@ -59926,7 +59945,10 @@ static JSValue js_string_indexOf(JSContext *ctx, JSValueConst this_val,
     ret = -1;
     if (len >= v_len && inc * (stop - start) >= 0) {
         for (i = start;; i += inc) {
-            if (!string_cmp(p, p1, i, 0, v_len)) {
+            int d = string_cmp_poll(ctx, p, p1, i, v_len);
+            if (d < 0)
+                goto fail;
+            if (!d) {
                 ret = i;
                 break;
             }
@@ -59992,7 +60014,10 @@ static JSValue js_string_includes(JSContext *ctx, JSValueConst this_val,
     }
     if (start >= 0 && start <= stop) {
         for (i = start;; i++) {
-            if (!string_cmp(p, p1, i, 0, v_len)) {
+            int d = string_cmp_poll(ctx, p, p1, i, v_len);
+            if (d < 0)
+                goto fail;
+            if (!d) {
                 ret = 1;
                 break;
             }
@@ -60261,8 +60286,10 @@ static JSValue js_string_replace(JSContext *ctx, JSValueConst this_val,
             else
                 pos = endOfLastMatch + 1;
         } else {
-            pos = string_indexof(sp, searchp, endOfLastMatch);
+            pos = string_indexof(ctx, sp, searchp, endOfLastMatch);
         }
+        if (pos == -2)
+            goto exception;
         if (pos < 0) {
             if (is_first) {
                 string_buffer_free(b);
@@ -60372,7 +60399,9 @@ static JSValue js_string_split(JSContext *ctx, JSValueConst this_val,
     }
     q = p;
     for (q = p; (q += !r) <= s - r - !r; q = p = e + r) {
-        e = string_indexof(sp, rp, q);
+        e = string_indexof(ctx, sp, rp, q);
+        if (e == -2)
+            goto exception;
         if (e < 0)
             break;
         T = js_sub_string(ctx, sp, p, e);
@@ -60837,12 +60866,14 @@ static JSValue JS_NewUTF32String(JSContext *ctx, const uint32_t *buf, int len)
     return JS_EXCEPTION;
 }
 
+static int unicode_get_cc(uint32_t c);
+
 static JSValue js_string_normalize(JSContext *ctx, JSValueConst this_val,
                                    int argc, JSValueConst *argv)
 {
     const char *form, *p;
     size_t form_len;
-    int is_compat, buf_len, out_len;
+    int is_compat, buf_len, out_len, i, run;
     UnicodeNormalizationEnum n_type;
     JSValue val;
     uint32_t *buf, *out_buf;
@@ -60886,11 +60917,18 @@ static JSValue js_string_normalize(JSContext *ctx, JSValueConst this_val,
         JS_FreeCString(ctx, form);
     }
 
+    for (i = 0, run = 0; i < buf_len; i++) {
+        run = buf[i] >= 0x300 && unicode_get_cc(buf[i]) ? run + 1 : 0;
+        if (run > 1000) {
+            JS_ThrowRangeError(ctx, "too many combining characters");
+            goto fail1;
+        }
+    }
     out_len = unicode_normalize(&out_buf, buf, buf_len, n_type,
                                 ctx->rt, (DynBufReallocFunc *)js_realloc_rt);
     js_free(ctx, buf);
     if (out_len < 0)
-        return JS_EXCEPTION;
+        return JS_ThrowOutOfMemory(ctx);
     val = JS_NewUTF32String(ctx, out_buf, out_len);
     js_free(ctx, out_buf);
     return val;
@@ -64110,7 +64148,7 @@ static int js_json_to_str(JSContext *ctx, JSONStringifyContext *jsc,
                 if (i > 0)
                     string_buffer_putc8(jsc->b, ',');
                 string_buffer_concat_value(jsc->b, sep);
-                v = JS_GetPropertyInt64(ctx, val, i);
+                v = js_poll_interrupts(ctx) ? JS_EXCEPTION : JS_GetPropertyInt64(ctx, val, i);
                 if (JS_IsException(v))
                     goto exception;
                 /* XXX: could do this string conversion only when needed */
@@ -64148,7 +64186,7 @@ static int js_json_to_str(JSContext *ctx, JSONStringifyContext *jsc,
             has_content = false;
             for(i = 0; i < len; i++) {
                 JS_FreeValue(ctx, prop);
-                prop = JS_GetPropertyInt64(ctx, tab, i);
+                prop = js_poll_interrupts(ctx) ? JS_EXCEPTION : JS_GetPropertyInt64(ctx, tab, i);
                 if (JS_IsException(prop))
                     goto exception;
                 v = JS_GetPropertyValue(ctx, val, js_dup(prop));
@@ -79221,7 +79259,7 @@ DEF(prev, 1) /* go to the previous char */
 #define GROUP_NAME_SCOPE_MAX 255
 /* must be large enough to have a negligible runtime cost and small
    enough to call the interrupt callback often. */
-#define INTERRUPT_COUNTER_INIT 10000
+#define INTERRUPT_COUNTER_INIT 1000
 
 /* unicode code points */
 #define CP_LS   0x2028

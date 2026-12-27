@@ -14,10 +14,10 @@ open class BufferUnderflowException : RuntimeException()
 open class BufferOverflowException : RuntimeException()
 open class ReadOnlyBufferException : UnsupportedOperationException()
 
-abstract class Buffer(internal var cap: Int) {
-    internal var pos = 0
-    internal var lim = cap
-    internal var markAt = -1
+@kotlin.native.ObjCName("JavaBuffer") abstract class Buffer(internal var cap: Int) {
+    var pos = 0
+    var lim = cap
+    var markAt = -1
 
     fun capacity(): Int = cap
     fun position(): Int = pos
@@ -42,11 +42,11 @@ abstract class Buffer(internal var cap: Int) {
     open val isReadOnly: Boolean get() = false
     open fun hasArray(): Boolean = true
 
-    internal fun next(n: Int): Int {
+    fun next(n: Int): Int {
         if (lim - pos < n) throw BufferUnderflowException()
         return pos.also { pos += n }
     }
-    internal fun nextPut(n: Int): Int {
+    fun nextPut(n: Int): Int {
         if (isReadOnly) throw ReadOnlyBufferException()
         if (lim - pos < n) throw BufferOverflowException()
         return pos.also { pos += n }

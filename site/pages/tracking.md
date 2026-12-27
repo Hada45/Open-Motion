@@ -33,10 +33,10 @@ The most flexible way is **New Null**: then make your title, sticker or shape a 
 
 ## When tracking stops
 
-If the detail is lost, the run stops with a message: "Tracking was lost at frame N. Move the point back onto the same feature and tap Continue." Move the box back onto the same detail, tap **Continue**, and tracking carries on from there. If the spot has too little detail, move the box onto a sharper corner or texture.
+When something covers the detail for a moment, tracking goes on, finds the detail again and fills the gap. If the detail does not come back within 90 frames, the run stops with a message: "Tracking was lost at frame N. Move the point back onto the same feature and tap Continue." Move the box back onto the same detail, tap **Continue**, and tracking carries on from there. If the spot has too little detail, move the box onto a sharper corner or texture.
 
 ## Tips
 
-- Pick something with strong contrast that stays in view and does not change shape.
+- Pick something with strong contrast, such as a corner or a logo. It may turn, change its size or be covered for a moment.
 - Put the playhead on the clearest frame before you place the box, then choose **Whole clip** to track both ways from it.
 - You can edit the keyframes afterwards like any others: see [Keyframes and easing](@keyframes).

@@ -132,6 +132,11 @@ internal fun redactHome(text: String, home: String? = System.getProperty("user.h
     return HomeFolders.replace(out, "~")
 }
 
+internal const val DRAWING_CRASH = "drawing-crash.txt"
+
+internal fun drawingCrash(file: java.io.File, pid: Int?): String? = runCatching { file.readText() }.getOrNull()?.trim()
+    ?.takeIf { pid != null && it.lineSequence().first() == "pid=$pid" }?.substringAfter('\n')
+
 internal class HsErr(
     val pid: Int?, val version: String?, val problem: String, val pc: Long?, val module: String?, val thread: String?,
     val javaFrames: List<String>, val nativeFrames: List<String>, val seconds: Long?, val drivers: List<String>, val others: List<String>,
@@ -232,6 +237,13 @@ internal fun parseHsErr(text: String): HsErr? {
         forProbe = command.contains("--gpu-probe"),
         ours = command.contains("app.absentmotion.") || text.contains("app.absentmotion.pc.MainKt"),
     )
+}
+
+private val DrawingDrivers = listOf("nvoglv", "nvgpucomp", "libnvidia-gl", "libnvidia-egl", "libglx_nvidia", "amdvlk", "atio6axx", "igvk", "ig4icd", "ig7icd", "ig8icd", "ig9icd", "ig75icd", "vulkan-1", "libvulkan", "libgallium")
+
+internal fun HsErr.whileDrawing(): Boolean {
+    if (!ours || forProbe || nativeFrames.any { it.contains("skiko", ignoreCase = true) } || javaFrames.any { it.contains("skiko") }) return false
+    return (listOfNotNull(module) + nativeFrames.mapNotNull { FrameModule.find(it)?.groupValues?.get(1) }).any { name -> DrawingDrivers.any { name.startsWith(it, ignoreCase = true) } }
 }
 
 internal fun HsErr.sentence(): String {

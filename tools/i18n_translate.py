@@ -19,12 +19,14 @@ from i18n_extract import EFFECTS, FOLDERS, KOTLIN, PLACEHOLDER, RES, RLM, ROOT, 
 LANGUAGES = {'id': 'Indonesian', 'hi': 'Hindi', 'pt-BR': 'Brazilian Portuguese', 'es': 'Latin American Spanish', 'fil': 'Filipino (Tagalog)',
              'vi': 'Vietnamese', 'th': 'Thai', 'ms': 'Malay (Malaysia)', 'ar': 'Arabic (Modern Standard)', 'fa': 'Persian (Farsi, Iran)', 'tr': 'Turkish', 'ru': 'Russian', 'bn': 'Bengali (Bangla)',
              'es-ES': 'Spanish (Spain)', 'ur': 'Urdu (Pakistan)', 'ja': 'Japanese', 'ko': 'Korean', 'zh-TW': 'Traditional Chinese (Taiwan)',
-             'zh-CN': 'Simplified Chinese (China)', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'pl': 'Polish', 'nl': 'Dutch', 'uk': 'Ukrainian'}
+             'zh-CN': 'Simplified Chinese (China)', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'pl': 'Polish', 'nl': 'Dutch', 'uk': 'Ukrainian',
+             'en-GB': 'British English', 'pt-PT': 'European Portuguese (Portugal)', 'ta': 'Tamil', 'ro': 'Romanian', 'te': 'Telugu'}
 QUANTITIES = {'id': ['other'], 'vi': ['other'], 'th': ['other'], 'ms': ['other'], 'hi': ['one', 'other'], 'pt-BR': ['one', 'many', 'other'],
               'es': ['one', 'many', 'other'], 'fil': ['one', 'other'], 'tr': ['one', 'other'], 'ru': ['one', 'few', 'many', 'other'],
               'ar': ['zero', 'one', 'two', 'few', 'many', 'other'], 'fa': ['one', 'other'], 'bn': ['one', 'other'],
               'es-ES': ['one', 'many', 'other'], 'ur': ['one', 'other'], 'ja': ['other'], 'ko': ['other'], 'zh-TW': ['other'],
-              'zh-CN': ['other'], 'fr': ['one', 'many', 'other'], 'de': ['one', 'other'], 'it': ['one', 'many', 'other'], 'pl': ['one', 'few', 'many', 'other'], 'nl': ['one', 'other'], 'uk': ['one', 'few', 'many', 'other']}
+              'zh-CN': ['other'], 'fr': ['one', 'many', 'other'], 'de': ['one', 'other'], 'it': ['one', 'many', 'other'], 'pl': ['one', 'few', 'many', 'other'], 'nl': ['one', 'other'], 'uk': ['one', 'few', 'many', 'other'],
+              'en-GB': ['one', 'other'], 'pt-PT': ['one', 'many', 'other'], 'ta': ['one', 'other'], 'ro': ['one', 'few', 'other'], 'te': ['one', 'other']}
 STATE = ROOT / 'tools/i18n_source.json'
 GLOSSARY = ROOT / 'tools/i18n_glossary.json'
 NOTES = ROOT / 'tools/i18n_notes.json'
@@ -266,7 +268,7 @@ def problem(en, value, language):
     if en.count('\n') and not value.count('\n'):
         return 'line breaks (\\n) were lost'
     plain = re.sub(r'%\d+\$s', '', en)
-    limit = max(len(plain) * (2.6 if language in ('th', 'hi', 'bn') else 2.2), len(plain) + 18)
+    limit = max(len(plain) * (2.6 if language in ('th', 'hi', 'bn', 'ta', 'te') else 2.2), len(plain) + 18)
     if len(re.sub(r'%\d+\$s', '', value)) > limit:
         return f'too long ({len(value)} characters for {len(en)} in English): use a shorter wording'
     return None

@@ -20,8 +20,8 @@ class TimeSliceDeskTest {
     private val root = File(System.getProperty("am.repo") ?: "..").canonicalFile
     private val out = File("build/time-slice").canonicalFile
 
-    private fun effect(direction: Int, slices: Int, frames: Float) = """<effect id="absent.timeslice"><property name="direction" type="float" value="$direction"/>
-<property name="slices" type="float" value="$slices"/><property name="frames" type="float" value="$frames"/></effect>"""
+    private fun effect(direction: Int, slices: Int, frames: Float, offset: Float = 0f) = """<effect id="absent.timeslice"><property name="direction" type="float" value="$direction"/>
+<property name="slices" type="float" value="$slices"/><property name="frames" type="float" value="$frames"/><property name="offset" type="float" value="$offset"/></effect>"""
 
     private fun movingBar(effect: String) = Scene.parse("""<scene title="slice" width="320" height="120" fps="30" totalTime="2000" bgcolor="#ff000000">
 <shape id="1" startTime="0" endTime="2000" fillType="color" s=".rect">
@@ -99,6 +99,14 @@ class TimeSliceDeskTest {
                 pixels!!
             }
             val jumped = engine.exportSession(sliced.toXml()) { checkNotNull(still(last, 320, 180)) }
+            for ((frames, offset) in listOf(0f to -6f, -2f to -4f, -2f to 6f)) {
+                val moved = scene(effect(2, 4, frames, offset))
+                val shown = engine.exportSession(moved.toXml()) { for (frame in 26..30) still(moved.frameStart(frame), 320, 180); checkNotNull(still(last, 320, 180)) }
+                for (k in 0 until 4) {
+                    val band = centre(IntArray(shown.size / 4) { shown[it * 4 + 2].toInt() and 255 }, 320, k * 45 + 3 until k * 45 + 42) { it > 128 }
+                    assertEquals("offset $offset, $frames frames: slice $k", 247.5 + 8 * (offset + frames * k), band, 9.0)
+                }
+            }
             val plain = engine.exportSession(scene("").toXml()) { checkNotNull(still(last, 320, 180)) }
             fun ints(rgba: ByteArray) = IntArray(rgba.size / 4) { (rgba[it * 4].toInt() and 255 shl 16) or (rgba[it * 4 + 1].toInt() and 255 shl 8) or (rgba[it * 4 + 2].toInt() and 255) }
             stack(ints(plain), ints(inOrder), 320, 180, out.resolve("video-before-after.png"))

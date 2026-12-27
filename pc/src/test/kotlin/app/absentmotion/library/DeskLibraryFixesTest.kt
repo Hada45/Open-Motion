@@ -45,6 +45,23 @@ class DeskLibraryFixesTest {
         assertEquals("blocked-$outside", ProjectStore(newRoot).load(id)!!.layers.single().node["fillImage"])
     }
 
+    @Test fun mediaWithoutASizeIsMeasuredWhenTheProjectOpens() {
+        val picture = File(tmp.root, "flower.png").also { javax.imageio.ImageIO.write(java.awt.image.BufferedImage(48, 30, java.awt.image.BufferedImage.TYPE_INT_RGB), "png", it) }.toURI().toString()
+        val video = File("../testdata/media/test-video.mp4").absoluteFile.toURI().toString()
+        fun record(uri: String, type: String) = MediaDeclaration(XmlNode("media", linkedMapOf("uri" to uri, "filename" to uri.substringAfterLast('/'), "type" to type)))
+        val scene = Scene(XmlNode("scene", linkedMapOf("width" to "10", "height" to "10"), listOf(
+            XmlNode("shape", linkedMapOf("id" to "1", "fillType" to "media", "fillImage" to picture)),
+            XmlNode("shape", linkedMapOf("id" to "2", "fillType" to "media", "fillVideo" to video)))))
+            .withMedia(record(picture, "image/png")).withMedia(record(video, "video/mp4"))
+        val context = android.content.Context()
+        val opened = MediaRelink.relink(context, scene)
+        assertEquals(48 to 30, opened.media(picture)!!.let { it.width to it.height })
+        val clip = opened.media(video)!!
+        assertTrue("${clip.node}", clip.width > 0 && clip.height > 0 && clip.duration > 0)
+        assertEquals("video/mp4", clip.type)
+        assertEquals(opened, MediaRelink.relink(context, opened))
+    }
+
     @Test fun theOrientationOfABigPhotoIsReadFromItsHeaderOnly() {
         val image = java.awt.image.BufferedImage(1200, 1200, java.awt.image.BufferedImage.TYPE_INT_RGB)
         val random = java.util.Random(7)
@@ -131,5 +148,19 @@ class DeskLibraryFixesTest {
         assertTrue(fresh.exists())
         assertTrue(proxy.exists())
         assertTrue(outside.exists())
+    }
+
+    @Test fun savingATemplateEndsWhenItsFolderCannotBeMade() {
+        val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt(), android.content.Desk.context)
+        try {
+            val store = TemplateStore(tmp.newFile("blocked")) { null }
+            val ended = CompletableFuture<Throwable?>()
+            Thread {
+                ended.complete(runCatching { runBlocking { store.add(Scene.parse("""<scene width="10" height="10"/>"""), 0, engine) } }.exceptionOrNull())
+            }.apply { isDaemon = true }.start()
+            assertTrue(ended.get(10, TimeUnit.SECONDS) is java.io.IOException)
+        } finally {
+            engine.close()
+        }
     }
 }

@@ -97,7 +97,7 @@ nohup "${'$'}launcher" >/dev/null 2>&1 &
 """
 
 internal fun windowsScript(pid: Long, msi: String, launcher: String, result: String, log: String): String {
-    fun quoted(text: String) = "'" + text.replace("'", "''") + "'"
+    fun quoted(text: String) = "'" + text.replace(Regex("['\u2018-\u201B]")) { it.value + it.value } + "'"
     return """${'$'}ErrorActionPreference = 'SilentlyContinue'
 ${'$'}pidToWait = $pid
 ${'$'}msi = ${quoted(msi)}

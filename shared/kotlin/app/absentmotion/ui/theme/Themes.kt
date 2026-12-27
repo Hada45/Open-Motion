@@ -57,9 +57,25 @@ object Themes {
     fun deviceFor(desktop: Boolean, smallestWidthDp: Int): String =
         if (desktop) "computer" else if (app.absentmotion.ui.editor.isTablet(smallestWidthDp)) "tablet" else "phone"
 
-    private fun customFile(context: Context) = File(context.filesDir, "themes/custom.json")
+    private val OwnId = Regex("$CUSTOM(\\d{0,6})")
+    private val Fixed = setOf(SYSTEM, DEFAULT, "Dark")
 
-    fun custom(context: Context): Theme? = runCatching { ThemeFile.parse(customFile(context).readText()) }.getOrNull()
+    private fun ownNumber(id: String): Int = id.removePrefix(CUSTOM).toIntOrNull() ?: 1
+
+    private fun ownFile(context: Context, id: String) = File(context.filesDir, "themes/$id.json")
+
+    private fun ownIds(context: Context): List<String> =
+        File(context.filesDir, "themes").list().orEmpty().filter { it.endsWith(".json") }.map { it.removeSuffix(".json") }.filter(OwnId::matches).sortedBy(::ownNumber)
+
+    fun isOwn(id: String): Boolean = OwnId.matches(id)
+
+    fun canDelete(id: String): Boolean = id !in Fixed
+
+    fun own(context: Context): List<Pair<String, String>> = ownIds(context).mapNotNull { id -> custom(context, id)?.let { id to it.name.orEmpty() } }
+
+    fun custom(context: Context, id: String = CUSTOM): Theme? = if (!isOwn(id)) null else runCatching { ThemeFile.parse(ownFile(context, id).readText()) }.getOrNull()
+
+    fun delete(context: Context, id: String): Boolean = isOwn(id) && ownFile(context, id).delete()
 
     fun resolve(id: String, systemDark: Boolean): String = if (id != SYSTEM) id else if (systemDark) "Dark" else DEFAULT
 
@@ -68,14 +84,16 @@ object Themes {
     fun palette(context: Context, id: String, systemDark: Boolean = false): Palette = palette(context, resolve(id, systemDark))
 
     private fun palette(context: Context, id: String): Palette =
-        if (id == CUSTOM) custom(context)?.paletteFor(device) ?: Palette.AbsentMotion
+        if (isOwn(id)) custom(context, id)?.paletteFor(device) ?: Palette.AbsentMotion
         else Palette.BuiltIn.firstOrNull { it.first == id }?.let { (name, base) -> Palette.BuiltInDevices[name]?.get(device)?.let { Palette.from(it, base) } ?: base } ?: Palette.AbsentMotion
 
-    fun import(context: Context, text: String): Theme {
-        val theme = ThemeFile.parse(text)
-        val file = customFile(context)
-        app.absentmotion.library.writeAtomically(file, text, sync = false)
-        return theme
+    fun import(context: Context, text: String, replace: String? = null): String {
+        ThemeFile.parse(text)
+        val ids = ownIds(context)
+        val id = replace?.takeIf(::isOwn) ?: ids.firstOrNull { runCatching { ownFile(context, it).readText() }.getOrNull() == text }
+            ?: ids.lastOrNull()?.let { CUSTOM + (ownNumber(it) + 1) } ?: CUSTOM
+        app.absentmotion.library.writeAtomically(ownFile(context, id), text, sync = false)
+        return id
     }
 }
 

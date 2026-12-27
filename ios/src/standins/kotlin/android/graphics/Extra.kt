@@ -39,8 +39,8 @@ object ImageDecoder {
     class Decoder internal constructor() {
         var allocator: Int = 0
         var isMutableRequired: Boolean = false
-        internal var sample = 1
-        internal var target: android.util.Size? = null
+        var sample = 1
+        var target: android.util.Size? = null
         fun setTargetSize(width: Int, height: Int) { target = android.util.Size(width, height) }
         fun setTargetSampleSize(sample: Int) { this.sample = sample.coerceAtLeast(1) }
     }

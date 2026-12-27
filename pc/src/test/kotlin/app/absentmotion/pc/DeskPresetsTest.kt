@@ -80,7 +80,7 @@ class DeskPresetsTest {
             shot("text-progress-typewriter-preview")
 
             search("Text Shake")
-            onAllNodesWithContentDescription(Strings.get(R.string.effectbrowser_favorite_preset)).onFirst().performClick()
+            onAllNodesWithContentDescription(Strings.get(R.string.effectbrowser_favorite_preset)).onFirst().performScrollTo().performClick()
             settle()
             runOnIdle { assertTrue(PresetFavouriteStore.get(app.context).keys.toString(), "absent.textshake#nervous" in PresetFavouriteStore.get(app.context).keys) }
             runOnIdle { editor.effectBrowserOpen = false }

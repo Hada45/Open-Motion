@@ -6,10 +6,24 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.core.content.FileProvider
 import app.absentmotion.R
+import app.absentmotion.audio.AudioFx
 import app.absentmotion.audio.Beats
+import app.absentmotion.audio.FxKind
+import app.absentmotion.audio.MAX_GAIN
 import app.absentmotion.audio.PcmDecoder
+import app.absentmotion.audio.audioEffects
+import app.absentmotion.audio.fits
+import app.absentmotion.audio.soundUri
+import app.absentmotion.audio.withAudioEffects
+import app.absentmotion.effects.EffectDefinition
+import app.absentmotion.effects.EffectParam
 import app.absentmotion.i18n.txt
 import app.absentmotion.library.openableUri
+import app.absentmotion.model.Layer
+import app.absentmotion.model.XmlNode
+import app.absentmotion.model.addEffect
+import app.absentmotion.model.formatFloats
+import app.absentmotion.model.takesEffects
 import app.absentmotion.platform.scaledFrame
 import app.absentmotion.tools.CompressLevel
 import app.absentmotion.tools.Compressed
@@ -28,22 +42,27 @@ import app.absentmotion.tools.extractAudio
 import app.absentmotion.tools.keyframeTimes
 import app.absentmotion.tools.makeGif
 import app.absentmotion.tools.mergeVideos
-import app.absentmotion.tools.planAudio
 import app.absentmotion.tools.planGif
 import app.absentmotion.tools.planMerge
 import app.absentmotion.tools.planPicture
+import app.absentmotion.tools.planTracks
 import app.absentmotion.tools.planTrim
 import app.absentmotion.tools.planVideo
 import app.absentmotion.tools.readMergeClip
 import app.absentmotion.tools.readPicked
+import app.absentmotion.tools.soundTracks
 import app.absentmotion.tools.trimVideo
+import app.absentmotion.ui.editor.effects.blockedCategory
+import app.absentmotion.ui.editor.effects.usable
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -56,10 +75,11 @@ internal val HostCalls: Map<String, Perm?> = buildMap {
     listOf("progress", "status", "log").forEach { put(it, null) }
     listOf("info", "trim", "compress", "extractAudio", "gif", "merge", "convertImage", "stills", "frames", "encode", "keyframes", "beats", "upscale").forEach { put(it, Perm.Media) }
     listOf("assets", "asset").forEach { put(it, null) }
+    listOf("ready", "info", "download", "upscale", "run").forEach { put("ai.$it", Perm.Ai) }
     put("fetch", Perm.Network)
     put("download", Perm.Download)
     listOf("get", "set", "remove", "keep", "file").forEach { put("storage.$it", Perm.Storage) }
-    listOf("info", "layers", "keyframes", "addMedia", "frame", "media").forEach { put("project.$it", Perm.Project) }
+    listOf("info", "layers", "keyframes", "addEffect", "addSoundEffect", "setVolume", "addMedia", "frame", "media").forEach { put("project.$it", Perm.Project) }
     put("clipboard.copy", Perm.Clipboard)
     put("save", Perm.Save)
     listOf("gradient", "clear").forEach { put("theme.$it", Perm.Theme) }
@@ -70,10 +90,13 @@ internal val HostCalls: Map<String, Perm?> = buildMap {
 
 class KeyChange(val layerId: Long, val property: String, val keys: List<Pair<Int, FloatArray>>)
 
+class LayerChange(val path: List<Long>, val change: (Layer) -> Layer)
+
 interface ToolProject {
     fun info(): Map<String, Any?>
-    fun layers(): List<Map<String, Any?>>
-    suspend fun commit(adds: List<Pair<File, Long>>, keys: List<KeyChange>)
+    fun layers(groups: Boolean = false): List<Map<String, Any?>>
+    fun effect(id: String): EffectDefinition? = null
+    suspend fun commit(adds: List<Pair<File, Long>>, keys: List<KeyChange>, changes: List<LayerChange>)
     suspend fun frame(ms: Int?, out: File): Boolean = false
     fun media(): List<ProjectMedia> = emptyList()
 }
@@ -83,6 +106,18 @@ class ProjectMedia(val uri: Uri, val name: String, val mime: String, val layers:
 private val KeyProperties = mapOf("location" to 2, "rotation" to 1, "scale" to 2, "opacity" to 1)
 private const val MAX_KEYS_PER_CALL = 4096
 private const val MAX_KEYS_PER_RUN = 20_000
+private const val MAX_LAYER_CHANGES = 20_000
+
+private fun EffectParam.fromTool(raw: Any?): String = runCatching {
+    fun number(v: Any?) = (v as Number).toDouble().coerceIn(min.toDouble(), max.toDouble())
+    when (kind) {
+        "float", "angle" -> format(number(raw))
+        "choice" -> format(number(raw).roundToInt())
+        "point", "wheel" -> format((raw as JSONArray).let { a -> JSONArray(List(if (kind == "point") 2 else 3) { number(a.get(it)) }) })
+        "text" -> (raw as String).take(500)
+        else -> format(raw)
+    }
+}.getOrElse { throw ToolStop("bad value for $id") }
 
 class ToolOutput(val file: File, val mime: String, val video: Boolean) {
     fun compressed() = Compressed(file, mime, video)
@@ -96,8 +131,25 @@ private const val MAX_HANDLES = 2000
 private const val MAX_RESULTS = 200
 private const val MAX_FETCHES = 100
 private const val MAX_DOWNLOADS = 20
+
+internal object AutoLimits {
+    private val limits = mapOf("save" to (10 to "too many saves"), "fetch" to (60 to "too many requests"), "download" to (5 to "too many downloads"))
+    private val taken = HashMap<String, ArrayDeque<Long>>()
+    @Volatile var clock: () -> Long = System::currentTimeMillis
+
+    @Synchronized
+    fun take(tool: String, kind: String) {
+        val (limit, message) = limits.getValue(kind)
+        val now = clock()
+        val list = taken.getOrPut("$tool/$kind") { ArrayDeque() }
+        while (list.isNotEmpty() && now - list.first() > 60_000) list.removeFirst()
+        if (list.size >= limit) throw ToolStop("$message a minute")
+        list.addLast(now)
+    }
+}
 private const val MAX_SAVES = 10
 private const val MAX_FETCH_BYTES = 2 shl 20
+private const val MAX_ANSWER_BYTES = 4 shl 20
 private const val MAX_STORAGE_BYTES = 50L shl 20
 private const val MAX_STORED_TEXT = 256 shl 10
 private const val MAX_RUN_BYTES = 2L shl 30
@@ -162,6 +214,8 @@ internal class ToolSession(
     private val project: ToolProject?,
     private val progress: (Float) -> Unit,
     private val status: (String) -> Unit,
+    private val automatic: Boolean = false,
+    private val owner: Job? = null,
 ) {
     val allowed: Set<Perm> = tool.manifest.perms.intersect(tool.approvedPerms)
     val calls: List<String> = HostCalls.filter { (name, perm) -> (perm == null || perm in allowed) && (name != "ui.badge" || tool.manifest.badge) }.keys.toList()
@@ -186,6 +240,7 @@ internal class ToolSession(
     private val store = File(dataRoot, tool.key)
     private val keyChanges = ArrayList<KeyChange>()
     private var keyCount = 0
+    private val layerChanges = ArrayList<LayerChange>()
     @Volatile var current: Job? = null
     val host = ToolJsHost({ name -> if (WasmName.matches(name)) tool.file(name) else null }, { text -> if (log.size < 200) log += text.take(500) }, ::answer)
 
@@ -210,9 +265,10 @@ internal class ToolSession(
 
     private fun uriOf(file: File): Uri = runCatching { FileProvider.getUriForFile(context, "${context.packageName}.files", file) }.getOrElse { Uri.fromFile(file) }
 
-    private fun <T> blocking(block: suspend () -> T): T {
-        val job = Job()
+    private fun <T> blocking(owner: Job? = null, block: suspend () -> T): T {
+        val job = Job(owner)
         current = job
+        if (host.stop) job.cancel()
         try {
             return runBlocking(job + Dispatchers.IO) { block() }
         } catch (e: CancellationException) {
@@ -292,7 +348,7 @@ internal class ToolSession(
         } catch (e: Exception) {
             "E" + (e.message ?: e.javaClass.simpleName).take(300)
         }
-        return text.toByteArray(Charsets.UTF_8)
+        return text.toByteArray(Charsets.UTF_8).let { if (it.size <= MAX_ANSWER_BYTES) it else "Ethe answer is over 4 MB: ask for less at once, or for f32, rgba or png instead of numbers".toByteArray(Charsets.UTF_8) }
     }
 
     private fun dispatch(name: String, a: JSONArray): Any? = when (name) {
@@ -303,7 +359,7 @@ internal class ToolSession(
             val f = fileOf(a.opt(0))
             val p = picked(a.opt(0))
             mapOf("name" to f.name, "video" to p.source.video, "width" to p.source.width, "height" to p.source.height, "durationMs" to p.source.durationUs / 1000,
-                "fps" to p.source.fps.toDouble(), "audio" to p.source.audio, "bytes" to p.source.bytes)
+                "fps" to p.source.fps.toDouble(), "audio" to p.source.audio, "bytes" to p.source.bytes, "audioTracks" to if (p.source.audio) blocking { soundTracks(context, p.uri.toString()) }.size.coerceAtLeast(1) else 0)
         }
         "trim" -> {
             val p = picked(a.opt(0))
@@ -333,7 +389,9 @@ internal class ToolSession(
         "extractAudio" -> {
             val p = picked(a.opt(0))
             val o = options(a, 1)
-            made(blocking { extractAudio(context, p, planAudio(p.source, ExtractChoice(o.optBoolean("mp3", false), o.optInt("kbps", 128).coerceIn(64, 320))), progress) })
+            val number = o.optInt("track", 1)
+            val tracks = if (number == 1) emptyList() else blocking { soundTracks(context, p.uri.toString()) }.filter { it.index == number - 1 }.ifEmpty { throw ToolStop("this video has no sound track $number") }
+            made(blocking { extractAudio(context, p, planTracks(p.source, ExtractChoice(o.optBoolean("mp3", false), o.optInt("kbps", 128).coerceIn(64, 320)), tracks), progress) })
         }
         "gif" -> {
             val p = picked(a.opt(0))
@@ -393,6 +451,11 @@ internal class ToolSession(
             val out = blocking { app.absentmotion.ai.AiEnhance.image(context, p.uri.toString(), declaration, chosen, { f, _ -> progress(0.1f + f * 0.9f) }, upright = true) }
             made(Compressed(out.file, "image/png", false))
         }
+        "ai.ready" -> ToolModels.installed(dataRoot, tool, aiModel(a.opt(0)))
+        "ai.info" -> aiInfo(aiModel(a.opt(0)))
+        "ai.download" -> aiDownload(aiModel(a.opt(0)))
+        "ai.upscale" -> aiUpscale(aiModel(a.opt(0)), a.opt(1), options(a, 2))
+        "ai.run" -> aiRun(aiModel(a.opt(0)), a.opt(1), options(a, 2))
         "keyframes" -> blocking { keyframeTimes(context, fileOf(a.opt(0)).uri) }.map { it / 1000 }
         "beats" -> {
             val f = fileOf(a.opt(0))
@@ -400,11 +463,13 @@ internal class ToolSession(
         }
         "fetch" -> {
             if (++fetches > MAX_FETCHES) throw ToolStop("too many requests")
+            if (automatic) AutoLimits.take(tool.key, "fetch")
             val body = http.text(a.optString(0), MAX_FETCH_BYTES)
             if (options(a, 1).optString("as") == "json") JSONTokener(body).nextValue().also { if (it is String) throw ToolStop("not JSON") } else body
         }
         "download" -> {
             if (++downloads > MAX_DOWNLOADS) throw ToolStop("too many downloads")
+            if (automatic) AutoLimits.take(tool.key, "download")
             val requested = options(a, 1).optString("name").takeIf { safeName(it) } ?: "download${downloads}"
             val out = File(folder, "d${downloads}-$requested")
             http.file(a.optString(0), minOf(tool.manifest.downloadMb.toLong() shl 20, budget()), out)
@@ -437,7 +502,7 @@ internal class ToolSession(
                 handleOf(ToolFile(uriOf(copy), copy, file.name, mimeOf(file.name)))
             }
         }
-        "project.layers" -> (project ?: throw ToolStop("open a project to use this tool")).layers()
+        "project.layers" -> (project ?: throw ToolStop("open a project to use this tool")).layers(options(a, 0).optBoolean("groups"))
         "project.info" -> (project ?: throw ToolStop("open a project to use this tool")).info()
         "project.keyframes" -> {
             if (project == null) throw ToolStop("open a project to use this tool")
@@ -461,6 +526,31 @@ internal class ToolSession(
             keyCount += keys.size
             keyChanges += KeyChange(layer, property, keys)
             null
+        }
+        "project.addEffect" -> {
+            val id = a.optString(1)
+            val effect = (project ?: throw ToolStop("open a project to use this tool")).effect(id) ?: throw ToolStop("no effect called ${id.take(60)}")
+            val asked = options(a, 2)
+            val values = asked.keys().asSequence().associateWith { key ->
+                (effect.params.firstOrNull { it.id == key } ?: throw ToolStop("$id has no setting called ${key.take(40)}")).fromTool(asked.get(key))
+            }
+            val node = effect.instance().let { made -> made.copy(children = made.children.map { p -> values[p["name"]]?.let { p.with("value", it) } ?: p }) }
+            change(a) { layer -> if (layer.takesEffects && effect.usable(blockedCategory(layer), layer.kind)) layer.addEffect(node) else layer }
+        }
+        "project.addSoundEffect" -> {
+            val id = a.optString(1)
+            val kind = FxKind.entries.firstOrNull { it.xml == id } ?: throw ToolStop("no sound effect called ${id.take(60)}")
+            val asked = options(a, 2)
+            val fx = asked.keys().asSequence().fold(AudioFx.of(kind)) { fx, key ->
+                val value = asked.optDouble(key, Double.NaN).takeIf { it.isFinite() }?.toFloat() ?: throw ToolStop("bad value for ${key.take(40)}")
+                if (key == "mix") fx.withMix(value) else fx.with(kind.params.firstOrNull { it.key == key } ?: throw ToolStop("$id has no setting called ${key.take(40)}"), value)
+            }
+            change(a) { layer -> if (layer.soundUri != null && layer.audioEffects.fits(kind)) layer.withAudioEffects(layer.audioEffects + fx) else layer }
+        }
+        "project.setVolume" -> {
+            val volume = a.optDouble(1, Double.NaN).takeIf { it.isFinite() } ?: throw ToolStop("bad volume")
+            val gain = XmlNode("gain", mapOf("value" to formatFloats(floatArrayOf(volume.coerceIn(0.0, MAX_GAIN.toDouble()).toFloat()))))
+            change(a) { layer -> if (layer.soundUri != null) layer.copy(node = layer.node.withChild("gain", gain)) else layer }
         }
         "theme.gradient" -> {
             val list = a.optJSONArray(0) ?: throw ToolStop("gradient needs 2 to 4 colours")
@@ -514,9 +604,187 @@ internal class ToolSession(
             val file = f.file ?: throw ToolStop("only files the tool made can be saved")
             if (f.mime == "application/octet-stream" || runnable(file)) throw ToolStop("this kind of file can't be saved")
             if (++saves > MAX_SAVES) throw ToolStop("too many saves")
+            if (automatic) AutoLimits.take(tool.key, "save")
             blocking { app.absentmotion.tools.saveToGallery(context, Compressed(file, f.mime, f.mime.startsWith("video/"))) }
         }
         else -> throw ToolStop("unknown call")
+    }
+
+    private val verified = HashSet<String>()
+
+    private fun aiModel(id: Any?): ToolModel = tool.manifest.models.firstOrNull { it.id == id } ?: throw ToolStop("this tool has no model called ${id.toString().take(40)}")
+
+    private fun aiSupported(): Boolean = toolAiUnavailable(context) == null
+
+    private fun aiReady(model: ToolModel) {
+        if (!aiSupported()) throw ToolStop("AI isn't available on this device")
+        if (!ToolModels.installed(dataRoot, tool, model)) throw ToolStop("the model ${model.id} is not downloaded: call am.ai.download first")
+        if (verified.add(model.id)) ToolModels.verify(dataRoot, tool, model)
+    }
+
+    private fun aiInfo(model: ToolModel): Map<String, Any?> {
+        val ready = ToolModels.installed(dataRoot, tool, model)
+        val graph = if (ready) ToolModels.graph(dataRoot, tool, model) else null
+        return mapOf("name" to model.name, "licence" to model.licence, "host" to model.host, "bytes" to model.bytes, "ready" to ready, "supported" to aiSupported(),
+            "inputs" to graph?.inputs, "outputs" to graph?.outputs)
+    }
+
+    private fun aiDownload(model: ToolModel): Boolean {
+        if (!aiSupported()) throw ToolStop("AI isn't available on this device")
+        if (!ToolModels.installed(dataRoot, tool, model)) {
+            status(app.absentmotion.i18n.AppText.get(R.string.ctool_ai_downloading, model.name))
+            if (ToolModels.refused(tool, model)) throw ToolStop("the AI model could not be downloaded twice: open this tool's page in Home > Tools and try again")
+        }
+        try {
+            blocking(owner) { ToolModels.download(dataRoot, tool, model) { progress(it) } }
+            verified.add(model.id)
+            ToolModels.verify(dataRoot, tool, model)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (!host.stop && owner?.isActive != false) ToolModels.failed(tool, model)
+            throw e
+        }
+        return true
+    }
+
+    private fun aiUpscale(model: ToolModel, picture: Any?, o: JSONObject): String {
+        val netScale = model.scale.takeIf { it > 0 } ?: throw ToolStop("this model has no scale in tool.json")
+        aiReady(model)
+        val p = picked(picture)
+        if (p.source.video) throw ToolStop("upscale takes a picture")
+        val scale = o.optInt("scale", netScale)
+        val mode = when (scale) {
+            1 -> app.absentmotion.ai.EnhanceMode.Sharpen
+            2 -> app.absentmotion.ai.EnhanceMode.Upscale2
+            4 -> app.absentmotion.ai.EnhanceMode.Upscale4
+            else -> throw ToolStop("scale must be 1, 2 or 4")
+        }
+        if (netScale % scale != 0) throw ToolStop("this model makes pictures ${netScale}x larger, scale can be ${if (netScale == 4) "1, 2 or 4" else "1 or 2"}")
+        val chosen = app.absentmotion.ai.EnhanceOptions(mode)
+        if (!app.absentmotion.ai.imageFits(p.source.width, p.source.height, chosen)) throw ToolStop("the picture is too big for this scale")
+        if (ToolModels.graph(dataRoot, tool, model) == null) throw ToolStop(app.absentmotion.i18n.AppText.get(R.string.ai_model_failed))
+        val declaration = app.absentmotion.model.MediaDeclaration(XmlNode("media", mapOf("uri" to p.uri.toString(), "width" to "${p.source.width}", "height" to "${p.source.height}", "orientation" to "${p.rotation}")))
+        val out = blocking(owner) { ToolModels.running.withLock { app.absentmotion.ai.AiEnhance.image(context, p.uri.toString(), declaration, chosen, { f, _ -> progress(f) }, upright = true) { ToolModels.open(dataRoot, tool, model, netScale) } } }
+        return made(Compressed(out.file, "image/png", false))
+    }
+
+    private fun aiRun(model: ToolModel, given: Any?, o: JSONObject): List<Map<String, Any?>> {
+        aiReady(model)
+        val graph = ToolModels.graph(dataRoot, tool, model) ?: throw ToolStop(app.absentmotion.i18n.AppText.get(R.string.ai_model_failed))
+        val values = when (given) {
+            is JSONArray -> {
+                if (given.length() != graph.inputs.size) throw ToolStop("this model takes ${graph.inputs.size} inputs: ${graph.inputs.joinToString()}")
+                List(given.length()) { given.opt(it) }
+            }
+            is JSONObject -> {
+                val extra = given.keys().asSequence().filter { it !in graph.inputs }.toList()
+                if (extra.isNotEmpty() || graph.inputs.any { !given.has(it) }) throw ToolStop("this model takes the inputs ${graph.inputs.joinToString()}")
+                graph.inputs.map { given.get(it) }
+            }
+            else -> throw ToolStop("inputs must be a list or an object with the names ${graph.inputs.joinToString()}")
+        }
+        val pad = if (o.has("pad")) o.optInt("pad", 0).also { if (it !in 1..128) throw ToolStop("pad must be 1 to 128") } else 0
+        var numbers = 0L
+        val made = values.mapIndexed { i, v ->
+            aiInput(v, graph.inputs[i]).also { numbers += it.data.size; if (numbers > MAX_AI_FLOATS) throw ToolStop("the inputs are too big") }
+        }
+        val flat = values.map { it is Number || it is JSONArray }
+        val first = if (pad > 0) made.filterIndexed { i, _ -> !flat[i] }.firstOrNull() else null
+        val tensors = if (pad > 0) made.mapIndexed { i, t -> if (flat[i]) t else aiPadded(t, pad) } else made
+        val padded = first?.let { aiPadded(it, pad) }
+        if (tensors.sumOf { it.data.size.toLong() } > MAX_AI_FLOATS) throw ToolStop("the inputs are too big")
+        if (aiTooBig(tensors.maxOf { if (it.h > 1) it.w.toLong() * it.h else 0L }, app.absentmotion.ai.aiRam(context))) throw ToolStop("the pictures are too big for this device's memory: use smaller frames")
+        val room = (tensors.sumOf { it.data.size.toLong() } * 4).coerceIn(1L shl 20, MAX_AI_FLOATS.toLong()).toInt()
+        val outs = blocking(owner) { ToolModels.running.withLock { ToolModels.open(dataRoot, tool, model).use { it.forward(tensors, graph.outputs.size, room, MAX_AI_FLOATS, planes = true) } } }
+        val specs = o.optJSONArray("outputs")
+        return outs.mapIndexed { i, t -> aiOutput(if (first != null && padded != null && t.w == padded.w && t.h == padded.h) aiCropped(t, first.w, first.h) else t, specs?.optJSONObject(i)) }
+    }
+
+    private fun aiInput(value: Any?, name: String): app.absentmotion.ai.Tensor = when (value) {
+        is Number -> app.absentmotion.ai.Tensor(floatArrayOf(value.toDouble().takeIf { it.isFinite() }?.toFloat() ?: throw ToolStop("bad number for $name")), 1)
+        is JSONArray -> {
+            if (value.length() !in 1..MAX_AI_NUMBERS) throw ToolStop("$name takes 1 to $MAX_AI_NUMBERS numbers")
+            app.absentmotion.ai.Tensor(FloatArray(value.length()) { i -> value.optDouble(i, Double.NaN).takeIf { it.isFinite() }?.toFloat() ?: throw ToolStop("bad number in $name") }, value.length())
+        }
+        is String -> aiPicture(value, JSONObject(), name)
+        is JSONObject -> if (value.has("fill")) {
+            val w = value.optInt("width", 0)
+            val h = value.optInt("height", 0)
+            val c = value.optInt("channels", 1)
+            val fill = value.optDouble("fill", Double.NaN).takeIf { it.isFinite() }?.toFloat() ?: throw ToolStop("bad fill for $name")
+            if (w !in 1..4096 || h !in 1..4096 || c !in 1..4 || w.toLong() * h * c > MAX_AI_FLOATS) throw ToolStop("$name needs {fill, width, height, channels} with sensible sizes")
+            app.absentmotion.ai.Tensor(FloatArray(w * h * c) { fill }, w, h, c)
+        } else aiPicture(value.opt("file"), value, name)
+        else -> throw ToolStop("bad input $name")
+    }
+
+    private fun aiPicture(handle: Any?, o: JSONObject, name: String): app.absentmotion.ai.Tensor {
+        val f = fileOf(handle)
+        val channels = o.optInt("channels", 3)
+        val range = o.optDouble("range", 1.0).toFloat()
+        if (channels !in setOf(1, 3, 4) || range != 1f && range != 255f) throw ToolStop("$name: channels must be 1, 3 or 4 and range 1 or 255")
+        val w = o.optInt("width", 0)
+        val h = o.optInt("height", 0)
+        fun sized() { if (w !in 1..4096 || h !in 1..4096) throw ToolStop("$name needs {file, width, height} for ${f.name}") }
+        return when {
+            f.name.endsWith(".f32") -> {
+                sized()
+                val file = f.file ?: throw ToolStop("not a float file")
+                if (file.length() != w.toLong() * h * channels * 4 || w.toLong() * h * channels > MAX_AI_FLOATS) throw ToolStop("${f.name} is not ${w}x${h}x$channels floats")
+                app.absentmotion.ai.Tensor(aiFloats(file.readBytes()), w, h, channels)
+            }
+            f.mime == "application/x-rgba" -> {
+                sized()
+                val file = f.file ?: throw ToolStop("not a raw frame")
+                if (file.length() != w.toLong() * h * 4 || w.toLong() * h > MAX_AI_PICTURE_PIXELS) throw ToolStop("${f.name} is not ${w}x$h")
+                val bytes = file.readBytes()
+                aiPixels(IntArray(w * h) { i -> ((bytes[i * 4 + 3].toInt() and 0xFF) shl 24) or ((bytes[i * 4].toInt() and 0xFF) shl 16) or ((bytes[i * 4 + 1].toInt() and 0xFF) shl 8) or (bytes[i * 4 + 2].toInt() and 0xFF) }, w, h, channels, range)
+            }
+            else -> {
+                val p = picked(handle)
+                if (p.source.video) throw ToolStop("$name needs a picture")
+                if (p.source.width.toLong() * p.source.height > MAX_AI_PICTURE_PIXELS) throw ToolStop("the picture is too big for this model")
+                val bitmap = app.absentmotion.media.decodePicture(context.contentResolver, p.uri, maxOf(p.source.width, p.source.height), keepOutOfMemory = true) ?: throw ToolStop("could not read ${f.name}")
+                val argb = IntArray(bitmap.width * bitmap.height).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
+                val (pixels, width, height) = turnedPixels(argb, bitmap.width, bitmap.height, ((p.rotation % 360) + 360) % 360 / 90 * 90)
+                bitmap.recycle()
+                aiPixels(pixels, width, height, channels, range)
+            }
+        }
+    }
+
+    private fun aiOutput(t: app.absentmotion.ai.Tensor, spec: JSONObject?): Map<String, Any?> {
+        val kind = spec?.optString("as", "")?.ifEmpty { null } ?: if (t.c in setOf(1, 3, 4) && t.h > 1) "png" else "numbers"
+        val range = spec?.optDouble("range", 1.0)?.toFloat() ?: 1f
+        if (range != 1f && range != 255f) throw ToolStop("range must be 1 or 255")
+        val shape = mapOf("width" to t.w, "height" to t.h, "channels" to t.c)
+        if (kind == "numbers") {
+            if (t.data.size > MAX_AI_NUMBERS) throw ToolStop("this output has ${t.data.size} numbers, ask for png, rgba or f32")
+            return shape + ("values" to t.data.map { v -> v.toDouble().takeIf { it.isFinite() } })
+        }
+        if (kind !in setOf("png", "rgba", "f32") || (kind != "f32" && t.c !in setOf(1, 3, 4))) throw ToolStop("an output can be png or rgba (1, 3 or 4 channels), f32 or numbers")
+        budget()
+        val out = File(folder, "ai${next + 1}.$kind")
+        if (kind == "f32") out.writeBytes(aiFloatBytes(t.data))
+        else {
+            val argb = aiArgb(t, range)
+            if (kind == "rgba") out.writeBytes(aiRgbaBytes(argb))
+            else {
+                val bitmap = Bitmap.createBitmap(argb, t.w, t.h, Bitmap.Config.ARGB_8888)
+                try { out.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) } } finally { bitmap.recycle() }
+            }
+        }
+        if (used() > MAX_RUN_BYTES) { out.delete(); throw ToolStop("the tool made too many files") }
+        return shape + ("file" to handleOf(ToolFile(uriOf(out), out, out.name, mimeOf(out.name))))
+    }
+
+    private fun change(a: JSONArray, change: (Layer) -> Layer): Any? {
+        if (project == null) throw ToolStop("open a project to use this tool")
+        val path = a.optString(0).split('/').map { it.toLongOrNull() ?: throw ToolStop("not a layer: ${a.optString(0).take(40)}") }
+        if (layerChanges.size >= MAX_LAYER_CHANGES) throw ToolStop("too many changes")
+        layerChanges += LayerChange(path, change)
+        return null
     }
 
     private fun frames(f: ToolFile, o: JSONObject): List<Map<String, Any?>> {
@@ -676,7 +944,10 @@ internal class ToolSession(
 
     fun projectAdds(): List<Pair<File, Long>> = adds.toList()
 
-    fun keyChanges(): List<KeyChange> = keyChanges.toList()
+    suspend fun commit() {
+        if (project == null || adds.isEmpty() && keyChanges.isEmpty() && layerChanges.isEmpty()) return
+        withContext(Dispatchers.Main) { project.commit(adds, keyChanges, layerChanges) }
+    }
 
     fun close() {
         folder.deleteRecursively()
@@ -759,13 +1030,12 @@ suspend fun runTool(
             }
         }
         coroutineScope {
-            val watcher = launch { try { awaitCancellation() } finally { session.host.stop = true; session.current?.cancel(); session.abort() } }
+            val watcher = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { session.host.stop = true; session.current?.cancel(); session.abort() } }
             try {
                 when (val outcome = ToolJs.run(source, input.toString(), session.calls, session.host, JsLimits().forTool(fresh.signed, app.absentmotion.ai.aiRam(context)))) {
                     is JsOutcome.Done -> {
                         val adds = session.projectAdds()
-                        val keys = session.keyChanges()
-                        if ((adds.isNotEmpty() || keys.isNotEmpty()) && project != null) withContext(Dispatchers.Main) { project.commit(adds, keys) }
+                        session.commit()
                         ToolEnd.Done(session.results(outcome.json), adds)
                     }
                     is JsOutcome.Failed -> ToolEnd.Failed(outcome.message, session.log.toList())

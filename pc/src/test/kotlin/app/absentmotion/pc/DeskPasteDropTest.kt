@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draganddrop.DragAndDropEvent
 import androidx.compose.ui.draganddrop.DragAndDropTransferAction
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.test.ComposeUiTest
@@ -20,7 +19,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMultiModalInput
 import androidx.compose.ui.test.pressKey
-import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.runInternalSkikoComposeUiTest
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.desk.DeskKeys
@@ -140,9 +139,13 @@ class DeskPasteDropTest {
 
     private fun ComposeUiTest.paste() = onRoot().performKeyInput { keyDown(commandKey); pressKey(Key.V); keyUp(commandKey) }
 
+    @OptIn(androidx.compose.ui.InternalComposeUiApi::class, androidx.compose.ui.test.InternalTestApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun onOneThread(block: suspend SkikoComposeUiTest.() -> Unit) =
+        runInternalSkikoComposeUiTest(width = 1280, height = 800, coroutineDispatcher = kotlinx.coroutines.test.StandardTestDispatcher(), block = block)
+
     private fun ComposeUiTest.settle(done: () -> Boolean) {
         val end = System.currentTimeMillis() + 30_000
-        while (!done()) { check(System.currentTimeMillis() < end) { "timed out" }; Thread.sleep(20) }
+        while (!done()) { check(System.currentTimeMillis() < end) { "timed out" }; waitForIdle(); Thread.sleep(20) }
         waitForIdle()
     }
 
@@ -220,7 +223,7 @@ class DeskPasteDropTest {
         val gif = animatedGif(File("build/pastedrop-files/dance.gif").absoluteFile)
         val server = server()
         try {
-            runSkikoComposeUiTest(size = Size(1280f, 800f)) {
+            onOneThread {
                 val app = DeskAppState()
                 desk(app, manyRows(3))
                 val state = app.editor!!
@@ -265,7 +268,7 @@ class DeskPasteDropTest {
 
     @Test fun ownLayerCopyWinsUntilSomethingElseIsCopied() {
         data("order")
-        runSkikoComposeUiTest(size = Size(1280f, 800f)) {
+        onOneThread {
             val app = DeskAppState()
             desk(app, manyRows(2))
             val state = app.editor!!
@@ -293,7 +296,7 @@ class DeskPasteDropTest {
 
     @Test fun dropsLandOnTheMediaPanelTheTimelineAndThePreview() {
         data("drop")
-        runSkikoComposeUiTest(size = Size(1280f, 800f)) {
+        onOneThread {
             val app = DeskAppState()
             desk(app, manyRows(3))
             val state = app.editor!!

@@ -7,7 +7,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
-import java.util.Base64
 import javax.imageio.ImageIO
 
 class EffectPackTest {
@@ -30,22 +29,26 @@ class EffectPackTest {
         val declared = Regex("""(layout\s*\(\s*color\s*\)\s*)?uniform\s+(\w+)\s+(\w+)\s*;""")
         for (effect in catalog.definitions) {
             if (effect.native) {
-                assertTrue("${effect.key} is not a built-in", effect.category in setOf("move", "repeat", "text") || effect.id in setOf("absent.echo", "absent.parenthelper", "absent.timequant", "absent.pulseopacity", "absent.shutterblur", "absent.blur", "absent.boxblur", "absent.gaussianblur", "absent.strokecolor", "absent.glow", "absent.outline", "absent.motionblur", "absent.smear", "absent.backdrop", "absent.drawingprogress", "absent.stroketaper", "absent.puppet", "absent.particles", "absent.scatter3d", "absent.fracture3d", "absent.spritecontroller", "absent.collider2d", "absent.volumetricclouds", "absent.pixelsort", "absent.timeslice"))
+                assertTrue("${effect.key} is not a built-in", effect.category in setOf("move", "repeat", "text") || effect.id in setOf("absent.echo", "absent.parenthelper", "absent.timequant", "absent.pulseopacity", "absent.shutterblur", "absent.blur", "absent.boxblur", "absent.gaussianblur", "absent.strokecolor", "absent.glow", "absent.outline", "absent.motionblur", "absent.smear", "absent.backdrop", "absent.drawingprogress", "absent.stroketaper", "absent.puppet", "absent.particles", "absent.scatter3d", "absent.fracture3d", "absent.book3d", "absent.phone3d", "absent.tablet3d", "absent.monitor3d", "absent.spritecontroller", "absent.collider2d", "absent.volumetricclouds", "absent.lightshadow", "absent.pixelsort", "absent.timeslice", "absent.bones"))
                 assertNull(effect.sksl)
                 continue
             }
             val uniforms = declared.findAll(effect.sksl!!).associate { it.groupValues[3] to (it.groupValues[2] to it.groupValues[1].isNotEmpty()) }
             val copies = listOf("blurred", "bright", "wide", "wider").filter { it in uniforms }
             val blurred = copies.isNotEmpty()
-            val expected = mapOf("image" to ("shader" to false), "size" to ("float2" to false), "time" to ("float" to false)) +
+            val expected = mapOf("image" to ("shader" to false), "size" to ("float2" to false)) +
+                (if ("audioSpectrum[" in effect.sksl) emptyMap() else mapOf("time" to ("float" to false))) +
                 copies.associateWith { "shader" to false } +
                 (if ("duration" in uniforms) mapOf("duration" to ("float" to false)) else emptyMap()) +
                 (if ("cycles" in uniforms) mapOf("cycles" to ("float" to false)) else emptyMap()) +
                 listOf("backdrop", "below", "extent").filter { it in uniforms }.associateWith { "shader" to false } +
+                (if ("content" in uniforms) mapOf("content" to ("float4" to false)) else emptyMap()) +
                 (if ("screen" in uniforms) mapOf("screen" to ("float4" to false)) else emptyMap()) +
                 (if ("visible" in uniforms) mapOf("visible" to ("float4" to false)) else emptyMap()) +
                 (if ("pixel" in uniforms) mapOf("pixel" to ("float" to false)) else emptyMap()) +
                 (if ("cropped" in uniforms) mapOf("cropped" to ("float" to false)) else emptyMap()) +
+                (if ("imported" in uniforms) mapOf("imported" to ("float" to false)) else emptyMap()) +
+                (if ("enlarged" in uniforms) mapOf("enlarged" to ("float" to false)) else emptyMap()) +
                 (if (effect.key == "box" || effect.key == "flip") mapOf("sourceInset" to ("float" to false)) else emptyMap()) +
                 (if ("layer" in uniforms) mapOf("layer" to ("float2" to false)) else emptyMap()) +
                 listOf("toLayer", "fromLayer", "orient").filter { it in uniforms }.associateWith { "float3x3" to false } +
@@ -79,16 +82,25 @@ class EffectPackTest {
         val surfaces = setOf("canvasMap", "leatherMap", "earthMap", "plasterMap", "woodMap", "stuccoMap")
         assertEquals(surfaces + setOf("alightCanvasA", "alightCanvasB"), effect.images.keys)
         val runtime = effect.runtimeXml()
-        for ((name, encoded) in effect.images) {
-            val bytes = Base64.getDecoder().decode(encoded)
-            assertTrue(bytes.contentEquals(File(pack, images.getString(name)).readBytes()))
-            val png = ImageIO.read(bytes.inputStream())
+        for ((name, file) in effect.images) {
+            assertEquals(images.getString(name), file)
+            val png = ImageIO.read(File(pack, file))
             assertEquals(1024, png.height)
             if (name in surfaces) {
                 assertEquals(1024, png.width)
                 assertEquals(1, png.raster.numBands)
             } else assertTrue(png.width <= 1024)
-            assertTrue(runtime.contains(encoded))
+            assertTrue(runtime.contains("name=\"$name\" file=\"$file\""))
+        }
+    }
+
+    @Test fun everyPictureOfAnEffectIsHandedOver() {
+        val given = mutableMapOf<String, ByteArray>()
+        catalog.givePictures { name, png -> given[name] = png }
+        assertEquals(catalog.definitions.flatMap { it.pictureFiles }.toSet(), given.keys)
+        for ((name, png) in given) {
+            val picture = ImageIO.read(png.inputStream())
+            assertTrue(name, picture.width in 1..1024 && picture.height in 1..1024)
         }
     }
 
@@ -198,7 +210,7 @@ class EffectPackTest {
         val wanted = catalog.listed("move").map { it.key } + catalog.listed("3d").map { it.key } + catalog.listed("text").map { it.key } +
             catalog.definitions.map { it.key }.filter { it.startsWith("beat") } + listOf("vhs", "flicker", "blink", "glitch", "static", "particles", "echo", "parenthelper", "timequant", "pulseopacity", "shutterblur")
         assertEquals("still pictures", emptyList<String>(), wanted.filter { it !in animated })
-        assertTrue("blur is a still picture", "blur" !in animated)
+        assertTrue("tint is a still picture", "tint" !in animated)
     }
 
     @Test fun everyEffectHasAThumbnail() {

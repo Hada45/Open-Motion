@@ -46,11 +46,13 @@ object DeskBack {
 
 object DeskFiles {
     var window: java.awt.Frame? = null
-    val videoExtensions = setOf("mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "asf", "3gp", "3g2", "mts", "m2ts")
+    val videoExtensions = app.absentmotion.library.MediaFiles.videos.keys
 
-    val soundExtensions = setOf("mp3", "wav", "m4a", "m4b", "aac", "ogg", "oga", "opus", "flac", "wma", "aif", "aiff", "aifc", "caf", "amr", "mka", "weba")
+    val soundExtensions = app.absentmotion.library.MediaFiles.sounds.keys
 
     val imageExtensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "svg")
+
+    val importExtensions = setOf("psd", "psb", "lottie", "json")
 
     val mediaExtensions = videoExtensions + imageExtensions + soundExtensions
 
@@ -60,7 +62,7 @@ object DeskFiles {
             !media -> emptyList()
             videoOnly -> listOf(DeskPicker.Filter(Strings.byName("export_kind_video") ?: "Video", videoExtensions))
             imageOnly -> listOf(DeskPicker.Filter(Strings.byName("model_layer_image") ?: "Image", pictureExtensions))
-            else -> listOf(DeskPicker.Filter(Strings.byName("add_tab_media") ?: "Media", mediaExtensions))
+            else -> listOf(DeskPicker.Filter(Strings.byName("add_tab_media") ?: "Media", mediaExtensions + importExtensions))
         }
         return DeskPicker.openFiles(title, filters, multiple).also { DeskLibrary.remember(it) }
     }

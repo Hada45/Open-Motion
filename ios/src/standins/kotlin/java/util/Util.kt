@@ -13,7 +13,7 @@ import platform.Foundation.groupingSeparator
 import platform.Foundation.localeIdentifier
 import platform.Foundation.preferredLanguages
 
-class Locale(language: String, country: String = "", variant: String = "") {
+@kotlin.native.ObjCName("JavaLocale") class Locale(language: String, country: String = "", variant: String = "") {
     val language: String = language.lowercase()
     val country: String = country.uppercase()
     val variant: String = variant
@@ -86,7 +86,7 @@ class Locale(language: String, country: String = "", variant: String = "") {
     }
 }
 
-class UUID(val mostSignificantBits: Long, val leastSignificantBits: Long) : Comparable<UUID> {
+@kotlin.native.ObjCName("JavaUUID") class UUID(val mostSignificantBits: Long, val leastSignificantBits: Long) : Comparable<UUID> {
     override fun toString(): String {
         val hex = mostSignificantBits.toULong().toString(16).padStart(16, '0') + leastSignificantBits.toULong().toString(16).padStart(16, '0')
         return "${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}"
@@ -137,7 +137,7 @@ object Base64 {
     fun getMimeDecoder(): Decoder = Decoder(kotlin.io.encoding.Base64.Mime)
 }
 
-open class Date(var time: Long = System.currentTimeMillis()) : Comparable<Date> {
+@kotlin.native.ObjCName("JavaDate") open class Date(var time: Long = System.currentTimeMillis()) : Comparable<Date> {
     fun getTime(): Long = time
     fun before(other: Date): Boolean = time < other.time
     fun after(other: Date): Boolean = time > other.time
@@ -420,7 +420,7 @@ object Collections {
     fun <K, V> unmodifiableMap(map: Map<K, V>): Map<K, V> = map
 }
 
-open class Properties(private val map: LinkedHashMap<Any, Any> = LinkedHashMap()) : MutableMap<Any, Any> by map {
+@kotlin.native.ObjCName("JavaProperties") open class Properties(private val map: LinkedHashMap<Any, Any> = LinkedHashMap()) : MutableMap<Any, Any> by map {
     fun getProperty(key: String): String? = this[key] as? String
     fun getProperty(key: String, fallback: String): String = getProperty(key) ?: fallback
     fun setProperty(key: String, value: String): Any? = put(key, value)

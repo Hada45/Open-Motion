@@ -62,6 +62,7 @@ open class SSLSocket internal constructor(private val raw: Socket, private val h
         if (tls != null) return
         if (isClosed || raw.isClosed) throw SocketException("Socket is closed")
         val address = raw.remote?.address ?: throw SocketException("not connected")
+        raw.unplug()
         val name = (sslParameters.serverNames.firstOrNull() as? SNIHostName)?.asciiName ?: host
         tls = try {
             TlsConnection(address, port, name, raw.connectTimeout)

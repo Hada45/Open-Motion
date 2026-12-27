@@ -12,6 +12,7 @@ Add a ready-made shape from the **Shape** tab of the [Add menu](@add-menu). Sele
 - **Size** sets the width and height.
 - Then come the options of that shape, for example the teeth of a **Gear**, the notch and point of a **Heart**, the border, camera and side buttons of a **Phone**, or the border, header and grid of a **Panel**. Counts such as teeth, rays or points change in whole steps.
 - **Advanced** opens the less common options, such as the sweep of a **Ring** or the columns and rows of a **Panel**.
+- A **Spiral** has **Turns** (1 to 12, 3 at the start), **Thickness** and, under **Advanced**, **Angle**.
 
 **Edit Points** in the tool grid turns the shape into points you can move, with the look it has at that moment. Round Corners keeps working, and Undo brings the options back. If some options are animated, the app asks first. **Convert to Outline** in the layer menu does the same. Shapes made with the pen tool or imported from SVG keep **Edit Points** as their main tool; their **Shape Options** offer Round Corners.
 
@@ -48,8 +49,12 @@ In the point editor, a time bar has **Previous shape keyframe**, **Next shape ke
 - A size slider (1 to 300), and a color picker with a hue strip and an opacity strip.
 - **Undo** and **Redo** at the top. Each stroke is kept when you lift your finger.
 - The tool, size and color are remembered. Leaving without drawing anything deletes the new layer.
+- A ring on the canvas shows the size of the brush. On a computer it follows the mouse pointer. On a phone it shows in the middle while you move the size slider. The **Fill** tool has no ring.
+- **Bigger canvas** (a button in the top bar of the brush editor) hides the large panel to give the canvas more room. On a phone the tools move into a slim bar and the sliders to the side. On tablets, iPads, computers and phones held sideways the tools sit on the left and the colors and sizes on the right from the start. Tap the button to bring the panel back, and again for the bigger canvas. The app remembers what you chose.
 
 ![The drawing editor: the four tools (1), the size slider (2) and the color picker (3).](img/shapes-draw.webp)
+
+**Draw on Layer** is a tile in the tools of shapes, photos and text. It opens the same editor to paint on the layer itself. Its **Past the edges** choice, **On** or **Off**, lets strokes go outside the layer.
 
 Drawings have no keyframes. To animate a drawing, use effects such as Drawing Progress; see the [effects library](@effects).
 

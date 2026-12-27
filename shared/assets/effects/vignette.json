@@ -73,7 +73,22 @@
     "Rounded",
     "Soft Oval"
    ]
+  },
+  {
+   "id": "alight",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "alight": [
+     2
+    ]
+   }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float extent;\nuniform float strength;\nuniform float rounding;\nuniform float feather;\nuniform float tint;\nlayout(color) uniform half4 color;\nuniform float punch;\nuniform float style;\n\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    if (c.a <= 0.0001) return half4(0);\n    float2 origin = float2(0.0);\n    float2 fit = size;\n    if (style <= 0.5 && screen.z > 0.0 && screen.w > 0.0) {\n        float2 big = step(screen.zw, size);\n        float2 lo = max(screen.xy, float2(0.0));\n        origin = lo * big;\n        fit = mix(size, min(screen.xy + screen.zw, size) - lo, big);\n    }\n    float2 n = abs(((coord - origin) / max(fit, float2(1.0)) - 0.5) * 2.0);\n    float p = max(rounding, 0.5);\n    float d = pow(pow(n.x, p) + pow(n.y, p), 1.0 / p);\n    float s = max(extent, 0.001);\n    float v = smoothstep(s * (1.0 - feather * 0.25), s * (1.0 + feather * 3.0) + 0.001, d) * clamp(strength, 0.0, 1.0);\n    float3 rgb = float3(c.rgb / c.a);\n    if (style > 0.5) {\n        float q = exp2(clamp(rounding, 0.0, 4.0));\n        float r = pow(pow(n.x, q) + pow(n.y, q), 1.0 / q);\n        float w = 0.287 * feather + 0.002;\n        float m = smoothstep(extent - w * (0.929 + 0.794 * tint), extent + w, r) * max(strength, 0.0);\n        if (punch > 0.5) return c * half(1.0 - m);\n        rgb = mix(max(rgb - 0.222 * (1.0 - tint) * m, 0.0), float3(color.rgb), clamp(0.973 * tint * m, 0.0, 1.0));\n        return half4(half3(rgb) * c.a, c.a);\n    }\n    if (punch > 0.5) return c * half(1.0 - v);\n    rgb = mix(max(rgb - v * (1.0 - tint), 0.0), float3(color.rgb), tint * v);\n    return half4(half3(rgb) * c.a, c.a);\n}"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float extent;\nuniform float strength;\nuniform float rounding;\nuniform float feather;\nuniform float tint;\nlayout(color) uniform half4 color;\nuniform float punch;\nuniform float style;\nuniform float alight;\n\nhalf4 standard(float2 coord) {\n    half4 c = image.eval(coord);\n    if (c.a <= 0.0001) return half4(0);\n    float soft = clamp(feather, 0.001, 1.0);\n    float2 o = max(abs(coord / max(size, float2(1.0)) * 2.0 - 1.0) / max(extent + 0.25 * soft, 0.001), float2(1e-5));\n    float power = 1.0 + max(rounding, 0.0);\n    float m = smoothstep(1.0 - soft, 1.0, pow(o.x, power) + pow(o.y, power)) * max(strength, 0.0);\n    if (punch > 0.5) return c * half(max(1.0 - m, 0.0));\n    float3 rgb = float3(c.rgb / c.a);\n    rgb = clamp(mix(rgb, mix(rgb * rgb, float3(color.rgb), tint), m), 0.0, 1.0);\n    return half4(half3(rgb) * c.a, c.a);\n}\n\nhalf4 main(float2 coord) {\n    if (style > 0.5 && alight > 0.5) return standard(coord);\n    half4 c = image.eval(coord);\n    if (c.a <= 0.0001) return half4(0);\n    float2 origin = float2(0.0);\n    float2 fit = size;\n    if (style <= 0.5 && screen.z > 0.0 && screen.w > 0.0) {\n        float2 big = step(screen.zw, size);\n        float2 lo = max(screen.xy, float2(0.0));\n        origin = lo * big;\n        fit = mix(size, min(screen.xy + screen.zw, size) - lo, big);\n    }\n    float2 n = abs(((coord - origin) / max(fit, float2(1.0)) - 0.5) * 2.0);\n    float p = max(rounding, 0.5);\n    float d = pow(pow(max(n.x, 1e-5), p) + pow(max(n.y, 1e-5), p), 1.0 / p);\n    float s = max(extent, 0.001);\n    float v = smoothstep(s * (1.0 - feather * 0.25), s * (1.0 + feather * 3.0) + 0.001, d) * clamp(strength, 0.0, 1.0);\n    float3 rgb = float3(c.rgb / c.a);\n    if (style > 0.5) {\n        float q = exp2(clamp(rounding, 0.0, 4.0));\n        float r = pow(pow(max(n.x, 1e-5), q) + pow(max(n.y, 1e-5), q), 1.0 / q);\n        float w = 0.287 * feather + 0.002;\n        float m = smoothstep(extent - w * (0.929 + 0.794 * tint), extent + w, r) * max(strength, 0.0);\n        if (punch > 0.5) return c * half(1.0 - m);\n        rgb = mix(max(rgb - 0.222 * (1.0 - tint) * m, 0.0), float3(color.rgb), clamp(0.973 * tint * m, 0.0, 1.0));\n        return half4(half3(rgb) * c.a, c.a);\n    }\n    if (punch > 0.5) return c * half(1.0 - v);\n    rgb = mix(max(rgb - v * (1.0 - tint), 0.0), float3(color.rgb), tint * v);\n    return half4(half3(rgb) * c.a, c.a);\n}"
 }

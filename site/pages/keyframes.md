@@ -18,6 +18,7 @@ Good to know:
 
 - Once a property has a keyframe, changing it at a time with no keyframe makes one there for you. You only need to add the first one by hand.
 - Removing the last keyframe of a property leaves it fixed at that last value.
+- To remove every keyframe of a property at once, hold the keyframe button (right-click it on a computer) and choose **Delete all keyframes**. It works on the property or the row that the button targets, and it is grayed when there are none.
 - The keyframe button is grayed when the setting cannot be animated. Text content and size, and freehand drawings, have no keyframes. Shapes drawn with points have their own shape keyframes: see [Shapes, drawing and masks](@shapes).
 - In a panel with several rows (Shape Options, Frame & Shadow, Camera Options), the selected row is the one that receives the keyframe. In **Transform**, **Move** animates X, Y and Z together; **Size**, **Rotate**, **3D rotation** (**Tilt** on a computer), **Skew** and **Pivot** are separate. A **Pivot** keyframe also keys the position, so the layer stays where it is.
 - In **Effects**, each parameter of an open effect has its own keyframes. Tap the name of the parameter to make it the target.
@@ -59,6 +60,7 @@ Tap **Easing** (the curve button) in a panel. A graph opens for the segment that
 | **STEPS** | Jumps in steps instead of moving smoothly. |
 | **ELASTIC STEPS** | Steps that overshoot. |
 
+- **Save curve** (the star button in the left column) keeps the current curve for every project. Saved curves appear as a row of buttons named Curve 1, Curve 2 and so on above the graph. Tap one to use it on this segment. Hold it (right-click on a computer) to **Rename** or **Delete** it. The app keeps up to 60 curves. With a **CYCLIC** curve, **Save curve** is in **More**. In the speed panel only the Linear and Cubic Bezier curves are listed.
 - **Reverse the curve** mirrors the curve (not available for Linear).
 - **More** has **Copy Curve** and **Paste Curve** (paste to the current segment), **Apply Curve to All Keyframes**, and **Enable Overshoot** or **Disable Overshoot** (Cubic Bezier only). Overshoot widens the graph so the handles can go past the start and end values, which makes the motion swing past its target and come back.
 

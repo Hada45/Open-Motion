@@ -36,4 +36,10 @@ class BitrateModeTest {
         assertEquals(4_000_000, videoBitrate(1920, 1080, slider.copy(bitrate = 4_500_000), 1..4_000_000))
         assertEquals(slider.copy(bitrate = 0), settingsFromJson(settingsToJson(slider.copy(bitrate = 4_500_000)), slider))
     }
+
+    @Test fun aSmoothedClipNeverAsksTheEncoderForMoreFramesASecondThanItIsRatedFor() {
+        assertEquals(120, ratedFps(210, 120.0))
+        assertEquals(60, ratedFps(60, 120.0))
+        assertEquals(210, ratedFps(210, 0.0))
+    }
 }

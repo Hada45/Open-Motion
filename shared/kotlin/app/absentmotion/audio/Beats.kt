@@ -36,8 +36,16 @@ class BeatAnalysis internal constructor(
     private val kick: FloatArray = FloatArray(0),
     private val snare: FloatArray = FloatArray(0),
     internal val rhythm: Double = 1.0,
+    private val found: BeatGrid? = null,
+    private val singles: ((Float) -> List<BeatHit>)? = null,
 ) {
-    val rhythmic: Boolean get() = rhythm >= Beats.RHYTHM_GATE
+    val rhythmic: Boolean get() = found != null || rhythm >= Beats.RHYTHM_GATE
+
+    internal val even: Boolean get() {
+        val gaps = levels()[2].zipWithNext { a, b -> b.atMs - a.atMs }.sorted()
+        val usual = gaps.getOrNull(gaps.size / 2) ?: return false
+        return bpm > 0 && gaps.map { abs(it - usual * max(1, (it / usual).roundToInt())) }.sorted()[gaps.size / 2] < EVEN_MS
+    }
 
     fun pick(
         band: BeatBand = BeatBand.All,
@@ -54,9 +62,15 @@ class BeatAnalysis internal constructor(
     }
 
     fun levels(tempo: Int = 0, shift: Boolean = false): List<List<BeatHit>> {
+        if (found != null) return found.levels(tempo, shift)
+        if (singles != null) return Beats.levels(null, singles, tempo, shift)
         val env = envelopes[BeatBand.All]
         if (env == null || env.size < 4 || globalPeakRms < 1e-5f) return List(Beats.LEVELS) { emptyList() }
         return Beats.levels(grid(BeatBand.All, 0.5f), { hits(env, it) }, tempo, shift)
+    }
+
+    private companion object {
+        const val EVEN_MS = 10.0
     }
 
     private fun hits(env: FloatArray, s: Float): List<BeatHit> =
@@ -65,6 +79,10 @@ class BeatAnalysis internal constructor(
     private fun grid(band: BeatBand, s: Float): List<BeatHit>? {
         if (!rhythmic) return null
         val env = envelopes[band] ?: return null
+        if (found != null) {
+            val marks = if (s <= 0.18f) found.beats(2) else found.levels(if (s >= 0.85f) 1 else 0, false)[2]
+            return Beats.alongGrid(marks, env, frameRms, globalPeakRms, hopMs, windowMs, durationMs, s)
+        }
         return Beats.trackBeats(
             env = env,
             allEnv = envelopes[BeatBand.All] ?: env,
@@ -131,7 +149,7 @@ object Beats {
 
     fun analyze(pcm: FloatArray, rate: Int): BeatAnalysis = Stream(rate).also { it.add(pcm, pcm.size) }.analyze()
 
-    class Stream(rate: Int) {
+    class Stream(rate: Int, private val bands: Boolean = true) {
         private val safeRate = rate.coerceAtLeast(1)
         private val windowSize = when {
             safeRate <= 16000 -> 1024
@@ -204,12 +222,8 @@ object Beats {
                 val a = abs(sample)
                 if (a > pk) pk = a
                 sq += sample * sample
-                re[i] = sample * window[i]
-                im[i] = 0.0
             }
             val rms = sqrt(sq / windowSize).toFloat()
-            agc = max(rms.toDouble(), agc * AGC_DECAY)
-            fft(re, im, cosines, sines)
             if (frames == rmsData.size) {
                 val grown = rmsData.size * 2
                 rmsData = rmsData.copyOf(grown)
@@ -223,6 +237,16 @@ object Beats {
             }
             rmsData[frames] = rms
             peakData[frames] = pk
+            if (!bands) {
+                frames++
+                return
+            }
+            agc = max(rms.toDouble(), agc * AGC_DECAY)
+            for (i in 0 until windowSize) {
+                re[i] = buf[i] * window[i]
+                im[i] = 0.0
+            }
+            fft(re, im, cosines, sines)
             val cur = magRing[ringPos]
             for (b in 0 until bandCount) {
                 var sum = 0.0
@@ -295,7 +319,7 @@ object Beats {
             frames++
         }
 
-        fun analyze(): BeatAnalysis {
+        internal fun analyze(found: BeatGrid? = null, singles: ((Float) -> List<BeatHit>)? = null): BeatAnalysis {
             val hopMs = hop * 1000.0 / safeRate
             val windowMs = windowSize * 1000.0 / safeRate
             val durationMs = totalSamples * 1000.0 / safeRate
@@ -315,6 +339,9 @@ object Beats {
             if (peakRms < 1e-5f) {
                 return BeatAnalysis(durationMs, 0.0, 0.0, hopMs, windowMs, waveform, emptyMap(), rms, 0f, 0.0, 0.0)
             }
+            if (!bands) {
+                return BeatAnalysis(durationMs, found?.bpm ?: 0.0, 0.0, hopMs, windowMs, waveform, emptyMap(), rms, peakRms, 0.0, 0.0, found = found, singles = singles.takeIf { found == null })
+            }
             val envAll = polishEnvelope(allRaw, n, hopMs)
             val envBass = polishEnvelope(bassRaw, n, hopMs)
             val envMid = polishEnvelope(midRaw, n, hopMs)
@@ -327,7 +354,7 @@ object Beats {
                 else if (trackBeats(envAll, envAll, envKick, envSnare, rms, peakRms, hopMs, windowMs, durationMs, 0.5f, estimate.period, estimate.confidence, steadyOnly = true) != null) r
                 else 0.0
             }
-            val bpm = if (rhythm >= RHYTHM_GATE && estimate.confidence >= MIN_PERIODICITY && estimate.period > 0.0) 60_000.0 / (estimate.period * hopMs) else 0.0
+            val bpm = if (found != null) found.bpm else if (rhythm >= RHYTHM_GATE && estimate.confidence >= MIN_PERIODICITY && estimate.period > 0.0) 60_000.0 / (estimate.period * hopMs) else 0.0
             return BeatAnalysis(
                 durationMs = durationMs,
                 bpm = bpm,
@@ -348,6 +375,7 @@ object Beats {
                 kick = envKick,
                 snare = envSnare,
                 rhythm = rhythm,
+                found = found,
             )
         }
 
@@ -504,14 +532,25 @@ object Beats {
             }
         }
         if (beats.size < 2) return null
-
-        val adjusted = when {
-            sensitivity in 0.19f..0.38f -> thinWeakBeats(beats, sensitivity)
-            sensitivity in 0.62f..0.84f -> augmentSubdivisionBeats(beats, env, rms, peakRms, hopMs, sensitivity)
-            else -> beats
-        }
-        return toHits(adjusted, hopMs, windowMs, durationMs)
+        return toHits(adjusted(beats, env, rms, peakRms, hopMs, sensitivity), hopMs, windowMs, durationMs)
     }
+
+    private fun adjusted(beats: List<RawPeak>, env: FloatArray, rms: FloatArray, peakRms: Float, hopMs: Double, sensitivity: Float): List<RawPeak> = when {
+        sensitivity in 0.19f..0.38f -> thinWeakBeats(beats, sensitivity)
+        sensitivity in 0.62f..0.84f -> augmentSubdivisionBeats(beats, env, rms, peakRms, hopMs, sensitivity)
+        else -> beats
+    }
+
+    internal fun alongGrid(marks: List<BeatHit>, env: FloatArray, rms: FloatArray, peakRms: Float, hopMs: Double, windowMs: Double, durationMs: Double, sensitivity: Float): List<BeatHit> {
+        val reach = max(1, (22.0 / hopMs).roundToInt())
+        val beats = marks.map {
+            val at = (it.atMs - attackShift(windowMs)) / hopMs
+            RawPeak(at, localEnvPeak(env, at.roundToInt(), reach), 1f)
+        }
+        return toHits(adjusted(beats, env, rms, peakRms, hopMs, sensitivity), hopMs, windowMs, durationMs)
+    }
+
+    private fun attackShift(windowMs: Double) = min(22.0, windowMs * 0.235)
 
     private fun steadyGrid(
         beats: List<Int>,
@@ -839,7 +878,7 @@ object Beats {
         var top = 0f
         for (p in peaks) if (p.value > top) top = p.value
         val scale = if (top > 1e-6f) 1f / top else 1f
-        val attackShiftMs = min(22.0, windowMs * 0.235)
+        val attackShiftMs = attackShift(windowMs)
         val out = ArrayList<BeatHit>(peaks.size)
         for (p in peaks) {
             val ms = (p.frame * hopMs + attackShiftMs).coerceIn(0.0, durationMs)
@@ -1503,7 +1542,7 @@ object Beats {
         }
     }
 
-    private fun fft(re: DoubleArray, im: DoubleArray, cosines: DoubleArray, sines: DoubleArray) {
+    internal fun fft(re: DoubleArray, im: DoubleArray, cosines: DoubleArray, sines: DoubleArray) {
         val n = re.size
         var j = 0
         for (i in 1 until n) {

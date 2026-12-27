@@ -356,6 +356,7 @@ class MotionsTest {
             "float" to "absent.oscillate",
             "rotate" to "absent.spin",
             "camera-shake" to "absent.autoshake",
+            "handheld" to "absent.autoshake",
             "heartbeat" to "absent.pulsesize",
             "flicker" to "absent.flicker",
             "jitter" to "absent.randomjitter",
@@ -366,7 +367,7 @@ class MotionsTest {
             val effect = s.layer(1)!!.made(MotionSlot.Loop).single()
             assertEquals(expected[id], effect["id"])
             val timing = effect.children.first { it["name"] == when (id) { "rotate" -> "rpm"; "wobble" -> "freq"; "flicker" -> "speed"; else -> "frequency" } }["value"]
-            assertEquals(when (id) { "rotate" -> f(120f); "wobble", "flicker" -> f(4f); "jitter" -> f(24f); else -> f(2f) }, timing)
+            assertEquals(when (id) { "rotate" -> f(120f); "wobble", "flicker" -> f(4f); "jitter" -> f(24f); "handheld" -> f(0.9f); else -> f(2f) }, timing)
             val other = s.withAnimation(1, MotionSlot.Loop, if (id == "pulse") "wobble" else "pulse", 1000)
             assertEquals(1, other.layer(1)!!.made(MotionSlot.Loop).size)
             assertEquals(start.node, s.withAnimation(1, MotionSlot.Loop, null, 0).node)

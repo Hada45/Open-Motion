@@ -1,0 +1,1745 @@
+{
+ "categories": {
+  "color": "Colour & Light"
+ },
+ "effects": {
+  "advancedchromakey": {
+   "description": "Removes up to four colours at once. Each colour can be removed (Exclude) or protected from the other keys (Include), with its own Threshold, Feather and Luma Sensitivity. Show Mask shows what is kept in red.",
+   "params": {
+    "c1active": {
+     "label": "Colour 1"
+    },
+    "c1color": {
+     "label": "Colour"
+    },
+    "c2active": {
+     "label": "Colour 2"
+    },
+    "c2color": {
+     "label": "Colour"
+    },
+    "c3active": {
+     "label": "Colour 3"
+    },
+    "c3color": {
+     "label": "Colour"
+    },
+    "c4active": {
+     "label": "Colour 4"
+    },
+    "c4color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "ascii": {
+   "description": "Turns the layer into text art made of letters and symbols: brighter parts get fuller characters. Size sets how wide each character is on the layer, so the characters move, turn and scale with it. Colour keeps the picture's own colours or uses one colour, and Edge Lines draws outlines with | - / and \\ characters.",
+   "params": {
+    "background": {
+     "label": "Background Colour"
+    },
+    "backgroundMode": {
+     "options": [
+      "None",
+      "Colour"
+     ]
+    },
+    "colorMode": {
+     "label": "Colour",
+     "options": [
+      "Original",
+      "Single Colour"
+     ]
+    },
+    "textColor": {
+     "label": "Text Colour"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Visualiser",
+    "Audio Visualiser",
+    "Equaliser Bars",
+    "Music Bars"
+   ],
+   "params": {
+    "across": {
+     "label": "Colour Across"
+    },
+    "color1": {
+     "label": "Colour"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "beatflash": {
+   "description": "Flashes the layer with a colour on every beat. Select your music clip, open its menu and tap Mark Beats first; without beat marks it follows the BPM setting.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "beatglitch": {
+   "description": "Breaks the layer into shifted slices with split colours on every beat. Select your music clip, open its menu and tap Mark Beats first; without beat marks it follows the BPM setting."
+  },
+  "beatglow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "bitwisecorruption": {
+   "description": "Applies databending artefacts using bitwise byte operations, coordinate XOR pixel swaps, wrapped block row shifts, macroblock quantisation and YCbCr chroma corruption.",
+   "params": {
+    "quantize": {
+     "label": "Quantise Levels"
+    }
+   }
+  },
+  "blocknoise": {
+   "description": "Flickers random blocks of noise over the layer. Multiply modulates the existing colours; Add adds noise to them. Freeze holds the pattern still."
+  },
+  "book3d": {
+   "params": {
+    "color": {
+     "label": "Cover Colour"
+    },
+    "paper": {
+     "label": "Paper Colour"
+    }
+   }
+  },
+  "box": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "bulge": {
+   "description": "Bulges the layer out like a lens (positive Strength) or pinches it in towards Centre (negative) inside a circle of Radius, a share of the layer size. Measure On Screen takes Radius as a share of the screen. Falloff Smooth blends the lens more gently into the rest of the layer.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "bumpmap": {
+   "description": "Lights the layer as if its brightness were a raised surface, for an embossed, textured look that keeps the colours.",
+   "params": {
+    "light": {
+     "label": "Light Colour"
+    }
+   }
+  },
+  "bumpmap2": {
+   "params": {
+    "coloring": {
+     "label": "Colouring",
+     "options": [
+      "Black",
+      "Layer Colour",
+      "Texture Colour"
+     ]
+    },
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "shineColor": {
+     "label": "Shine Colour"
+    },
+    "texture": {
+     "options": [
+      "None",
+      "Canvas Weave",
+      "Crumpled Leather",
+      "Cracked Earth",
+      "Rough Plaster",
+      "Wood Planks",
+      "Panelled Stucco",
+      "Layer Brightness"
+     ]
+    },
+    "textureColor": {
+     "label": "Texture Colour"
+    }
+   }
+  },
+  "cartoon": {
+   "description": "Flattens the colours into a few bands and draws outlines where the picture changes sharply. Strength sets how many edges get an outline.",
+   "params": {
+    "color": {
+     "label": "Outline Colour"
+    }
+   }
+  },
+  "channelmixer": {
+   "description": "Rebuilds the picture from its red, green and blue channels: each channel adds its own Colour, then Gamma bends each channel and Offset lifts or lowers all of them."
+  },
+  "channelremap": {
+   "description": "Rebuilds each colour channel from another channel of the layer, for false colour or for moving luminance into alpha."
+  },
+  "checker": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "chromakey": {
+   "description": "Removes one colour, such as a green screen.",
+   "params": {
+    "key": {
+     "label": "Key Colour"
+    }
+   }
+  },
+  "chromaticzoomblur": {
+   "description": "A zoom blur from a centre point that pulls blue inwards and red outwards, so edges spread into rainbow fringes.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "circularripple": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "clouds": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "codedisintegration": {
+   "params": {
+    "codeColor": {
+     "label": "Code Colour"
+    },
+    "keepColor": {
+     "label": "Keep Image Colour"
+    }
+   }
+  },
+  "coloradjust": {
+   "description": "Adjusts brightness, contrast, saturation and vibrance in one step; vibrance strengthens the duller colours most.",
+   "name": "Colour Adjust"
+  },
+  "colorbalance": {
+   "description": "Pushes the shadows, midtones and highlights towards their own colours (grey leaves a range unchanged). Keep Brightness holds each pixel's brightness while the colours change.",
+   "name": "Colour Balance"
+  },
+  "colorize": {
+   "name": "Colourise"
+  },
+  "colorwheels": {
+   "description": "Colour wheels for the shadows (lift), midtones (gamma) and highlights (gain): a hue, how far to push it, and a level. Offset shifts every tone. The By Brightness style weights each wheel by the pixel's brightness.",
+   "name": "Colour Tune"
+  },
+  "contourgradient": {
+   "description": "Paints a two-colour gradient outwards from the edges of the opaque parts of the layer, like a soft coloured halo.",
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "contourlines": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "contourstrips": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "edgeColor": {
+     "label": "Edge Colour"
+    },
+    "light": {
+     "label": "Light Colour"
+    }
+   }
+  },
+  "cross": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "cube": {
+   "params": {
+    "lightColor": {
+     "label": "Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "cylinder": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "darkglow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "deepglow": {
+   "params": {
+    "tint": {
+     "label": "Tint Colour"
+    }
+   }
+  },
+  "denoise": {
+   "description": "Removes image noise with an edge-preserving bilateral filter that averages nearby pixels only when their colours are similar."
+  },
+  "displacementmap": {
+   "description": "Uses the layer's colours to push the layers behind it around, then hides itself; or, with Map set to Layer Below, pushes this layer by the layer beneath.",
+   "params": {
+    "fromCenter": {
+     "label": "From Centre"
+    }
+   }
+  },
+  "dots": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "dropshadow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "duotone": {
+   "description": "Applies a two-colour gradient map based on luminance with contrast and amount controls.",
+   "params": {
+    "color1": {
+     "label": "Shadow Colour"
+    },
+    "color2": {
+     "label": "Highlight Colour"
+    }
+   }
+  },
+  "edgedetect": {
+   "description": "Bright lines where the picture changes, dark elsewhere. Ink draws dark lines on white; Colour keeps the picture's own colours on the edges.",
+   "params": {
+    "style": {
+     "options": [
+      "Classic",
+      "Ink",
+      "Colour"
+     ]
+    }
+   }
+  },
+  "edgeglow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "own": {
+     "label": "Picture Colour"
+    },
+    "tintColor": {
+     "label": "Tint Colour"
+    }
+   }
+  },
+  "electricedges": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "glowColor": {
+     "label": "Glow Colour"
+    },
+    "maskColor": {
+     "label": "Mask Colour"
+    }
+   }
+  },
+  "ellipsoid": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "energybeam": {
+   "params": {
+    "color": {
+     "label": "Glow colour"
+    },
+    "haloColor": {
+     "label": "Halo colour"
+    }
+   }
+  },
+  "fillbehind": {
+   "params": {
+    "edgeColor": {
+     "label": "Edge Colour"
+    },
+    "tintColor": {
+     "label": "Tint Colour"
+    }
+   }
+  },
+  "fisheye": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "flip": {
+   "description": "Turns the layer like a card in 3D, with its back see-through, a picture or a colour.",
+   "params": {
+    "back": {
+     "options": [
+      "See-through",
+      "Picture",
+      "Colour"
+     ]
+    },
+    "backColor": {
+     "label": "Back Colour"
+    },
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "fourcolor": {
+   "aliases": [
+    "Four-Colour Gradient"
+   ],
+   "description": "Blends four colours placed at four points (in pixels from the layer's centre) over the layer.",
+   "name": "Four-colour Gradient",
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "color3": {
+     "label": "Colour 3"
+    },
+    "color4": {
+     "label": "Colour 4"
+    }
+   }
+  },
+  "fractalridges": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "fringeclean": {
+   "description": "Drains the colour from the pixels along the edge of the layer's matte, so coloured halos left by a key fade to grey, while up to three protected colours stay as they are.",
+   "params": {
+    "color1": {
+     "label": "Keep colour 1"
+    },
+    "color2": {
+     "label": "Keep colour 2"
+    },
+    "color3": {
+     "label": "Keep colour 3"
+    }
+   }
+  },
+  "glass": {
+   "description": "Turns the layer's shape into bevelled glass that bends the layers behind it, with a highlight along the rim. Light Soft shows the layer at Fill and lights the glass with Colour, brightest along the inner edge of the bevel that faces the light.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "glitch": {
+   "description": "Random horizontal block displacement and colour channel offsets, changing a few times per second."
+  },
+  "glow": {
+   "description": "A halo in one colour around the outside of the layer's shape. Hardness turns it from a soft fade into a solid outline.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "glowscan": {
+   "params": {
+    "color": {
+     "label": "Glow Colour"
+    },
+    "tint": {
+     "label": "Colour"
+    }
+   }
+  },
+  "gradientmap": {
+   "description": "Recolours the picture by brightness through three colours, with repeats and a phase. Scale Brightness multiplies the result by the picture's own brightness."
+  },
+  "gradientoverlay": {
+   "description": "Lays a two-colour gradient over the layer with a choice of shapes and blend modes.",
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "grid": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "origin": {
+     "options": [
+      "Centre",
+      "Layer Corner",
+      "Screen Corner"
+     ]
+    }
+   }
+  },
+  "gridrepeat": {
+   "params": {
+    "fillColor": {
+     "label": "Fill Colour"
+    }
+   }
+  },
+  "grunge": {
+   "description": "Distresses the layer with grain, dirt blotches, burnt edges and a dusty colour tint.",
+   "params": {
+    "color": {
+     "label": "Tint colour"
+    },
+    "t1color": {
+     "label": "Texture Colour"
+    },
+    "t2color": {
+     "label": "Texture Colour"
+    }
+   }
+  },
+  "halftone": {
+   "params": {
+    "colored": {
+     "label": "Colour Dots"
+    },
+    "ink": {
+     "label": "Dot Colour"
+    },
+    "paper": {
+     "label": "Paper Colour"
+    },
+    "style": {
+     "options": [
+      "Classic",
+      "Two Colour",
+      "Standard"
+     ]
+    }
+   }
+  },
+  "halftonelines": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "heart": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "hexagontilerotate": {
+   "params": {
+    "random": {
+     "label": "Randomise"
+    }
+   }
+  },
+  "hexgrid": {
+   "description": "Covers the layer with a lattice of hexagons filled with one to three colours, with soft edges and gaps between them.",
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "color3": {
+     "label": "Colour 3"
+    },
+    "colors": {
+     "label": "Colours"
+    }
+   }
+  },
+  "hexprism": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "hollowbox": {
+   "description": "A box whose sides you can open, cut holes into or move outwards: the layer covers the outside and the inside takes the interior colour.",
+   "params": {
+    "interior": {
+     "label": "Interior Colour"
+    },
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "hsl": {
+   "description": "Changes the hue, saturation and lightness of one colour range at a time (reds, oranges, greens and so on) and leaves the other colours alone.",
+   "params": {
+    "range": {
+     "label": "Colour"
+    }
+   }
+  },
+  "huesaturation": {
+   "description": "Turns colours around the colour wheel and makes them stronger or weaker; vibrance strengthens the duller colours most."
+  },
+  "hueshift": {
+   "description": "Turns every colour around the colour wheel by the same angle and keeps the brightness."
+  },
+  "innerbulge": {
+   "description": "Bulges the layer out or pinches it in inside a circle of Radius around Centre, while the edges of the layer stay where they are. Feather is how far in from the edges the layer starts to move; Gaussian keeps the middle evenly magnified with a shorter falloff.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "innerglow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "invert": {
+   "description": "Inverts the colour channels of the image with a blend amount and optional alpha inversion."
+  },
+  "iridescence": {
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    }
+   }
+  },
+  "kaleidoscope": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "lensblur": {
+   "description": "A spinning blur that leaves a sharp area around the centre and grows towards the edges. Blur Zoom smears outward from the centre instead, past the layer's edges.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "lensflare": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    },
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "lightglow": {
+   "description": "Adds a coloured glow around the parts of the picture brighter than a threshold.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "lightning": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "lightshadow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "linearrepeat": {
+   "params": {
+    "fillColor": {
+     "label": "Fill Colour"
+    }
+   }
+  },
+  "liquidglass": {
+   "description": "Turns the layer's shape into clear, rounded glass like a phone button: the layers behind bend most near the rim, with a bright edge on the lit side and a softer one opposite. Frost blurs what is behind it and Rainbow Edge splits the colours at the rim.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "longshadow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "lumastamp": {
+   "description": "Turns the layer into a flat colour whose opacity follows how bright each pixel is, like a stamp or stencil.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "magnifybackground": {
+   "description": "Makes the layer a magnifying glass: its shape shows the layers behind it enlarged around its centre."
+  },
+  "metaballs": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "useLayer": {
+     "label": "Use Layer As Colour"
+    }
+   }
+  },
+  "mirror": {
+   "description": "Reflects one half of the image across a mirror line defined by an angle and a centre point.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "monitor3d": {
+   "description": "Shows the layer in its true colours on the screen of a 3D monitor. Turn it by hand or with keyframes. Works with pictures, videos, text and groups.",
+   "params": {
+    "color": {
+     "label": "Frame Colour"
+    },
+    "screenColor": {
+     "label": "Screen Colour"
+    }
+   }
+  },
+  "mosaic": {
+   "description": "Divides the layer into squares and fills each one with its average colour."
+  },
+  "newsprint": {
+   "params": {
+    "paper": {
+     "label": "Paper Colour"
+    }
+   }
+  },
+  "octahedron": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "ominodiffusion": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "color3": {
+     "label": "Colour 3"
+    },
+    "color4": {
+     "label": "Colour 4"
+    },
+    "color5": {
+     "label": "Colour 5"
+    },
+    "color6": {
+     "label": "Colour 6"
+    },
+    "palette": {
+     "options": [
+      "Black/White",
+      "RGB Posterise (2 Levels)",
+      "RGB Posterise (3 Levels)",
+      "RGB Posterise (4 Levels)",
+      "Grey (3 Levels)",
+      "Grey (4 Levels)",
+      "CGA Green/Red/Yellow",
+      "CGA Cyan/Magenta/White",
+      "CGA Blue/Cyan/Magenta/White",
+      "Saturate and Posterise",
+      "Custom 2-Colour",
+      "Custom 3-Colour",
+      "Custom 4-Colour",
+      "Custom 5-Colour",
+      "Custom 6-Colour"
+     ]
+    }
+   }
+  },
+  "ominoglass": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "light": {
+     "label": "Colour"
+    }
+   }
+  },
+  "outline": {
+   "description": "Draws a solid outline of Colour around the outside of the layer's shape, Width pixels wide.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "pagecurl": {
+   "params": {
+    "backColor": {
+     "label": "Back Colour"
+    }
+   }
+  },
+  "palettemap": {
+   "description": "Maps each pixel to the nearest colour in a palette: up to eight colours you pick, or a palette of up to 512 colours from a preset or an imported file. Dither patterns mix neighbouring palette colours to show more shades. Alpha blends the mapped colours with the original layer.",
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "color3": {
+     "label": "Colour 3"
+    },
+    "color4": {
+     "label": "Colour 4"
+    },
+    "color5": {
+     "label": "Colour 5"
+    },
+    "color6": {
+     "label": "Colour 6"
+    },
+    "color7": {
+     "label": "Colour 7"
+    },
+    "color8": {
+     "label": "Colour 8"
+    },
+    "colors": {
+     "label": "Colours"
+    },
+    "source": {
+     "label": "Colours From",
+     "options": [
+      "Colours",
+      "Palette"
+     ]
+    }
+   }
+  },
+  "particles": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "colorMode": {
+     "label": "Colour Mode",
+     "options": [
+      "Single Colour",
+      "Random Mix",
+      "Over Lifetime"
+     ]
+    },
+    "colorVariation": {
+     "label": "Colour Variation"
+    }
+   }
+  },
+  "phone3d": {
+   "aliases": [
+    "Smartphone",
+    "Mobile Phone",
+    "Mockup"
+   ],
+   "description": "Shows the layer in its true colours on the screen of a 3D phone. Turn it by hand or with keyframes. Works with pictures, videos, text and groups.",
+   "params": {
+    "color": {
+     "label": "Frame Colour"
+    },
+    "screenColor": {
+     "label": "Screen Colour"
+    }
+   }
+  },
+  "pixelate": {
+   "description": "Turns the layer into blocks of one colour each, taken from the middle of the block, on a grid centred on the layer (or on the frame with Screen Space). Stretch, Offset and Angle shape the grid and Vignette darkens each block towards its edges.",
+   "params": {
+    "centerCell": {
+     "label": "Centre Cell"
+    }
+   }
+  },
+  "pixeltiles": {
+   "params": {
+    "original": {
+     "label": "Use Original Colour"
+    }
+   }
+  },
+  "polar": {
+   "description": "Bends the layer around its centre, turning straight lines into circles, or unrolls circles into straight lines. Layout picks which edge of the layer meets in the middle."
+  },
+  "polardisplacement": {
+   "description": "Turns and pulls the layers behind this one around a centre point by the layer's colours, then hides the layer.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    },
+    "fromCenter": {
+     "label": "From Centre"
+    }
+   }
+  },
+  "posterize": {
+   "description": "Cuts each colour channel into a number of flat Steps, so smooth gradients turn into bands. Offset moves where the band edges fall.",
+   "name": "Posterise"
+  },
+  "pyramid": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "radialblur": {
+   "description": "Applies a radial zoom blur by averaging samples along rays from a centre point with adjustable strength. Adaptive makes the streaks grow with the distance from the centre; turned off, every streak has the same length.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "radialrays": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "radialrepeat": {
+   "params": {
+    "fillColor": {
+     "label": "Fill Colour"
+    }
+   }
+  },
+  "radialshadow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "radialwipe": {
+   "description": "Hides a wedge of the layer swept round Centre from Start Angle, like a clock hand. Progress is the angle swept, Count repeats the wedge round the circle and Both sweeps both ways. Animate Progress for a transition. Wedges Exact keeps a fractional Count, so the last wedge is narrower, and Feather softens both sides of each wedge.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "rasterextrude": {
+   "description": "Pushes the layer's picture out into a solid block; the sides take the interior colour.",
+   "params": {
+    "interior": {
+     "label": "Interior Colour"
+    },
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "fadeColor": {
+     "label": "Fade Colour"
+    }
+   }
+  },
+  "rays": {
+   "description": "Shines rays of light out from the bright parts of the layer, away from a centre point.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    },
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "repeatalongpath": {
+   "params": {
+    "fillColor": {
+     "label": "Fill Colour"
+    }
+   }
+  },
+  "replacecolor": {
+   "description": "Replaces one colour with another. Alpha controls the replacement strength; Lock Luminance keeps the light and shade of the original.",
+   "name": "Replace Colour",
+   "params": {
+    "source": {
+     "label": "Replace Colour"
+    },
+    "target": {
+     "label": "New Colour"
+    }
+   }
+  },
+  "retrodither": {
+   "description": "Turns the layer into retro pixel graphics: every pixel block takes a colour from a palette, such as an old console or computer palette or one you import, and a dither pattern mixes palette colours to fake more shades."
+  },
+  "rgbsplit": {
+   "description": "Splits the red, green and blue channels: the Centre channel stays put and the other two shift in opposite directions along Angle. Light adds the shifted colours, Dark keeps them solid, Mask keeps only where all three overlap and Luma makes the fringes as opaque as they are bright. Average makes each spot as opaque as the share of channels that cover it.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "ribbon": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    },
+    "tintAmount": {
+     "label": "Tint Colour"
+    }
+   }
+  },
+  "ring": {
+   "params": {
+    "lightColor": {
+     "label": "Colour"
+    }
+   }
+  },
+  "ripple": {
+   "description": "Concentric ripples radiating from a centre point with configurable amplitude, wavelength, and speed.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "saturationvibrance": {
+   "description": "Makes colours stronger or weaker. Vibrance is a milder boost for the duller colours that leaves strong colours alone."
+  },
+  "scatterfield": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "color3": {
+     "label": "Colour 3"
+    },
+    "coloring": {
+     "label": "Colouring"
+    }
+   }
+  },
+  "scatterrepeat": {
+   "params": {
+    "fillColor": {
+     "label": "Fill Colour"
+    }
+   }
+  },
+  "sharpen": {
+   "description": "Applies an unsharp mask using a 3x3 neighbourhood to enhance fine details."
+  },
+  "simplestarfield": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "smoothbevel": {
+   "params": {
+    "color_d": {
+     "label": "Diffuse Colour"
+    },
+    "color_s": {
+     "label": "Specular Colour"
+    }
+   }
+  },
+  "smoothedges": {
+   "description": "Rounds and smooths the edges of the opaque parts of the layer without changing the colours inside. Mask To Layer only lets the edges move inward."
+  },
+  "softglow": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "solid": {
+   "description": "Lays one colour over the layer, keeping its shape, with a choice of blend modes.",
+   "name": "Solid Colour",
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "solidmatte": {
+   "description": "Puts a solid colour behind the layer, filling its transparent parts. Punch Out shows only the colour with the layer's shape cut out of it, and Screen Space fills the whole screen instead of the layer's box.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "spectralmap": {
+   "description": "Recolours the picture by brightness through a spectrum of three colours. Repeat runs through it more times, Phase shifts it and Squeeze widens each band.",
+   "params": {
+    "blueColor": {
+     "label": "Colour 3"
+    },
+    "greenColor": {
+     "label": "Colour 2"
+    },
+    "redColor": {
+     "label": "Colour 1"
+    }
+   }
+  },
+  "spherize": {
+   "name": "Spherise",
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "spillclean": {
+   "params": {
+    "channel": {
+     "label": "Spill colour"
+    }
+   }
+  },
+  "spinblur": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "spinstreaks": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "splittone": {
+   "name": "Hot Colour"
+  },
+  "spotcolor": {
+   "description": "Keeps one colour and takes the saturation out of every other colour in the layer.",
+   "name": "Spot Colour",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "stabilizer": {
+   "name": "Stabiliser",
+   "params": {
+    "stabilization": {
+     "label": "Stabilisation"
+    }
+   }
+  },
+  "star": {
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "starpolyhedron": {
+   "params": {
+    "alColor": {
+     "label": "Colour"
+    },
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "starprism": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "static": {
+   "description": "Flickering grey noise, like a television with no signal."
+  },
+  "stripes": {
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "strokecolor": {
+   "description": "Paints the layer's strokes in one colour: the outline of a shape or text, and every pen and brush stroke of a drawing.",
+   "name": "Stroke Colour",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "tablet3d": {
+   "description": "Shows the layer in its true colours on the screen of a 3D tablet. Turn it by hand or with keyframes. Works with pictures, videos, text and groups.",
+   "params": {
+    "color": {
+     "label": "Frame Colour"
+    },
+    "screenColor": {
+     "label": "Screen Colour"
+    }
+   }
+  },
+  "temperature": {
+   "description": "Warms or cools the picture like light of a colour temperature in kelvin; 6500 K leaves it unchanged.",
+   "name": "Colour Temperature"
+  },
+  "textpath": {
+   "params": {
+    "align": {
+     "options": [
+      "Left",
+      "Centre",
+      "Right"
+     ]
+    },
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "textprogress": {
+   "params": {
+    "direction": {
+     "options": [
+      "From Start",
+      "From End",
+      "From Centre",
+      "Random"
+     ]
+    }
+   }
+  },
+  "textrandomizer": {
+   "name": "Text Randomiser",
+   "params": {
+    "direction": {
+     "options": [
+      "From Start",
+      "From End",
+      "From Centre",
+      "Random"
+     ]
+    }
+   }
+  },
+  "texttransform": {
+   "description": "Moves, scales, turns, fades and tints letters, words or lines inside a range. Anchor sets whether scaling and rotation use each component or the centre of the layer. Move the range with Phase to make the change travel through the text."
+  },
+  "threshold": {
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    }
+   }
+  },
+  "tilerotate": {
+   "params": {
+    "random": {
+     "label": "Randomise"
+    }
+   }
+  },
+  "timequant": {
+   "name": "Time Quantisation"
+  },
+  "timeslice": {
+   "params": {
+    "direction": {
+     "options": [
+      "Left to Right",
+      "Right to Left",
+      "Top to Bottom",
+      "Bottom to Top",
+      "Centre Out",
+      "Edges In"
+     ]
+    }
+   }
+  },
+  "tint": {
+   "description": "Maps the picture's luminance between a shadow colour and a highlight colour with a blend amount.",
+   "params": {
+    "highlightColor": {
+     "label": "Highlight Colour"
+    },
+    "shadowColor": {
+     "label": "Shadow Colour"
+    }
+   }
+  },
+  "torus": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "texAnchor": {
+     "options": [
+      "Centre",
+      "Corner"
+     ]
+    }
+   }
+  },
+  "tunnel": {
+   "params": {
+    "fogColor": {
+     "label": "Fog Colour"
+    }
+   }
+  },
+  "turbulence": {
+   "params": {
+    "blend": {
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Soft Light",
+      "Hard Light",
+      "Add",
+      "Darken",
+      "Lighten",
+      "Difference",
+      "Colour Dodge",
+      "Colour Burn"
+     ]
+    },
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    }
+   }
+  },
+  "twirl": {
+   "description": "Twists the layer around Centre like a whirlpool, strongest in the middle and fading out at Radius (a share of the layer size). Negative Strength twists the other way. Measure On Screen takes Radius as a share of the screen and eases the twist out smoothly.",
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "unsharpmask": {
+   "description": "Sharpens by adding back the difference between the layer and a blurred copy of it. Strength sets how wide the blur is, Amount how much is added back, and Threshold above 50% leaves small differences alone. Mask Colour Red shows the mask in red where the brightness differs from the blurred copy by more than Threshold above 50%.",
+   "params": {
+    "maskColor": {
+     "label": "Mask Colour",
+     "options": [
+      "Grey",
+      "Red"
+     ]
+    }
+   }
+  },
+  "vaporize": {
+   "name": "Vaporise",
+   "params": {
+    "colorMode": {
+     "label": "Colour Mode",
+     "options": [
+      "Dust Colour",
+      "Sprite Colour"
+     ]
+    },
+    "dustColor": {
+     "label": "Dust Colour"
+    }
+   }
+  },
+  "vhs": {
+   "description": "Looks like an old video tape: colour bleed, smeared lines, scanlines, tape noise and rolling tracking bands.",
+   "params": {
+    "chroma": {
+     "label": "Colour Bleed"
+    }
+   }
+  },
+  "videofeedback": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  },
+  "vignette": {
+   "description": "Darkens the layer towards its edges outside a rounded shape: Size sets the shape, Roundness how round it is, Feather how soft its edge is, Strength how dark it gets and Tint how much it takes on Colour. Punch Out makes the edges transparent instead.",
+   "params": {
+    "color": {
+     "label": "Colour"
+    }
+   }
+  },
+  "volumetricclouds": {
+   "params": {
+    "lightColor": {
+     "label": "Light Colour"
+    },
+    "shadowColor": {
+     "label": "Shadow Colour"
+    },
+    "sunColor": {
+     "label": "Sun Colour"
+    }
+   }
+  },
+  "voronoicells": {
+   "params": {
+    "color1": {
+     "label": "Colour 1"
+    },
+    "color2": {
+     "label": "Colour 2"
+    },
+    "lineColor": {
+     "label": "Line Colour"
+    }
+   }
+  },
+  "vortexblur": {
+   "description": "Blurs the layer in a whirl around Centre, strongest in the middle and fading out at Radius (a share of the screen). Colour Aberration spreads the red, green and blue channels apart around Centre Channel.",
+   "params": {
+    "aberration": {
+     "label": "Colour Aberration"
+    },
+    "center": {
+     "label": "Centre"
+    },
+    "centerChannel": {
+     "label": "Centre Channel"
+    }
+   }
+  },
+  "warmglow": {
+   "description": "Blurs the layer and keeps the darker of the blur and the picture in each colour, so shadows spread softly into the bright parts. Mask limits the effect to a rectangle, an ellipse or a polygon."
+  },
+  "wavewarp": {
+   "description": "Bends the layer with a sine wave: Spacing sets how many waves cross it, Magnitude how far they push, Angle the direction the waves run and Warp Angle the direction they push. Screen Space sizes the waves to the screen instead of the layer. Cross Magnitude adds a second wave, sized by Cross Spacing, that runs along Warp Angle and pushes along Angle. Origin Screen Bottom Left measures the waves from that corner of the screen on its short side, and Phase then slides them along. Damping fades the waves out towards Damping Anchor, a spot across the layer from 0 to 1 along Angle; Damping Spacing stretches the waves near the anchor above 0 and away from it below 0."
+  },
+  "zoomstreaks": {
+   "params": {
+    "center": {
+     "label": "Centre"
+    }
+   }
+  }
+ }
+}

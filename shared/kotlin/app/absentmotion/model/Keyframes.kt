@@ -249,6 +249,12 @@ fun XmlNode.withKeyframeToggled(t: Float, snap: ClosedFloatingPointRange<Float>)
     }
 }
 
+fun XmlNode.withoutKeyframes(t: Float): XmlNode {
+    if (!isKeyframed) return this
+    val value = valueAt(t) ?: return this
+    return copy(children = children.filterNot { it.name == "kf" }).with("value", value)
+}
+
 fun List<Keyframe>.stretchAt(snap: ClosedFloatingPointRange<Float>): Int {
     val on = indexOfFirst { it.t in snap }
     if (on >= 0) return if (on > 0) on else if (size > 1) 1 else -1

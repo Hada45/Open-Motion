@@ -185,6 +185,10 @@ fun Layer.withBrushImages(images: Map<String, String>, target: StrokeTarget = St
 
 val Layer.paintable: Boolean get() = kind == "text" || kind == "shape"
 
+val Layer.paintSpills: Boolean get() = node.child("paint")?.get("spill") == "true"
+
+fun Layer.withPaintSpill(on: Boolean): Layer = withHolder(StrokeTarget.Paint) { it.with("spill", if (on) "true" else null) }
+
 val Layer.maskable: Boolean get() = paintable || kind == "drawing" || kind == "embedScene"
 
 val Layer.brushMaskOn: Boolean get() = node.child("brushMask")?.get("on") != "false"

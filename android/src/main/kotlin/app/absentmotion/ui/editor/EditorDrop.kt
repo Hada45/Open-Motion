@@ -51,5 +51,5 @@ internal fun Modifier.editorDrop(state: EditorState): Modifier {
             !state.exportOpen && !state.lookOnly && description != null && listOf("image/*", "video/*", "text/*").any(description::hasMimeType)
         },
         target = target,
-    ).drawWithContent { drawContent(); if (hover) with(DeskDrop) { dropOutline() } }
+    ).drawWithContent { drawContent(); if (hover) dropOutline() }
 }

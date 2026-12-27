@@ -7,6 +7,7 @@ import app.absentmotion.R
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.mediaUris
+import app.absentmotion.model.storedMediaUris
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -68,6 +69,38 @@ class ImporterSecurityTest {
         assertEquals(listOf(reportText("settings.json")), report.sections.first { it.first == txt(R.string.library_report_media) }.second.filter { it == reportText("settings.json") })
     }
 
+    @Test fun picturesInsideAnImportedAnimationStayLinkedAndForeignOnesDoNot() {
+        val files = tmp.newFolder("files")
+        val secret = File(files, "preferences/settings.json").apply { parentFile.mkdirs(); writeText("secret") }
+        fun layer(id: String) = """{"ty":2,"refId":"$id","ip":0,"op":90,"ks":{}}"""
+        val animation = """{"v":"5.7","fr":30,"ip":0,"op":90,"w":100,"h":100,"assets":[{"id":"own","w":10,"h":10,"u":"","p":"data:image/png;base64,AAAA"},
+            {"id":"foreign","w":10,"h":10,"u":"${secret.parentFile.invariantSeparatorsPath}/","p":"settings.json"}],"layers":[${layer("own")},${layer("foreign")}]}"""
+        val store = ProjectStore(files)
+        val report = Importer(store, access = MediaAccess.forPhone(files)).import({}, "x.json") { animation.byteInputStream() }.single()
+        val scene = store.load(report.id)!!
+        val own = store.mediaDir(report.id).listFiles()!!.single()
+        assertEquals(setOf(own.toURI().toString(), "blocked-file:///" + secret.invariantSeparatorsPath.trimStart('/')), scene.node.mediaUris())
+        assertFalse(scene.isMissing(own.toURI().toString()))
+    }
+
+    @Test fun aFileNestedDeeperThanTheStackIsRefusedAndDoesNotEndTheApp() {
+        val files = tmp.newFolder("files")
+        val deep = object : java.io.InputStream() { override fun read(): Int = throw StackOverflowError() }
+        try { importer(files).import { deep }; fail("imported") } catch (e: ImportFailed) { assertEquals(txt(R.string.library_err_unsupported_type), e.text) }
+        val brush = app.absentmotion.brushes.importBrushes("tip.png", ByteArray(64)) { throw StackOverflowError() }
+        assertEquals(listOf("tip.png" to app.absentmotion.brushes.BrushProblem.Damaged), brush.failures)
+    }
+
+    @Test fun aNetworkAddressInAnImportedFileIsNeverContacted() {
+        val files = tmp.newFolder("files")
+        val start = System.nanoTime()
+        val timeline = "TITLE: x\nFCM: NON-DROP FRAME\n\n001  AX       V     C        00:00:00:00 00:00:02:00 00:00:00:00 00:00:02:00\n* FROM CLIP NAME: a.mov\n* SOURCE FILE: //192.0.2.1/share/a.mov\n"
+        importer(files).import({}, "x.edl") { timeline.byteInputStream() }
+        val access = MediaAccess.forPhone(files)
+        for (uri in listOf("file:////192.0.2.1/share/a.png", "file:///%5C%5C192.0.2.1/share/a.png")) assertEquals("blocked-$uri", access.defused(uri, false))
+        assertTrue(System.nanoTime() - start < 15_000_000_000)
+    }
+
     @Test fun aHiddenLayerInAnImportedFileCannotPullThePhonesPhotosIntoAPackage() {
         val files = tmp.newFolder("files")
         val photo = "content://media/external/images/media/42"
@@ -87,6 +120,23 @@ class ImporterSecurityTest {
         }
         assertEquals(emptyList<String>(), opened)
         assertFalse(String(out.toByteArray(), Charsets.ISO_8859_1).contains("private pixels"))
+    }
+
+    @Test fun noMarkInAnImportedFileCanHideAPhotoFromTheAddressCheck() {
+        val files = tmp.newFolder("files")
+        val photo = "content://media/external/images/media/42"
+        val marks = listOf("ai", "spriteFrame", "shape", "effect", "model", "material", "embedScene", "scene", "anything")
+        val xml = scene("<shape id=\"1\">" + marks.joinToString("") { name ->
+            listOf("fillImage", "fillVideo", "src", "uri", "original", "result").joinToString("") { """<$name $it="$photo"/>""" }
+        } + "</shape>")
+        val store = ProjectStore(files)
+        val imported = store.load(Importer(store, access = MediaAccess.forPhone(files)).import { xml.byteInputStream() }.single().id)!!
+        assertEquals(setOf("blocked-$photo"), imported.node.storedMediaUris())
+        val opened = ArrayList<String>()
+        kotlinx.coroutines.runBlocking {
+            app.absentmotion.export.writeProjectPackage(imported, imported.toXml(), ByteArrayOutputStream(), MediaAccess.forPhone(files), { opened += it; "private pixels".byteInputStream() }, {})
+        }
+        assertEquals(emptyList<String>(), opened)
     }
 
     @Test fun aCraftedPackageKeepsItsOwnMediaAndLosesTheRest() {

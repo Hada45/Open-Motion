@@ -28,6 +28,8 @@ class FeedbackTrailTest {
         assertEquals(listOf(2967, 2933, 2900, 2867, 2833, 2800), layer("slices" to "4", "frames" to "-2", effect = "absent.timeslice").feedbackTrail(3000.0, scene, inOrder = true))
         assertEquals(listOf(2933, 2867, 2800), layer("slices" to "4", "frames" to "-2", effect = "absent.timeslice").feedbackTrail(3000.0, scene))
         assertNull(layer("slices" to "4", "frames" to "0", effect = "absent.timeslice").feedbackTrail(3000.0, scene))
+        assertEquals(listOf(2900, 2900, 2900), layer("slices" to "3", "frames" to "0", "offset" to "-3", effect = "absent.timeslice").feedbackTrail(3000.0, scene, inOrder = true))
+        assertEquals(listOf(3100, 3033, 2967), layer("slices" to "3", "frames" to "-2", "offset" to "3", effect = "absent.timeslice").feedbackTrail(3000.0, scene))
         assertNull(layer("slices" to "1", "frames" to "-2", effect = "absent.timeslice").feedbackTrail(3000.0, scene))
         assertNull(layer("slices" to "4", "frames" to "-2", hidden = true, effect = "absent.timeslice").feedbackTrail(3000.0, scene))
         assertEquals(1f, layer("slices" to "4", "frames" to "-2", effect = "absent.timeslice").feedbackStep(3000.0, scene), 0f)

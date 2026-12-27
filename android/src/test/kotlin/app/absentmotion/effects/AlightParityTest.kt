@@ -42,7 +42,7 @@ class AlightParityTest {
         assertEquals(listOf("Progress", "angle", "45.000000", "0.0..360.0"), params("radialwipe").getValue("progress").row())
         assertEquals(listOf("Count", "float", "1.000000", "1.0..16.0"), params("radialwipe").getValue("count").row())
         assertEquals(listOf("CW", "CCW", "Both"), params("radialwipe").getValue("direction").options)
-        assertEquals(listOf("Size", "Roundness", "Feather", "Strength", "Tint", "Color", "Punch Out", "Style"), catalog.find("absent.vignette")!!.params.map { it.label })
+        assertEquals(listOf("Size", "Roundness", "Feather", "Strength", "Tint", "Color", "Punch Out", "Style"), catalog.find("absent.vignette")!!.params.filter { it.id != "alight" }.map { it.label })
         assertEquals(listOf("Strength", "float", "0.800000", "0.0..1.0"), params("vignette").getValue("strength").row())
         for (key in listOf("zoomstreaks", "spinstreaks")) {
             val streaks = catalog.find("absent.$key")!!.params.filter { it.id != "alight" }.takeLast(4)
@@ -124,7 +124,7 @@ class AlightParityTest {
         assertEquals(listOf("level", "feather", "invert", "blend"), catalog.find("absent.threshold")!!.params.map { it.id })
         assertEquals(1f, params("threshold").getValue("feather").max)
         assertEquals("0.000000", params("threshold").getValue("blend").default)
-        assertEquals(listOf("source", "target", "tolerance", "softness", "alpha", "lockLuminance", "choke", "match"), catalog.find("absent.replacecolor")!!.params.map { it.id })
+        assertEquals(listOf("source", "target", "tolerance", "softness", "alpha", "lockLuminance", "choke", "match"), catalog.find("absent.replacecolor")!!.params.filter { it.id != "alight" }.map { it.id })
         assertEquals("0.000000", params("replacecolor").getValue("match").missingDefault)
         assertEquals("false", params("replacecolor").getValue("lockLuminance").default)
         assertEquals("true", params("replacecolor").getValue("lockLuminance").missingDefault)

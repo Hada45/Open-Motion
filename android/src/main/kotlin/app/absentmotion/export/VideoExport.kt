@@ -138,7 +138,7 @@ private suspend fun exportProRes(
         } finally {
             app.absentmotion.ffamp.FfampNative.clearClose(handle)
         }
-        writeMov(picture, audio, s, (scene.totalTime + 1) * 1000L, out, checkStorage) { progress(MovDrawnShare + it * (1f - MovDrawnShare)) }
+        writeMov(picture, audio, s, scene.exportMs * 1000L, out, checkStorage) { progress(MovDrawnShare + it * (1f - MovDrawnShare)) }
     } finally {
         picture.delete()
         (audio as? java.io.Closeable)?.close()
@@ -286,7 +286,7 @@ private suspend fun exportClearVp9(
             val sound = s.audio
             val coder = createAudioEncoder(sound).also { audioEncoder = it }
             val delay = EncoderDelay(OpusLookaheadFrames, settled = true)
-            val totalUs = (scene.totalTime + 1) * 1000L
+            val totalUs = scene.exportMs * 1000L
             worker("audio-out") { drain(coder, mux, stop, 0, null, totalUs, rate = sound.effectiveRate, zeroStart = true) }
             worker("audio-in") { feedAudio(coder, audio, totalUs, stop, delay, sound.effectiveRate, sound.channels) }
         }
@@ -393,6 +393,7 @@ private fun openVideoEncoder(
         val caps = info.getCapabilitiesForType(mime)
         val rated = runCatching { caps.videoCapabilities!!.getSupportedFrameRatesFor(w, h).upper }.getOrDefault(0.0)
         val key = "${info.name} ${w}x$h ${s.fps}"
+        val fps = if (bitrate == null) s.fps else ratedFps(s.fps, rated)
         val high = mime == MediaFormat.MIMETYPE_VIDEO_AVC && key !in HighRefused && caps.profileLevels.any { it.profile == MediaCodecInfo.CodecProfileLevel.AVCProfileHigh }
         val bitrates = caps.videoCapabilities?.bitrateRange ?: continue
         val rate = encoderBitrate(bitrate ?: videoBitrate(width, height, s), bitrates.lower..bitrates.upper)
@@ -405,7 +406,7 @@ private fun openVideoEncoder(
         var highFailed = false
         for (bestEffort in listOf(true, false)) for (profile in if (high) listOf(true, false) else listOf(false)) for (picked in listOf(mode, null).distinct()) {
             try {
-                codec.configure(encoderFormat(info, s, w, h, profile, bestEffort, hot, rate, picked), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                codec.configure(encoderFormat(info, s, fps, w, h, profile, bestEffort, hot, rate, picked), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 Log.i("AMExport", "encoding with ${info.name}${if (profile) " (High)" else ""}${if (bestEffort) " at best effort" else ""} at $rate bps, mode ${picked ?: "default"}; rated for ${rated.toInt()} fps at ${w}x$h")
                 if (highFailed && !profile) HighRefused += key
                 if (!info.hardware && infos.any { it.first.hardware }) note(txt(R.string.export_note_software))
@@ -423,6 +424,8 @@ private fun openVideoEncoder(
     throw ExportError(txt(R.string.export_error_encoder_busy), last)
 }
 
+internal fun ratedFps(wanted: Int, rated: Double): Int = if (rated < 1) wanted else minOf(wanted, rated.toInt())
+
 internal fun encoderBitrate(wanted: Int, range: IntRange): Int = if (range.last <= 0) wanted else wanted.coerceIn(range.first.coerceAtLeast(1), range.last)
 
 internal fun bitrateMode(exact: Boolean, supported: (Int) -> Boolean): Int? = when {
@@ -432,12 +435,12 @@ internal fun bitrateMode(exact: Boolean, supported: (Int) -> Boolean): Int? = wh
     else -> null
 }
 
-private fun encoderFormat(info: MediaCodecInfo, s: ExportSettings, width: Int, height: Int,
+private fun encoderFormat(info: MediaCodecInfo, s: ExportSettings, fps: Int, width: Int, height: Int,
                           profile: Boolean, bestEffort: Boolean, hot: Boolean, bitrate: Int, mode: Int?) = MediaFormat.createVideoFormat(s.codec.mime, width, height).apply {
     setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
     setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
     if (mode != null) setInteger(MediaFormat.KEY_BITRATE_MODE, mode)
-    setInteger(MediaFormat.KEY_FRAME_RATE, s.fps)
+    setInteger(MediaFormat.KEY_FRAME_RATE, fps)
     setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
     setInteger(MediaFormat.KEY_COLOR_STANDARD, if (fixedBt601(info)) MediaFormat.COLOR_STANDARD_BT601_NTSC else MediaFormat.COLOR_STANDARD_BT709)
     setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED)
@@ -505,7 +508,7 @@ private suspend fun encode(
             val coder = createAudioEncoder(sound).also { audioEncoder = it }
             val aac = sound.codec == AudioCodec.Aac
             val delay = EncoderDelay(if (aac) aacDelayFrames(null) else OpusLookaheadFrames, settled = !aac)
-            val totalUs = (scene.totalTime + 1) * 1000L
+            val totalUs = scene.exportMs * 1000L
             worker("audio-out") { drain(coder, mux, stop, 0, delay.takeIf { aac }, totalUs, rate = sound.effectiveRate, zeroStart = !aac) }
             worker("audio-in") { feedAudio(coder, audio, totalUs, stop, delay, sound.effectiveRate, sound.channels) }
         }
@@ -655,7 +658,7 @@ private suspend fun encode(
         }
         failure.get()?.let { throw it }
         mux.finish()
-        if (picture != null) writeMov(picture, audio.takeIf { pcm }, s, (scene.totalTime + 1) * 1000L, out, checkStorage) { progress(MovDrawnShare + it * (1f - MovDrawnShare)) }
+        if (picture != null) writeMov(picture, audio.takeIf { pcm }, s, scene.exportMs * 1000L, out, checkStorage) { progress(MovDrawnShare + it * (1f - MovDrawnShare)) }
         else if (s.container == Container.Mov) markQuickTime(out)
     } finally {
         withContext(NonCancellable + Dispatchers.IO) {
@@ -701,7 +704,7 @@ internal const val MovDrawnShare = 0.9f
 private const val CopyChunkBytes = 8L shl 20
 
 internal fun movScratchBytes(scene: Scene, s: ExportSettings, width: Int, height: Int, pcm: Boolean): Long =
-    2 * ((videoBitrate(width, height, s) / 8.0 * (scene.totalTime + 1) / 1000.0).toLong() + audioTrackBytes(scene, s, pcm))
+    2 * ((videoBitrate(width, height, s) / 8.0 * scene.exportMs / 1000.0).toLong() + audioTrackBytes(scene, s, pcm))
 
 internal fun movStep(done: Double, sound: Boolean): Float = if (sound) 0.3f + 0.5f * done.toFloat() else 0.8f * done.toFloat()
 

@@ -1,5 +1,7 @@
 package app.absentmotion.pc
 
+import app.absentmotion.compat.EffectMigration
+import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.model.Scene
 import app.absentmotion.pc.engine.DesktopEngine
 import org.junit.Assert.assertTrue
@@ -31,6 +33,25 @@ class ElectricEdgesAlightTest {
         }
         val green = (100 until 620).map { x -> image.getRGB(x, 91) shr 8 and 255 }.average()
         assertTrue("green just inside the edge $green, Alight Motion 191", green in 175.0..215.0)
+    }
+
+    @Test fun importedContoursAreStraightLinesAtThePlacesOfAlightsOwnFilm() {
+        val pack = root.resolve("shared/assets/effects")
+        val migration = EffectMigration.parse(pack.resolve("foreign.json").readText(), EffectCatalog.parse { pack.resolve(it).inputStream() })
+        val settings = mapOf("strength" to "0.42", "distance" to "0.12", "thickness" to "0.693", "complexity" to "0", "disort" to "-1", "alpha" to "1", "glowAlpha" to "0.5", "seed" to "0", "evolution" to "0", "fill" to "1",
+            "maskStrength" to "0", "contourCount" to "25.5", "contourOffset" to "0.22033", "contourAngle" to "-84.4").entries.joinToString("") { (k, v) -> """<property name="$k" type="float" value="$v"/>""" }
+        val image = DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            engine.setScene(migration.migrate(Scene.parse("""<scene width="1080" height="2340" fps="60" totalTime="1000" bgcolor="#ff000000" amver="588" am="com.alightcreative.motion/4.1.0">
+                <shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect"><transform><location value="540,1170,0"/></transform><fillColor value="#ff202020"/>
+                <effect id="com.alightcreative.effects.electricedges" locallyApplied="false">$settings<property name="color1" type="color" value="#ffff8080"/><property name="color2" type="color" value="#ff444444"/>
+                <property name="renderContours" type="bool" value="true"/></effect><property name="size" type="vec2" value="687.881348,1224.174316"/></shape></scene>""")).scene, null)
+            engine.render(0, 1080, 2340)
+        }
+        for ((x, y) in listOf(378 to 81, 985 to 81, 429 to 601, 1035 to 601, 488 to 1201, 547 to 1801, 591 to 2261)) {
+            val line = image.getRGB(x, y) shr 8 and 255
+            val between = image.getRGB((x + 303) % 606, y) shr 8 and 255
+            assertTrue("line at $x,$y: $line, between the lines $between", line > 240 && between < 60)
+        }
     }
 
     @Test fun contoursOnAHalfSeeThroughLayerNeverOutshineTheirAlpha() {

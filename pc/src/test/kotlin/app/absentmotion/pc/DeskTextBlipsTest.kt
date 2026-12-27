@@ -125,6 +125,7 @@ class DeskTextBlipsTest {
                 settle()
                 runOnIdle { editor.effectIndex = 0 }
                 settle()
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithText("Classic").fetchSemanticsNodes().isNotEmpty() }
                 choose("Classic", "Custom Sound")
                 waitUntil(timeoutMillis = 30_000) { picked() != null }
                 assertEquals("first.wav", picked())

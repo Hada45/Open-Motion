@@ -1,5 +1,8 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
+import app.absentmotion.ui.export.icon
+import app.absentmotion.ui.export.title
 import androidx.compose.animation.core.Animatable
 import app.absentmotion.ui.AppDialog
 import androidx.compose.foundation.background
@@ -499,6 +502,44 @@ internal fun CustomizeQuickSheet(settings: AppSettings, onClose: () -> Unit) {
     )
 }
 
+@Composable
+internal fun CustomizeExportSheet(settings: AppSettings, onClose: () -> Unit) {
+    val menu = settings.exportMenu
+    val names = menu.map { it.first.name }
+    val board = remember { ToolBoard(names) }
+    board.order = names
+    val scope = rememberCoroutineScope()
+    ToolSheet(stringResource(R.string.export_customize), onClose, bottom = {
+        Row(Modifier.fillMaxWidth().background(Am.Card).padding(16.dp), Arrangement.spacedBy(12.dp)) {
+            BigButton(stringResource(R.string.audiofx_reset), Modifier.weight(1f), primary = false, enabled = menu != app.absentmotion.export.ExportMenuDefault) { settings.exportMenu = app.absentmotion.export.ExportMenuDefault }
+            BigButton(stringResource(R.string.done), Modifier.weight(1f), onClick = onClose)
+        }
+    }) {
+        Column(Modifier.padding(16.dp).onPlaced { board.coords = it }, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            menu.forEach { (kind, on) ->
+                key(kind) {
+                    Row(
+                        Modifier.animateToolPlace(board, kind.name, scope).fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
+                            .toggleable(on, enabled = !on || menu.count { it.second } > 1, role = Role.Checkbox) { settings.exportMenu = menu.map { if (it.first == kind) kind to !on else it } }.padding(start = 14.dp, end = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CheckMark(on)
+                        Spacer(Modifier.width(14.dp))
+                        kind.icon()?.let { Icon(it, null, Modifier.size(22.dp), tint = Am.Navy) } ?: app.absentmotion.ui.export.GifBadge()
+                        Spacer(Modifier.width(12.dp))
+                        Text(if (kind == app.absentmotion.export.ExportKind.FrameAs) app.absentmotion.export.frameTitle(app.absentmotion.export.ImageKind.Jpeg) else stringResource(kind.title()), Modifier.weight(1f), color = Am.Navy, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        DragGrip(board, kind.name, Unit, settings.vibration, scope) {
+                            val to = board.target() ?: return@DragGrip
+                            val next = movedToolOrder(board.order, board.order.indexOf(board.dragging), to)
+                            if (next != board.order) { board.order = next; settings.exportMenu = next.map { name -> menu.first { it.first.name == name } } }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private val QuickSlot = 44.dp
 
 @Composable
@@ -529,7 +570,7 @@ internal fun QuickEditor(settings: AppSettings, chosen: List<String> = settings.
                                 DragGrip(board, id, Unit, settings.vibration, scope) {
                                     val to = board.target() ?: return@DragGrip
                                     val next = movedToolOrder(board.order, board.order.indexOf(board.dragging), to)
-                                    if (next != board.order) { board.order = next; onChosen(next) }
+                                    if (next != board.order) { board.order = next; onChosen(listOf("app") + next) }
                                 }
                             }
                         }
@@ -599,7 +640,7 @@ private fun CheckMark(on: Boolean) {
 }
 
 @Composable
-private fun CustomizeRow(id: String, on: Boolean, modifier: Modifier, onToggle: () -> Unit, end: @Composable () -> Unit) {
+internal fun CustomizeRow(id: String, on: Boolean, modifier: Modifier, onToggle: () -> Unit, end: @Composable () -> Unit) {
     val tool = toolInfo(id)
     Row(
         modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
@@ -613,8 +654,9 @@ private fun CustomizeRow(id: String, on: Boolean, modifier: Modifier, onToggle: 
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(tool.title), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(stringResource(tool.about), color = Am.HomeDim, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val roomy = textScale > 1f || androidx.compose.ui.text.intl.Locale.current.language != "en"
+            Text(stringResource(tool.title), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = if (roomy) 2 else 1, overflow = TextOverflow.Ellipsis)
+            Text(stringResource(tool.about), color = Am.HomeDim, fontSize = 13.sp, lineHeight = 17.sp, maxLines = if (roomy) 4 else 1, overflow = TextOverflow.Ellipsis)
         }
         end()
     }

@@ -2,7 +2,7 @@ package android.os
 
 import java.io.File
 
-object Environment {
+@kotlin.native.ObjCName("DroidEnvironment") object Environment {
     const val DIRECTORY_MOVIES = "Movies"; const val DIRECTORY_PICTURES = "Pictures"; const val DIRECTORY_MUSIC = "Music"
     const val DIRECTORY_DOWNLOADS = "Downloads"; const val DIRECTORY_DCIM = "DCIM"; const val DIRECTORY_DOCUMENTS = "Documents"
     const val MEDIA_MOUNTED = "mounted"

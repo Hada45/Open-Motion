@@ -268,7 +268,7 @@ internal suspend fun upscaleInStrips(net: AiNet, input: IntArray, width: Int, he
 }
 
 internal object AiEnhance {
-    suspend fun image(context: Context, uri: String, media: MediaDeclaration, options: EnhanceOptions, progress: AiProgress, upright: Boolean = false): AiMedia {
+    suspend fun image(context: Context, uri: String, media: MediaDeclaration, options: EnhanceOptions, progress: AiProgress, upright: Boolean = false, open: (() -> AiNet)? = null): AiMedia {
         check(imageFits(media.width, media.height, options)) { imageCapText(options) }
         var file: java.io.File? = null
         var picture: Bitmap? = null
@@ -276,7 +276,7 @@ internal object AiEnhance {
         var success = false
         try {
             progress(0f, AppText.get(R.string.ai_loading_ai_model))
-            AiDevice.probeGpu(context, options.model)
+            if (open == null) AiDevice.probeGpu(context, options.model)
             picture = checkNotNull(decodePicture(context.contentResolver, Uri.parse(openableUri(uri)), max(media.width, media.height), keepOutOfMemory = true)) { AppText.get(R.string.ai_cannot_decode_image) }
             val width = picture.width
             val height = picture.height
@@ -285,7 +285,7 @@ internal object AiEnhance {
             picture.getPixels(input, 0, width, 0, 0, width, height)
             if (picture.hasAlpha()) bleedUnderClear(input, width, height)
             progress(0.1f, AppText.get(R.string.ai_preparing))
-            val output = AiNet.open(context, options.model, options.blend, GRAIN_WEIGHT).use { net ->
+            val output = (open?.invoke() ?: AiNet.open(context, options.model, options.blend, GRAIN_WEIGHT)).use { net ->
                 if (options.mode == EnhanceMode.Faces) {
                     val work = FaceWork(net, media.orientation)
                     var pixels: IntArray? = null

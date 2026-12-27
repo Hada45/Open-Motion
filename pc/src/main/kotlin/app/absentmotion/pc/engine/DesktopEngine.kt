@@ -31,10 +31,11 @@ class DesktopEngine(val assets: File, private val repo: File?, private val bundl
         val keys = JSONArray(effects.resolve("index.json").readText())
         definitions = (0 until keys.length()).mapNotNull { index ->
             val key = keys.getString(index)
-            runCatching { EffectDefinition.parse(JSONObject(effects.resolve("$key.json").readText())) { effects.resolve(it).inputStream() } }
+            runCatching { EffectDefinition.parse(JSONObject(effects.resolve("$key.json").readText()), ownImages = true) }
                 .onFailure { loadErrors[key] = it.message ?: "Invalid definition" }.getOrNull()
         }
         definitions.forEach { def ->
+            def.pictureFiles.forEach { DesktopNative.effectPicture(it, effects.resolve(it).readBytes()) }
             val status = DesktopNative.loadEffect(handle, def.runtimeXml())
             if (status != "ok") loadErrors[def.key] = status
         }
@@ -86,6 +87,10 @@ class DesktopEngine(val assets: File, private val repo: File?, private val bundl
             .with("_lineSpacing", "${layer.textSpacing("linespacing", 1f)}")
             .with("_emoji", emojis.first).with("_emojiFlags", emojis.second)
     }
+
+    fun setAudio(source: Long, data: ByteArray) = DesktopNative.setAudio(handle, source, data)
+
+    fun loadEffect(id: String, sksl: String): String = DesktopNative.loadEffect(handle, XmlNode("effect", mapOf("id" to id, "sksl" to sksl)).toXml())
 
     fun setAccurateBlur(on: Boolean) = DesktopNative.setAccurateBlur(handle, on)
 

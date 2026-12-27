@@ -89,7 +89,7 @@ The project uses a font that is not on this phone. Open the project and tap **Do
 
 **Is there a computer version?** Yes, from version 5.0, for Mac, Windows and Linux computers. The phone app still comes first. See [AbsentMotion on your computer](@requirements#absentmotion-on-your-computer).
 
-**Which languages are there?** English, Indonesian, Hindi, Portuguese (Brazil), Spanish (Latin America), Spanish (Spain), Filipino, Vietnamese, Thai, Malay, Arabic, Persian, Urdu, Turkish, Russian, Bengali and Japanese. Change it in Settings.
+**Which languages are there?** The app has 31 languages. The list is in [Settings](@settings#language), where you also change the language.
 
 **How do I report a problem or ask for a feature?** Open an issue on [GitHub](@issues). Please do not include private information in it.
 

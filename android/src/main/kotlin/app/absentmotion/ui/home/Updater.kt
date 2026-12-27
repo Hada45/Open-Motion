@@ -1,5 +1,6 @@
 package app.absentmotion.ui.home
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import app.absentmotion.globalState
 import android.app.PendingIntent
@@ -19,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
+import androidx.profileinstaller.DeviceProfileWriter
+import androidx.profileinstaller.ProfileInstaller
 import app.absentmotion.R
 import app.absentmotion.export.formatBytes
 import app.absentmotion.library.writeAtomically
@@ -37,9 +40,12 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 internal sealed interface UpdateStep {
     data object Idle : UpdateStep
@@ -88,6 +94,30 @@ internal fun installerFailure(status: Int, size: Long): UpdateFailure? = when (s
 }
 
 internal const val AUTO_BLOCKER_TRIES = 2
+
+@SuppressLint("RestrictedApi")
+internal fun startProfile(app: Context, apk: File): ByteArray? {
+    if (Build.VERSION.SDK_INT < 28) return null
+    val made = File(app.cacheDir, "update.prof")
+    return try {
+        made.delete()
+        val info = app.packageManager.getPackageArchiveInfo(apk.path, 0)?.applicationInfo ?: return null
+        info.sourceDir = apk.path
+        info.publicSourceDir = apk.path
+        val quiet = object : ProfileInstaller.DiagnosticsCallback {
+            override fun onDiagnosticReceived(code: Int, data: Any?) = Unit
+            override fun onResultReceived(code: Int, data: Any?) = Unit
+        }
+        val writer = DeviceProfileWriter(app.packageManager.getResourcesForApplication(info).assets, Runnable::run, quiet, "base.apk", "dexopt/baseline.prof", "dexopt/baseline.profm", made)
+        if (!writer.deviceAllowsProfileInstallerAotWrites() || !writer.read().transcodeIfNeeded().write()) return null
+        ByteArrayOutputStream().also { out -> ZipOutputStream(out).use { it.putNextEntry(ZipEntry("primary.prof")); it.write(made.readBytes()) } }.toByteArray()
+    } catch (e: Exception) {
+        Log.i("AMUpdate", "no start profile: $e")
+        null
+    } finally {
+        made.delete()
+    }
+}
 
 internal data class InstallTries(val installed: String, val version: String, val failed: Int = 0, val open: Boolean = false)
 
@@ -207,6 +237,8 @@ internal object Updater {
     @Volatile private var generation = 0
     var calm: () -> Boolean = { false }
     @Volatile private var session = -1
+    @Volatile private var profiled = false
+    private var plain = false
     private var awaitingSettings = false
     private var flow: File? = null
     private const val ACTION = "app.absentmotion.UPDATE_STATUS"
@@ -514,8 +546,9 @@ internal object Updater {
         if (!resuming && (version == null || isNewer(version, Updates.installed(app)) != true || files.stale(now))) files.dir.listFiles()?.forEach { it.delete() }
     }
 
-    private fun commit(app: Context, release: Release) {
+    private fun commit(app: Context, release: Release, plainOnly: Boolean = false) {
         val apk = release.apk ?: return
+        plain = plainOnly
         clearNotice(app)
         val mine = ++generation
         val silent = Build.VERSION.SDK_INT >= 31 && calm() && NotificationManagerCompat.from(app).areNotificationsEnabled()
@@ -570,6 +603,9 @@ internal object Updater {
                     }
                 }
                 if (hex(digest.digest()) != sha256) throw UpdateProblem(UpdateFailure.Checksum)
+                val profile = if (plain) null else startProfile(app, file)
+                profiled = profile != null
+                if (profile != null) session.openWrite("base.dm", 0, profile.size.toLong()).use { it.write(profile); session.fsync(it) }
                 if (!wanted()) throw CancellationException("update cancelled")
                 val intent = Intent(app, UpdateReceiver::class.java).setAction(ACTION).setPackage(app.packageName)
                 val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
@@ -606,6 +642,8 @@ internal object Updater {
         val file = tries(context)
         val ended = readTries(file)?.let { tryEnded(it, status, message) }
         writeTries(file, ended)
+        val release = (step as UpdateStep.Installing).release
+        if (status == PackageInstaller.STATUS_FAILURE_INVALID && profiled) return commit(context, release, plainOnly = true)
         on(UpdateEvent.Answer(status, autoBlocker(Build.MANUFACTURER, ended, status, message)))
     }
 

@@ -19,6 +19,8 @@ import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.FreehandMode
+import app.absentmotion.editor.toggleMaskBrush
+import app.absentmotion.editor.paintOnLayer
 import app.absentmotion.model.DrawTool
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
@@ -161,6 +163,37 @@ class DeskMaskBrushTest {
                 editor.undo()
                 assertEquals("one undo takes the cut back", 1, editor.scene.layers.size)
             }
+            runBlocking { app.closeEditor() }
+        }
+    }
+
+    @Test fun theBrushRingFollowsTheMouseAfterSwitchingToTheMask() {
+        runSkikoComposeUiTest(size = Size(1280f, 800f)) {
+            val app = DeskAppState()
+            setContent { DeskApp(app) }
+            val id = app.store.create(scene(shape(extra = ""))).also { created += app to it }
+            runBlocking { app.openNow(id) }
+            waitUntil(timeoutMillis = 30_000) { app.engine.frame != null }
+            mainClock.advanceTimeBy(1000)
+            val editor = app.editor!!
+            runOnIdle { editor.selectedId = 1; editor.paintOnLayer() }
+            mainClock.advanceTimeBy(500)
+            fun ringAt(at: Offset): Boolean {
+                runOnIdle { (editor.drawing as FreehandMode).resize(40f) }
+                mainClock.advanceTimeBy(1500)
+                onRoot().performMouseInput { moveTo(at) }
+                mainClock.advanceTimeBy(100)
+                waitForIdle()
+                val image = onAllNodes(isRoot()).onFirst().captureToImage().toAwtImage()
+                val white = (-60..60).sumOf { dy -> (-60..60).count { dx -> rgb(image.getRGB(at.x.toInt() + dx, at.y.toInt() + dy)).let { (r, g, b) -> r > 120 && g > 120 && b > 120 } } }
+                return white > 40
+            }
+            val c = DeskPreviewBounds.bounds.center
+            assertTrue("ring while painting", ringAt(c - Offset(70f, 0f)))
+            runOnIdle { editor.toggleMaskBrush() }
+            mainClock.advanceTimeBy(500)
+            assertEquals(StrokeTarget.Mask, (editor.drawing as FreehandMode).target)
+            assertTrue("ring while masking", ringAt(c + Offset(70f, 0f)))
             runBlocking { app.closeEditor() }
         }
     }

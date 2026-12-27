@@ -1,5 +1,6 @@
 package app.absentmotion.ui.editor
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,13 +27,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -83,6 +84,28 @@ internal class MeterBallistics {
     }
 }
 
+internal class MasterLevels(private val mix: LiveMix) {
+    val left = MeterBallistics()
+    val right = MeterBallistics()
+    var highest by mutableFloatStateOf(mix.highest)
+        private set
+
+    suspend fun follow(playing: Boolean) {
+        if (playing) mix.restart()
+        var last = withFrameNanos { it }
+        var after = 0f
+        while (playing || after < 0.5f || left.moving || right.moving) {
+            val now = withFrameNanos { it }
+            val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f)
+            last = now
+            if (!playing) after += dt
+            left.step(if (playing) mix.masterLeft else 0f, dt)
+            right.step(if (playing) mix.masterRight else 0f, dt)
+            highest = mix.highest
+        }
+    }
+}
+
 internal fun meterStart(width: Dp, height: Dp, reserveEnd: Dp, sceneWidth: Int, sceneHeight: Int): Dp {
     val free = width - minOf(reserveEnd, width / 2)
     val canvas = sceneWidth * minOf(free.value / sceneWidth, height.value / sceneHeight)
@@ -98,7 +121,7 @@ internal fun MasterMeter(state: EditorState, reserveEnd: Dp, modifier: Modifier 
         MeterReadout(
             state, mix,
             Modifier.align(Alignment.TopStart).padding(start = start, top = 72.dp).width(StripWidth).height((maxHeight - 84.dp).coerceIn(80.dp, 240.dp))
-                .clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(vertical = 6.dp),
+                .graphicsLayer(shape = RoundedCornerShape(6.dp), clip = true).background(Color.Black.copy(alpha = 0.45f)).padding(vertical = 6.dp),
             bar = 4.dp, labelSize = 8.sp, decimals = 0,
         )
     }
@@ -114,28 +137,13 @@ internal fun DeskMasterMeter(state: EditorState, height: Dp, modifier: Modifier 
 
 @Composable
 private fun MeterReadout(state: EditorState, mix: LiveMix, modifier: Modifier, bar: Dp, labelSize: TextUnit, decimals: Int) {
-    val left = remember { MeterBallistics() }
-    val right = remember { MeterBallistics() }
-    var highest by remember(mix) { mutableFloatStateOf(mix.highest) }
+    val levels = remember(mix) { MasterLevels(mix) }
     val playing = state.playing
-    LaunchedEffect(mix, playing) {
-        if (playing) mix.restart()
-        var last = withFrameNanos { it }
-        var after = 0f
-        while (playing || after < 0.5f || left.moving || right.moving) {
-            val now = withFrameNanos { it }
-            val dt = ((now - last) / 1e9f).coerceIn(0f, 0.1f)
-            last = now
-            if (!playing) after += dt
-            left.step(if (playing) mix.masterLeft else 0f, dt)
-            right.step(if (playing) mix.masterRight else 0f, dt)
-            highest = mix.highest
-        }
-    }
+    LaunchedEffect(levels, playing) { levels.follow(playing) }
     val label = stringResource(R.string.meter_master)
     Column(modifier.fillMaxWidth().semantics { contentDescription = label }, horizontalAlignment = Alignment.CenterHorizontally) {
-        ChannelMeter(left, right, Modifier.weight(1f), bar = bar, labelSize = labelSize)
-        Text(MeterBallistics.decibels(highest, decimals), Modifier.padding(top = 4.dp).wrapContentWidth(unbounded = true), color = Am.OnDark, fontSize = (labelSize.value + 1f).sp, style = Digits, maxLines = 1, softWrap = false)
+        ChannelMeter(levels.left, levels.right, Modifier.weight(1f), bar = bar, labelSize = labelSize)
+        Text(MeterBallistics.decibels(levels.highest, decimals), Modifier.padding(top = 4.dp).wrapContentWidth(unbounded = true), color = Am.OnDark, fontSize = (labelSize.value + 1f).sp, style = Digits, maxLines = 1, softWrap = false)
         Text("dB", color = Am.OnDarkDim, fontSize = labelSize, maxLines = 1, softWrap = false)
     }
 }
@@ -157,20 +165,21 @@ private fun ChannelMeter(l: MeterBallistics, r: MeterBallistics, modifier: Modif
 
 @Composable
 private fun Bar(meter: MeterBallistics, modifier: Modifier) {
-    val well = Am.Deepest
     Spacer(modifier.drawWithCache {
-        val ramp = Brush.verticalGradient(0f to MixRed, 0.3f to MixYellow, 1f to MixGreen, startY = 0f, endY = size.height)
-        val corner = CornerRadius(2.dp.toPx())
-        val tick = 2.dp.toPx()
-        val cap = 3.dp.toPx()
-        onDrawBehind {
-            val h = size.height
-            drawRoundRect(well, cornerRadius = corner)
-            val shown = meter.shown
-            if (shown > 0f) drawRect(ramp, Offset(0f, h * (1f - shown)), Size(size.width, h * shown))
-            val peak = meter.peak
-            if (peak > 0f) drawRect(Color.White.copy(alpha = 0.7f), Offset(0f, (h * (1f - peak)).coerceIn(0f, h - tick)), Size(size.width, tick))
-            if (meter.clip > 0f) drawRect(MixRed, Offset.Zero, Size(size.width, cap))
-        }
+        val ramp = meterBarRamp(size.height)
+        onDrawBehind { drawMeterBar(meter, ramp) }
     })
+}
+
+internal fun meterBarRamp(height: Float): Brush = Brush.verticalGradient(0f to MixRed, 0.3f to MixYellow, 1f to MixGreen, startY = 0f, endY = height)
+
+internal fun DrawScope.drawMeterBar(meter: MeterBallistics, ramp: Brush) {
+    val h = size.height
+    val tick = 2.dp.toPx()
+    drawRoundRect(Am.Deepest, cornerRadius = CornerRadius(2.dp.toPx()))
+    val shown = meter.shown
+    if (shown > 0f) drawRect(ramp, Offset(0f, h * (1f - shown)), Size(size.width, h * shown))
+    val peak = meter.peak
+    if (peak > 0f) drawRect(Color.White.copy(alpha = 0.7f), Offset(0f, (h * (1f - peak)).coerceIn(0f, h - tick)), Size(size.width, tick))
+    if (meter.clip > 0f) drawRect(MixRed, Offset.Zero, Size(size.width, 3.dp.toPx()))
 }

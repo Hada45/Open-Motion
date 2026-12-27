@@ -43,20 +43,7 @@ private fun XmlNode.usesMediaFill(): Boolean = this["fillType"].let { it == null
 
 private val MarkNodes = setOf("media", "facepath", "stabpath")
 
-fun XmlNode.mediaUris(): Set<String> = buildSet {
-    fun walk(n: XmlNode) {
-        if (n.name !in MarkNodes) {
-            if (n.usesMediaFill()) {
-                n["fillImage"]?.let { add(it) }
-                n["fillVideo"]?.let { add(it) }
-            }
-            if (n.name == "spriteFrame") n["uri"]?.let { add(it) }
-            n["src"]?.let { add(it) }
-            n.children.forEach(::walk)
-        }
-    }
-    walk(this@mediaUris)
-}
+fun XmlNode.mediaUris(): Set<String> = scan().uris
 
 fun XmlNode.storedMediaUris(): Set<String> = mediaUris() + buildSet {
     fun walk(node: XmlNode) {
@@ -66,27 +53,18 @@ fun XmlNode.storedMediaUris(): Set<String> = mediaUris() + buildSet {
     walk(this@storedMediaUris)
 }
 
-fun XmlNode.imageUris(): Set<String> = buildSet {
-    fun walk(n: XmlNode) {
-        if (n.name !in MarkNodes) {
-            if (n.usesMediaFill()) n["fillImage"]?.let { add(it) }
-            if (n.name == "spriteFrame") n["uri"]?.let { add(it) }
-            n.children.forEach(::walk)
-        }
+fun XmlNode.imageUris(): Set<String> = scan().images
+
+internal fun Scene.previewImages(timeMs: Int): Set<String> = buildSet {
+    for (track in layerTracks()) {
+        if (track.timeAt(timeMs.toDouble(), true) != null) addAll(track.layer.node.imageUris())
     }
-    walk(this@imageUris)
 }
 
-fun XmlNode.modelUris(): Set<String> = buildSet {
-    fun walk(n: XmlNode) {
-        if (n.name == "model") n.modelKey()?.let(::add)
-        n.children.forEach(::walk)
-    }
-    walk(this@modelUris)
-}
+fun XmlNode.modelUris(): Set<String> = scan().models
 
 fun XmlNode.modelKey(): String? = this["src"]?.let { src ->
-    app.absentmotion.media.modelKey(src, this["pose"], children.mapNotNull { m -> if (m.name == "material") m["index"]?.let { i -> m["picture"]?.let { i to it } } else null })
+    app.absentmotion.media.modelKey(src, this["pose"], children.mapNotNull { m -> if (m.name == "material") m["index"]?.let { i -> m["picture"]?.let { i to it } } else null }, this["look"])
 }
 
 internal class EngineSceneWalk(
@@ -97,23 +75,44 @@ internal class EngineSceneWalk(
 )
 
 internal fun XmlNode.walkForEngine(): EngineSceneWalk {
-    val fonts = LinkedHashSet<String>()
-    val images = LinkedHashSet<String>()
-    val models = LinkedHashSet<String>()
-    fun walk(n: XmlNode) {
-        if (n.name in MarkNodes) return
-        if (n.name == "text") fonts += (n["font"] ?: "")
-        if (n.name == "model") n.modelKey()?.let { models += it }
-        if (n.usesMediaFill()) n["fillImage"]?.let { images += it }
-        if (n.name == "spriteFrame") n["uri"]?.let { images += it }
-        n.children.forEach(::walk)
+    val found = scan()
+    return EngineSceneWalk(found.fonts.toList(), found.images, found.models, children.filter { it.name == "media" }.map(::MediaDeclaration))
+}
+
+internal class MediaScan(val uris: Set<String>, val fonts: Set<String>, val images: Set<String>, val models: Set<String>)
+
+private val NoScan = MediaScan(emptySet(), emptySet(), emptySet(), emptySet())
+
+private fun XmlNode.scan(): MediaScan = scanCache ?: gatherScan().also { scanCache = it }
+
+private fun XmlNode.gatherScan(): MediaScan {
+    if (name in MarkNodes) return NoScan
+    val uris = ArrayList<String>(2)
+    val images = ArrayList<String>(1)
+    if (usesMediaFill()) {
+        this["fillImage"]?.let { uris += it; images += it }
+        this["fillVideo"]?.let { uris += it }
     }
-    walk(this)
-    return EngineSceneWalk(fonts.toList(), images, models, children.filter { it.name == "media" }.map(::MediaDeclaration))
+    if (name == "spriteFrame") this["uri"]?.let { uris += it; images += it }
+    this["src"]?.let { uris += it }
+    val inner = children.map { it.scan() }
+    val found = MediaScan(
+        union(uris, inner.map { it.uris }),
+        union(if (name == "text") listOf(this["font"] ?: "") else emptyList(), inner.map { it.fonts }),
+        union(images, inner.map { it.images }),
+        union(if (name == "model") listOfNotNull(modelKey()) else emptyList(), inner.map { it.models }),
+    )
+    return if (found.uris.isEmpty() && found.fonts.isEmpty() && found.images.isEmpty() && found.models.isEmpty()) NoScan else found
+}
+
+private fun union(own: List<String>, inner: List<Set<String>>): Set<String> {
+    val more = inner.filter { it.isNotEmpty() }
+    if (own.isEmpty() && more.size <= 1) return more.firstOrNull() ?: emptySet()
+    return LinkedHashSet(own).also { found -> more.forEach { found += it } }
 }
 
 fun XmlNode.mapMediaUris(change: (String) -> String): XmlNode {
-    val keys = when (name) { in MarkNodes, "spriteFrame" -> listOf("uri"); "ai" -> listOf("original", "result"); else -> listOf("fillImage", "fillVideo", "src") }
+    val keys = if (name in MarkNodes) listOf("uri") else listOf("fillImage", "fillVideo", "src") + when (name) { "spriteFrame" -> listOf("uri"); "ai" -> listOf("original", "result"); else -> emptyList() }
     val self = keys.fold(this) { node, key -> node[key]?.let { node.with(key, change(it)) } ?: node }
     return self.copy(children = children.map { it.mapMediaUris(change) })
 }

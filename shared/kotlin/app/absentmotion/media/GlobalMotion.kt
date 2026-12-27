@@ -121,10 +121,10 @@ internal class MotionFrame(luma: LumaFrame) {
         return floatArrayOf(step[0] / previous.width, step[1] / previous.width, step[2])
     }
 
-    private fun follow(previous: MotionFrame, x: Float, y: Float): FloatArray? {
-        val top = minOf(levels.size, previous.levels.size) - 1
-        var dx = 0f
-        var dy = 0f
+    fun follow(previous: MotionFrame, x: Float, y: Float, guessX: Float = 0f, guessY: Float = 0f, most: Int = LEVELS): FloatArray? {
+        val top = minOf(levels.size, previous.levels.size, most) - 1
+        var dx = guessX / (1 shl top)
+        var dy = guessY / (1 shl top)
         val size = 2 * WINDOW + 1
         val t = FloatArray(size * size)
         val tx = FloatArray(size * size)

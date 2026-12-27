@@ -67,9 +67,9 @@ import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.sin
 
-private enum class BrushSource(val label: Int) { All(R.string.font_source_all), BuiltIn(R.string.brushes_builtin), Installed(R.string.brushes_installed), Community(R.string.home_tab_community) }
+internal enum class BrushSource(val label: Int) { All(R.string.font_source_all), BuiltIn(R.string.brushes_builtin), Installed(R.string.brushes_installed), Community(R.string.home_tab_community) }
 
-private sealed class BrushEntry(val key: String) {
+internal sealed class BrushEntry(val key: String) {
     class BuiltIn(val preset: BrushPreset) : BrushEntry("preset:${preset.name}")
     class Installed(val brush: CustomBrush) : BrushEntry("brush:${brush.id}")
     class Shared(val item: CommunityItem) : BrushEntry("community:${item.name}")
@@ -85,7 +85,7 @@ private val Reasons = mapOf(
 internal fun brushFailureLines(failures: List<Pair<String, BrushProblem>>): String =
     failures.joinToString("\n") { (name, problem) -> AppText.get(R.string.font_import_reason_line, name, AppText.get(Reasons.getValue(problem))) }
 
-private class Failure(val title: Int, val lines: String)
+internal class Failure(val title: Int, val lines: String)
 
 private val previewLock = Mutex()
 private val previews = HashMap<Any, ImageBitmap>()
@@ -103,13 +103,34 @@ internal suspend fun brushPreview(engine: EngineThread, key: String, look: Brush
         .withStroke(Stroke(points, color, DrawTool.Brush, 40f, hardness, look)).withBrushImages(images)
     val scene = XmlNode("scene", mapOf("width" to "1", "height" to "1"), listOf(layer.node))
     val side = 300
-    val bitmap = runCatching { engine.shapeIcon(scene.toXml(), side, color) }.getOrNull() ?: return null
+    val bitmap = runCatching { engine.shapeIcon(scene, side, color) }.getOrNull() ?: return null
     val cropped = android.graphics.Bitmap.createBitmap(bitmap, 0, side / 3, side, side / 3).asImageBitmap()
     synchronized(previews) {
         if (previews.size > 300) previews.clear()
         previews[cacheKey] = cropped
     }
     cropped
+}
+
+internal suspend fun communityBrushItems(client: CommunityClient): List<CommunityItem>? =
+    runCatching { runInterruptible(Dispatchers.IO) { client.index().items.filter { it.kind == CommunityKind.Brush } } }.getOrNull()
+
+internal suspend fun communityBrush(client: CommunityClient, item: CommunityItem): CustomBrush? =
+    runCatching { runInterruptible(Dispatchers.IO) { CustomBrush.decode(client.download(item).readBytes()) } }.getOrNull()
+
+internal suspend fun importBrushes(library: BrushLibrary, uris: List<android.net.Uri>): Pair<List<CustomBrush>, Failure?> {
+    val results = uris.map { library.import(it) }
+    val added = results.flatMap { it.brushes }
+    val failures = results.flatMap { it.failures }
+    return added to if (failures.isNotEmpty()) Failure(if (added.isEmpty()) R.string.brushes_import_failed_title else R.string.brushes_import_some_failed_title, brushFailureLines(failures)) else null
+}
+
+internal suspend fun takeSharedBrush(client: CommunityClient, library: BrushLibrary, item: CommunityItem): Pair<CustomBrush?, Failure?> {
+    val brush = runCatching {
+        runInterruptible(Dispatchers.IO) { CustomBrush.decode(client.download(item).readBytes()).copy(name = item.title.ifEmpty { item.name }, creator = item.creator) }
+    }.getOrNull() ?: return null to Failure(R.string.brushes_import_failed_title, AppText.get(R.string.font_import_reason_line, item.title, AppText.get(R.string.brush_reason_unreadable)))
+    val problems = withContext(Dispatchers.IO) { if (library.has(brush)) emptyList() else library.add(listOf(brush)) }
+    return if (problems.isNotEmpty()) null to Failure(R.string.brushes_import_failed_title, brushFailureLines(problems)) else brush to null
 }
 
 @Composable
@@ -135,18 +156,16 @@ internal fun BrushBrowser(engine: EngineThread, mode: FreehandMode, onClose: () 
     LaunchedEffect(allowed, wantsCommunity, attempt) {
         if (!allowed || !wantsCommunity || community != null) return@LaunchedEffect
         communityFailed = false
-        community = runCatching { runInterruptible(Dispatchers.IO) { client.index().items.filter { it.kind == CommunityKind.Brush } } }.getOrNull()
+        community = communityBrushItems(client)
         communityFailed = community == null
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isEmpty()) return@rememberLauncherForActivityResult
         scope.launch {
             importing = true
-            val results = uris.map { library.import(it) }
+            val (added, problem) = importBrushes(library, uris)
             importing = false
-            val added = results.flatMap { it.brushes }
-            val failures = results.flatMap { it.failures }
-            if (failures.isNotEmpty()) failure = Failure(if (added.isEmpty()) R.string.brushes_import_failed_title else R.string.brushes_import_some_failed_title, brushFailureLines(failures))
+            if (problem != null) failure = problem
             added.firstOrNull()?.let { mode.choose(it) }
             if (added.isNotEmpty()) source = BrushSource.Installed
         }
@@ -161,14 +180,10 @@ internal fun BrushBrowser(engine: EngineThread, mode: FreehandMode, onClose: () 
         if (adding != null) return
         adding = item.name
         scope.launch {
-            val brush = runCatching {
-                runInterruptible(Dispatchers.IO) { CustomBrush.decode(client.download(item).readBytes()).copy(name = item.title.ifEmpty { item.name }, creator = item.creator) }
-            }.getOrNull()
+            val (brush, problem) = takeSharedBrush(client, library, item)
             adding = null
-            if (brush == null) { failure = Failure(R.string.brushes_import_failed_title, AppText.get(R.string.font_import_reason_line, item.title, AppText.get(R.string.brush_reason_unreadable))); return@launch }
-            val problems = withContext(Dispatchers.IO) { if (library.has(brush)) emptyList() else library.add(listOf(brush)) }
-            if (problems.isNotEmpty()) failure = Failure(R.string.brushes_import_failed_title, brushFailureLines(problems))
-            else { mode.choose(brush); onClose() }
+            if (problem != null) failure = problem
+            else if (brush != null) { mode.choose(brush); onClose() }
         }
     }
     Box(Modifier.fillMaxSize().background(Am.PanelInset)) {
@@ -194,7 +209,7 @@ internal fun BrushBrowser(engine: EngineThread, mode: FreehandMode, onClose: () 
                     }
                     val shared = entry as? BrushEntry.Shared
                     val brush by produceState<CustomBrush?>((entry as? BrushEntry.Installed)?.brush, entry.key) {
-                        if (shared != null) value = runCatching { runInterruptible(Dispatchers.IO) { CustomBrush.decode(client.download(shared.item).readBytes()) } }.getOrNull()
+                        if (shared != null) value = communityBrush(client, shared.item)
                     }
                     val preview by produceState<ImageBitmap?>(null, entry.key, brush, ink) {
                         value = when (entry) {

@@ -36,6 +36,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,10 +65,10 @@ import kotlin.math.roundToInt
 import app.absentmotion.ui.editor.panels.sliderSemantics
 import app.absentmotion.ui.HoldName
 
-private val VolumeGreen get() = Am.AccentLit
-private val VolumeBoost get() = Am.Gold
+internal val VolumeGreen get() = Am.AccentLit
+internal val VolumeBoost get() = Am.Gold
 private val TrackOff get() = Am.Well
-private val ValueBox get() = Am.PanelInset
+internal val ValueBox get() = Am.PanelInset
 private val SliderPad = 45.px
 private val ThumbRadius = 5.9.dp
 private val BarShape = RoundedCornerShape(4.dp)
@@ -144,7 +146,10 @@ private fun VolumeMain(state: EditorState, layer: Layer, modifier: Modifier, ope
                         state.setGain(values[0].coerceIn(0f, MAX_GAIN * 100) / 100f)
                     }
                 }, Alignment.Center) {
-                    Text("$percent%", color = if (percent > 100) VolumeBoost else Am.OnDark, fontSize = 14.sp, maxLines = 1)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("$percent%", color = if (percent > 100) VolumeBoost else Am.OnDark, fontSize = 14.sp, maxLines = 1)
+                        Text(MeterBallistics.decibels(layer.gain, 1) + " dB", color = Am.OnDark.copy(alpha = 0.6f), fontSize = 10.sp, maxLines = 1)
+                    }
                 }
             }
         }
@@ -153,36 +158,40 @@ private fun VolumeMain(state: EditorState, layer: Layer, modifier: Modifier, ope
 
 @Composable
 private fun VolumeSlider(percent: Int, state: EditorState, modifier: Modifier) {
-    Canvas(modifier.sliderSemantics(percent / 100f, 0f..MAX_GAIN) { state.setGain((it * 100).roundToInt() / 100f, "gain"); state.endGesture() }.pointerInput(state) {
-        awaitEachGesture {
-            val down = awaitFirstDown()
-            fun update(x: Float) {
-                val pad = SliderPad.toPx()
-                val fraction = ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                state.setGain(fractionToGain(fraction), "gain")
-            }
-            down.consume()
-            update(down.position.x)
-            try {
-                do {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (change.pressed) { change.consume(); update(change.position.x) }
-                } while (event.changes.any { it.pressed })
-            } finally { state.endGesture() }
+    Canvas(modifier.sliderSemantics(percent / 100f, 0f..MAX_GAIN) { state.setGain((it * 100).roundToInt() / 100f, "gain"); state.endGesture() }.pointerInput(state) { volumeGestures(state) }) { drawVolumeSlider(percent) }
+}
+
+internal suspend fun PointerInputScope.volumeGestures(state: EditorState) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        fun update(x: Float) {
+            val pad = SliderPad.toPx()
+            val fraction = ((x - pad) / (size.width - 2 * pad).coerceAtLeast(1f)).coerceIn(0f, 1f)
+            state.setGain(fractionToGain(fraction), "gain")
         }
-    }) {
-        val pad = SliderPad.toPx()
-        val cy = size.height / 2
-        val span = (size.width - 2 * pad).coerceAtLeast(1f)
-        val unityX = pad + span * 0.5f
-        val x = pad + span * gainToFraction(percent / 100f)
-        val thickness = 6.px.toPx()
-        drawLine(TrackOff, Offset(pad, cy), Offset(size.width - pad, cy), thickness, StrokeCap.Round)
-        drawLine(Am.OnDark.copy(alpha = 0.35f), Offset(unityX, cy - 6.dp.toPx()), Offset(unityX, cy + 6.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
-        val normalEnd = minOf(x, unityX)
-        if (normalEnd > pad) drawLine(VolumeGreen, Offset(pad, cy), Offset(normalEnd, cy), thickness, StrokeCap.Round)
-        if (x > unityX) drawLine(VolumeBoost, Offset(unityX, cy), Offset(x, cy), thickness, StrokeCap.Round)
-        drawCircle(if (percent > 100) VolumeBoost else VolumeGreen, ThumbRadius.toPx(), Offset(x, cy))
+        down.consume()
+        update(down.position.x)
+        try {
+            do {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (change.pressed) { change.consume(); update(change.position.x) }
+            } while (event.changes.any { it.pressed })
+        } finally { state.endGesture() }
     }
+}
+
+internal fun DrawScope.drawVolumeSlider(percent: Int) {
+    val pad = SliderPad.toPx()
+    val cy = size.height / 2
+    val span = (size.width - 2 * pad).coerceAtLeast(1f)
+    val unityX = pad + span * 0.5f
+    val x = pad + span * gainToFraction(percent / 100f)
+    val thickness = 6.px.toPx()
+    drawLine(TrackOff, Offset(pad, cy), Offset(size.width - pad, cy), thickness, StrokeCap.Round)
+    drawLine(Am.OnDark.copy(alpha = 0.35f), Offset(unityX, cy - 6.dp.toPx()), Offset(unityX, cy + 6.dp.toPx()), 1.5.dp.toPx(), StrokeCap.Round)
+    val normalEnd = minOf(x, unityX)
+    if (normalEnd > pad) drawLine(VolumeGreen, Offset(pad, cy), Offset(normalEnd, cy), thickness, StrokeCap.Round)
+    if (x > unityX) drawLine(VolumeBoost, Offset(unityX, cy), Offset(x, cy), thickness, StrokeCap.Round)
+    drawCircle(if (percent > 100) VolumeBoost else VolumeGreen, ThumbRadius.toPx(), Offset(x, cy))
 }

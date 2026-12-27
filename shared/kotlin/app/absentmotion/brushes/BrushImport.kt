@@ -40,6 +40,9 @@ fun importBrushes(fileName: String, bytes: ByteArray, decode: (ByteArray) -> Pic
     } catch (_: OutOfMemoryError) {
         failures += fileName to BrushProblem.TooLarge
         emptyList()
+    } catch (_: StackOverflowError) {
+        failures += fileName to BrushProblem.Damaged
+        emptyList()
     } catch (_: Exception) {
         failures += fileName to BrushProblem.Damaged
         emptyList()
@@ -68,6 +71,7 @@ private class BrushReader(val fileName: String, val decode: (ByteArray) -> Pictu
     }
 
     private fun zip(bytes: ByteArray, name: String, depth: Int): List<CustomBrush> {
+        if (depth > 2) throw BrushImportError(BrushProblem.NotBrush)
         val entries = LinkedHashMap<String, ByteArray>()
         ZipInputStream(bytes.inputStream()).use { zip ->
             var total = 0L

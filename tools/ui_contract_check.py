@@ -39,7 +39,7 @@ def english(key):
 
 class UiContracts(unittest.TestCase):
     def test_export_rechecks_storage_on_retry_and_resume(self):
-        text = source('ui/export/ExportScreen.kt')
+        text = source('ui/export/ExportSession.kt')
         self.assertIn('phase, refreshSpace, exporter', text)
         self.assertIn('if (event == Lifecycle.Event.ON_RESUME) refreshSpace++', text)
         self.assertIn('(space ?: exporter.storage(kind, selectedSettings)).availableBytes', text)
@@ -48,7 +48,7 @@ class UiContracts(unittest.TestCase):
         self.assertIn('bytesNeeded(AiSmooth.downloadBytes(fetching))', text)
 
     def test_export_probes_missing_media_inside_the_export_job_on_io(self):
-        before, job = source('ui/export/ExportScreen.kt').split('val job = app.absentmotion.platform.exportScope(scope).launch {', 1)
+        before, job = source('ui/export/ExportSession.kt').split('val job = app.absentmotion.platform.exportScope(scope).launch {', 1)
         self.assertNotIn('openAssetFileDescriptor', before)
         self.assertIn('val missing = withContext(Dispatchers.IO) {', job)
         self.assertIn('AudioClip.of(scene).isNotEmpty()', before)
@@ -81,9 +81,11 @@ class UiContracts(unittest.TestCase):
         self.assertIn('withContext(Dispatchers.IO) { presets.delete(p.id) }', tab)
         self.assertIn('runCatching { if (template) templates.rename(id, name) else presets.rename(id, name) }', tab)
         presets = source('ui/editor/PresetScreen.kt')
-        self.assertIn('value = withContext(Dispatchers.IO) { store.list(runCatching { app.absentmotion.compat.EffectMigration.read(context) }.getOrNull()) }', presets)
-        self.assertIn('withContext(Dispatchers.IO) { runCatching { store.delete(preset.id) }', presets)
-        self.assertEqual(2, presets.count('withContext(Dispatchers.IO) { runCatching { store.rename(preset.id, title) }'))
+        self.assertIn('withContext(Dispatchers.IO) { store.list(runCatching { app.absentmotion.compat.EffectMigration.read(context) }.getOrNull()) }', presets)
+        self.assertIn('withContext(Dispatchers.IO) { runCatching { store.delete(id) }', presets)
+        self.assertIn('withContext(Dispatchers.IO) { runCatching { store.rename(id, title) }', presets)
+        self.assertEqual(2, presets.count('renamePresetReported(store, context, preset.id, title)'))
+        self.assertEqual(1, presets.count('deletePresetReported(store, context, preset.id)'))
 
     def test_playback_clock_restarts_when_preset_changes(self):
         text = source('ui/editor/PresetScreen.kt')
@@ -149,11 +151,11 @@ class UiContracts(unittest.TestCase):
 
     def test_camera_ruler_accumulates_scaled_deltas(self):
         text = source('ui/editor/panels/CameraPanel.kt')
-        self.assertIn('write(Angle, true) { it + d * Angle.perDp }', text)
+        self.assertIn('write(CameraAngle, true) { it + d * CameraAngle.perDp }', text)
         self.assertIn('writeZoom(true) { it + d * size / 200f }', text)
         self.assertIn('write(f, true) { it + d * f.perDp }', text)
         self.assertIn('{ l -> l.withValue(f.ref, formatNumber(value(l.number(f)).coerceIn(f.min, f.max))) }', text)
-        self.assertNotIn('layer.number(Angle) + it', text)
+        self.assertNotIn('layer.number(CameraAngle) + it', text)
         self.assertNotIn('layer.number(f) + it', text)
 
     def test_offscreen_video_skips_decoder_setup(self):
@@ -163,7 +165,7 @@ class UiContracts(unittest.TestCase):
 
     def test_camera_selection_resets_transform_tabs(self):
         self.assertIn('if (oldKind != newKind) transformTab = 0', source('editor/EditorState.kt'))
-        self.assertIn('val shown = state.transformTab.takeIf(usableTab) ?: 0', source('ui/editor/LayerTools.kt'))
+        self.assertIn('val shown = state.transformTab.takeIf { transformTabUsable(state, layer, it) } ?: 0', source('ui/editor/LayerTools.kt'))
 
     def test_animation_button_floats_over_the_preview_in_both_layouts(self):
         tools = source('ui/editor/LayerTools.kt')
@@ -206,8 +208,8 @@ class UiContracts(unittest.TestCase):
         reset = source('editor/EditorActions.kt').split('internal fun Scene.resetTransform', 1)[1].split('\nfun EditorState.toggleKeyframe', 1)[0]
         for tab, ref in [(1, 'PropRef.Rotation'), (2, 'PropRef.Scale'), (3, 'PropRef.Tilt')]:
             self.assertTrue(any(line.strip().startswith(f'{tab} -> ') and f'resetValue({ref}' in line for line in reset.splitlines()))
-        self.assertIn('val usableTab: (Int) -> Boolean = { i -> i <= SIZE_TAB || selected.kind != "camera" || (i == TILT_TAB && state.scene.depthOrder) }', text)
-        self.assertIn('val usable = usableTab(i)', text)
+        self.assertIn('tab: Int) = tab <= SIZE_TAB || layer.kind != "camera" || (tab == TILT_TAB && state.scene.depthOrder)', text)
+        self.assertIn('val usable = transformTabUsable(state, selected, i)', text)
         self.assertIn('val pivotShown = i == 0 && canPivot && shown == PIVOT_TAB', text)
         self.assertIn('PanelIcon(icon, tint, size = 17.dp)\n                    Text(\n                        stringResource(names[if (pivotShown) PIVOT_TAB else i])', text)
         self.assertIn('2 -> if (layer.kind == "camera") CameraSizeTab(state, layer) else SizeTab(state, layer)', source('ui/editor/panels/MoveTransformPanel.kt'))
@@ -248,7 +250,7 @@ class UiContracts(unittest.TestCase):
 
     def test_scale_handles_guard_collapsed_axes(self):
         text = source('ui/editor/Preview.kt')
-        guard = 'handleScale(handle, startQuad, pivot, position + handleGrab, startLayer.scale, 8.dp.toPx()) ?: continue'
+        guard = 'handleScale(handle, box, pivot, now, startLayer.scale, reach) ?: continue'
         self.assertIn(guard, text)
         self.assertLess(text.index(guard), text.index('state.editSelected(key = "preview-handle") { it.withTransform("scale"'))
         self.assertIn('if (grabbed.getDistance() < reach) return null', text)

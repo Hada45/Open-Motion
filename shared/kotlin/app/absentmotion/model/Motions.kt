@@ -62,6 +62,8 @@ private val EaseOut = Easing("cubicBezier", listOf(0.22f, 1f, 0.36f, 1f))
 internal val EaseInOut = Easing("cubicBezier", listOf(0.42f, 0f, 0.58f, 1f))
 private val Overshoot = Easing("cubicBezier", listOf(0.34f, 1.56f, 0.64f, 1f))
 private val Whip = Easing("cubicBezier", listOf(0.8f, 0f, 0.2f, 1f))
+private val Snap = Easing("cubicBezier", listOf(0.16f, 1f, 0.3f, 1f))
+private val EaseSine = Easing("cubicBezier", listOf(0.39f, 0.575f, 0.565f, 1f))
 private val Bouncy = Easing("bounce", listOf(0.4f, 0.5f))
 private val Elastic = Easing("elastic", listOf(0.25f, 1f, 0.5f, 1f))
 
@@ -78,6 +80,10 @@ private val ZoomBlurFx = Fx("absent.radialblur", mapOf("zoom" to (0f to 0.375f))
 private val MotionBlurFx = Fx("absent.motionblur", mapOf("tune" to (0f to 1.4f)))
 private val SlideBlurFx = Fx("absent.directionalblur", mapOf("blurLength" to (0f to 180f)), mapOf("angle" to number(0f)))
 private fun FlipFx(turn: Map<String, Pair<Float, Float>>) = Fx("absent.flip", turn, mapOf("shading" to number(0f), "shine" to number(0f)))
+private val MirrorFx = Fx("absent.tiles", emptyMap(), mapOf("mirror" to "true"))
+private fun shakeFx(size: Float, frequency: Float, vararg fixed: Pair<String, String>) = Fx("absent.autoshake", mapOf("magnitude" to (0f to size)), mapOf("frequency" to number(frequency)) + fixed)
+private val Slam = Look("location") { r, _, h, _ -> r.copyOf().also { it[1] += 0.16f * h } }
+private val Wide = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 1.9f, r.getOrElse(1) { r[0] }) }
 private val Stretch = Look("scale") { r, _, _, _ -> floatArrayOf(r[0] * 2.4f, r.getOrElse(1) { r[0] } * 0.55f) }
 
 object Animations {
@@ -194,12 +200,34 @@ object Animations {
                 Fx("absent.autoshake", mapOf("magnitude" to (0f to 70f)), mapOf("frequency" to number(10f))),
                 FlipFx(mapOf("rotX" to (0f to 25f), "rotY" to (0f to -35f))),
             ), MotionCategory.Shake),
+        Motion("slam-shake", R.string.motion_slam_shake, Elastic, listOf(Slam),
+            listOf(shakeFx(70f, 13f, "angle" to number(90f), "slack" to number(0.2f)), MirrorFx, Fx("absent.rgbsplit", mapOf("strength" to (0f to 0.14f)))), MotionCategory.Aggressive),
+        Motion("zoom-shake", R.string.motion_zoom_shake, Overshoot, listOf(scaled(1.28f, 1.28f)),
+            listOf(shakeFx(16f, 16f), MirrorFx, ZoomBlurFx), MotionCategory.Shake),
+        Motion("smooth-shake", R.string.motion_smooth_shake, EaseOut, emptyList(),
+            listOf(shakeFx(90f, 3f, "slack" to number(0.8f)), MirrorFx, MotionBlurFx), MotionCategory.Shake),
+        Motion("side-shake", R.string.motion_side_shake, EaseOut, emptyList(),
+            listOf(shakeFx(150f, 9f, "angle" to number(0f), "slack" to number(0f)), MirrorFx, SlideBlurFx), MotionCategory.Shake),
+        Motion("bounce-shake", R.string.motion_bounce_shake, EaseOut, emptyList(),
+            listOf(shakeFx(130f, 7f, "angle" to number(90f), "slack" to number(0f)), MirrorFx, Fx("absent.directionalblur", mapOf("blurLength" to (0f to 90f)), mapOf("angle" to number(90f)))), MotionCategory.Shake),
+        Motion("depth-shake", R.string.motion_depth_shake, EaseOut, emptyList(),
+            listOf(Fx("absent.autoshake", mapOf("magnitude" to (0f to 20f), "zshake" to (0f to 260f)), mapOf("frequency" to number(9f))), MirrorFx, ZoomBlurFx), MotionCategory.Shake),
+        Motion("tilt-impact", R.string.motion_tilt_impact, Elastic, listOf(turn(-11f), scaled(1.14f, 1.14f)),
+            listOf(MirrorFx, Fx("absent.spinblur", mapOf("sweep" to (0f to 6f)))), MotionCategory.Aggressive),
+        Motion("stutter", R.string.motion_stutter, Easing.Linear, listOf(scaled(1.06f, 1.06f)),
+            listOf(Fx("absent.randomjitter", mapOf("magnitude" to (0f to 46f)), mapOf("frequency" to number(30f))), MirrorFx, Fx("absent.rgbsplit", mapOf("strength" to (0f to 0.2f))),
+                Fx("absent.exposure", mapOf("stops" to (0f to 0.7f)))), MotionCategory.Aggressive),
+        Motion("liquid-wobble", R.string.motion_liquid_wobble, EaseOut, emptyList(),
+            listOf(MirrorFx, Fx("absent.wavewarp", mapOf("magnitude" to (0f to 9f), "phase" to (0f to 6f)), mapOf("spacing" to number(160f)))), MotionCategory.Warp),
+        Motion("pinch-pull", R.string.motion_pinch_pull, Overshoot, listOf(scaled(1.1f, 1.1f)),
+            listOf(MirrorFx, Fx("absent.bulge", mapOf("amount" to (0f to 0.8f)), mapOf("radius" to number(1.2f))), Fx("absent.chromaticzoomblur", mapOf("amount" to (0f to 0.5f)))), MotionCategory.Warp),
     )
 
     val Loops: List<Pair<String, Int>> = listOf(
         "pulse" to R.string.motion_pulse, "wobble" to R.string.motion_wobble, "float" to R.string.motion_float, "rotate" to R.string.motion_rotate,
         "camera-shake" to R.string.motion_camera_shake, "heartbeat" to R.string.motion_heartbeat,
         "flicker" to R.string.motion_flicker, "jitter" to R.string.motion_jitter, "sway" to R.string.motion_sway,
+        "handheld" to R.string.motion_handheld,
     )
 
     fun find(id: String?): Motion? = InOut.firstOrNull { it.id == id }
@@ -212,6 +240,7 @@ object Animations {
             "float" -> Fx("absent.oscillate", emptyMap(), mapOf("angle" to number(90f), "magnitude" to number(0.02f * h), "frequency" to number(hz)))
             "rotate" -> Fx("absent.spin", emptyMap(), mapOf("rpm" to number(60f * hz)))
             "camera-shake" -> Fx("absent.autoshake", emptyMap(), mapOf("magnitude" to number(0.015f * h), "frequency" to number(hz), "slack" to number(0.35f)))
+            "handheld" -> Fx("absent.autoshake", emptyMap(), mapOf("magnitude" to number(0.011f * h), "frequency" to number(0.45f * hz), "slack" to number(0.85f), "zshake" to number(0.02f * h)))
             "heartbeat" -> Fx("absent.pulsesize", emptyMap(), mapOf("shrink" to number(0.88f), "grow" to number(1.18f), "frequency" to number(hz)))
             "flicker" -> Fx("absent.flicker", emptyMap(), mapOf("intensity" to number(0.35f), "speed" to number(2 * hz)))
             "jitter" -> Fx("absent.randomjitter", emptyMap(), mapOf("magnitude" to number(0.012f * h), "frequency" to number(12 * hz)))
@@ -252,16 +281,22 @@ enum class TransitionKind(val id: String, @StringRes val label: Int, val overlap
     SpinWhip("spin-whip", R.string.transition_spin_whip, true),
     GlitchSnap("glitch-snap", R.string.transition_glitch_snap, false),
     FlashCut("flash-cut", R.string.transition_flash_cut, false),
-    SlideBounce("slide-bounce", R.string.transition_slide_bounce, true, Dir.Left);
+    SlideBounce("slide-bounce", R.string.transition_slide_bounce, true, Dir.Left),
+    SeamlessLeft("seamless-left", R.string.transition_seamless_left, false, Dir.Left), SeamlessRight("seamless-right", R.string.transition_seamless_right, false, Dir.Right),
+    SeamlessUp("seamless-up", R.string.transition_seamless_up, false, Dir.Up), SeamlessDown("seamless-down", R.string.transition_seamless_down, false, Dir.Down),
+    SeamlessZoomIn("seamless-zoom-in", R.string.transition_seamless_zoom_in, false), SeamlessZoomOut("seamless-zoom-out", R.string.transition_seamless_zoom_out, false),
+    SeamlessSpin("seamless-spin", R.string.transition_seamless_spin, false), CardTurn("card-turn", R.string.transition_card_turn, false),
+    PinchCut("pinch-cut", R.string.transition_pinch_cut, false), StretchWhip("stretch-whip", R.string.transition_stretch_whip, false),
+    ImpactCut("impact-cut", R.string.transition_impact_cut, false), PeakFlash("peak-flash", R.string.transition_peak_flash, false);
 
     val category: TransitionCategory get() = when (this) {
         CrossDissolve, DipBlack, DipWhite, NoiseDissolve -> TransitionCategory.Basic
-        SlideLeft, SlideRight, SlideUp, SlideDown, PushLeft, PushRight, PushUp, PushDown, SlideBounce -> TransitionCategory.Slide
+        SlideLeft, SlideRight, SlideUp, SlideDown, PushLeft, PushRight, PushUp, PushDown, SlideBounce, SeamlessLeft, SeamlessRight, SeamlessUp, SeamlessDown, StretchWhip -> TransitionCategory.Slide
         WipeRight, WipeLeft, WipeUp, WipeDown, ClockWipe -> TransitionCategory.Wipe
-        ZoomIn, ZoomOut, Spin, ZoomPunch, SpinWhip, Swirl -> TransitionCategory.Zoom
+        ZoomIn, ZoomOut, Spin, ZoomPunch, SpinWhip, Swirl, SeamlessZoomIn, SeamlessZoomOut, SeamlessSpin, CardTurn, PinchCut -> TransitionCategory.Zoom
         Blur, WhipPan -> TransitionCategory.Blur
-        Glow, Flash, FlashCut -> TransitionCategory.Light
-        Shake, WhipPanShake -> TransitionCategory.Shake
+        Glow, Flash, FlashCut, PeakFlash -> TransitionCategory.Light
+        Shake, WhipPanShake, ImpactCut -> TransitionCategory.Shake
         Glitch, GlitchSnap, Pixelate -> TransitionCategory.Glitch
     }
 
@@ -319,6 +354,18 @@ enum class TransitionKind(val id: String, @StringRes val label: Int, val overlap
             SlideBounce -> pair(Bouncy, listOf(slide(dir)), fx = listOf(
                 Fx("absent.directionalblur", mapOf("blurLength" to (0f to 40f)), mapOf("angle" to number(0f))),
             ))
+            SeamlessLeft, SeamlessRight, SeamlessUp, SeamlessDown -> pair(Snap, listOf(slide(dir)), fx = listOf(MirrorFx,
+                Fx("absent.directionalblur", mapOf("blurLength" to (0f to 220f)), mapOf("angle" to number(if (dir.x != 0f) 0f else 90f)))))
+            SeamlessZoomIn -> pair(Snap, listOf(scaled(0.45f, 2.4f)), fx = listOf(MirrorFx, ZoomBlurFx))
+            SeamlessZoomOut -> pair(Snap, listOf(scaled(2.4f, 0.45f)), fx = listOf(MirrorFx, ZoomBlurFx))
+            SeamlessSpin -> pair(Snap, listOf(turn(90f)), fx = listOf(MirrorFx, Fx("absent.spinblur", mapOf("sweep" to (0f to 22f)))))
+            CardTurn -> Motion(id, label, EaseSine, fx = listOf(FlipFx(mapOf("rotY" to (0f to 90f))))) to
+                Motion(id, label, EaseSine, fx = listOf(FlipFx(mapOf("rotY" to (0f to -90f)))))
+            PinchCut -> Motion(id, label, Snap, listOf(scaled(1.5f, 1.5f)), listOf(MirrorFx, Fx("absent.bulge", mapOf("amount" to (0f to 0.9f)), mapOf("radius" to number(1.4f))), ZoomBlurFx)) to
+                Motion(id, label, Snap, listOf(scaled(1.5f, 1.5f)), listOf(MirrorFx, Fx("absent.bulge", mapOf("amount" to (0f to -0.9f)), mapOf("radius" to number(1.4f))), ZoomBlurFx))
+            StretchWhip -> pair(Snap, listOf(slide(dir), Wide), fx = listOf(MirrorFx, Fx("absent.directionalblur", mapOf("blurLength" to (0f to 260f)), mapOf("angle" to number(0f)))))
+            ImpactCut -> pair(Snap, listOf(scaled(1.35f, 1.35f)), fx = listOf(shakeFx(60f, 14f), MirrorFx, ZoomBlurFx, Fx("absent.exposure", mapOf("stops" to (0f to 1.2f)))))
+            PeakFlash -> pair(Snap, listOf(scaled(1.12f, 1.12f)), fx = listOf(Fx("absent.exposure", mapOf("stops" to (0f to 5f))), Fx("absent.lightglow", mapOf("intensity" to (0f to 3f)), mapOf("threshold" to number(0.35f), "blur" to number(90f)))))
         }
     }
 
@@ -351,7 +398,7 @@ fun Scene.mediaLengthMs(layer: Layer): Int =
 
 private fun Fx.node(slot: MotionSlot, t0: Float, t1: Float, ease: String?, inSide: Boolean): XmlNode = XmlNode(
     "effect", linkedMapOf("id" to id, "hidden" to "false", "gen" to slot.xml),
-    fixed.map { (name, value) -> XmlNode("property", linkedMapOf("name" to name, "type" to if (value.startsWith("#")) "color" else "float", "value" to value)) } +
+    fixed.map { (name, value) -> XmlNode("property", linkedMapOf("name" to name, "type" to if (value.startsWith("#")) "color" else if (value == "true") "bool" else "float", "value" to value)) } +
         keyed.map { (name, range) ->
             val (first, second) = if (inSide) range.second to range.first else range
             XmlNode("property", linkedMapOf("name" to name, "type" to "float"))

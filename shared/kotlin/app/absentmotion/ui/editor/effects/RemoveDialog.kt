@@ -36,7 +36,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import android.content.Context
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -96,6 +98,48 @@ private fun RemoveSelection.inView(turn: Int): RemoveSelection = copy(
     strokes = strokes.map { s -> Stroke(s.points.map { (u, v) -> frameToView(u, v, turn) }, s.size) },
 )
 
+internal suspend fun removeOverlay(context: Context, shown: ImageBitmap, selection: RemoveSelection, turn: Int): ImageBitmap? = try {
+    withContext(Dispatchers.Default) {
+        val w = shown.width
+        val h = shown.height
+        val pixels = IntArray(w * h).also { shown.readPixels(it) }
+        val marked = selection.inView(turn).let { if (BackgroundRemoval.missingBytes(context) > 0) it.copy(taps = emptyList()) else it }
+        val alpha = selectionAlpha(context, pixels, w, h, 0, marked)
+        Bitmap.createBitmap(IntArray(w * h) { ((alpha[it].toInt() and 0xFF) * 3 / 5 shl 24) or 0xFF3B30 }, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
+}
+
+internal suspend fun removeEstimate(context: Context, quality: RemoveQuality, image: Boolean, seconds: Double, fps: Float?): Pair<String, Boolean> {
+    val phone = AiDevice.phone(context)
+    val side = strongSide(aiRam(context), app.absentmotion.platform.PlatformFeatures.desktop)
+    val gmac = (if (image) 1.0 else seconds * (fps ?: 30f)) * quality.model.gmacPerMegapixel * side * side / 1e6
+    val estimate = aiEstimate(phone.let { app.absentmotion.ai.AiPhone(it.runtime, it.gpu, it.ramBytes, it.speed, false) }, gmac, null)
+    return (if (image) imageEstimateText(estimate) else estimate.text) to (estimate.verdict == AiVerdict.Cannot)
+}
+
+internal fun removeTapAt(selection: RemoveSelection, box: Rect, at: Offset, turn: Int, radius: Float): RemoveSelection {
+    val point = removeFrameAt(box, at, turn) ?: return selection
+    val near = selection.taps.indexOfFirst { (u, v) ->
+        val (x, y) = frameToView(u, v, turn)
+        (Offset(box.left + x * box.width, box.top + y * box.height) - at).getDistance() < radius
+    }
+    return selection.copy(taps = if (near >= 0) selection.taps.filterIndexed { i, _ -> i != near } else (selection.taps + point).takeLast(MAX_TAPS))
+}
+
+internal fun removeFrameAt(box: Rect, at: Offset, turn: Int): Tap? =
+    if (!box.contains(at)) null else viewToFrame((at.x - box.left) / box.width, (at.y - box.top) / box.height, turn)
+
+internal fun removeStroke(selection: RemoveSelection, points: List<Tap>): RemoveSelection = selection.copy(strokes = selection.strokes + Stroke(points, BRUSH))
+
+internal fun removeViewPoint(box: Rect, u: Float, v: Float, turn: Int): Offset {
+    val (x, y) = frameToView(u, v, turn)
+    return Offset(box.left + x * box.width, box.top + y * box.height)
+}
+
 @Composable
 internal fun AiRemoveDialog(tools: AiTools, scene: Scene) {
     val layer = tools.removeSetup ?: return
@@ -119,21 +163,7 @@ internal fun AiRemoveDialog(tools: AiTools, scene: Scene) {
     var brush by remember { mutableStateOf(false) }
     val overlay by produceState<ImageBitmap?>(null, picture, selection, installed) {
         val shown = picture ?: return@produceState
-        if (!installed || selection.empty) { value = null; return@produceState }
-        value = try {
-            withContext(Dispatchers.Default) {
-                val w = shown.width
-                val h = shown.height
-                val pixels = IntArray(w * h).also { shown.readPixels(it) }
-                val marked = selection.inView(turn).let { if (BackgroundRemoval.missingBytes(context) > 0) it.copy(taps = emptyList()) else it }
-                val alpha = selectionAlpha(context, pixels, w, h, 0, marked)
-                Bitmap.createBitmap(IntArray(w * h) { ((alpha[it].toInt() and 0xFF) * 3 / 5 shl 24) or 0xFF3B30 }, w, h, Bitmap.Config.ARGB_8888).asImageBitmap()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
+        value = if (!installed || selection.empty) null else removeOverlay(context, shown, selection, turn)
     }
     val seconds = if (image) 0.0 else media?.let(layer::matteSeconds) ?: 0.0
     val tooLong = !image && seconds > MAX_MATTE_SECONDS
@@ -145,12 +175,9 @@ internal fun AiRemoveDialog(tools: AiTools, scene: Scene) {
         estimate = null
         cannot = false
         if (media == null) return@LaunchedEffect
-        val phone = AiDevice.phone(context)
-        val side = strongSide(aiRam(context), app.absentmotion.platform.PlatformFeatures.desktop)
-        val gmac = (if (image) 1.0 else seconds * (media.fps ?: 30f)) * quality.model.gmacPerMegapixel * side * side / 1e6
-        aiEstimate(phone.let { app.absentmotion.ai.AiPhone(it.runtime, it.gpu, it.ramBytes, it.speed, false) }, gmac, null).let {
-            estimate = if (image) imageEstimateText(it) else it.text
-            cannot = it.verdict == AiVerdict.Cannot
+        removeEstimate(context, quality, image, seconds, media.fps).let { (text, struggles) ->
+            estimate = text
+            cannot = struggles
         }
     }
     val downloadFailedText = stringResource(R.string.ai_model_download_failed)
@@ -233,27 +260,17 @@ private fun RemovePicker(picture: ImageBitmap?, overlay: ImageBitmap?, turn: Int
     Box(Modifier.padding(top = 10.dp).fillMaxWidth().height(240.dp).clip(RoundedCornerShape(6.dp)).background(Am.PanelInset), Alignment.Center) {
         if (picture == null) Text(stringResource(R.string.about_loading), color = Am.Caption, fontSize = 12.sp)
         else Canvas(Modifier.fillMaxSize().pointerInput(picture, turn, brush) {
-            fun frame(at: Offset): Tap? {
-                val box = fitted(picture, size.width.toFloat(), size.height.toFloat())
-                if (!box.contains(at)) return null
-                return viewToFrame((at.x - box.left) / box.width, (at.y - box.top) / box.height, turn)
-            }
+            fun frame(at: Offset): Tap? = removeFrameAt(fitted(picture, size.width.toFloat(), size.height.toFloat()), at, turn)
             if (brush) detectDragGestures(
                 onDragStart = { at -> drawing = listOfNotNull(frame(at)) },
                 onDragEnd = {
-                    if (drawing.isNotEmpty()) onChange(latest.copy(strokes = latest.strokes + Stroke(drawing, BRUSH)))
+                    if (drawing.isNotEmpty()) onChange(removeStroke(latest, drawing))
                     drawing = emptyList()
                 },
                 onDragCancel = { drawing = emptyList() },
             ) { change, _ -> frame(change.position)?.let { drawing = drawing + it } }
             else detectTapGestures { at ->
-                val box = fitted(picture, size.width.toFloat(), size.height.toFloat())
-                val point = frame(at) ?: return@detectTapGestures
-                val near = latest.taps.indexOfFirst { (u, v) ->
-                    val (x, y) = frameToView(u, v, turn)
-                    (Offset(box.left + x * box.width, box.top + y * box.height) - at).getDistance() < 24.dp.toPx()
-                }
-                onChange(latest.copy(taps = if (near >= 0) latest.taps.filterIndexed { i, _ -> i != near } else (latest.taps + point).takeLast(MAX_TAPS)))
+                onChange(removeTapAt(latest, fitted(picture, size.width.toFloat(), size.height.toFloat()), at, turn, 24.dp.toPx()))
             }
         }) {
             val box = fitted(picture, size.width, size.height)

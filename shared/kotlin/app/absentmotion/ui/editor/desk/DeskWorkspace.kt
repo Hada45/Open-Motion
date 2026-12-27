@@ -1,8 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.home.timelineBack
 import app.absentmotion.desk.Shortcut
-import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,14 +30,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -48,7 +46,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import app.absentmotion.R
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import app.absentmotion.editor.*
 import app.absentmotion.model.shownName
 import app.absentmotion.platform.Hint
@@ -77,27 +74,10 @@ private val MinPreview = 320.dp
 private const val TimelineMinDp = 180f
 
 internal object DeskDividerMath {
-    const val Reach = 12f
-
-    fun band(over: Float): Float = Reach * over / (over + Reach * 3f)
-
-    fun stretch(raw: Float, min: Float, max: Float): Float = when {
-        raw > max -> band(raw - max)
-        raw < min -> -band(min - raw)
-        else -> 0f
-    }
-
     fun limit(raw: Float, min: Float, max: Float): Float = raw.coerceIn(min, max.coerceAtLeast(min))
 }
 
-private class DividerDrag(val value: () -> Float, val min: () -> Float, val max: () -> Float, val grows: Int, val bounce: MutableFloatState, val set: (Float) -> Unit)
-
-private fun Modifier.rubber(bounce: MutableFloatState, horizontal: Boolean, anchor: Float): Modifier = graphicsLayer {
-    val extent = if (horizontal) size.width else size.height
-    val scale = if (extent > 0f) 1f + bounce.floatValue * density / extent else 1f
-    transformOrigin = if (horizontal) TransformOrigin(anchor, .5f) else TransformOrigin(.5f, anchor)
-    if (horizontal) scaleX = scale else scaleY = scale
-}
+private class DividerDrag(val value: () -> Float, val min: () -> Float, val max: () -> Float, val grows: Int, val set: (Float) -> Unit)
 
 @Composable
 internal fun DeskWorkspace(state: EditorState, onExit: () -> Unit, library: AddLibrary) {
@@ -114,9 +94,6 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
     var libraryWidth by remember { mutableFloatStateOf(prefs.getFloat("libraryWidth", 300f).coerceIn(LibraryMin, LibraryMax)) }
     var inspectorWidth by remember { mutableFloatStateOf(prefs.getFloat("inspectorWidth", 400f).coerceIn(InspectorMin, InspectorMax)) }
     var timelineFraction by remember { mutableFloatStateOf(prefs.getFloat("timelineFraction", .34f).coerceIn(.1f, .6f)) }
-    val libraryBounce = remember { mutableFloatStateOf(0f) }
-    val inspectorBounce = remember { mutableFloatStateOf(0f) }
-    val timelineBounce = remember { mutableFloatStateOf(0f) }
     var libraryOpen by remember { mutableStateOf(prefs.getBoolean("libraryOpen", true)) }
     var inspectorOpen by remember { mutableStateOf(prefs.getBoolean("inspectorOpen", true)) }
     var soloLibrary by remember { mutableStateOf(false) }
@@ -173,19 +150,19 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
         val timelineHeight = (maxHeight * timelineFraction).coerceIn(180.dp, (maxHeight * .6f).coerceAtLeast(180.dp))
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().weight(1f)) {
-                DeskLibraryRail(libraryTab, libraryShown, Modifier.width(RailWidth.dp).fillMaxHeight()) { index ->
+                DeskLibraryRail(libraryTab, libraryShown, Modifier.width(RailWidth.dp).fillMaxHeight().stillLayer(state)) { index ->
                     val next = !(libraryShown && libraryTab == index)
                     libraryTab = index
                     if (both) libraryOpen = next else { soloLibrary = next; if (next) soloInspector = false }
                 }
                 DeskMasterMeter(state, DeskRailHeight, Modifier.width(MeterWidth.dp).fillMaxHeight())
                 if (libraryShown) {
-                    DeskLibrary(state, library, libraryTab, Modifier.width(libraryNow.dp).fillMaxHeight().rubber(libraryBounce, true, 0f), closeLibrary)
-                    DeskDivider(true, DividerDrag({ libraryNow }, { LibraryMin }, { minOf(LibraryMax, room - inspectorNow) }, 1, libraryBounce) { libraryWidth = it })
+                    DeskLibrary(state, library, libraryTab, Modifier.width(libraryNow.dp).fillMaxHeight().stillLayer(state), closeLibrary)
+                    DeskDivider(true, DividerDrag({ libraryNow }, { LibraryMin }, { minOf(LibraryMax, room - inspectorNow) }, 1) { libraryWidth = it })
                 } else DeskDivider(true, null)
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Box(Modifier.fillMaxWidth().weight(1f).tutorialTarget("preview").onGloballyPositioned { val p = it.positionInWindow(); previewBounds = Rect(p, androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
-                        .drawWithContent { drawContent(); if (DeskDrop.outside && previewBounds.contains(DeskDrop.at)) with(DeskDrop) { dropOutline() } }) {
+                        .drawWithContent { drawContent(); if (DeskDrop.outside && previewBounds.contains(DeskDrop.at)) dropOutline() }) {
                         Preview(state, Modifier.fillMaxSize())
                         (state.drawing as? PointMode)?.let { PointOverlay(state, it, Modifier.fillMaxSize()) }
                         Presence(state.previewPanelOpen) { PreviewModePanel(state, Modifier.align(Alignment.CenterEnd)) }
@@ -194,15 +171,15 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
                     DeskTransport(state, Modifier.fillMaxWidth().height(40.dp).tutorialTarget("playbar").tutorialGuard(any = true))
                 }
                 if (inspectorShown) {
-                    DeskDivider(true, DividerDrag({ inspectorNow }, { InspectorMin }, { minOf(InspectorMax, room - libraryNow) }, -1, inspectorBounce) { inspectorWidth = it })
-                    DeskInspector(state, library, Modifier.width(inspectorNow.dp).fillMaxHeight().rubber(inspectorBounce, true, 1f), closeInspector)
+                    DeskDivider(true, DividerDrag({ inspectorNow }, { InspectorMin }, { minOf(InspectorMax, room - libraryNow) }, -1) { inspectorWidth = it })
+                    DeskInspector(state, library, Modifier.width(inspectorNow.dp).fillMaxHeight().stillLayer(state), closeInspector)
                 } else {
                     DeskDivider(true, null)
                     DeskInspectorRail { if (both) inspectorOpen = true else { soloInspector = true; soloLibrary = false } }
                 }
             }
-            DeskDivider(false, DividerDrag({ timelineHeight.value }, { TimelineMinDp }, { maxHeight.value * .6f }, -1, timelineBounce) { timelineFraction = (it / maxHeight.value).coerceIn(.1f, .6f) })
-            Timeline(state, Modifier.fillMaxWidth().height(timelineHeight).rubber(timelineBounce, false, 1f).tutorialTarget("timeline"))
+            DeskDivider(false, DividerDrag({ timelineHeight.value }, { TimelineMinDp }, { maxHeight.value * .6f }, -1) { timelineFraction = (it / maxHeight.value).coerceIn(.1f, .6f) })
+            Timeline(state, Modifier.fillMaxWidth().height(timelineHeight).then(if (state.settings.timelinePicture) Modifier.timelineBack(state.settings) else Modifier).stillLayer(state, movesInPlayback = true).tutorialTarget("timeline"))
         }
         app.absentmotion.platform.BackHandler(!both && state.drawing !is PointMode && (soloLibrary || soloInspector)) { if (soloInspector) soloInspector = false else soloLibrary = false }
         DeskDropGhost { rootOrigin }
@@ -221,6 +198,7 @@ private fun DeskWorkspaceBody(state: EditorState, onExit: () -> Unit, library: A
         app.absentmotion.ui.editor.UserToolPanel(state)
         app.absentmotion.ui.editor.SplitHost(state)
         app.absentmotion.ui.editor.SmoothSlowmoHost(state)
+        if (state.cutoutFix != null) PhoneScreen(Dp.Infinity, onDismiss = { app.absentmotion.ui.editor.FixKeys.owner?.leave() ?: run { state.cutoutFix = null }; focus.clearFocus() }) { app.absentmotion.ui.editor.CutoutFixHost(state) }
         if (state.presetsOpen) DeskDialog(null, onDismiss = { state.presetsOpen = false }) { PresetScreen(state) }
         if (state.drawing != null && state.drawing !is PointMode) PhoneScreen(Dp.Infinity, onDismiss = { state.stepBack(); focus.clearFocus() }) { DrawingEditor(state) }
         DeskTemplateEmbed(state)
@@ -250,36 +228,26 @@ private fun DeskDivider(horizontal: Boolean, drag: DividerDrag?) {
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     var dragged by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val latest by rememberUpdatedState(drag)
     val box = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val base = (if (horizontal) Modifier.width(7.dp).fillMaxHeight() else Modifier.height(7.dp).fillMaxWidth()).graphicsLayer {
-        val shift = (drag?.let { it.grows * it.bounce.floatValue } ?: 0f) * this.density
-        if (horizontal) translationX = shift else translationY = shift
-    }
-    val interactive = if (drag == null) Modifier else Modifier.hoverable(source).resizeCursor(horizontal).onGloballyPositioned { box[0] = it }.pointerInput(horizontal) {
-        val run = arrayOfNulls<kotlinx.coroutines.Job>(1)
+    val base = if (horizontal) Modifier.width(7.dp).fillMaxHeight() else Modifier.height(7.dp).fillMaxWidth()
+    val interactive = if (drag == null) Modifier else Modifier.testTag("divider-$horizontal-${drag.grows}").hoverable(source).resizeCursor(horizontal).onGloballyPositioned { box[0] = it }.pointerInput(horizontal) {
         fun along(at: Offset): Float = box[0]?.localToRoot(at)?.let { if (horizontal) it.x else it.y } ?: 0f
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val first = latest ?: return@awaitEachGesture
-            run[0]?.cancel()
             val origin = along(down.position)
             val start = first.value()
+            val lo = first.min()
+            val hi = first.max().coerceAtLeast(lo)
             dragged = true
             drag(down.id) { change ->
                 change.consume()
                 val d = latest ?: return@drag
                 val raw = start + d.grows * (along(change.position) - origin) / density.density
-                val lo = d.min()
-                val hi = d.max().coerceAtLeast(lo)
                 d.set(DeskDividerMath.limit(raw, lo, hi))
-                d.bounce.floatValue = DeskDividerMath.stretch(raw, lo, hi)
             }
             dragged = false
-            val d = latest ?: return@awaitEachGesture
-            val from = d.bounce.floatValue
-            run[0] = scope.launch { animate(from, 0f, animationSpec = spring(dampingRatio = 0.45f, stiffness = 380f)) { v, _ -> d.bounce.floatValue = v } }
         }
     }
     Box(base.background(Am.TopBar).then(interactive), Alignment.Center) {
@@ -346,11 +314,11 @@ private fun DeskTransport(state: EditorState, modifier: Modifier) {
         val centred = (maxWidth - 16.dp - centre) / 2 >= tools
         Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { DeskTimecode(state, total) }
-            if (skips) DeskIcon(ChromeIcons.SkipBack, deskShortcut(R.string.play_skip_back, deskKeys("SkipBack", "↑")), size = 32.dp, shortcut = Shortcut.SkipBack) { state.playing = false; state.skipBack() }
+            if (skips) DeskIcon(ChromeIcons.SkipBack, deskShortcut(R.string.play_skip_back, deskKeys("SkipBack", "↑")), size = 32.dp, shortcut = Shortcut.SkipBack, onLongClick = { state.playing = false; state.skipToStart() }) { state.playing = false; state.skipBack() }
             DeskIcon(DrawingIcons.Prev, deskShortcut(R.string.desk_previous_frame, deskKeys("PreviousFrame", "←")), size = 32.dp, shortcut = Shortcut.PreviousFrame) { state.playing = false; state.stepTo(state.playheadFrame - 1) }
             PlaybackControl(state, Modifier.size(32.dp).tutorialTarget("play"), desktop = true)
             DeskIcon(DrawingIcons.Next, deskShortcut(R.string.desk_next_frame, deskKeys("NextFrame", "→")), size = 32.dp, shortcut = Shortcut.NextFrame) { state.playing = false; state.stepTo(state.playheadFrame + 1) }
-            if (skips) DeskIcon(ChromeIcons.SkipForward, deskShortcut(R.string.play_skip_forward, deskKeys("SkipForward", "↓")), size = 32.dp, shortcut = Shortcut.SkipForward) { state.playing = false; state.skipForward() }
+            if (skips) DeskIcon(ChromeIcons.SkipForward, deskShortcut(R.string.play_skip_forward, deskKeys("SkipForward", "↓")), size = 32.dp, shortcut = Shortcut.SkipForward, onLongClick = { state.playing = false; state.skipToEnd() }) { state.playing = false; state.skipForward() }
             if (loop) DeskIcon(ChromeIcons.PlayRepeat, stringResource(R.string.desk_loop), active = state.settings.loopingPlay, size = 32.dp) { state.settings.loopingPlay = !state.settings.loopingPlay }
             Row(if (centred) Modifier.weight(1f) else Modifier, Arrangement.End, Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp), Alignment.Center) { Hint(stringResource(R.string.a11y_animate)) { AnimateButton(state, Modifier) } }

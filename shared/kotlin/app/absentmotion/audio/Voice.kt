@@ -75,7 +75,7 @@ internal class Voice {
         clipMs0: Double, dtMs: Double, clipLenMs: Double, gains: FloatArray? = null,
     ) {
         val fade = if (!ready || jump) min(XFADE, count) else 0
-        val smoothGain = ready && !jump && gains == null && abs(g0 - lastGain) > 1e-4f
+        val smoothGain = ready && !jump && abs((gains?.get(0) ?: g0) - lastGain) > 1e-4f
         val smoothLen = if (smoothGain) min(XFADE, count) else 0
         val inv = 1f / count
         if (rate > 0.0 && !bOn) { bStart = played - HOP; bQ = pos0 - rate * HOP; bOn = true }
@@ -87,14 +87,12 @@ internal class Voice {
                 Resampler.sample(win, j, (p - j).toFloat(), quality, step, sample, sinc)
             }
             val t = clipMs0 + k * dtMs
-            val linear = g0 + (g1 - g0) * k * inv
-            val level = if (gains == null) {
-                if (k < smoothLen) lastGain + (linear - lastGain) * (k + 1) / smoothLen.toFloat() else linear
-            } else {
+            val aim = if (gains == null) g0 + (g1 - g0) * k * inv else {
                 val i = k / AudioClip.GAIN_STEP
                 val k0 = i * AudioClip.GAIN_STEP
                 gains[i] + (gains[i + 1] - gains[i]) * (k - k0) / (minOf(k0 + AudioClip.GAIN_STEP, count) - k0).toFloat()
             }
+            val level = if (k < smoothLen) lastGain + (aim - lastGain) * (k + 1) / smoothLen else aim
             var gain = level * (minOf(t, clipLenMs - t) / RAMP_MS).coerceIn(0.0, 1.0).toFloat()
             if (k < fade) gain *= k / fade.toFloat()
             val at = 2 * (from + k)
@@ -112,7 +110,7 @@ internal class Voice {
         }
         lastEnd = pos0 + step * count
         lastStep = step
-        lastGain = g1
+        lastGain = gains?.get((count + AudioClip.GAIN_STEP - 1) / AudioClip.GAIN_STEP) ?: g1
         played += count
         ready = true
     }

@@ -51,7 +51,7 @@ class MediaMultiPickTest {
         file.setLastModified(System.currentTimeMillis() - minutesAgo * 60_000L)
     }
 
-    private fun sheet(tablet: Boolean = false, density: Float = 1f, block: ComposeUiTest.(EditorState) -> Unit) {
+    private fun sheet(tablet: Boolean = false, density: Float = 1f, browser: Size? = null, block: ComposeUiTest.(EditorState) -> Unit) {
         System.setProperty("am.data", File("build/multipick-data").also { it.deleteRecursively(); it.mkdirs() }.absolutePath)
         val home = File("build/multipick-home").absoluteFile.also { it.deleteRecursively() }
         val trip = File(home, "Pictures/Trip").also { it.mkdirs() }
@@ -68,15 +68,17 @@ class MediaMultiPickTest {
         DeskLibrary.link(File(home, "Pictures"))
         DeskLibrary.link(movies)
         state.addOpen = true
-        val width = if (tablet) 404f else 390f
-        val height = if (tablet) 700f else 244f
+        val width = browser?.width ?: if (tablet) 404f else 390f
+        val height = browser?.height ?: if (tablet) 700f else 244f
+        state.mediaBrowserOpen = browser != null
         try {
             runSkikoComposeUiTest(size = Size(width * density, height * density), density = Density(density)) {
                 setContent {
                     CompositionLocalProvider(LocalEditorScope provides rememberCoroutineScope()) {
                         val library = rememberAddLibrary(false)
                         Box(Modifier.fillMaxSize().background(Am.Panel)) {
-                            if (state.addOpen && tablet) AddPopup(state, library = library) { content, rail ->
+                            if (state.mediaBrowserOpen) MediaBrowser(state, library)
+                            else if (state.addOpen && tablet) AddPopup(state, library = library) { content, rail ->
                                 Row(Modifier.fillMaxSize()) {
                                     Box(Modifier.width(340.dp).fillMaxHeight()) { content() }
                                     Box(Modifier.width(SideRailWidth).fillMaxHeight()) { rail() }
@@ -85,6 +87,11 @@ class MediaMultiPickTest {
                             else if (state.addOpen) AddPopup(state, Modifier.fillMaxWidth().height(AddPopupHeight), library)
                         }
                     }
+                }
+                if (browser != null) {
+                    waitUntil(timeoutMillis = 30_000) { onAllNodesWithContentDescription("Rose.png").fetchSemanticsNodes().isNotEmpty() }
+                    block(state)
+                    return@runSkikoComposeUiTest
                 }
                 onAllNodesWithText("Media", substring = false).filter(hasClickAction()).onFirst().performClick()
                 waitUntil(timeoutMillis = 30_000) { runCatching { grid().performScrollToNode(hasContentDescription("Rose.png")) }.isSuccess }
@@ -221,5 +228,53 @@ class MediaMultiPickTest {
             mainClock.advanceTimeBy(800)
         }
         shot("tablet-picked.png")
+    }
+
+    private fun ComposeUiTest.names() = onAllNodes(hasContentDescription(".", substring = true) and hasClickAction()).fetchSemanticsNodes()
+        .map { it.config[androidx.compose.ui.semantics.SemanticsProperties.ContentDescription].first() }
+
+    private fun ComposeUiTest.press(text: String) {
+        onAllNodes(hasText(text, substring = false) and hasClickAction()).onLast().performClick()
+        mainClock.advanceTimeBy(600)
+        waitForIdle()
+    }
+
+    @Test fun theBrowserSortsFiltersPreviewsAndAddsOnlyTheChosenPart() = sheet(browser = Size(400f, 860f)) { state ->
+        assertEquals(listOf("Sun.png", "Moon.png", "Waves.mp4", "Leaf.png", "Rose.png"), names())
+        press("Newest first")
+        press("Name")
+        assertEquals(listOf("Leaf.png", "Moon.png", "Rose.png", "Sun.png", "Waves.mp4"), names())
+        press("Videos")
+        assertEquals(listOf("Waves.mp4"), names())
+        tile("Waves.mp4").performClick()
+        waitForIdle()
+        onNodeWithContentDescription("Part to add").performTouchInput { down(centerLeft.copy(x = 14f)); moveTo(center); up() }
+        mainClock.advanceTimeBy(600)
+        shot("browser-video.png")
+        press("Photos")
+        tile("Rose.png").performClick()
+        mainClock.advanceTimeBy(800)
+        shot("browser-photo.png")
+        press("Add (2)")
+        added(state, 2)
+        assertFalse(state.mediaBrowserOpen)
+        val clip = state.scene.layers.first { it.mediaFill?.video == true }
+        val from = clip.node["inTime"]!!.toInt()
+        val to = clip.node["outTime"]!!.toInt()
+        assertTrue("from $from to $to", from in 100 until to)
+        assertEquals((to - from).toFloat(), (clip.endTime - clip.startTime).toFloat(), 40f)
+        assertEquals(state.scene.frameStart(state.frame), clip.startTime)
+        state.store.save(state.projectId, state.scene.toXml())
+        assertEquals(setOf("Waves", "Rose"), state.store.usedMedia(android.content.Desk.context).map { it.name.substringBeforeLast('.') }.toSet())
+    }
+
+    @Test fun theBrowserOnAWideScreenShowsThePictureBesideTheList() = sheet(browser = Size(1200f, 750f)) { state ->
+        tile("Moon.png").performClick()
+        mainClock.advanceTimeBy(800)
+        waitForIdle()
+        shot("browser-wide.png")
+        press("Used Before")
+        assertEquals(0, state.scene.layers.size)
+        shot("browser-used.png")
     }
 }

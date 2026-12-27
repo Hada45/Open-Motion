@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -373,15 +374,17 @@ internal fun duration(ms: Long): String {
 
 @Composable
 internal fun WaveformArt(seed: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val gap = 3.dp.toPx()
-        var x = gap
-        var i = 0
-        while (x < size.width - gap) {
-            val h = size.height * (0.15f + 0.85f * abs(sin((i + seed % 7) * 0.45f) * sin(i * 0.17f + 1f)))
-            drawLine(Color.White.copy(alpha = 0.55f), Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1.dp.toPx())
-            x += gap; i++
-        }
+    Canvas(modifier) { drawWaveformArt(seed) }
+}
+
+internal fun DrawScope.drawWaveformArt(seed: Int) {
+    val gap = 3.dp.toPx()
+    var x = gap
+    var i = 0
+    while (x < size.width - gap) {
+        val h = size.height * (0.15f + 0.85f * abs(sin((i + seed % 7) * 0.45f) * sin(i * 0.17f + 1f)))
+        drawLine(Color.White.copy(alpha = 0.55f), Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1.dp.toPx())
+        x += gap; i++
     }
 }
 

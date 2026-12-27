@@ -5,6 +5,8 @@ import android.graphics.Rect
 import android.graphics.Bitmap
 import android.view.Surface
 
+enum class VideoPicture { Refused, Whole, Small }
+
 class NativeEngine(internal val backend: Backend) : AutoCloseable {
     enum class Backend { GRAPHITE, GANESH, GL }
 
@@ -33,6 +35,7 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
         }
     }
 
+    internal fun setAudio(source: Long, data: ByteArray) = nativeSetAudio(handle, source, data)
     fun loadEffect(xml: String): String = nativeLoadEffect(handle, xml.toByteArray())
 
     fun forgetHeld() = nativeForgetHeld(handle)
@@ -44,6 +47,14 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
     fun setPicture(uri: String, buffer: HardwareBuffer, layerId: Long = 0, opaque: Boolean = true, standard: Int = 0, range: Int = 0, crop: Rect? = null): Boolean =
         nativeSetPicture(handle, uri.toByteArray(), layerId, null, buffer, opaque, standard, range, crop?.left ?: 0, crop?.top ?: 0, crop?.right ?: 0, crop?.bottom ?: 0)
+
+    fun setVideoPicture(uri: String, buffer: HardwareBuffer, layerId: Long, standard: Int, range: Int, crop: Rect, shrink: Boolean, busy: (() -> Unit) -> Unit): VideoPicture {
+        val made = nativeSetVideoPicture(handle, uri.toByteArray(), layerId, buffer, standard, range, crop.left, crop.top, crop.right, crop.bottom, shrink)
+        if (made == -1L) return VideoPicture.Refused
+        val copy = made and 1L.inv()
+        if (copy != 0L) busy { nativeFinishVideoCopy(copy) }
+        return if (made and 1L != 0L) VideoPicture.Small else VideoPicture.Whole
+    }
 
     fun setVideoFrame(uri: String, layerId: Long, pts: Long, buffer: HardwareBuffer, standard: Int = 0, range: Int = 0, crop: Rect? = null): Boolean =
         nativeSetVideoFrame(handle, uri.toByteArray(), layerId, pts, buffer, standard, range, crop?.left ?: 0, crop?.top ?: 0, crop?.right ?: 0, crop?.bottom ?: 0)
@@ -76,7 +87,10 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
     fun setCameraView(on: Boolean) = nativeSetCameraView(handle, on)
 
+    fun setSpaceView(view: SpaceView?) = (view ?: SpaceView()).let { nativeSetSpaceView(handle, view != null, it.yaw, it.pitch, it.distance, it.panX, it.panY, it.panZ) }
+
     fun setAccurateBlur(on: Boolean) = nativeSetAccurateBlur(handle, on)
+    fun setMoving(on: Boolean) = nativeSetMoving(handle, on)
 
     fun renderFrame(target: Long, timeMs: Double, background: Int, presentTimeNs: Long): Int =
         nativeRenderFrame(handle, target, timeMs, background, presentTimeNs)
@@ -129,7 +143,7 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
     fun setModel(uri: String, mesh: app.absentmotion.media.Mesh?): Boolean =
         nativeSetModel(uri.toByteArray(), mesh?.positions, mesh?.normals, mesh?.uvs, mesh?.colors, mesh?.triangles, mesh?.slots, mesh?.twoSided == true,
-            mesh?.parts, mesh?.skin?.ints(), mesh?.skin?.floats())
+            mesh?.parts, mesh?.skin?.ints(), mesh?.skin?.floats(), mesh?.surfaces)
 
     override fun close() {
         nativeDestroy(handle)
@@ -157,6 +171,8 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
 
         fun frameDebug(poison: Int): IntArray = nativeFrameDebug(poison)
 
+        fun effectPicture(name: String, png: ByteArray) = nativeEffectPicture(name.toByteArray(), png)
+
         fun usePipelineCache(cacheDir: java.io.File, version: Int) {
             val dir = java.io.File(cacheDir, "gpu-$version")
             cacheDir.listFiles { f -> f.isDirectory && f.name.startsWith("gpu-") && f != dir }?.forEach { it.deleteRecursively() }
@@ -181,11 +197,15 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
         @JvmStatic private external fun nativeTiming(engine: Long, target: Long): String
         @JvmStatic private external fun nativeSetScene(engine: Long, xml: ByteArray, keepHeld: Boolean): String?
         @JvmStatic private external fun nativeSetSceneFile(engine: Long, path: ByteArray, keepHeld: Boolean): String?
+        @JvmStatic private external fun nativeSetAudio(engine: Long, source: Long, data: ByteArray)
+        @JvmStatic private external fun nativeEffectPicture(name: ByteArray, png: ByteArray)
         @JvmStatic private external fun nativeLoadEffect(engine: Long, xml: ByteArray): String
         @JvmStatic private external fun nativeForgetHeld(engine: Long)
         @JvmStatic private external fun nativeMaxPictureSize(engine: Long): Int
         @JvmStatic private external fun nativeSetPicture(engine: Long, uri: ByteArray, layerId: Long,
                                                         bitmap: Bitmap?, buffer: HardwareBuffer?, opaque: Boolean, standard: Int, range: Int, left: Int, top: Int, right: Int, bottom: Int): Boolean
+        @JvmStatic private external fun nativeSetVideoPicture(engine: Long, uri: ByteArray, layerId: Long, buffer: HardwareBuffer, standard: Int, range: Int, left: Int, top: Int, right: Int, bottom: Int, shrink: Boolean): Long
+        @JvmStatic private external fun nativeFinishVideoCopy(copy: Long)
         @JvmStatic private external fun nativeSetVideoFrame(engine: Long, uri: ByteArray, layerId: Long, pts: Long, buffer: HardwareBuffer, standard: Int, range: Int, left: Int, top: Int, right: Int, bottom: Int): Boolean
         @JvmStatic private external fun nativeInterpolateVideo(engine: Long, uri: ByteArray, layerId: Long, frames: LongArray, t: Float,
                                                                mode: Int, soft: Boolean, blur: Float, params: FloatArray, made: Bitmap?): Boolean
@@ -200,7 +220,11 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
             guides: FloatArray, refPx: Float,
         ): Int
         @JvmStatic private external fun nativeSetCameraView(engine: Long, on: Boolean)
+        @JvmStatic private external fun nativeSetSpaceView(
+            engine: Long, on: Boolean, yaw: Float, pitch: Float, distance: Float, panX: Float, panY: Float, panZ: Float,
+        )
         @JvmStatic private external fun nativeSetAccurateBlur(engine: Long, on: Boolean)
+        @JvmStatic private external fun nativeSetMoving(engine: Long, on: Boolean)
         @JvmStatic external fun nativeStopPreview()
         @JvmStatic private external fun nativeRenderFrame(
             engine: Long, target: Long, timeMs: Double, background: Int, presentTimeNs: Long,
@@ -227,7 +251,7 @@ class NativeEngine(internal val backend: Backend) : AutoCloseable {
         @JvmStatic private external fun nativeShapeIcon(engine: Long, xml: ByteArray, size: Int, color: Int): ByteArray?
         @JvmStatic private external fun nativeSetModel(uri: ByteArray, positions: FloatArray?, normals: FloatArray?, uvs: FloatArray?,
                                                       colors: IntArray?, triangles: IntArray?, slots: IntArray?, twoSided: Boolean,
-                                                      parts: IntArray?, skinInts: IntArray?, skinFloats: FloatArray?): Boolean
+                                                      parts: IntArray?, skinInts: IntArray?, skinFloats: FloatArray?, surfaces: FloatArray?): Boolean
         @JvmStatic private external fun nativeModelJoints(engine: Long, layerId: Long, timeMs: Double): FloatArray?
     }
 }

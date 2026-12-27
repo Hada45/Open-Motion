@@ -23,7 +23,7 @@ class EffectTranslationTest {
     }
 
     @Test fun everyLanguageTranslatesEveryEffectText() {
-        for (language in AppLanguage.entries - AppLanguage.English) {
+        for (language in AppLanguage.entries - AppLanguage.English - AppLanguage.EnglishUk) {
             val file = File(pack, "i18n/${language.tag}.json")
             val hint = "${language.tag}: run python3 tools/i18n_translate.py --only effects"
             assertTrue("$file is missing: $hint", file.isFile)
@@ -56,6 +56,14 @@ class EffectTranslationTest {
             assertEquals(shape(english), shape(local))
             assertEquals(english.categories.map { it.first }, local.categories.map { it.first })
         }
+    }
+
+    @Test fun britishEnglishChangesOnlyItsOwnWordsAndMissesNone() {
+        val british = EffectCatalog.parse(AppLanguage.EnglishUk.tag) { File(pack, it).inputStream() }
+        assertEquals(shape(english), shape(british))
+        val american = Regex("""\b([Cc]olor|[Cc]enter|[Gg]ray)""")
+        val left = british.definitions.filter { d -> american.containsMatchIn(d.name + d.description + d.params.joinToString { it.label + it.options }) }.map { it.key }
+        assertTrue("add these to i18n/en-GB.json: $left", left.isEmpty())
     }
 
     @Test fun relabellingPreservesRuntimeStatusWithoutReloadingEffects() {

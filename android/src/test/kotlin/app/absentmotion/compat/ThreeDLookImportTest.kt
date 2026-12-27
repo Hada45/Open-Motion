@@ -138,7 +138,7 @@ class ThreeDLookImportTest {
         assertEquals("true", e.text("texMirror"))
         assertEquals(2f, e.floats("texMode")[0])
         assertEquals(listOf(5.75f, 4f, 900f, 1.25f), listOf("texRepeatX", "texRepeatY", "texAngle", "texCrop").map { e.floats(it)[0] })
-        assertEquals(listOf(0.4f, 0.25f), e.floats("texOffset"))
+        assertEquals(listOf(-0.04f, -0.025f), e.floats("texOffset"))
         assertEquals(1f, migrate(alight("box", p("texStretch", "bool", "false"))).floats("texMode")[0])
     }
 
@@ -264,6 +264,6 @@ class ThreeDLookImportTest {
 
     @Test fun untouchedPageCurlRollsTheBottomRightCorner() {
         val e = migrate(alight("pagecurl"))
-        near(listOf(0.4f, 0.1f, 38f, 0f, 1f, 1f), listOf("progress", "radius", "angle", "backAlpha", "roll", "space").map { e.floats(it)[0] })
+        near(listOf(0.4f, 0.1f, 38f, 1f, 1f, 1f), listOf("progress", "radius", "angle", "backAlpha", "roll", "space").map { e.floats(it)[0] })
     }
 }

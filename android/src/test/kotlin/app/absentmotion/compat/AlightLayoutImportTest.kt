@@ -3,6 +3,7 @@ package app.absentmotion.compat
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
+import app.absentmotion.model.isKeyframed
 import app.absentmotion.model.keyframes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +22,19 @@ class AlightLayoutImportTest {
     private fun XmlNode.layer(id: String): XmlNode = children.first { it["id"] == id }
 
     private fun XmlNode.location(): XmlNode = child("transform")!!.child("location")!!
+
+    @Test fun extremeEasingsRunLikeInAlightWhichLimitsTheirHandles() {
+        val written = listOf("cubicBezier 0.0 0.0 0.0 1.0", "cubicBezier 1.0 0.0 1.0 1.0", "cubicBezier 1.0 0.2 0.0 0.8", "cubicBezier 0.42 0.0 0.58 1.0", "bounce 0.3 0.8")
+        val limited = listOf("cubicBezier 0.0 0.0 0.05 1.0", "cubicBezier 0.95 0.0 1.0 1.0", "cubicBezier 0.95 0.2 0.05 0.8", "cubicBezier 0.42 0.0 0.58 1.0", "bounce 0.3 0.8")
+        val keys = """<kf t="0" v="0" />""" + written.mapIndexed { i, e -> """<kf t="${(i + 1) / 10f}" v="$i" e="$e" />""" }.joinToString("")
+        val body = """<shape id="1" startTime="0" endTime="3999" s=".rect"><transform><rotation>$keys</rotation></transform>
+            <effect id="com.alightcreative.effects.exposure"><property name="exposure" type="float">$keys</property></effect></shape>"""
+        fun easings(am: String) = import(body, am).layer("1").let { layer ->
+            listOf(layer.child("transform")!!.child("rotation")!!, layer.children.first { it.name == "effect" }.children.first { it.isKeyframed }).map { p -> p.keyframes.drop(1).map { it.e } }
+        }
+        assertEquals(listOf(limited, limited), easings("com.alightcreative.motion/5.0.273.1028425"))
+        assertEquals("our own projects keep the exact curve", listOf(written), easings("app.absentmotion").take(1))
+    }
 
     @Test fun pivotsKeepTheLayerWhereAlightDrawsIt() {
         val root = import(
@@ -57,7 +71,7 @@ class AlightLayoutImportTest {
     }
 
     @Test fun plainScreenLightenAndDarkenLayersSquareTheirOpacityLikeMultiply() {
-        for (mode in listOf("screen", "lighten", "darken")) {
+        for (mode in listOf("screen", "lighten", "darken", "exclude")) {
             val root = import("""<shape id="1" startTime="0" endTime="3999" blending="$mode" s=".rect"><transform><location value="0,0,0" /><opacity value="0.3" /></transform></shape>""")
             assertEquals(0.09f, root.layer("1").child("transform")!!.child("opacity")!!["value"]!!.toFloat(), 1e-5f)
         }

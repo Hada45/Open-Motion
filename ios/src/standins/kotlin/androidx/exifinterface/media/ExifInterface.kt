@@ -17,7 +17,7 @@ class ExifInterface private constructor(private val values: MutableMap<String, S
         private const val HEAD = 256 shl 10
 
         private fun origin(bytes: ByteArray): Int? = runCatching {
-            org.jetbrains.skia.Data.makeFromBytes(bytes).use { data -> org.jetbrains.skia.Codec.makeFromData(data).use { it.encodedOrigin.ordinal } }
+            android.graphics.BitmapFactory.orientation(bytes)
         }.getOrNull()
 
         private fun originOf(stream: InputStream): Int {

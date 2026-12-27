@@ -16,7 +16,7 @@ class AppLanguageTest {
 
     @Test fun thePhoneLanguageIsPreselected() {
         assertEquals(AppLanguage.English, pick("en-US"))
-        assertEquals(AppLanguage.English, pick("en-GB"))
+        assertEquals(AppLanguage.EnglishUk, pick("en-GB"))
         assertEquals(AppLanguage.Hindi, pick("hi-IN"))
         assertEquals(AppLanguage.Vietnamese, pick("vi-VN"))
         assertEquals(AppLanguage.Thai, pick("th-TH"))
@@ -29,10 +29,21 @@ class AppLanguageTest {
         assertEquals(AppLanguage.Persian, pick("prs"))
         assertEquals(AppLanguage.Bengali, pick("bn-BD"))
         assertEquals(AppLanguage.Bengali, pick("bn-IN"))
+        assertEquals(AppLanguage.Tamil, pick("ta-IN"))
+        assertEquals(AppLanguage.Tamil, pick("ta-LK"))
+        assertEquals(AppLanguage.Telugu, pick("te-IN"))
+        assertEquals(AppLanguage.Romanian, pick("ro-RO"))
+        assertEquals(AppLanguage.Romanian, pick("ro-MD"))
+    }
+
+    @Test fun englishAndPortugueseFollowTheRegionAsAndroidDoes() {
+        for (tag in listOf("en", "en-US", "en_US", "en-CA", "en-PH", "en-PR", "en-JP", "en-u-mu-celsius", "en-u-nu-latn", "en-US-u-fw-mon-mu-celsius")) assertEquals(tag, AppLanguage.English, pick(tag))
+        for (tag in listOf("en-GB", "en-AU", "en-NZ", "en-IE", "en-IN", "en-ZA", "en-DE", "en-001", "en-Latn-GB", "en-GB-u-mu-fahrenhe")) assertEquals(tag, AppLanguage.EnglishUk, pick(tag))
+        for (tag in listOf("pt", "pt-BR", "pt-US", "pt-u-mu-celsius")) assertEquals(tag, AppLanguage.Portuguese, pick(tag))
+        for (tag in listOf("pt-PT", "pt_PT", "pt-AO", "pt-MZ", "pt-CV", "pt-Latn-PT")) assertEquals(tag, AppLanguage.PortuguesePortugal, pick(tag))
     }
 
     @Test fun otherRegionsFallBackToTheLanguageWeHave() {
-        assertEquals(AppLanguage.Portuguese, pick("pt-PT"))
         assertEquals(AppLanguage.Portuguese, pick("pt-BR"))
         assertEquals(AppLanguage.Portuguese, pick("pt"))
         assertEquals(AppLanguage.SpanishSpain, pick("es-ES"))
@@ -87,8 +98,8 @@ class AppLanguageTest {
     }
 
     @Test fun fourteenLanguagesEachKnowTheirOwnName() {
-        assertEquals(26, AppLanguage.entries.size)
-        assertEquals(26, AppLanguage.entries.map { it.nativeName }.toSet().size)
+        assertEquals(31, AppLanguage.entries.size)
+        assertEquals(31, AppLanguage.entries.map { it.nativeName }.toSet().size)
         assertEquals("বাংলা", AppLanguage.Bengali.nativeName)
         assertEquals("العربية", AppLanguage.Arabic.nativeName)
         assertEquals("فارسی", AppLanguage.Persian.nativeName)
@@ -122,10 +133,18 @@ class AppLanguageTest {
             assertTrue("missing $file", file.isFile)
             val local = strings(file).keys + plurals(file).keys
             assertEquals("not in English in ${file.parentFile.name}", emptySet<String>(), local - english)
-            val missing = english - local
+            val missing = if (language == AppLanguage.EnglishUk) emptySet() else english - local
             assertTrue("${file.parentFile.name} misses ${missing.size} of ${english.size} texts (run python3 tools/i18n_translate.py): ${missing.take(20)}",
                 missing.size <= english.size * MAX_UNTRANSLATED)
         }
+    }
+
+    @Test fun britishEnglishHoldsOnlyTheTextsThatDiffer() {
+        val english = strings(File(res, "values/strings.xml"))
+        val british = strings(File(res, "values-en-rGB/strings.xml"))
+        assertEquals(emptySet<String>(), british.filter { (key, text) -> english[key] == text }.keys)
+        val american = Regex("""\b([Cc]olor|[Cc]enter|[Gg]ray|[Ff]avorite)""")
+        assertEquals("add these to values-en-rGB", emptySet<String>(), english.filter { (key, text) -> american.containsMatchIn(british[key] ?: text) }.keys)
     }
 
     @Test fun everyTranslationKeepsThePlaceholders() {
@@ -166,6 +185,8 @@ class AppLanguageTest {
         assertEquals(AppLanguage.Spanish, AppLanguage.match(chosenTags(emptyList(), "es")))
         assertEquals(AppLanguage.Arabic, AppLanguage.match(chosenTags(listOf("ar"), "es")))
         assertEquals(AppLanguage.Bengali, AppLanguage.match(chosenTags(null, "bn")))
+        assertEquals(AppLanguage.English, AppLanguage.match(chosenTags(listOf("en"), null)))
+        assertEquals(AppLanguage.Portuguese, AppLanguage.match(chosenTags(null, "pt-BR")))
         assertNull(AppLanguage.match(chosenTags(emptyList(), null)))
         assertEquals("es", legacyToMove(emptyList(), "es"))
         assertNull(legacyToMove(listOf("ar"), "es"))

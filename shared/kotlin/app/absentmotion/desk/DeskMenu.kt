@@ -54,6 +54,7 @@ import androidx.compose.ui.window.PopupProperties
 import app.absentmotion.R
 import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.EditorState
+import app.absentmotion.editor.copyFrame
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.AlightStyleParts
 import app.absentmotion.editor.StyleClipboard
@@ -140,8 +141,9 @@ fun deskMenus(host: DeskMenuHost): List<DeskMenuItem> {
             separator,
             DeskMenuItem(t(R.string.export) + "…", editor != null, menuKey(Shortcut.Export), action = Shortcut.Export) { editor?.let { it.playing = false; it.exportOpen = true } },
             DeskMenuItem(t(R.string.desk_menu_close_project), editor != null, menuKey(Shortcut.CloseProject), action = Shortcut.CloseProject) { host.closeProject() },
-        ) + if (quit == null) emptyList() else listOf(separator, DeskMenuItem(t(R.string.desk_export_quit), true, menuKey(Shortcut.Quit), action = Shortcut.Quit, run = quit))),
-        DeskMenuItem(t(R.string.history_edit), children = listOf(
+        ) + (if (editor == null || !app.absentmotion.platform.PlatformFeatures.deviceSend) emptyList() else listOf(separator, DeskMenuItem(t(R.string.live_edit_from_phone)) { app.absentmotion.ui.editor.LiveLinkHost.open(editor.settings) })) +
+            (if (quit == null) emptyList() else listOf(separator, DeskMenuItem(t(R.string.desk_export_quit), true, menuKey(Shortcut.Quit), action = Shortcut.Quit, run = quit)))),
+        DeskMenuItem(t(R.string.history_edit), children = listOfNotNull(
             DeskMenuItem(t(R.string.draw_undo), editor?.canUndo == true, action = Shortcut.Undo) { editor?.undo() },
             DeskMenuItem(t(R.string.draw_redo), editor?.canRedo == true, action = Shortcut.Redo) { editor?.redo() },
             separator,
@@ -178,6 +180,7 @@ fun deskMenus(host: DeskMenuHost): List<DeskMenuItem> {
             DeskMenuItem(t(R.string.beat_link) + "…", editor?.selectedLayer?.let { it.soundUri != null } == true && !MultiSelect.active, menuKey(Shortcut.BeatLink), action = Shortcut.BeatLink) { editor?.let { DeskShortcuts.run(it, Shortcut.BeatLink) {} } },
             DeskMenuItem(t(R.string.quick_effects_title) + "…", picked, menuKey(Shortcut.QuickEffects), action = Shortcut.QuickEffects) { editor?.let { DeskShortcuts.run(it, Shortcut.QuickEffects) {} } },
             DeskMenuItem(t(R.string.delete), picked, action = Shortcut.Delete) { editor?.let { if (MultiSelect.active) it.deleteChosen() else it.deleteSelected() } },
+            if (!app.absentmotion.platform.canCopyPicture()) null else DeskMenuItem(t(R.string.desk_copy_frame), editor != null, menuKey(Shortcut.CopyFrame), action = Shortcut.CopyFrame) { editor?.copyFrame() },
         )),
         if (view.isEmpty()) null else DeskMenuItem(t(R.string.desk_menu_view), children = view),
         DeskMenuItem(t(R.string.desk_menu_playback), children = listOf(

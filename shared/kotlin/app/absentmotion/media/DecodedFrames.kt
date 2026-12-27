@@ -18,6 +18,7 @@ internal interface DecodedFrame : Closeable {
     val timestamp: Long
     val cropRect: Rect
     val hardwareBuffer: HardwareBuffer?
+    fun busy(finish: () -> Unit) = finish()
 }
 
 internal interface DecodedFrames : Closeable {
@@ -29,12 +30,27 @@ internal interface DecodedFrames : Closeable {
 internal fun decodedFrames(width: Int, height: Int, count: Int): DecodedFrames =
     if (Build.VERSION.SDK_INT >= 28) ImageFrames(width, height, count) else NdkFrames(width, height, count)
 
+private abstract class CopiedFrame : DecodedFrame {
+    private var finish: (() -> Unit)? = null
+    final override fun busy(finish: () -> Unit) {
+        copied()
+        this.finish = finish
+    }
+    protected fun copied() {
+        finish?.invoke()
+        finish = null
+    }
+}
+
 @RequiresApi(28)
-private class ImageFrame(private val image: Image) : DecodedFrame {
+private class ImageFrame(private val image: Image) : CopiedFrame() {
     override val timestamp: Long get() = image.timestamp
     override val cropRect: Rect get() = image.cropRect
     override val hardwareBuffer: HardwareBuffer? get() = image.hardwareBuffer
-    override fun close() = image.close()
+    override fun close() {
+        copied()
+        image.close()
+    }
 }
 
 @RequiresApi(28)
@@ -77,11 +93,12 @@ internal object NdkImages {
     external fun release(image: Long)
 }
 
-private class NdkFrame(private var image: Long) : DecodedFrame {
+private class NdkFrame(private var image: Long) : CopiedFrame() {
     override val timestamp: Long = NdkImages.timestamp(image)
     override val cropRect: Rect = IntArray(4).also { NdkImages.crop(image, it) }.let { Rect(it[0], it[1], it[2], it[3]) }
     override val hardwareBuffer: HardwareBuffer? get() = if (image == 0L) null else NdkImages.buffer(image)
     override fun close() {
+        copied()
         if (image != 0L) NdkImages.release(image)
         image = 0L
     }

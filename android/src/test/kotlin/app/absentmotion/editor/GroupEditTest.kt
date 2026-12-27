@@ -68,6 +68,11 @@ class GroupEditTest {
         assertEquals("Deep", back.layer(200)!!.nested!!.layer(100)!!.nested!!.layer(1)!!.label)
     }
 
+    @Test fun ungroupLetsGoOfACameraThatLookedAtTheGroup() {
+        val grouped = start.grouped(setOf(1, 2), null, 100, "G").update(3) { it.copy(node = it.node.with("lookAt", "100")) }
+        assertNull(grouped.ungrouped(100)!!.layer(3)!!.node["lookAt"])
+    }
+
     @Test fun ungroupPutsLayersBackWhereTheyWere() {
         val grouped = start.grouped(setOf(1, 2), null, 100, "G")
         val back = grouped.ungrouped(100)!!

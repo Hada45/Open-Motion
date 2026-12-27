@@ -43,7 +43,7 @@ class GlowEdgeShadowImportTest {
             close(362.5f, set.number("samples"))
             close(64f, migrate(id, "size" to "0.01").number("samples"))
             close(512f, migrate(id, "size" to "2").number("samples"))
-            close(300f, migrate(id).number("samples"))
+            close(150f, migrate(id).number("samples"))
         }
     }
 
@@ -60,10 +60,10 @@ class GlowEdgeShadowImportTest {
 
     @Test fun innerGlowTurnsHardnessIntoGainAndKeepsItsBlend() {
         val plain = migrate("inner-glow")
-        close(52f, plain.number("blur"))
-        close(1.2f, plain.number("intensity"))
+        close(50f, plain.number("blur"))
+        close(1.25f, plain.number("intensity"))
         close(1f, plain.number("corners"))
-        assertEquals("#ffbfe680", plain.text("color"))
+        assertEquals("#ffffffaa", plain.text("color"))
         val set = migrate("inner-glow", "radius" to "137.5", "alpha" to "0.8125", "hardness" to "0.4", "blendMode" to "0")
         close(137.5f, set.number("blur"))
         close(1f, set.number("style"))
@@ -87,10 +87,10 @@ class GlowEdgeShadowImportTest {
     @Test fun contoursAreMeasuredAsADistanceFromTheLayer() {
         val line = migrate("contour")
         close(1f, line.number("spread"))
-        close(10f, line.number("offset"))
-        close(23.4f, line.number("blur"))
-        close(4f, line.number("width"))
-        close(0f, line.number("fill"))
+        close(10.67f, line.number("offset"))
+        close(23.335f, line.number("blur"))
+        close(4.5f, line.number("width"))
+        close(1f, line.number("fill"))
         assertEquals("#ff2d1ef6", line.text("color"))
         val lines = migrate("contour", "offset" to "45", "width" to "28.75")
         close(48.015f, lines.number("offset"))
@@ -98,11 +98,11 @@ class GlowEdgeShadowImportTest {
         close(0.9f * 28.75f, lines.number("width"))
         val gradient = migrate("contourgrad")
         close(1f, gradient.number("spread"))
-        close(42.5f, gradient.number("blur"))
+        close(42.25f, gradient.number("blur"))
         close(1f, gradient.number("fill"))
         close(0.5f, migrate("contourgrad", "fill" to "0.5").number("fill"))
         assertEquals("#fffae965", gradient.text("color1"))
-        assertEquals("#fff16b52", gradient.text("color2"))
+        assertEquals("#fff16751", gradient.text("color2"))
         val band = migrate("contourgrad", "offset" to "37.5", "width" to "43.75")
         close(40.0125f, band.number("offset"))
         close(1.69f * 81.25f, band.number("blur"))
@@ -118,7 +118,7 @@ class GlowEdgeShadowImportTest {
         val plain = migrate("effects.softglow")
         close(1f, plain.number("falloff"))
         close(1f, plain.number("style"))
-        close(0.5f, plain.number("brightness"))
+        close(1f, plain.number("brightness"))
         close(1.25f, migrate("effects.softglow", "brightness" to "1.25").number("brightness"))
     }
 

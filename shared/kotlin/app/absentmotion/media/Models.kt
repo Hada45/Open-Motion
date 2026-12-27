@@ -11,7 +11,10 @@ import java.util.Base64
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 class Mesh(
@@ -26,12 +29,29 @@ class Mesh(
     val parts: IntArray = IntArray(triangles.size / 3) { -1 },
     val materials: List<ModelMaterial> = emptyList(),
     val skin: MeshSkin? = null,
+    val surfaces: FloatArray = FloatArray(0),
 ) {
     val vertexCount: Int get() = positions.size / 3
     val triangleCount: Int get() = triangles.size / 3
 }
 
 class ModelMaterial(val index: Int, val name: String, val picture: String?, val embedded: Boolean, val found: Boolean, val texture: Int)
+
+class ModelSurface(
+    val metal: Float = 0f, val rough: Float = 0.6f, val glow: FloatArray = floatArrayOf(0f, 0f, 0f), val bump: Float = 1f, val shade: Float = 1f,
+    val see: Int = SOLID, val cutoff: Float = 0.5f, val metalMap: Int = -1, val bumpMap: Int = -1, val glowMap: Int = -1, val shadeMap: Int = -1, val plain: Boolean = false,
+) {
+    fun floats(): FloatArray = floatArrayOf(metal, rough, glow[0], glow[1], glow[2], bump, shade, see.toFloat(), cutoff, metalMap.toFloat(), bumpMap.toFloat(), glowMap.toFloat(),
+        shadeMap.toFloat(), if (plain) 1f else 0f)
+
+    companion object {
+        const val SOLID = 0
+        const val CUT = 1
+        const val CLEAR = 2
+    }
+}
+
+private fun surfaces(count: Int, of: (Int) -> ModelSurface?): FloatArray = (0 until count).map { (of(it) ?: ModelSurface()).floats() }.let { list -> FloatArray(list.sumOf { it.size }) { list[it / list[0].size][it % list[0].size] } }
 
 class ModelBone(val node: Int, val name: String, val parent: Int)
 
@@ -79,22 +99,25 @@ internal fun modelFileName(value: String): String = value.substringAfterLast('/'
     .takeUnless { it.isBlank() || it == "." || it == ".." } ?: "model"
 
 const val MODEL_SKIN_POSE = "skin"
+const val MODEL_REAL_LOOK = "real"
+private const val MODEL_REAL_KEY = "real:"
 private const val MODEL_SKIN_KEY = "skin:"
 private const val LOOKS = '\u001e'
 private const val LOOK = '\u001d'
 private const val FIELD = '\u001f'
 
-fun modelKey(uri: String, pose: String?, looks: List<Pair<String, String>> = emptyList()): String =
-    (if (pose == MODEL_SKIN_POSE) MODEL_SKIN_KEY + uri else uri) + if (looks.isEmpty()) "" else LOOKS + looks.joinToString("$LOOK") { "${it.first}$FIELD${it.second}" }
-fun modelSource(key: String): String = key.removePrefix(MODEL_SKIN_KEY).substringBefore(LOOKS)
-fun modelSkinned(key: String): Boolean = key.startsWith(MODEL_SKIN_KEY)
+fun modelKey(uri: String, pose: String?, looks: List<Pair<String, String>> = emptyList(), look: String? = null): String =
+    (if (look == MODEL_REAL_LOOK) MODEL_REAL_KEY else "") + (if (pose == MODEL_SKIN_POSE) MODEL_SKIN_KEY + uri else uri) + if (looks.isEmpty()) "" else LOOKS + looks.joinToString("$LOOK") { "${it.first}$FIELD${it.second}" }
+fun modelSource(key: String): String = key.removePrefix(MODEL_REAL_KEY).removePrefix(MODEL_SKIN_KEY).substringBefore(LOOKS)
+fun modelReal(key: String): Boolean = key.startsWith(MODEL_REAL_KEY)
+fun modelSkinned(key: String): Boolean = key.removePrefix(MODEL_REAL_KEY).startsWith(MODEL_SKIN_KEY)
 fun modelLooks(key: String): Map<Int, String> = key.substringAfter(LOOKS, "").split(LOOK).mapNotNull { look ->
     look.substringBefore(FIELD).toIntOrNull()?.takeIf { FIELD in look }?.let { it to look.substringAfter(FIELD) }
 }.toMap()
 
-fun parseModel(name: String, bytes: ByteArray, open: (String) -> ByteArray?, skin: Boolean = false, looks: Map<Int, String> = emptyMap()): Mesh {
+fun parseModel(name: String, bytes: ByteArray, open: (String) -> ByteArray?, skin: Boolean = false, looks: Map<Int, String> = emptyMap(), real: Boolean = false): Mesh {
     val limit = modelWorkLimit()
-    val mesh = if (name.substringAfterLast('.').lowercase() == "obj") ObjReader.read(bytes.toString(Charsets.UTF_8), open, limit, looks) else GltfReader.read(bytes, open, limit, skin, looks)
+    val mesh = if (name.substringAfterLast('.').lowercase() == "obj") ObjReader.read(bytes.toString(Charsets.UTF_8), open, limit, looks, real) else GltfReader.read(bytes, open, limit, skin, looks, real)
     require(mesh.triangleCount > 0) { AppText.get(R.string.model_err_no_triangles) }
     return mesh
 }
@@ -189,7 +212,7 @@ private class MeshBuilder(val skinned: Boolean = false) {
         parts.add(part)
     }
 
-    fun build(textures: List<ByteArray>, twoSided: Boolean, materials: List<ModelMaterial> = emptyList(), skeleton: Skeleton? = null): Mesh {
+    fun build(textures: List<ByteArray>, twoSided: Boolean, materials: List<ModelMaterial> = emptyList(), skeleton: Skeleton? = null, surfaces: FloatArray = FloatArray(0)): Mesh {
         if (missing.size > 0) flatten()
         val remap = IntArray(count) { -1 }
         var used = 0
@@ -220,7 +243,7 @@ private class MeshBuilder(val skinned: Boolean = false) {
                 pick(bind, 3), pick(bindNormals, 3), pickedJoints, pick(weights, 4))
         }
         return Mesh(p, pick(normals, 3), pick(uvs, 2), IntArray(used) { colors.data[keep[it]] }, triangles.array(), slots.array(), textures, twoSided,
-            parts.array(), materials, skin)
+            parts.array(), materials, skin, surfaces)
     }
 
     private fun faceNormal(p: FloatArray, corner: IntArray): FloatArray? {
@@ -346,9 +369,10 @@ internal fun companionName(wanted: String, names: Collection<String>): String? {
 object ObjReader {
     private const val LIMIT = (1 shl 21) - 1
 
-    private class Material(var color: FloatArray = floatArrayOf(1f, 1f, 1f, 1f), var texture: String? = null)
+    private class Material(var color: FloatArray = floatArrayOf(1f, 1f, 1f, 1f), var texture: String? = null,
+                           var metal: Float = 0f, var rough: Float = 0.6f, var glow: FloatArray = floatArrayOf(0f, 0f, 0f), var bump: String? = null, var glowMap: String? = null)
 
-    fun read(text: String, open: (String) -> ByteArray?, limit: Long = MODEL_WORK_LIMIT, looks: Map<Int, String> = emptyMap()): Mesh {
+    fun read(text: String, open: (String) -> ByteArray?, limit: Long = MODEL_WORK_LIMIT, looks: Map<Int, String> = emptyMap(), real: Boolean = false): Mesh {
         var work = 0L
         val vs = Floats()
         val vcs = Floats()
@@ -364,6 +388,7 @@ object ObjReader {
         var part = -1
         val used = HashMap<String, Int>()
         val info = ArrayList<ModelMaterial>()
+        val faces = ArrayList<ModelSurface>()
         fun load(key: String, name: String = key) = textureSlots.getOrPut(key) { open(name)?.let { textures += it; textures.size - 1 } ?: -1 }
         fun resolve(index: Int, count: Int) = if (index < 0) count + index else index - 1
         for (raw in text.removePrefix("\uFEFF").lineSequence()) {
@@ -398,6 +423,10 @@ object ObjReader {
                         look.isEmpty() -> -1
                         else -> load("\u0000$look", look)
                     }
+                    if (real && faces.size == part) material.let { m ->
+                        faces += ModelSurface(m.metal, m.rough, m.glow, see = if (m.color[3] < 1f) ModelSurface.CLEAR else if (slot >= 0) ModelSurface.CUT else ModelSurface.SOLID,
+                            bumpMap = m.bump?.let { load(it) } ?: -1, glowMap = m.glowMap?.let { load(it) } ?: -1)
+                    }
                     if (info.size == part) info += ModelMaterial(part, name, own?.let(::modelFileName), false,
                         own != null && (if (look == null) slot >= 0 else textureSlots[own]?.let { it >= 0 } ?: (open(own) != null)), slot)
                 }
@@ -429,7 +458,7 @@ object ObjReader {
                 }
             }
         }
-        return builder.build(textures, false, info)
+        return builder.build(textures, false, info, surfaces = if (real) surfaces(max(faces.size, 1)) { faces.getOrNull(it) } else FloatArray(0))
     }
 
     private fun readMaterials(text: String, into: HashMap<String, Material>) {
@@ -444,6 +473,12 @@ object ObjReader {
                 "d" -> current?.let { m -> m.color[3] = t.getOrNull(1)?.finiteFloat() ?: 1f }
                 "tr" -> current?.let { m -> m.color[3] = 1f - (t.getOrNull(1)?.finiteFloat() ?: 0f) }
                 "map_kd" -> current?.texture = mapFileName(line.substring(t[0].length))
+                "ns" -> current?.let { m -> m.rough = 1f - sqrt((t.getOrNull(1)?.finiteFloat() ?: 0f).coerceIn(0f, 1000f) / 1000f) }
+                "pr" -> current?.let { m -> m.rough = (t.getOrNull(1)?.finiteFloat() ?: 0.6f).coerceIn(0f, 1f) }
+                "pm" -> current?.let { m -> m.metal = (t.getOrNull(1)?.finiteFloat() ?: 0f).coerceIn(0f, 1f) }
+                "ke" -> current?.let { m -> m.glow = FloatArray(3) { (t.getOrNull(it + 1)?.finiteFloat() ?: 0f).coerceIn(0f, 64f) } }
+                "norm" -> current?.bump = mapFileName(line.substring(t[0].length))
+                "map_ke" -> current?.glowMap = mapFileName(line.substring(t[0].length))
             }
         }
     }
@@ -454,7 +489,7 @@ object GltfReader {
     private const val JSON = 0x4E4F534A
     private const val BIN = 0x004E4942
 
-    fun read(bytes: ByteArray, open: (String) -> ByteArray?, limit: Long = MODEL_WORK_LIMIT, skin: Boolean = false, looks: Map<Int, String> = emptyMap()): Mesh {
+    fun read(bytes: ByteArray, open: (String) -> ByteArray?, limit: Long = MODEL_WORK_LIMIT, skin: Boolean = false, looks: Map<Int, String> = emptyMap(), real: Boolean = false): Mesh {
         var bin: ByteBuffer? = null
         val json = if (bytes.size >= 12 && le(bytes, 0) == GLB) {
             var at = 12
@@ -484,6 +519,10 @@ object GltfReader {
         val imageSlots = HashMap<Int, Int>()
         val lookSlots = HashMap<String, Int>()
         val info = java.util.TreeMap<Int, ModelMaterial>()
+        val faces = HashMap<Int, ModelSurface>()
+        fun JSONObject.extension(name: String) = optJSONObject("extensions")?.optJSONObject(name)
+        fun sourceOf(map: JSONObject?) = map?.optInt("index", -1)?.let { textureList.getOrNull(it) }
+            ?.let { it.extension("EXT_texture_webp")?.takeIf { real }?.optInt("source", -1) ?: it.optInt("source", -1) }?.takeIf { it in images.indices }
         fun doubleSided(primitive: JSONObject) = materials.getOrNull(primitive.optInt("material", -1))?.optBoolean("doubleSided") == true
         val primitives = meshes.flatMap { it.optJSONArray("primitives").objects() }
         val twoSided = primitives.isNotEmpty() && primitives.all(::doubleSided)
@@ -611,9 +650,19 @@ object GltfReader {
                 val part = primitive.optInt("material", -1).takeIf { it in materials.indices } ?: -1
                 val material = materials.getOrNull(part)
                 val pbr = material?.optJSONObject("pbrMetallicRoughness")
-                val factor = pbr?.optJSONArray("baseColorFactor")?.let { f -> FloatArray(4) { f.optDouble(it, 1.0).toFloat() } } ?: floatArrayOf(1f, 1f, 1f, 1f)
-                val source = pbr?.optJSONObject("baseColorTexture")?.optInt("index", -1)?.let { textureList.getOrNull(it) }?.optInt("source", -1)?.takeIf { it in images.indices }
-                fun own() = source?.let { src -> imageSlots.getOrPut(src) { image(src)?.let { textures += it; textures.size - 1 } ?: -1 } } ?: -1
+                val gloss = material?.extension("KHR_materials_pbrSpecularGlossiness")?.takeIf { real && pbr?.has("baseColorTexture") != true }
+                val factor = (gloss?.optJSONArray("diffuseFactor") ?: pbr?.optJSONArray("baseColorFactor"))?.let { f -> FloatArray(4) { f.optDouble(it, 1.0).toFloat() } } ?: floatArrayOf(1f, 1f, 1f, 1f)
+                val paint = gloss?.optJSONObject("diffuseTexture") ?: pbr?.optJSONObject("baseColorTexture")
+                val source = sourceOf(paint)
+                fun own(src: Int? = source) = src?.let { imageSlots.getOrPut(it) { image(it)?.let { textures += it; textures.size - 1 } ?: -1 } } ?: -1
+                fun map(entry: JSONObject?) = if (entry == null || entry.optInt("texCoord", 0) != 0) -1 else own(sourceOf(entry))
+                if (real && part >= 0 && part !in faces) faces[part] = surface(material!!, pbr, gloss, ::map)
+                if (real) {
+                    val clear = material?.extension("KHR_materials_transmission")?.optDouble("transmissionFactor", 0.0)?.toFloat()?.coerceIn(0f, 1f) ?: 0f
+                    for (i in 0..2) factor[i] = factor[i].coerceIn(0f, 1f).pow(1 / 2.2f)
+                    factor[3] *= 1f - 0.85f * clear
+                }
+                val moved = if (real) paint?.extension("KHR_texture_transform") else null
                 val look = looks[part]
                 val slot = when {
                     look == null -> own()
@@ -661,7 +710,9 @@ object GltfReader {
                     vertexFlip?.set(v, determinant(matrix) < 0f)
                     val n = normals?.let { transformNormal(cofactors, it[v * 3], it[v * 3 + 1], it[v * 3 + 2]) }
                     val c = colours?.let { (values, comps) -> FloatArray(4) { i -> if (i < comps) values[v * comps + i] else 1f } } ?: floatArrayOf(1f, 1f, 1f, 1f)
-                    val made = builder.vertex(p[0], p[1], p[2], n, uvs?.get(v * 2) ?: 0f, uvs?.get(v * 2 + 1) ?: 0f,
+                    if (real && colours != null) for (i in 0..2) c[i] = c[i].coerceIn(0f, 1f).pow(1 / 2.2f)
+                    val uv = uvs?.let { placed(it[v * 2], it[v * 2 + 1], moved) }
+                    val made = builder.vertex(p[0], p[1], p[2], n, uv?.get(0) ?: 0f, uv?.get(1) ?: 0f,
                         argb(factor[0] * c[0], factor[1] * c[1], factor[2] * c[2], factor[3] * c[3]))
                     if (base >= 0 && matrix === blend) {
                         var total = 0f
@@ -691,6 +742,7 @@ object GltfReader {
             }
         }
 
+        fun looks() = if (real) surfaces(max(materials.size, 1)) { faces[it] } else FloatArray(0)
         val visited = BooleanArray(nodes.size)
         val holders = Ints()
         val parentOf = IntArray(nodes.size) { -1 }
@@ -745,9 +797,39 @@ object GltfReader {
                 val node = nodes[holders.data[k]]
                 addMesh(node.getInt("mesh"), worlds[holders.data[k]]!!, if (skin) node.optInt("skin", -1) else -1)
             }
-            if (frame != null) return builder.build(textures, twoSided, info.values.toList(), Skeleton(frame.bones, frame.locals, tableBones.array(), tableInverse.array()))
+            if (frame != null) return builder.build(textures, twoSided, info.values.toList(), Skeleton(frame.bones, frame.locals, tableBones.array(), tableInverse.array()), looks())
         }
-        return builder.build(textures, twoSided, info.values.toList())
+        return builder.build(textures, twoSided, info.values.toList(), surfaces = looks())
+    }
+
+    private fun placed(u: Float, v: Float, moved: JSONObject?): FloatArray {
+        if (moved == null) return floatArrayOf(u, v)
+        fun pair(name: String, plain: Double) = moved.optJSONArray(name)?.let { it.optDouble(0, plain).toFloat() to it.optDouble(1, plain).toFloat() } ?: (plain.toFloat() to plain.toFloat())
+        val (ox, oy) = pair("offset", 0.0)
+        val (sx, sy) = pair("scale", 1.0)
+        val turn = moved.optDouble("rotation", 0.0).toFloat()
+        val x = u * sx; val y = v * sy
+        return floatArrayOf(cos(turn) * x + sin(turn) * y + ox, -sin(turn) * x + cos(turn) * y + oy)
+    }
+
+    private fun surface(material: JSONObject, pbr: JSONObject?, gloss: JSONObject?, map: (JSONObject?) -> Int): ModelSurface {
+        fun JSONObject.number(name: String, plain: Float, top: Float = 1f) = optDouble(name, plain.toDouble()).toFloat().takeIf { it.isFinite() }?.coerceIn(0f, top) ?: plain
+        fun extension(name: String) = material.optJSONObject("extensions")?.optJSONObject(name)
+        val shine = gloss?.optJSONArray("specularFactor")?.let { f -> (0..2).maxOf { f.optDouble(it, 1.0).toFloat() } } ?: 0f
+        val strength = extension("KHR_materials_emissive_strength")?.number("emissiveStrength", 1f, 64f) ?: 1f
+        val glow = material.optJSONArray("emissiveFactor")
+        val bump = material.optJSONObject("normalTexture")
+        val shade = material.optJSONObject("occlusionTexture")
+        val clear = extension("KHR_materials_transmission") != null
+        return ModelSurface(
+            metal = if (gloss != null) ((shine - 0.2f) / 0.6f).coerceIn(0f, 1f) else pbr?.number("metallicFactor", 1f) ?: 1f,
+            rough = if (gloss != null) 1f - gloss.number("glossinessFactor", 1f) else pbr?.number("roughnessFactor", 1f) ?: 1f,
+            glow = FloatArray(3) { (glow?.optDouble(it, 0.0)?.toFloat() ?: 0f).coerceIn(0f, 1f) * strength },
+            bump = bump?.number("scale", 1f, 8f) ?: 1f, shade = shade?.number("strength", 1f) ?: 1f,
+            see = if (clear) ModelSurface.CLEAR else when (material.optString("alphaMode")) { "BLEND" -> ModelSurface.CLEAR; "MASK" -> ModelSurface.CUT; else -> ModelSurface.SOLID },
+            cutoff = material.number("alphaCutoff", 0.5f), metalMap = if (gloss != null) -1 else map(pbr?.optJSONObject("metallicRoughnessTexture")), bumpMap = map(bump),
+            glowMap = map(material.optJSONObject("emissiveTexture")), shadeMap = map(shade), plain = extension("KHR_materials_unlit") != null,
+        )
     }
 
     private fun JSONArray?.objects(): List<JSONObject> = if (this == null) emptyList() else List(length()) { optJSONObject(it) ?: JSONObject() }
@@ -894,5 +976,5 @@ private fun clustered(mesh: Mesh, cells: Int): Mesh {
             FloatArray(n * 3) { s.bindNormals[firsts.data[it / 3] * 3 + it % 3] },
             IntArray(n * 4) { s.joints[firsts.data[it / 4] * 4 + it % 4] }, FloatArray(n * 4) { s.weights[firsts.data[it / 4] * 4 + it % 4] })
     }
-    return Mesh(positions, normals, uvs, colors, triangles, slots.array(), mesh.textures, mesh.twoSided, parts.array(), mesh.materials, skin)
+    return Mesh(positions, normals, uvs, colors, triangles, slots.array(), mesh.textures, mesh.twoSided, parts.array(), mesh.materials, skin, mesh.surfaces)
 }

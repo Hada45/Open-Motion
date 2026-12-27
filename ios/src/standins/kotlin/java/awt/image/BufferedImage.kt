@@ -1,7 +1,7 @@
 package java.awt.image
 
 class BufferedImage(val width: Int, val height: Int, val type: Int) {
-    internal val argbData = IntArray(width * height)
+    val argbData = IntArray(width * height)
 
     fun getWidth(): Int = width
     fun getHeight(): Int = height

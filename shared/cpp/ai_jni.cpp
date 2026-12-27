@@ -21,6 +21,7 @@
 #include "gpu.h"
 #include "net.h"
 #include "ai_forward.h"
+#include "between.h"
 #include "rife_ops.h"
 
 DEFINE_LAYER_CREATOR(Warp)
@@ -44,12 +45,14 @@ struct Model {
     ncnn::Net net;
     std::atomic<bool> cancel{false};
     bool vulkan = false;
+    bool checked = false;
     int flow = -1;
     int mask = -1;
     ncnn::VkAllocator *blobVk = nullptr;
     ncnn::VkAllocator *stagingVk = nullptr;
     ncnn::PoolAllocator blobPool;
     ncnn::PoolAllocator workPool;
+    between::Pair pair;
     int poolW = 0;
     int poolH = 0;
 
@@ -198,31 +201,6 @@ void fillRgb(ncnn::Mat &mat, const uint32_t *argb, int stride, int x0, int y0, i
 }
 
 
-float sampleBilinear(const ncnn::Mat &plane, float x, float y, int w, int h) {
-    x = std::clamp(x, 0.f, static_cast<float>(w - 1));
-    y = std::clamp(y, 0.f, static_cast<float>(h - 1));
-    int x0 = static_cast<int>(x), y0 = static_cast<int>(y);
-    int x1 = std::min(x0 + 1, w - 1), y1 = std::min(y0 + 1, h - 1);
-    float a = x - x0, b = y - y0;
-    const float *r0 = plane.row(y0), *r1 = plane.row(y1);
-    return (r0[x0] * (1 - a) + r0[x1] * a) * (1 - b) + (r1[x0] * (1 - a) + r1[x1] * a) * b;
-}
-
-void warpPixel(const uint32_t *argb, int w, int h, float sx, float sy, float rgb[3]) {
-    int x0 = static_cast<int>(std::floor(sx)), y0 = static_cast<int>(std::floor(sy));
-    float a = sx - x0, b = sy - y0;
-    int xa = std::clamp(x0, 0, w - 1), xb = std::clamp(x0 + 1, 0, w - 1);
-    int ya = std::clamp(y0, 0, h - 1), yb = std::clamp(y0 + 1, 0, h - 1);
-    uint32_t p00 = argb[static_cast<size_t>(ya) * w + xa], p01 = argb[static_cast<size_t>(ya) * w + xb];
-    uint32_t p10 = argb[static_cast<size_t>(yb) * w + xa], p11 = argb[static_cast<size_t>(yb) * w + xb];
-    for (int c = 0; c < 3; c++) {
-        int shift = 16 - 8 * c;
-        float top = ((p00 >> shift) & 0xFF) * (1 - a) + ((p01 >> shift) & 0xFF) * a;
-        float bottom = ((p10 >> shift) & 0xFF) * (1 - a) + ((p11 >> shift) & 0xFF) * a;
-        rgb[c] = (top * (1 - b) + bottom * b) * (1 / 255.f);
-    }
-}
-
 void boxDown(ncnn::Mat &mat, const uint32_t *argb, int w, int h, int nw, int nh) {
     std::vector<int> xs(nw + 1), ys(nh + 1);
     for (int i = 0; i <= nw; i++) xs[i] = static_cast<int>(static_cast<int64_t>(i) * w / nw);
@@ -339,7 +317,7 @@ Java_app_absentmotion_ai_AiNative_nativeOpen(JNIEnv *env, jobject, jstring param
         delete m;
         return 0;
     }
-    findFlowMask(m->net, m->flow, m->mask);
+    if (findFlowMask(m->net, m->flow, m->mask)) m->pair.open(m->net);
     return reinterpret_cast<jlong>(m);
 }
 
@@ -416,7 +394,9 @@ Java_app_absentmotion_ai_AiNative_nativeUpscale(JNIEnv *env, jobject, jlong hand
             ncnn::Mat result;
             {
                 ncnn::Extractor ex = m->extractor();
-                if (ex.input(in, src) != 0 || ex.extract(out, result) != 0) return -3;
+                const int fit = ex.input(in, src) != 0 ? -3 : m->checked ? aiforward::walk(m->net, ex, m->cancel) : 0;
+                if (fit == 1) return 1;
+                if (fit != 0 || ex.extract(out, result) != 0) return -3;
             }
             if (result.w != pw * netScale || result.h != ph * netScale || result.c < 3) return -3;
             Pixels pixels(env, output);
@@ -462,57 +442,30 @@ Java_app_absentmotion_ai_AiNative_nativeInterpolate(JNIEnv *env, jobject, jlong 
     ncnn::Mat flow, mask;
     Pools pools(m, pw, ph);
     {
-        ncnn::Mat in0(pw, ph, 3, 4u, &m->blobPool), in1(pw, ph, 3, 4u, &m->blobPool), step(pw, ph, 1, 4u, &m->blobPool);
-        if (in0.empty() || in1.empty() || step.empty()) return -2;
-        in0.fill(0.f);
-        in1.fill(0.f);
+        ncnn::Mat step(pw, ph, 1, 4u, &m->blobPool);
+        if (step.empty()) return -2;
         step.fill(t);
-        for (int i = 0; i < 2; i++) {
-            Pixels pixels(env, i == 0 ? first : second);
-            if (!pixels.data) return -2;
-            boxDown(i == 0 ? in0 : in1, pixels.data, width, height, nw, nh);
+        {
+            Pixels a(env, first), b(env, second);
+            if (!a.data || !b.data || !m->pair.hold(a.data, b.data, width, height, pw, ph, [&](ncnn::Mat &input, const uint32_t *argb) { boxDown(input, argb, width, height, nw, nh); })) return -2;
         }
         if (m->cancel) return 1;
         ncnn::Extractor ex = m->extractor();
         ex.set_blob_allocator(&m->blobPool);
         ex.set_workspace_allocator(&m->workPool);
-        if (ex.input("in0", in0) != 0 || ex.input("in1", in1) != 0 || ex.input("in2", step) != 0) return -3;
-        if (ex.extract(m->mask, mask) != 0 || ex.extract(m->flow, flow) != 0) return -3;
+        if (!m->pair.run(ex, step, !m->vulkan, m->flow, m->mask, flow, mask)) return -3;
     }
     pools.ok = true;
     if (flow.w != pw || flow.h != ph || flow.c < 4 || mask.w != pw || mask.h != ph || mask.c < 1) return -3;
     for (int c = 0; c < 5; c++) {
-        const ncnn::Mat plane = c < 4 ? flow.channel(c) : mask.channel(0);
-        for (int y = 0; y < nh; y++) {
-            const float *row = plane.row(y);
-            for (int x = 0; x < nw; x++) if (!std::isfinite(row[x])) return -3;
-        }
+        if (!between::finite(c < 4 ? flow.channel(c) : mask.channel(0), nw, nh)) return -3;
     }
     if (m->cancel) return 1;
     Pixels a(env, first);
     Pixels b(env, second);
     Pixels out(env, output);
     if (!a.data || !b.data || !out.data) return -2;
-    const float fx = static_cast<float>(nw) / width, fy = static_cast<float>(nh) / height;
-    const float sx = static_cast<float>(width) / nw, sy = static_cast<float>(height) / nh;
-    const ncnn::Mat f0 = flow.channel(0), f1 = flow.channel(1), f2 = flow.channel(2), f3 = flow.channel(3), weight = mask.channel(0);
-    const auto rows = [&](int from, int to) {
-        for (int y = from; y < to; y++) {
-            float ny = (y + 0.5f) * fy - 0.5f;
-            for (int x = 0; x < width; x++) {
-                float nx = (x + 0.5f) * fx - 0.5f;
-                float w0 = sampleBilinear(weight, nx, ny, nw, nh);
-                float ca[3], cb[3];
-                warpPixel(a.data, width, height, x + sampleBilinear(f0, nx, ny, nw, nh) * sx, y + sampleBilinear(f1, nx, ny, nw, nh) * sy, ca);
-                warpPixel(b.data, width, height, x + sampleBilinear(f2, nx, ny, nw, nh) * sx, y + sampleBilinear(f3, nx, ny, nw, nh) * sy, cb);
-                size_t at = static_cast<size_t>(y) * width + x;
-                float alpha = static_cast<float>(a.data[at] >> 24) * (1 - t) + static_cast<float>(b.data[at] >> 24) * t;
-                uint32_t value = static_cast<uint32_t>(std::clamp(static_cast<int>(std::lround(alpha)), 0, 255)) << 24;
-                for (int c = 0; c < 3; c++) value |= byte(ca[c] * w0 + cb[c] * (1 - w0)) << (16 - 8 * c);
-                out.data[at] = value;
-            }
-        }
-    };
+    const auto rows = [&](int from, int to) { between::rows(flow, mask, nw, nh, a.data, b.data, out.data, width, height, t, from, to); };
     struct Band {
         const decltype(rows)* work;
         int from, to;
@@ -592,7 +545,7 @@ Java_app_absentmotion_ai_AiNative_nativeForward(JNIEnv *env, jobject, jlong hand
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_app_absentmotion_ai_AiNative_nativeOpenStrict(JNIEnv *env, jobject, jstring param, jstring bin) {
+Java_app_absentmotion_ai_AiNative_nativeOpenStrict(JNIEnv *env, jobject, jstring param, jstring bin, jboolean checked) {
     auto *m = new (std::nothrow) Model;
     if (!m) return 0;
     ncnn::Option &opt = m->net.opt;
@@ -603,10 +556,16 @@ Java_app_absentmotion_ai_AiNative_nativeOpenStrict(JNIEnv *env, jobject, jstring
     opt.use_fp16_packed = false;
     opt.use_fp16_arithmetic = false;
     opt.use_local_pool_allocator = false;
+    m->net.register_custom_layer("rife.Warp", Warp_layer_creator);
     std::string paramPath = text(env, param);
     std::string binPath = text(env, bin);
+    m->checked = checked;
+    const auto weights = [&] {
+        if (!checked) return m->net.load_model(binPath.c_str());
+        return aiforward::known(m->net) ? m->net.load_model(aiforward::Weights(fopen(binPath.c_str(), "rb"))) : -1;
+    };
     if (paramPath.empty() || binPath.empty() ||
-        m->net.load_param(paramPath.c_str()) != 0 || m->net.load_model(binPath.c_str()) != 0 || m->net.input_names().empty() || m->net.output_names().empty()) {
+        m->net.load_param(paramPath.c_str()) != 0 || weights() != 0 || m->net.input_names().empty() || m->net.output_names().empty()) {
         delete m;
         return 0;
     }

@@ -287,7 +287,7 @@ class Device:
             if checked and find(nodes, "Skip"):
                 self.tap(*center(checked[0]["box"]))
                 time.sleep(0.8)
-            for label in ("Continue", "Skip", "Don't ask again"):
+            for label in ("Continue", "Skip", "Don't ask again", "OK"):
                 node = find(nodes, label)
                 if node:
                     self.tap(*center(node["box"]))

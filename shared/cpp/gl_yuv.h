@@ -22,7 +22,8 @@ extern FrameDebug gFrameDebug;
 
 class GlYuv {
 public:
-    sk_sp<SkImage> convert(GrDirectContext* context, AHardwareBuffer* buffer, int colorStandard, int colorRange, SkAlphaType alpha);
+    sk_sp<SkImage> convert(GrDirectContext* context, AHardwareBuffer* buffer, int colorStandard, int colorRange, SkAlphaType alpha,
+                           const SkIRect& crop = SkIRect::MakeEmpty(), int halvings = 0);
 
 private:
     bool setUp();
@@ -34,6 +35,7 @@ private:
     GLuint fPoison = 0;
     GLint fMatrix = -1;
     GLint fOffset = -1;
+    GLint fPart = -1;
     PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC fClientBuffer = nullptr;
     PFNEGLCREATEIMAGEKHRPROC fCreateImage = nullptr;
     PFNEGLDESTROYIMAGEKHRPROC fDestroyImage = nullptr;

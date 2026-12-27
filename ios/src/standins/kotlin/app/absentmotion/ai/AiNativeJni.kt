@@ -18,6 +18,6 @@ internal object AiNativeJni {
     fun nativeCutout(handle: Long, bitmap: Bitmap, size: Int): Int = 0
     fun nativeInpaint(handle: Long, pixels: IntArray, mask: ByteArray, width: Int, height: Int, output: IntArray): Int = jni { Java_app_absentmotion_ai_AiNative_nativeInpaint(jniEnv, null, handle, i(pixels), b(mask), width, height, i(output)) }
     fun nativeInterpolate(handle: Long, first: IntArray, second: IntArray, width: Int, height: Int, t: Float, padding: Int, maxPixels: Int, output: IntArray): Int = jni { Java_app_absentmotion_ai_AiNative_nativeInterpolate(jniEnv, null, handle, i(first), i(second), width, height, t, padding, maxPixels, i(output)) }
-    fun nativeOpenStrict(param: String, bin: String): Long = jni { Java_app_absentmotion_ai_AiNative_nativeOpenStrict(jniEnv, null, s(param), s(bin)) }
+    fun nativeOpenStrict(param: String, bin: String, checked: Boolean = false): Long = jni { Java_app_absentmotion_ai_AiNative_nativeOpenStrict(jniEnv, null, s(param), s(bin), checked.jni()) }
     fun nativeForward(handle: Long, input: FloatArray, shapes: IntArray, output: FloatArray, outShapes: IntArray): Int = jni { Java_app_absentmotion_ai_AiNative_nativeForward(jniEnv, null, handle, f(input), i(shapes), f(output), i(outShapes)) }
 }

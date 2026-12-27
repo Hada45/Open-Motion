@@ -2,6 +2,7 @@
 
 #include <android/log.h>
 
+#include <algorithm>
 #include <cstring>
 
 #include "include/core/SkColorSpace.h"
@@ -19,8 +20,9 @@ const char* kVertex =
     "#version 300 es\n"
     "in vec2 p;\n"
     "out vec2 uv;\n"
+    "uniform vec4 part;\n"
     "void main() {\n"
-    "  uv = p * 0.5 + 0.5;\n"
+    "  uv = part.xy + (p * 0.5 + 0.5) * part.zw;\n"
     "  gl_Position = vec4(p, 0.0, 1.0);\n"
     "}\n";
 
@@ -38,8 +40,9 @@ const char* kFragment =
 const char* kOldVertex =
     "attribute vec2 p;\n"
     "varying vec2 uv;\n"
+    "uniform vec4 part;\n"
     "void main() {\n"
-    "  uv = p * 0.5 + 0.5;\n"
+    "  uv = part.xy + (p * 0.5 + 0.5) * part.zw;\n"
     "  gl_Position = vec4(p, 0.0, 1.0);\n"
     "}\n";
 
@@ -124,6 +127,7 @@ bool GlYuv::setUp() {
     }
     fMatrix = glGetUniformLocation(fProgram, "m");
     fOffset = glGetUniformLocation(fProgram, "o");
+    fPart = glGetUniformLocation(fProgram, "part");
     glGenTextures(1, &fExternal);
     glGenFramebuffers(1, &fFramebuffer);
     LOGI(fDriver ? "OpenGL video frames: drawn by the driver with an ES 2 shader (no GL_OES_EGL_image_external_essl3)"
@@ -131,13 +135,17 @@ bool GlYuv::setUp() {
     return true;
 }
 
-sk_sp<SkImage> GlYuv::convert(GrDirectContext* context, AHardwareBuffer* buffer, int colorStandard, int colorRange, SkAlphaType alpha) {
+sk_sp<SkImage> GlYuv::convert(GrDirectContext* context, AHardwareBuffer* buffer, int colorStandard, int colorRange, SkAlphaType alpha,
+                              const SkIRect& crop, int halvings) {
     if (fState == 0) fState = this->setUp() ? 1 : -1;
     if (fState < 0) return nullptr;
     if (!fDriver && colorStandard != 1 && colorStandard != 2 && colorStandard != 4 && colorStandard != 6) return nullptr;
     AHardwareBuffer_Desc desc;
     AHardwareBuffer_describe(buffer, &desc);
     if (IsRgb(desc.format)) return nullptr;
+    const SkIRect whole = SkIRect::MakeWH((int)desc.width, (int)desc.height);
+    SkIRect part = whole;
+    if (!crop.isEmpty() && !part.intersect(crop)) return nullptr;
     if (gFrameDebug.poison & 15) {
         if (!fPoison) glGenSamplers(1, &fPoison);
         const GLint wrap = gFrameDebug.poison & 2 ? GL_MIRRORED_REPEAT : gFrameDebug.poison & 4 ? GL_CLAMP_TO_BORDER_EXT : GL_REPEAT;
@@ -153,8 +161,8 @@ sk_sp<SkImage> GlYuv::convert(GrDirectContext* context, AHardwareBuffer* buffer,
     const EGLint attributes[] = {EGL_IMAGE_PRESERVED_KHR, EGL_TRUE, EGL_NONE};
     EGLImageKHR image = fCreateImage(display, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_ANDROID, fClientBuffer(buffer), attributes);
     if (image == EGL_NO_IMAGE_KHR) return nullptr;
-    const int width = (int)desc.width;
-    const int height = (int)desc.height;
+    const int width = std::max(1, part.width() >> halvings);
+    const int height = std::max(1, part.height() >> halvings);
     GLuint target = 0;
     glGenTextures(1, &target);
     glBindTexture(GL_TEXTURE_2D, target);
@@ -193,6 +201,8 @@ sk_sp<SkImage> GlYuv::convert(GrDirectContext* context, AHardwareBuffer* buffer,
         drawn = glGetError() == GL_NO_ERROR;
         if (!drawn) LOGE("YUV frame image refused");
         glUniform1i(glGetUniformLocation(fProgram, "frame"), 0);
+        glUniform4f(fPart, (float)part.left() / whole.width(), (float)part.top() / whole.height(),
+                    (float)part.width() / whole.width(), (float)part.height() / whole.height());
         if (!fDriver) {
             glUniformMatrix3fv(fMatrix, 1, GL_FALSE, matrix);
             glUniform3f(fOffset, limited ? 16.f / 255 : 0.f, 128.f / 255, 128.f / 255);

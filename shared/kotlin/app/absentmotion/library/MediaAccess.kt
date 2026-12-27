@@ -11,6 +11,10 @@ fun openableUri(uri: String): String {
 
 private val OPENABLE_SCHEMES = setOf("content", "file")
 
+internal fun onNetwork(file: File): Boolean = file.path.startsWith("\\\\")
+
+internal fun onNetwork(uri: String): Boolean = runCatching { URI(uri).path.orEmpty().replace('\\', '/').startsWith("//") }.getOrDefault(true)
+
 internal fun modelFolder(uri: String): File? {
     if (!uri.startsWith("file:", ignoreCase = true)) return null
     return runCatching { File(URI(uri)).canonicalFile.parentFile }.getOrNull()?.takeIf { it.name.startsWith("model-") && it.isDirectory }
@@ -24,6 +28,7 @@ class MediaAccess private constructor(private val filesDir: File?, private val o
         return when (uri.substringBefore(':', "").lowercase()) {
             "content" -> uri.startsWith("content://", ignoreCase = true) && uri.substring("content://".length).substringBefore('/').isNotEmpty()
             "file" -> {
+                if (!userFiles && !onNetwork(filesDir) && runCatching { onNetwork(File(URI(uri))) }.getOrDefault(true)) return false
                 val target = resolvedPath(uri) ?: return false
                 val base = canonicalPath(filesDir) ?: return false
                 inMediaFolder(base, target) || own.any { canonicalPath(it)?.let { dir -> inside(dir, target) } == true } || userFiles && !inside(base, target) && target != base

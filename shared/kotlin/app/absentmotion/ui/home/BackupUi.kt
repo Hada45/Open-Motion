@@ -54,7 +54,7 @@ import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
-private class BackupTask(val title: UiText, val finished: UiText) {
+internal class BackupTask(val title: UiText, val finished: UiText) {
     var progress by mutableFloatStateOf(0f)
     var result by mutableStateOf<List<UiText>?>(null)
     @Volatile var stopped = false
@@ -65,7 +65,7 @@ private class BackupTask(val title: UiText, val finished: UiText) {
     }
 }
 
-private class Stopped : RuntimeException("stopped")
+internal class Stopped : RuntimeException("stopped")
 
 @Composable
 internal fun BackupRows(settings: AppSettings, onRestored: () -> Unit) {
@@ -81,18 +81,7 @@ internal fun BackupRows(settings: AppSettings, onRestored: () -> Unit) {
         val started = BackupTask(title, finished)
         task = started
         scope.launch {
-            started.result = withContext(Dispatchers.IO) {
-                try {
-                    work(started)
-                } catch (e: Stopped) {
-                    listOf(stoppedText)
-                } catch (e: ImportFailed) {
-                    listOf(e.text)
-                } catch (e: Exception) {
-                    Log.w("AMBackup", "backup task failed", e)
-                    listOf(txt(R.string.backup_error_generic, e.message ?: e.javaClass.simpleName))
-                }
-            }
+            started.result = withContext(Dispatchers.IO) { guardedBackup(stoppedText) { work(started) } }
             after()
         }
     }
@@ -111,21 +100,7 @@ internal fun BackupRows(settings: AppSettings, onRestored: () -> Unit) {
         val password = webdavPassword
         webdavPassword = ""
         if (folder.isBlank()) return
-        run(txt(R.string.backup_backing_up_title), txt(R.string.backup_webdav_done, folder), txt(R.string.backup_stopped)) { current ->
-            val ai = context.getExternalFilesDir(null)?.resolve("ai")
-            val needed = Backup.files(context.filesDir, includeMedia = true, ai).sumOf { it.second.length() }
-            if (needed + (50L shl 20) > context.cacheDir.usableSpace) return@run listOf(txt(R.string.backup_no_space, formatBytes(needed)))
-            val name = "AbsentMotion-backup-${stamp()}.${Backup.EXTENSION}"
-            val temp = File.createTempFile("absentmotion-backup-", ".zip", context.cacheDir)
-            try {
-                temp.outputStream().use { output ->
-                    Backup.write(context.filesDir, output, includeMedia = true, ai) { done, total -> current.report(done.toFloat() / total) }
-                }
-                listOf(txt(R.string.backup_webdav_done, WebDav.upload(folder, user, password, temp, name)))
-            } finally {
-                temp.delete()
-            }
-        }
+        run(txt(R.string.backup_backing_up_title), txt(R.string.backup_webdav_done, folder), txt(R.string.backup_stopped)) { current -> webDavBackup(context, folder, user, password, current) }
     }
     Column(Modifier.fillMaxWidth()) {
         ActionRow(stringResource(R.string.backup_all_projects)) { backUpNow() }
@@ -190,6 +165,33 @@ internal fun BackupRows(settings: AppSettings, onRestored: () -> Unit) {
     )
 }
 
+internal fun guardedBackup(stoppedText: UiText, work: () -> List<UiText>): List<UiText> = try {
+    work()
+} catch (e: Stopped) {
+    listOf(stoppedText)
+} catch (e: ImportFailed) {
+    listOf(e.text)
+} catch (e: Exception) {
+    Log.w("AMBackup", "backup task failed", e)
+    listOf(txt(R.string.backup_error_generic, e.message ?: e.javaClass.simpleName))
+}
+
+internal fun webDavBackup(context: Context, folder: String, user: String, password: String, current: BackupTask): List<UiText> {
+    val ai = context.getExternalFilesDir(null)?.resolve("ai")
+    val needed = Backup.files(context.filesDir, includeMedia = true, ai).sumOf { it.second.length() }
+    if (needed + (50L shl 20) > context.cacheDir.usableSpace) return listOf(txt(R.string.backup_no_space, formatBytes(needed)))
+    val name = "AbsentMotion-backup-${stamp()}.${Backup.EXTENSION}"
+    val temp = File.createTempFile("absentmotion-backup-", ".zip", context.cacheDir)
+    try {
+        temp.outputStream().use { output ->
+            Backup.write(context.filesDir, output, includeMedia = true, ai) { done, total -> current.report(done.toFloat() / total) }
+        }
+        return listOf(txt(R.string.backup_webdav_done, WebDav.upload(folder, user, password, temp, name) { current.report(1f) }))
+    } finally {
+        temp.delete()
+    }
+}
+
 internal fun isWeeklyBackupName(name: String?) = name != null && name.startsWith(WEEKLY_PREFIX) && name.endsWith("." + Backup.EXTENSION)
 
 private fun displayName(context: Context, uri: Uri): String? =
@@ -197,9 +199,9 @@ private fun displayName(context: Context, uri: Uri): String? =
 
 private const val WEEKLY_PREFIX = "AbsentMotion-weekly-"
 
-private fun stamp() = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))
+internal fun stamp() = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))
 
-private fun backUp(context: Context, task: BackupTask): List<UiText> {
+internal fun backUp(context: Context, task: BackupTask): List<UiText> {
     val root = context.filesDir
     val ai = context.getExternalFilesDir(null)?.resolve("ai")
     val needed = Backup.files(root, includeMedia = true, ai).sumOf { it.second.length() }
@@ -212,10 +214,10 @@ private fun backUp(context: Context, task: BackupTask): List<UiText> {
     val written = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
     }.getOrNull() ?: name
-    return listOf(txt(R.string.backup_saved, written))
+    return listOf(app.absentmotion.platform.backupSaved(uri, written))
 }
 
-private fun restoreBackup(context: Context, uri: Uri, task: BackupTask): List<UiText> {
+internal fun restoreBackup(context: Context, uri: Uri, task: BackupTask): List<UiText> {
     val size = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else -1L }
     }.getOrNull() ?: -1L

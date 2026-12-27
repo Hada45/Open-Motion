@@ -67,7 +67,6 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
@@ -144,7 +143,7 @@ import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 
 internal var sessionIndex: CommunityIndex? = null
-private val communityFiles = EffectCatalog(open = { File(it).inputStream() })
+internal val communityFiles = EffectCatalog(open = { File(it).inputStream() })
 private var sessionAllowedState by mutableStateOf(false)
 private var sessionExplicitlyCleared = false
 internal var sessionAllowed: Boolean
@@ -155,6 +154,209 @@ internal var sessionAllowed: Boolean
     }
 private const val COMMUNITY_CONNECTED_AT_KEY = "communityConnectedAt"
 private const val COMMUNITY_CONNECTED_TTL_MS = 24L * 60 * 60 * 1000L
+
+internal fun communityConnectedAt(prefs: android.content.SharedPreferences): Long = prefs.getLong(COMMUNITY_CONNECTED_AT_KEY, 0L)
+
+internal fun communityPersisted(connectedAt: Long): Boolean = connectedAt > 0L && System.currentTimeMillis() - connectedAt < COMMUNITY_CONNECTED_TTL_MS
+
+internal fun communityRestore(persisted: Boolean) {
+    if (persisted && !sessionExplicitlyCleared && !sessionAllowedState) sessionAllowedState = true
+}
+
+internal fun communityAllowed(persisted: Boolean): Boolean = sessionAllowed || (persisted && !sessionExplicitlyCleared)
+
+internal fun communityConnect(prefs: android.content.SharedPreferences): Long {
+    val now = System.currentTimeMillis()
+    prefs.edit().putLong(COMMUNITY_CONNECTED_AT_KEY, now).apply()
+    sessionAllowed = true
+    return now
+}
+
+internal suspend fun downloadCommunityItem(context: app.absentmotion.platform.Context, item: CommunityItem, http: TrustedHttp, hasBundleHandler: Boolean): File =
+    withContext(Dispatchers.IO) {
+        val downloaded = runInterruptible { CommunityClient(context.cacheDir) { http }.download(item) }
+        if (item.kind == CommunityKind.Preset) {
+            if (downloaded.extension != "absproj") addCommunityPreset(downloaded, PresetStore(context), MediaAccess.forApp(context), runCatching { app.absentmotion.compat.EffectMigration.read(context) }.getOrNull())
+            else if (!hasBundleHandler) app.absentmotion.library.addPresetBundle(context, downloaded)
+        }
+        downloaded
+    }
+
+internal fun deliverCommunityItem(
+    context: app.absentmotion.platform.Context,
+    item: CommunityItem,
+    file: File,
+    onImport: (File) -> Unit,
+    onEffect: ((File) -> Unit)?,
+    onPresetBundle: ((File) -> Unit)?,
+    onTool: ((File) -> Unit)?,
+    onTheme: ((File) -> Unit)?,
+) {
+    when (item.kind) {
+        CommunityKind.Bundle -> onImport(file)
+        CommunityKind.Effect -> onEffect?.invoke(file)
+        CommunityKind.Preset -> {
+            if (file.extension == "absproj" && onPresetBundle != null) onPresetBundle(file)
+            else Toast.makeText(context, context.getString(R.string.community_added_preset), Toast.LENGTH_SHORT).show()
+        }
+        CommunityKind.Brush -> {}
+        CommunityKind.Tool -> onTool?.invoke(file)
+        CommunityKind.Theme -> onTheme?.invoke(file)
+    }
+}
+
+internal fun communityFailure(context: app.absentmotion.platform.Context, e: Exception, fallback: Int) {
+    val reason = when (e) {
+        is CommunityDamagedException -> R.string.community_download_damaged
+        is MobileDataRefused -> R.string.mobile_data_refused
+        is CommunityItemUnavailable -> R.string.added_effect_community_unavailable
+        is CommunityWriteException -> R.string.added_effect_save_failed
+        else -> fallback
+    }
+    Toast.makeText(context, context.getString(reason), Toast.LENGTH_LONG).show()
+}
+
+internal suspend fun downloadCommunityPacks(
+    context: app.absentmotion.platform.Context,
+    targets: List<CommunityItem>,
+    first: TrustedHttp,
+    next: (TrustedHttp) -> Unit,
+    cancelled: AtomicBoolean,
+): List<Pair<CommunityItem, File>> = withContext(Dispatchers.IO) {
+    targets.mapIndexed { idx, item ->
+        val http = if (idx == 0) first else TrustedHttp(communityDownloadSource(item)).also(next)
+        if (cancelled.get()) throw CancellationException()
+        val downloaded = runInterruptible { CommunityClient(context.cacheDir) { http }.download(item) }
+        item to downloaded
+    }
+}
+
+internal class CommunityLoaded(val index: CommunityIndex?, val refused: Boolean)
+
+internal suspend fun fetchCommunityIndex(client: CommunityClient, context: app.absentmotion.platform.Context): CommunityLoaded {
+    var refused = false
+    val fetched = withContext(Dispatchers.IO) {
+        try {
+            client.index()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: MobileDataRefused) {
+            refused = true
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+    if (fetched != null) {
+        sessionIndex = fetched
+        if (fetched.revokedTools.isNotEmpty()) {
+            val revoked = withContext(Dispatchers.IO) { runCatching { app.absentmotion.tools.custom.ToolStore(context).revoke(fetched.revokedTools) }.getOrDefault(emptyList()) }
+            if (revoked.isNotEmpty()) {
+                revoked.forEach { app.absentmotion.tools.custom.ToolEffects.forget(context, it.key) }
+                app.absentmotion.tools.custom.ToolsChanged.bump()
+                Toast.makeText(context, context.getString(R.string.ctool_revoked_now, revoked.joinToString { it.manifest.name }), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    return CommunityLoaded(fetched, refused)
+}
+
+internal suspend fun loadCommunityThumb(item: CommunityItem, client: CommunityClient, engine: (() -> EngineThread)?, context: app.absentmotion.platform.Context): Result<Pair<ImageBitmap?, String?>> =
+    withRetries(3, 2000) { withContext(Dispatchers.IO) {
+        try {
+            val first = item.coverContent()
+            val packLogo = bundledPackLogoBytes(context, item)
+            val own = if (packLogo != null) packLogo else if (item.kind == CommunityKind.Effect) client.thumbnail(item) else null
+            val file = if (own == null) first?.let { client.effectPicture(item, it.thumbnail, hero = false) } else null
+            val bytes = when (item.kind) {
+                CommunityKind.Bundle -> client.thumbnail(item)
+                CommunityKind.Preset -> engine?.let { client.presetPicture(item, it()) }
+                CommunityKind.Effect -> own ?: file?.readBytes() ?: engine?.let {
+                    client.renderedEffectPictures(item, it(), context).let { rendered -> rendered[first?.id] ?: rendered.values.firstOrNull() }
+                }
+                CommunityKind.Brush, CommunityKind.Tool, CommunityKind.Theme -> null
+            }
+            val still = decodeCommunityThumb(bytes)
+            if (bytes != null && still == null) {
+                file?.delete()
+                client.invalidateThumbnail(item)
+                throw java.io.IOException("Corrupt thumbnail")
+            }
+            Result.success(still to file?.path)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    } }
+
+internal suspend fun communityHero(item: CommunityItem, client: CommunityClient, context: app.absentmotion.platform.Context): ImageBitmap? {
+    val packLogo = bundledPackLogoBytes(context, item)
+    if (packLogo != null) return withContext(Dispatchers.IO) { decodeCommunityThumb(packLogo) }
+    val rel = item.coverContent()?.hero
+    if (item.thumbnail == null && rel == null) return null
+    return withContext(Dispatchers.IO) {
+        runCatching {
+            decodeCommunityThumb(if (item.thumbnail != null) client.thumbnail(item) else client.effectPicture(item, checkNotNull(rel), hero = true)?.readBytes(), 1600)
+        }.getOrNull()
+    }
+}
+
+internal suspend fun communityRendered(item: CommunityItem, client: CommunityClient, engine: (() -> EngineThread)?, context: app.absentmotion.platform.Context): Map<String, ImageBitmap?>? {
+    if (item.contents.all { it.thumbnail != null }) return null
+    return withContext(Dispatchers.IO) {
+        runCatching { engine?.let { client.renderedEffectPictures(item, it(), context).mapValues { (_, bytes) -> decodeCommunityThumb(bytes) } } }.getOrNull().orEmpty()
+    }
+}
+
+internal suspend fun effectPictureFile(client: CommunityClient, item: CommunityItem, relative: String): String? =
+    withContext(Dispatchers.IO) { runCatching { requireNotNull(client.effectPicture(item, relative, hero = false)).path }.getOrNull() }
+
+internal suspend fun communityPackLogo(context: app.absentmotion.platform.Context, name: String): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching { context.assets.open("effect-packs/$name.png").use { it.readBytes() } }.getOrNull()?.let { decodeCommunityThumb(it) }
+}
+
+internal suspend fun communityToolLogo(item: CommunityItem, context: app.absentmotion.platform.Context): androidx.compose.ui.graphics.vector.ImageVector? =
+    withContext(Dispatchers.IO) { runCatching { CommunityClient(context.cacheDir).thumbnail(item)?.decodeToString()?.let(app.absentmotion.tools.custom.ToolLogo::parse) }.getOrNull() }
+
+internal suspend fun communityThemePalette(item: CommunityItem, context: app.absentmotion.platform.Context): app.absentmotion.ui.theme.Palette? =
+    withContext(Dispatchers.IO) { runCatching { CommunityClient(context.cacheDir).themePreview(item).paletteFor(app.absentmotion.ui.theme.Themes.device) }.getOrNull() }
+
+internal suspend fun reviewCommunityTool(context: app.absentmotion.platform.Context, file: File, item: CommunityItem): app.absentmotion.tools.custom.Review? {
+    try {
+        return withContext(Dispatchers.IO) { app.absentmotion.tools.custom.ToolStore(context).review(file, "community:" + item.name) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: app.absentmotion.tools.custom.ToolProblem) {
+        Toast.makeText(context, e.text.resolve(context), Toast.LENGTH_LONG).show()
+    } catch (_: OutOfMemoryError) {
+        Toast.makeText(context, context.getString(R.string.ctool_too_big), Toast.LENGTH_LONG).show()
+    } catch (_: Exception) {
+        Toast.makeText(context, context.getString(R.string.community_download_failed), Toast.LENGTH_LONG).show()
+    }
+    return null
+}
+
+internal suspend fun applyCommunityTheme(context: app.absentmotion.platform.Context, file: File, apply: (String) -> Unit) {
+    try {
+        apply(withContext(Dispatchers.IO) { communityThemeText(file) })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Toast.makeText(context, (e as? ThemeError)?.text?.resolve(context) ?: context.getString(R.string.settings_theme_read_failed), Toast.LENGTH_LONG).show()
+    }
+}
+
+internal suspend fun addCommunityPresetFile(context: app.absentmotion.platform.Context, file: File, importer: AddedEffectImport) {
+    try {
+        app.absentmotion.library.addPresetBundle(context, file, importer::confirmImported)
+        Toast.makeText(context, context.getString(R.string.community_added_preset), Toast.LENGTH_SHORT).show()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        Toast.makeText(context, context.getString(R.string.community_download_failed), Toast.LENGTH_LONG).show()
+    }
+}
 
 private fun bundledPackLogoBytes(context: android.content.Context, item: CommunityItem): ByteArray? {
     if (item.kind != CommunityKind.Effect) return null
@@ -178,7 +380,7 @@ internal class CommunityBrowseState {
     }
 }
 
-private val sessionBrowse = CommunityBrowseState()
+internal val sessionBrowse = CommunityBrowseState()
 
 @Composable
 internal fun CommunityBrowseControls(state: CommunityBrowseState, items: List<CommunityItem>, modifier: Modifier = Modifier, sortable: Boolean = true) {
@@ -250,7 +452,7 @@ internal fun CommunityBrowseControls(state: CommunityBrowseState, items: List<Co
 
 private val NewNeon = Brush.linearGradient(listOf(Color(0xFFFF7A1A), Color(0xFFFF2D95), Color(0xFFB84DFF)))
 
-private enum class CommunityCategory(val labelRes: Int, val kind: CommunityKind?) {
+internal enum class CommunityCategory(val labelRes: Int, val kind: CommunityKind?) {
     New(R.string.community_filter_new, null),
     Projects(R.string.community_filter_projects, CommunityKind.Bundle),
     Presets(R.string.community_filter_presets, CommunityKind.Preset),
@@ -259,7 +461,7 @@ private enum class CommunityCategory(val labelRes: Int, val kind: CommunityKind?
     Themes(R.string.community_filter_themes, CommunityKind.Theme)
 }
 
-private class ActiveDownload(
+internal class ActiveDownload(
     val http: TrustedHttp,
     val job: Job,
     val cancelled: AtomicBoolean
@@ -299,7 +501,7 @@ private fun CommunityShareCard(modifier: Modifier) {
     }
 }
 
-private const val SHARE_CARD_HIDDEN = "communityShareHidden"
+internal const val SHARE_CARD_HIDDEN = "communityShareHidden"
 
 @Composable
 private fun CommunityFormLine(modifier: Modifier = Modifier) {
@@ -331,12 +533,10 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
     val files = remember { mutableStateMapOf<String, String>() }
     val keeper = remember { ThumbKeeper(thumbs, files) }
     val prefs = remember { context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE) }
-    var connectedAt by remember { androidx.compose.runtime.mutableLongStateOf(prefs.getLong(COMMUNITY_CONNECTED_AT_KEY, 0L)) }
-    val persistedAllowed = connectedAt > 0L && System.currentTimeMillis() - connectedAt < COMMUNITY_CONNECTED_TTL_MS
-    LaunchedEffect(persistedAllowed) {
-        if (persistedAllowed && !sessionExplicitlyCleared && !sessionAllowedState) sessionAllowedState = true
-    }
-    val allowed = sessionAllowed || (persistedAllowed && !sessionExplicitlyCleared)
+    var connectedAt by remember { androidx.compose.runtime.mutableLongStateOf(communityConnectedAt(prefs)) }
+    val persistedAllowed = communityPersisted(connectedAt)
+    LaunchedEffect(persistedAllowed) { communityRestore(persistedAllowed) }
+    val allowed = communityAllowed(persistedAllowed)
     var refused by remember { mutableStateOf(false) }
 
     LaunchedEffect(attempt, allowed) {
@@ -351,30 +551,12 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
         loading = true
         failed = false
         refused = false
-        val fetched = withContext(Dispatchers.IO) {
-            try {
-                client.index()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: app.absentmotion.platform.MobileDataRefused) {
-                refused = true
-                null
-            } catch (_: Exception) {
-                null
-            }
-        }
+        val loaded = fetchCommunityIndex(client, context)
+        refused = loaded.refused
+        val fetched = loaded.index
         if (fetched != null) {
-            sessionIndex = fetched
             index = fetched
             failed = false
-            if (fetched.revokedTools.isNotEmpty()) {
-                val revoked = withContext(Dispatchers.IO) { runCatching { app.absentmotion.tools.custom.ToolStore(context).revoke(fetched.revokedTools) }.getOrDefault(emptyList()) }
-                if (revoked.isNotEmpty()) {
-                    revoked.forEach { app.absentmotion.tools.custom.ToolEffects.forget(context, it.key) }
-                    app.absentmotion.tools.custom.ToolsChanged.bump()
-                    Toast.makeText(context, context.getString(R.string.ctool_revoked_now, revoked.joinToString { it.manifest.name }), Toast.LENGTH_LONG).show()
-                }
-            }
         } else {
             failed = true
         }
@@ -409,10 +591,7 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
     }
     when {
         !allowed -> CommunityErrorState(modifier, R.string.community_ask_title, R.string.community_ask_note, R.string.community_ask_button) {
-            val now = System.currentTimeMillis()
-            prefs.edit().putLong(COMMUNITY_CONNECTED_AT_KEY, now).apply()
-            connectedAt = now
-            sessionAllowed = true
+            connectedAt = communityConnect(prefs)
         }
 
         loading -> Column(modifier.fillMaxSize()) {
@@ -489,48 +668,9 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
             onEffect = effectImport?.let { importer ->
                 { file -> scope.launch { importer.pickCommunity(file, item) } }
             },
-            onTool = { file ->
-                scope.launch {
-                    try {
-                        toolReview = withContext(Dispatchers.IO) { app.absentmotion.tools.custom.ToolStore(context).review(file, "community:" + item.name) }
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: app.absentmotion.tools.custom.ToolProblem) {
-                        Toast.makeText(context, e.text.resolve(context), Toast.LENGTH_LONG).show()
-                    } catch (_: OutOfMemoryError) {
-                        Toast.makeText(context, context.getString(R.string.ctool_too_big), Toast.LENGTH_LONG).show()
-                    } catch (_: Exception) {
-                        Toast.makeText(context, context.getString(R.string.community_download_failed), Toast.LENGTH_LONG).show()
-                    }
-                }
-            },
-            onTheme = onTheme?.let { apply ->
-                { file ->
-                    scope.launch {
-                        try {
-                            apply(withContext(Dispatchers.IO) { communityThemeText(file) })
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            Toast.makeText(context, (e as? ThemeError)?.text?.resolve(context) ?: context.getString(R.string.settings_theme_read_failed), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            },
-            onPresetBundle = effectImport?.let { importer ->
-                { file ->
-                    scope.launch {
-                        try {
-                            app.absentmotion.library.addPresetBundle(context, file, importer::confirmImported)
-                            Toast.makeText(context, context.getString(R.string.community_added_preset), Toast.LENGTH_SHORT).show()
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (_: Exception) {
-                            Toast.makeText(context, context.getString(R.string.community_download_failed), Toast.LENGTH_LONG).show()
-                        }
-                    }
-                }
-            },
+            onTool = { file -> scope.launch { reviewCommunityTool(context, file, item)?.let { toolReview = it } } },
+            onTheme = onTheme?.let { apply -> { file -> scope.launch { applyCommunityTheme(context, file, apply) } } },
+            onPresetBundle = effectImport?.let { importer -> { file -> scope.launch { addCommunityPresetFile(context, file, importer) } } },
         )
     }
     effectImport?.let { AddedEffectDialogs(it) }
@@ -541,7 +681,7 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
 internal fun ToolCommunityLogo(item: CommunityItem, modifier: Modifier, tint: androidx.compose.ui.graphics.Color = Am.Navy) {
     val context = LocalContext.current
     val logo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.vector.ImageVector?>(null, item.thumbnail) {
-        value = withContext(Dispatchers.IO) { runCatching { CommunityClient(context.cacheDir).thumbnail(item)?.decodeToString()?.let(app.absentmotion.tools.custom.ToolLogo::parse) }.getOrNull() }
+        value = communityToolLogo(item, context)
     }
     Icon(logo ?: HomeIcons.ToolsTab, null, modifier, tint = tint)
 }
@@ -550,7 +690,7 @@ internal fun ToolCommunityLogo(item: CommunityItem, modifier: Modifier, tint: an
 private fun ThemeCommunityPreview(item: CommunityItem, modifier: Modifier) {
     val context = LocalContext.current
     val palette by produceState<app.absentmotion.ui.theme.Palette?>(null, item.sha256) {
-        value = withContext(Dispatchers.IO) { runCatching { CommunityClient(context.cacheDir).themePreview(item).paletteFor(app.absentmotion.ui.theme.Themes.device) }.getOrNull() }
+        value = communityThemePalette(item, context)
     }
     val p = palette ?: return
     androidx.compose.foundation.Canvas(modifier) {
@@ -747,34 +887,7 @@ private fun CommunityItemsPage(
                 }
                 LaunchedEffect(key) {
                     if (!thumbs.containsKey(key)) {
-                        val loaded = withRetries(3, 2000) { withContext(Dispatchers.IO) {
-                            try {
-                                val first = item.coverContent()
-                                val packLogo = bundledPackLogoBytes(context, item)
-                                val own = if (packLogo != null) packLogo else if (item.kind == CommunityKind.Effect) client.thumbnail(item) else null
-                                val file = if (own == null) first?.let { client.effectPicture(item, it.thumbnail, hero = false) } else null
-                                val bytes = when (item.kind) {
-                                    CommunityKind.Bundle -> client.thumbnail(item)
-                                    CommunityKind.Preset -> engine?.let { client.presetPicture(item, it()) }
-                                    CommunityKind.Effect -> own ?: file?.readBytes() ?: engine?.let {
-                                        client.renderedEffectPictures(item, it(), context).let { rendered -> rendered[first?.id] ?: rendered.values.firstOrNull() }
-                                    }
-                                    CommunityKind.Brush, CommunityKind.Tool, CommunityKind.Theme -> null
-                                }
-                                val still = decodeCommunityThumb(bytes)
-                                if (bytes != null && still == null) {
-                                    file?.delete()
-                                    client.invalidateThumbnail(item)
-                                    throw java.io.IOException("Corrupt thumbnail")
-                                }
-                                Result.success(still to file?.path)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                Result.failure(e)
-                            }
-                        } }
-                        loaded.onSuccess { (still, file) ->
+                        loadCommunityThumb(item, client, engine, context).onSuccess { (still, file) ->
                             file?.let { files[key] = it }
                             thumbs[key] = still
                         }.onFailure { thumbs[key] = null }
@@ -924,64 +1037,23 @@ internal fun CommunityItemSheet(
         val job = scope.launch {
             val me = coroutineContext.job
             try {
-                val file = withContext(Dispatchers.IO) {
-                    val downloaded = runInterruptible { CommunityClient(context.cacheDir) { http }.download(item) }
-                    if (item.kind == CommunityKind.Preset) {
-                        if (downloaded.extension != "absproj") addCommunityPreset(downloaded, PresetStore(context), MediaAccess.forApp(context), runCatching { app.absentmotion.compat.EffectMigration.read(context) }.getOrNull())
-                        else if (onPresetBundle == null) app.absentmotion.library.addPresetBundle(context, downloaded)
-                    }
-                    downloaded
-                }
+                val file = downloadCommunityItem(context, item, http, onPresetBundle != null)
                 if (cancelled.get()) return@launch
                 if (activeDownload?.job === me) {
                     activeDownload = null
                 }
                 onDismiss()
-                when (item.kind) {
-                    CommunityKind.Bundle -> onImport(file)
-                    CommunityKind.Effect -> onEffect?.invoke(file)
-                    CommunityKind.Preset -> {
-                        if (file.extension == "absproj" && onPresetBundle != null) onPresetBundle(file)
-                        else Toast.makeText(context, context.getString(R.string.community_added_preset), Toast.LENGTH_SHORT).show()
-                    }
-                    CommunityKind.Brush -> {}
-                    CommunityKind.Tool -> onTool?.invoke(file)
-                    CommunityKind.Theme -> onTheme?.invoke(file)
-                }
+                deliverCommunityItem(context, item, file, onImport, onEffect, onPresetBundle, onTool, onTheme)
             } catch (e: CancellationException) {
                 if (activeDownload?.job === me) {
                     activeDownload = null
                 }
                 throw e
-            } catch (_: CommunityDamagedException) {
-                if (activeDownload?.job === me) {
-                    activeDownload = null
-                }
-                if (!cancelled.get()) {
-                    Toast.makeText(
-                        context,
-                        context.getString(R.string.community_download_damaged),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
             } catch (e: Exception) {
                 if (activeDownload?.job === me) {
                     activeDownload = null
                 }
-                if (!cancelled.get()) {
-                    val reason = when {
-                        e is MobileDataRefused -> R.string.mobile_data_refused
-                        e is CommunityItemUnavailable -> R.string.added_effect_community_unavailable
-                        e is CommunityWriteException -> R.string.added_effect_save_failed
-                        item.kind == CommunityKind.Effect -> R.string.added_effect_community_unreachable
-                        else -> R.string.community_download_failed
-                    }
-                    Toast.makeText(
-                        context,
-                        context.getString(reason),
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
+                if (!cancelled.get()) communityFailure(context, e, if (item.kind == CommunityKind.Effect) R.string.added_effect_community_unreachable else R.string.community_download_failed)
             }
         }
         if (!job.isCompleted) {
@@ -1050,20 +1122,7 @@ internal fun CommunityItemSheet(
         side = { CommunityItemDetails(item, count, client, engine) }
     ) {
         Spacer(Modifier.height(16.dp))
-        val hero by produceState<ImageBitmap?>(null, item) {
-            val packLogo = bundledPackLogoBytes(context, item)
-            if (packLogo != null) {
-                value = withContext(Dispatchers.IO) { decodeCommunityThumb(packLogo) }
-                return@produceState
-            }
-            val rel = item.coverContent()?.hero
-            if (item.thumbnail == null && rel == null) return@produceState
-            value = withContext(Dispatchers.IO) {
-                runCatching {
-                    decodeCommunityThumb(if (item.thumbnail != null) client.thumbnail(item) else client.effectPicture(item, checkNotNull(rel), hero = true)?.readBytes(), 1600)
-                }.getOrNull()
-            }
-        }
+        val hero by produceState<ImageBitmap?>(null, item) { value = communityHero(item, client, context) }
         val picture = hero ?: thumb
         val hasPackLogo = remember(item) { item.kind == CommunityKind.Effect && (item.name == "toji-motion" || item.name == "ultra-motion") }
         val thumbRatio = if (picture != null && picture.width > 0 && picture.height > 0) {
@@ -1099,9 +1158,16 @@ internal fun CommunityItemSheet(
 }
 
 @Composable
+private fun CommunityEffectTotal(count: Int) {
+    Text(pluralStringResource(R.plurals.effects_count, count, count), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    Spacer(Modifier.height(2.dp))
+}
+
+@Composable
 private fun CommunityItemDetails(item: CommunityItem, count: Long?, client: CommunityClient, engine: (() -> EngineThread)?) {
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(16.dp))
+        if (item.kind == CommunityKind.Effect && item.contents.size > 1) CommunityEffectTotal(item.contents.size)
         if (item.creator.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.community_by, item.creator),
@@ -1175,12 +1241,7 @@ private fun CommunityItemDetails(item: CommunityItem, count: Long?, client: Comm
 @Composable
 private fun CommunityEffectTiles(item: CommunityItem, client: CommunityClient, engine: (() -> EngineThread)?) {
     val context = LocalContext.current
-    val rendered by produceState<Map<String, ImageBitmap?>?>(null, item) {
-        if (item.contents.all { it.thumbnail != null }) return@produceState
-        value = withContext(Dispatchers.IO) {
-            runCatching { engine?.let { client.renderedEffectPictures(item, it(), context).mapValues { (_, bytes) -> decodeCommunityThumb(bytes) } } }.getOrNull().orEmpty()
-        }
-    }
+    val rendered by produceState<Map<String, ImageBitmap?>?>(null, item) { value = communityRendered(item, client, engine, context) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val gap = 8.dp
         val columns = ((maxWidth + gap) / ((if (PlatformFeatures.desktop) 96.dp else 76.dp) + gap)).toInt().coerceAtLeast(3)
@@ -1251,14 +1312,7 @@ internal fun CommunityPackBundleSheet(
         val job = scope.launch {
             val me = coroutineContext.job
             try {
-                val files = withContext(Dispatchers.IO) {
-                    targets.mapIndexed { idx, item ->
-                        val http = if (idx == 0) initialHttp else TrustedHttp(communityDownloadSource(item)).also { activeHttp[0] = it }
-                        if (cancelled.get()) throw CancellationException()
-                        val downloaded = runInterruptible { CommunityClient(context.cacheDir) { http }.download(item) }
-                        item to downloaded
-                    }
-                }
+                val files = downloadCommunityPacks(context, targets, initialHttp, { activeHttp[0] = it }, cancelled)
                 if (cancelled.get()) return@launch
                 if (activeDownload?.job === me) activeDownload = null
                 onDismiss()
@@ -1266,22 +1320,9 @@ internal fun CommunityPackBundleSheet(
             } catch (e: CancellationException) {
                 if (activeDownload?.job === me) activeDownload = null
                 throw e
-            } catch (_: CommunityDamagedException) {
-                if (activeDownload?.job === me) activeDownload = null
-                if (!cancelled.get()) {
-                    Toast.makeText(context, context.getString(R.string.community_download_damaged), Toast.LENGTH_LONG).show()
-                }
             } catch (e: Exception) {
                 if (activeDownload?.job === me) activeDownload = null
-                if (!cancelled.get()) {
-                    val reason = when (e) {
-                        is MobileDataRefused -> R.string.mobile_data_refused
-                        is CommunityItemUnavailable -> R.string.added_effect_community_unavailable
-                        is CommunityWriteException -> R.string.added_effect_save_failed
-                        else -> R.string.added_effect_community_unreachable
-                    }
-                    Toast.makeText(context, context.getString(reason), Toast.LENGTH_LONG).show()
-                }
+                if (!cancelled.get()) communityFailure(context, e, R.string.added_effect_community_unreachable)
             }
         }
         if (!job.isCompleted) {
@@ -1303,7 +1344,6 @@ internal fun CommunityPackBundleSheet(
     val allEffects = remember(packs) { packs.flatMap { pack -> pack.contents.map { pack to it } } }
     val total = remember(packs) { packs.sumOf { it.contents.size } }
     val parts = remember(packs) { packs.joinToString(", ") { "${it.title.ifEmpty { it.name }} (${it.contents.size})" } }
-    val summary = pluralStringResource(R.plurals.effects_count, total, total) + ": " + parts
 
     ToolSheet(
         title = title,
@@ -1357,6 +1397,7 @@ internal fun CommunityPackBundleSheet(
         side = {
             Column(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.height(16.dp))
+                CommunityEffectTotal(total)
                 Text(
                     text = formatBytes(totalBytes),
                     color = Am.HomeDim,
@@ -1364,7 +1405,7 @@ internal fun CommunityPackBundleSheet(
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    text = summary,
+                    text = parts,
                     color = Am.Navy,
                     fontSize = 15.sp,
                     lineHeight = 22.sp
@@ -1389,12 +1430,7 @@ internal fun CommunityPackBundleSheet(
         }
     ) {
         Spacer(Modifier.height(16.dp))
-        val hero by produceState<ImageBitmap?>(null, name) {
-            value = withContext(Dispatchers.IO) {
-                runCatching { context.assets.open("effect-packs/$name.png").use { it.readBytes() } }.getOrNull()
-                    ?.let { decodeCommunityThumb(it) }
-            }
-        }
+        val hero by produceState<ImageBitmap?>(null, name) { value = communityPackLogo(context, name) }
         Box(
             Modifier
                 .fillMaxWidth()
@@ -1474,7 +1510,7 @@ private fun CommunityDownloadBadge(count: Long, modifier: Modifier) {
     }
 }
 
-private val CommunityItem.thumbKey: String get() = "${kind.id}/$name/$sha256"
+internal val CommunityItem.thumbKey: String get() = "${kind.id}/$name/$sha256"
 
 internal class ThumbKeeper(private val thumbs: MutableMap<String, ImageBitmap?>, private val files: MutableMap<String, String>, private val keep: Int = 60) {
     private val live = HashMap<String, Int>()
@@ -1542,7 +1578,4 @@ private fun CommunitySkeletonGrid(pad: Dp) {
 }
 
 @Composable
-private fun communityCells(): GridCells {
-    val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
-    return GridCells.Adaptive(if (width >= 900.dp) 220.dp else 160.dp)
-}
+private fun communityCells(): GridCells = GridCells.Adaptive(if (LocalConfiguration.current.screenWidthDp >= 900) 220.dp else 160.dp)

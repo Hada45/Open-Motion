@@ -13,6 +13,7 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -51,12 +52,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.layer.CompositingStrategy
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
@@ -316,6 +324,61 @@ fun Swap(
         )
     }
 }
+
+class OldPicture(val place: () -> Rect, val arrived: () -> Boolean, val draw: DrawScope.(left: Float, alpha: Float) -> Unit)
+
+@Composable
+fun FadeOver(wanted: String, picture: suspend () -> OldPicture?, content: @Composable (String) -> Unit) {
+    val layers = arrayOf(rememberGraphicsLayer(), rememberGraphicsLayer())
+    var turn by remember { mutableIntStateOf(0) }
+    var key by remember { mutableStateOf(wanted) }
+    var old by remember { mutableStateOf<OldPicture?>(null) }
+    var cover by remember { mutableFloatStateOf(0f) }
+    var shown by remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(wanted) {
+        if (key != wanted) {
+            old = picture()
+            shown = 1f
+            cover = 1f
+            repeat(2) { withFrameNanos { } }
+            key = wanted
+            turn++
+            repeat(3) { withFrameNanos { } }
+            animate(1f, 0f, animationSpec = tween(ScreenFadeMs, easing = FastOutSlowInEasing)) { v, _ -> cover = v }
+            old?.let { last ->
+                kotlinx.coroutines.withTimeoutOrNull(PictureWaitMs) {
+                    while (!last.arrived()) withFrameNanos { }
+                    repeat(2) { withFrameNanos { } }
+                }
+                animate(1f, 0f, animationSpec = tween(PictureFadeMs)) { v, _ -> shown = v }
+            }
+        }
+        cover = 0f
+        old = null
+    }
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().drawWithContent {
+            val layer = layers[turn % 2]
+            layer.compositingStrategy = CompositingStrategy.Auto
+            if (key != wanted) drawLayer(layer) else recordInto(layer)
+        }) { androidx.compose.runtime.key(key) { content(key) } }
+        Box(Modifier.matchParentSize().drawBehind {
+            val last = old
+            if (last != null && shown == 1f) last.place().let { drawRect(Am.PreviewBg, it.topLeft, it.size) }
+            if (cover > 0f && key == wanted) {
+                val layer = layers[(turn + 1) % 2]
+                layer.compositingStrategy = CompositingStrategy.Offscreen
+                layer.alpha = cover
+                drawLayer(layer)
+            }
+            last?.draw?.invoke(this, cover, shown)
+        })
+    }
+}
+
+private const val PictureWaitMs = 2000L
+private const val PictureFadeMs = 90
+private const val ScreenFadeMs = 260
 
 private fun ContentDrawScope.recordInto(layer: GraphicsLayer) {
     layer.record { this@recordInto.drawContent() }

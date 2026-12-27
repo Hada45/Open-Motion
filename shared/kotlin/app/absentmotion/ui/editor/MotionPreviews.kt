@@ -64,7 +64,7 @@ internal fun Motion.tilePicture(): TilePicture {
 
 internal fun loopPicture(id: String): TilePicture = when (id) {
     "pulse", "heartbeat", "wobble", "sway" -> TilePicture.Bounce
-    "camera-shake", "jitter" -> TilePicture.Shake
+    "camera-shake", "jitter", "handheld" -> TilePicture.Shake
     "flicker" -> TilePicture.Light
     else -> TilePicture.Move
 }
@@ -109,18 +109,21 @@ private fun decodeTilePicture(context: Context, picture: TilePicture): ImageBitm
     context.assets.open("motions/${picture.name.lowercase()}.webp").use { BitmapFactory.decodeStream(it) }?.asImageBitmap()
 }.getOrNull()
 
+internal suspend fun loadMotionPictures(context: Context): Map<TilePicture, ImageBitmap> {
+    synchronized(MotionPicturesLock) { cachedMotionPictures }?.let { return it }
+    val loaded = withContext(Dispatchers.IO) {
+        TilePicture.entries.mapNotNull { picture -> decodeTilePicture(context, picture)?.let { picture to it } }.toMap()
+    }
+    if (loaded.isNotEmpty()) synchronized(MotionPicturesLock) { cachedMotionPictures = loaded }
+    return loaded
+}
+
 @Composable
 internal fun rememberMotionPictures(): Map<TilePicture, ImageBitmap> {
     val context = LocalContext.current
     val initial = remember { synchronized(MotionPicturesLock) { cachedMotionPictures }.orEmpty() }
     val pictures by produceState(initial, context) {
-        if (value.isEmpty()) {
-            val loaded = withContext(Dispatchers.IO) {
-                TilePicture.entries.mapNotNull { picture -> decodeTilePicture(context, picture)?.let { picture to it } }.toMap()
-            }
-            if (loaded.isNotEmpty()) synchronized(MotionPicturesLock) { cachedMotionPictures = loaded }
-            value = loaded
-        }
+        if (value.isEmpty()) value = loadMotionPictures(context)
     }
     return pictures
 }
@@ -151,6 +154,7 @@ private class Pose(
     var clockFrom: Float = 0f,
     var rotX: Float = 0f,
     var rotY: Float = 0f,
+    var mirrored: Boolean = false,
 )
 
 private fun Motion.pose(u: Float, inSide: Boolean, w: Float, h: Float): Pose {
@@ -214,6 +218,7 @@ private fun Motion.pose(u: Float, inSide: Boolean, w: Float, h: Float): Pose {
                 pose.clock = true
                 pose.clockFrom = if (effect.fixed["direction"] == "1") 1f else 0f
             }
+            "absent.tiles" -> pose.mirrored = true
             "absent.dissolve" -> pose.alpha *= 1f - amount
             "absent.pixelate", "absent.blocknoise" -> pose.glitch = max(pose.glitch, amount)
             "absent.vhs" -> {
@@ -314,6 +319,10 @@ private fun DrawScope.drawPose(pose: Pose, color: Color, clip: Boolean, clock: F
         rotate(-pose.turn, center)
         scale(totalScale * squash(pose.rotY), totalScale * squash(pose.rotX), center)
     }) {
+        if (pose.mirrored) for (x in -2..2) for (y in -2..2) if (x != 0 || y != 0) withTransform({
+            translate(x * box.width, y * box.height)
+            scale(if (x % 2 == 0) 1f else -1f, if (y % 2 == 0) 1f else -1f, center)
+        }) { photo(at) }
         if (pose.spinSmear > 0.01f) {
             for (i in 1..2) {
                 val deg = 11f * i * pose.spinSmear
@@ -480,6 +489,7 @@ internal fun DrawScope.drawLoop(id: String, clock: Float, picture: ImageBitmap?)
             Pose(alpha = 1f - 0.55f * n, tint = Color.Black.copy(alpha = 0.25f * n))
         }
         "jitter" -> Pose(jitter = 0.75f)
+        "handheld" -> Pose(dx = 0.03f * size.width * wave, dy = 0.03f * size.height * cos(4f * PI.toFloat() * clock), scale = 1.06f + 0.02f * wave)
         "sway" -> Pose(dx = 0.08f * size.width * wave)
         else -> Pose(turn = -360f * clock)
     }

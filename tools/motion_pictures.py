@@ -8,7 +8,7 @@ OUT = ROOT / "shared/assets/motions"
 SIDE = 256
 PICTURES = {
     "move": "landscape", "bounce": "flower", "shake": "portrait", "blurshake": "meadow", "split": "colour",
-    "glitch": "neon", "light": "cozy", "blur": "detail", "motionblur": "sunset", "warp": "jellyfish", "flip": "balloon",
+    "glitch": "city", "light": "cozy", "blur": "detail", "motionblur": "sunset", "warp": "jellyfish", "flip": "balloon",
 }
 
 if __name__ == "__main__":

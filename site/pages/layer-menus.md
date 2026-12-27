@@ -15,11 +15,14 @@ Select one layer and tap the three dots at the right of the top bar (**Layer men
 - **Create Clipping Mask** clips this layer to the shape of the layer directly below it. **Release Clipping Mask** undoes it.
 - **Ungroup** (groups) puts the layers of the group back into the project. See [Shapes, drawing and masks](@shapes).
 - **Convert to Outline** turns text or a parametric shape into an editable path. Text loses its text content and font settings.
-- **Extract Audio** (videos only) adds an audio layer from the video's sound and mutes the video.
+- **Extract Audio** (videos only) adds an audio layer from the video's sound and mutes the video. If the video has two or more sound tracks, a window lists them: tick the ones you want, and each becomes its own audio layer.
 - **Track Motion** (videos only). See [Motion tracking](@tracking).
-- **Mark Beats** (layers with sound) adds bookmarks on the beats. Audio layers also have it as a tile in their tools. See [Audio](@audio).
+- **Mark Beats** (layers with sound) opens the **Beats** window, which sets bookmarks on the beats. Audio layers also have it as the tile **Beat Markers**. See [Audio](@audio).
+- **Markers From a MIDI File** (layers with sound) adds bookmarks from the notes of a MIDI file: see [The timeline](@timeline#bookmarks).
+- **Auto reframe** (videos) makes a wide video tall or square around its subject: see [Photos, video and speed](@media#auto-reframe).
+- **Remove empty gaps**, **Set in point**, **Set out point** and **Clear in and out points**. See [The timeline](@timeline#more-timeline-commands). **Clear in and out points** shows only while a range is set.
 - **Media Info** (photos and videos) shows name, dimensions, frame rate, duration, format and size. **Swap media file** replaces that file in every layer that uses it.
-- A row of **label colors** at the bottom.
+- A row of **label colors**.
 
 ![The layer menu button (1) opens the layer menu (2).](img/lm-layer-menu.webp)
 
@@ -34,7 +37,8 @@ The sixth button of the play bar.
 - **Save Preset** saves the look of the layer. See [Assets, templates and presets](@assets-templates). It is only available when the layer has something worth saving.
 - **Copy Layer** (with its style) copies the layer, its effects and keyframes. The clipboard lives in memory only and is empty again after you close the app.
 - **Paste Layer** pastes at the playhead. With several layers, the earliest one starts at the playhead and the others keep their distance.
-- **Paste Style** has seven entries: **Paste Fill & Color**, **Paste Frame & Shadow**, **Paste Opacity & Blend Mode**, **Paste Effects**, **Paste Animations & Transitions**, **Paste Transform** (position, scale, rotation, pivot, skew and tilt, with their keyframes) and **Paste Style** (all six) from the last copied layer onto the selected layer. Each one replaces what the selected layer had. A transition pairs with the clip right before or after the layer; if there is none, it is skipped and a message says so. Sound, camera and null layers keep their effects.
+- **Paste Style** puts the look of the last copied layer onto the selected layer and replaces what it had. The arrow beside it opens a window where you choose the parts: **Color & Fill**, **Border & Shadow**, **Blending & Opacity**, **Move & Transform** (position, scale, rotation, pivot, skew and tilt, with their keyframes), **Effects** and **Speed**, also **Edit Text** when you copied a text and **Animations** when the copied layer has some. Then tap **Paste**. On a computer you also find every part under **Edit**, **Paste Style**.
+- When you paste **Animations**, a transition pairs with the clip right before or after the layer; if there is none, it is skipped and a message says so. Sound, camera and null layers keep their effects, and locked layers are skipped.
 
 ![The copy and paste button (1) opens this menu (2).](img/lm-copy-paste.webp)
 
@@ -45,15 +49,20 @@ Press and hold the eye or the name area of a layer row, then slide up or down ac
 The top bar changes color and shows:
 
 - **Cancel selection** (X) and the number of selected layers.
-- **Group** puts the layers into one group layer that lasts as long as its members. **Group & Mask** and **Group & Exclude** do the same and set the top layer's blend mode to Mask or Exclude.
-- **Link to parent** links every selected layer to one layer you pick (or to none). Each layer stays where it is on screen. Layers that the chosen parent is already linked to are skipped.
+- **Group** puts the layers into one group layer that lasts as long as its members. **Group & Mask** and **Group & Exclude** do the same and set the top layer's blend mode to Mask or Exclude. **Group options** (three dots beside **Group**, when two or more layers are chosen) has **Group & Mask**, **Group & Exclude** and **Group as frames**. **Group as frames** puts each chosen visual layer on its own frame of one group, in the layer order, and opens its **Frame** panel so you can switch between them with keyframes: see [Layer tools](@layer-tools#frame). Sound layers are left out.
+- **Link to parent** links every selected layer to one layer you pick (or to none). The list shows a small picture of each layer. Each layer stays where it is on screen. Layers that the chosen parent is already linked to are skipped.
 - **Delete selected layers**.
 - **Alignment options** (an arrow) opens **Align left**, **Align center**, **Align right**, **Align top**, **Align middle**, **Align bottom**, **Distribute vertically** and **Distribute horizontally** (three or more layers). One layer aligns to the canvas; several align to the box around the selection.
 
-A second bar at the bottom of the screen works on timing:
+A second bar at the bottom of the screen works on the selected clips:
 
-- **Effects** opens a small menu. **Add an effect to all** opens the Effects Library and adds the effect you pick to every selected visual clip. **Paste All Effects** pastes the effects you copied in a layer's Effects panel onto every selected visual clip; it is grayed until you have copied some. Sound, camera and null layers are skipped, and a message tells you how many.
-- **More actions** (three dots) opens a second menu. **Split at playhead** cuts every selected clip that the playhead is on in two, in one step. **Stretch Timing** makes every selected clip longer or shorter together: pick a percentage (150% makes them one and a half times as long) and tap **Apply**. Their animations stretch with them and videos play slower or faster to fit; the earliest selected clip keeps its start. **Animate all** opens the In, Out and Loop animations and gives the one you pick to every selected visual layer. **Apply preset** opens your saved presets and applies the one you pick to every selected layer. Both are one step for Undo, and a message tells you how many layers got it. **Paste Fill & Color**, **Paste Frame & Shadow**, **Paste Opacity & Blend Mode**, **Paste Effects**, **Paste Animations & Transitions**, **Paste Transform** and **Paste Style** put the look of the last copied layer onto every selected layer; they are grayed until you have used **Copy Layer**. **Remove audio from all** sets the volume of every selected video to zero.
+- **More actions** (three dots) opens a menu. On a computer its entries are tiles of the selection panel.
+  - **Add an effect to all** opens the Effects Library and adds the effect you pick to every selected visual clip. **Paste All Effects** pastes the effects you copied in a layer's Effects panel onto every selected visual clip; it is grayed until you have copied some. Sound, camera and null layers are skipped, and a message tells you how many.
+  - **Animate all** opens the In, Out and Loop animations and gives the one you pick to every selected visual layer. **Apply preset** opens your saved presets and applies the one you pick to every selected layer. Both are one step for Undo, and a message tells you how many layers got it.
+  - **Paste Style** puts the look of the last copied layer onto every selected layer, and the arrow beside it lets you choose the parts, as above. It is grayed until you have used **Copy Layer**.
+  - **Remove audio from all** sets the volume of every selected video to zero.
+  - **Mute** sets the volume of every selected layer that has sound (videos and audio layers) to zero. When they are all muted the entry reads **Unmute** and sets them back to 100%. Locked layers are skipped.
+  - **Stretch Timing** makes every selected clip longer or shorter together: pick a percentage (150% makes them one and a half times as long) and tap **Apply**. Their animations stretch with them and videos play slower or faster to fit; the earliest selected clip keeps its start.
 - **Move clip starts to playhead** or **Move clip ends to playhead**
 - **Trim start**, **Split at playhead** and **Trim end** work on every selected clip the playhead is on. If some selected clips end before the playhead, **Trim end** becomes **Extend the end to the playhead** and stretches them to it, so every selected clip ends at the playhead. Videos stop at the end of their footage.
 - **Add a transition between the two clips** (two visual clips that overlap or touch). With more than two clips selected, the transition you pick goes on every cut between them, which is handy for auto captions that sit back to back. See [Transitions and animations](@animations).
@@ -61,9 +70,7 @@ A second bar at the bottom of the screen works on timing:
 
 ![Several layers selected: the top bar (1), the checked layers (2) and the bottom bar with the timing commands (3).](img/lm-multi.webp)
 
-![The Effects button of the bottom bar (1) opens a menu with Add an effect to all and Paste All Effects (2).](img/lm-multi-effects.webp)
-
-![The More actions button of the bottom bar (1) opens a menu with the paste commands and Remove audio from all (2).](img/lm-multi-more.webp)
+![The More actions button of the bottom bar (1) opens this menu (2).](img/lm-multi-more.webp)
 
 ![Stretch Timing (1) in the More actions menu opens a sheet where you pick how long the clips become (2) and tap Apply (3).](img/lm-stretch.webp)
 

@@ -77,6 +77,7 @@ internal val ThemeGroups = listOf(
         "TextBarStripe" to R.string.theme_color_textbarstripe, "AudioBar" to R.string.theme_color_audiobar, "AudioWave" to R.string.theme_color_audiowave,
         "OnBar" to R.string.theme_color_onbar, "OnAudioBar" to R.string.theme_color_onaudiobar, "Bookmark" to R.string.theme_color_bookmark,
         "Gold" to R.string.theme_color_gold, "SelectionBorder" to R.string.theme_color_selectionborder, "SelectionHandle" to R.string.theme_color_selectionhandle,
+        "KeyDiamond" to R.string.theme_color_keydiamond,
     )),
     ThemeGroup(R.string.theme_group_keypad, listOf(
         "KeyDigit" to R.string.theme_color_keydigit, "KeySymbol" to R.string.theme_color_keysymbol, "Cool" to R.string.theme_color_cool,
@@ -124,8 +125,9 @@ internal fun ThemeMaker(settings: AppSettings, onClose: () -> Unit) {
     val context = LocalContext.current
     val starts = remember { settings.themes.filter { it.first != Themes.SYSTEM } }
     val colors = remember { mutableStateMapOf<String, Color>().apply { putAll(Themes.palette(context, settings.theme, settings.systemDark).toMap()) } }
-    var name by remember { mutableStateOf(if (settings.theme == Themes.CUSTOM) Themes.custom(context)?.name.orEmpty() else "") }
-    var devices by remember { mutableStateOf(if (settings.theme == Themes.CUSTOM) Themes.custom(context)?.devices.orEmpty() else emptyMap()) }
+    val own = remember { Themes.custom(context, settings.theme) }
+    var name by remember { mutableStateOf(own?.name.orEmpty()) }
+    var devices by remember { mutableStateOf(own?.devices.orEmpty()) }
     fun json() = themeJson(name, colors, devices - Themes.device)
     var editing by remember { mutableStateOf<String?>(null) }
     var help by remember { mutableStateOf(false) }
@@ -156,7 +158,7 @@ internal fun ThemeMaker(settings: AppSettings, onClose: () -> Unit) {
             BigButton(stringResource(R.string.export), Modifier.weight(1f), primary = false) { export.launch(name.trim().ifEmpty { "theme" } + ".json") }
             BigButton(stringResource(R.string.theme_maker_save), Modifier.weight(1f)) {
                 try {
-                    settings.importTheme(json())
+                    settings.saveTheme(json(), settings.theme.takeIf { own != null && own.name.orEmpty() == name.trim() })
                 } catch (_: Exception) {
                     Toast.makeText(context, context.getString(R.string.compress_save_failed, name.trim().ifEmpty { context.getString(R.string.theme_maker_title) }), Toast.LENGTH_LONG).show()
                     return@BigButton
@@ -207,7 +209,7 @@ internal fun ThemeMaker(settings: AppSettings, onClose: () -> Unit) {
     editing?.let { key ->
         val request = remember(key) { app.absentmotion.editor.FullColor(colors[key]?.toArgb() ?: 0xFF000000.toInt()) { c, _ -> colors[key] = Color(c); show() } }
         androidx.compose.ui.window.Dialog({ editing = null }, app.absentmotion.platform.sheetDialogProperties()) {
-            app.absentmotion.ui.editor.PhoneScreen { app.absentmotion.ui.editor.panels.FullColorPicker(settings, request, { editing = null }, {}) }
+            app.absentmotion.ui.editor.PhoneScreen(onDismiss = { editing = null }, title = stringResource(R.string.color), onConfirm = { editing = null }) { app.absentmotion.ui.editor.panels.FullColorPicker(settings, request, { editing = null }, {}) }
         }
     }
     if (help) HelpScreen("themes.html") { help = false }

@@ -17,7 +17,7 @@ open class AccessMap<K, V>(initialCapacity: Int = 16, loadFactor: Float = 0.75f,
     }
 
     override fun put(key: K, value: V): V? {
-        val old = map.remove(key)
+        val old = if (accessOrder) map.remove(key) else map[key]
         map[key] = value
         val eldest = map.entries.firstOrNull()
         if (eldest != null && (removeEldestEntry(eldest) || removeEldestEntry(eldest as MutableMap.MutableEntry<K, V>?))) map.remove(eldest.key)

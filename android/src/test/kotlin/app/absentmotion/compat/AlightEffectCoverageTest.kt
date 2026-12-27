@@ -44,9 +44,11 @@ class AlightEffectCoverageTest {
             <property name="intensity" type="float" value="2" /><property name="threshold" type="float" value="0.7" /><property name="thresholdColor" type="color" value="#FF3366CC" />
             <property name="fillColor" type="color" value="#FF3366CC" /><property name="blend" type="float" value="0.25" /><property name="quality" type="float" value="150" /></effect>""")
         assertEquals("absent.rays", varied["id"])
-        assertEquals(0.18f * Math.pow(1.1125, 1.3).toFloat(), varied.floats("reach")[0], 1e-5f)
+        assertEquals(1.1125f, varied.floats("reach")[0], 1e-5f)
+        assertEquals(2f, varied.floats("look")[0], 0f)
+        assertEquals(1f, varied.floats("grown")[0], 0f)
         assertEquals(listOf(2f, 0.7f, 0.25f), listOf("intensity", "threshold", "blend").map { varied.floats(it)[0] })
-        assertEquals(0.5f + 40f / 220f, varied.floats("center")[0], 1e-4f)
+        assertEquals(listOf(0.58f, 0.45f), varied.floats("center"))
         assertEquals("#FF3366CC", varied.children.single { it["name"] == "thresholdAdd" }["value"])
         assertEquals("#FF3366CC", varied.children.single { it["name"] == "color" }["value"])
         assertTrue(varied.children.none { it["name"] == "quality" })
@@ -100,12 +102,12 @@ class AlightEffectCoverageTest {
         assertEquals(listOf(10f, 20f), stars.floats("position"))
         assertEquals(30f, stars.floats("depth")[0], 1e-6f)
         assertEquals(31.25f, stars.floats("amount")[0], 1e-5f)
-        assertEquals(1f, stars.floats("style")[0], 0f)
+        assertEquals(2f, stars.floats("style")[0], 0f)
         val older = migrate("""<effect id="com.alightcreative.effects.simplestars"><property name="starParallax" type="vec2" value="40.000000,-25.000000" /><property name="starDepth" type="float" value="249.75" /></effect>""")
         assertEquals("absent.simplestarfield", older["id"])
         assertEquals(listOf(40f, -25f), older.floats("position"))
         assertEquals(249.75f, older.floats("depth")[0], 1e-4f)
-        assertTrue(older.children.none { it["name"] == "style" })
+        assertEquals(2f, older.floats("style")[0], 0f)
         assertEquals(0f, catalog.find("absent.simplestarfield")!!.params.single { it.id == "style" }.missingDefault.toFloat(), 0f)
     }
 
@@ -160,12 +162,12 @@ class AlightEffectCoverageTest {
         }
     }
 
-    @Test fun spinBlurKeepsAlightsCentreAndHsvRemapKeepsZeroAndOne() {
+    @Test fun spinBlurKeepsAlightsCentreAndHsvRemapKeepsEveryChannel() {
         val spin = migrate("""<effect id="com.alightcreative.effects.spinblur"><property name="angle" type="float" value="20" /><property name="cx" type="float" value="0.3" /><property name="cy" type="float" value="0.75" /></effect>""")
         assertEquals(0.3f, spin.floats("center")[0], 1e-5f)
         assertEquals(0.25f, spin.floats("center")[1], 1e-5f)
-        val hsv = migrate("""<effect id="com.alightcreative.effects.channelmaphsv"><property name="hue" type="int" value="4" /><property name="sat" type="int" value="5" /><property name="val" type="int" value="2" /><property name="alpha" type="int" value="3" /></effect>""")
-        assertEquals(listOf(5f, 6f, 2f, 3f), listOf("h", "s", "v", "a").map { hsv.floats(it)[0] })
+        val hsv = migrate("""<effect id="com.alightcreative.effects.channelmaphsv"><property name="hue" type="int" value="4" /><property name="sat" type="int" value="5" /><property name="val" type="int" value="2" /><property name="alpha" type="int" value="6" /></effect>""")
+        assertEquals(listOf(4f, 5f, 2f, 6f), listOf("h", "s", "v", "a").map { hsv.floats(it)[0] })
     }
 
     @Test fun invertKeepsEachAlightChannelAndShakeSpeedIsNotCut() {

@@ -67,7 +67,22 @@
      3
     ]
    }
+  },
+  {
+   "id": "alight",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "alight": [
+     2
+    ]
+   }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float threshold;\nuniform float high;\nuniform float softness;\nuniform float invert;\nuniform float style;\nuniform float weighting;\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    float3 rgb = float3(unpremul(c).rgb);\n    float lum = dot(rgb, float3(0.2126, 0.7152, 0.0722));\n    float m = weighting > 1.5 ? 0.625 * sqrt(dot(rgb, rgb) / 3.0) : weighting > 0.5 ? 0.806 * lum : lum;\n    float keep = softness > 0.0 ? smoothstep(threshold, threshold + softness + 0.0001, m) : step(threshold, m);\n    if (weighting > 1.5) lum = 0.775 * sqrt(dot(rgb, rgb) / 3.0);\n    if (style > 0.5) {\n        float n = length(float3(unpremul(c).rgb));\n        keep = softness > 0.0 ? smoothstep(threshold - softness, threshold + 0.0001, n) : step(threshold, n);\n    }\n    if (high < 1.0) keep *= softness > 0.0 ? 1.0 - smoothstep(high, high + softness + 0.0001, lum) : step(lum, high);\n    return c * (invert > 0.5 ? 1 - keep : keep);\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float threshold;\nuniform float high;\nuniform float softness;\nuniform float invert;\nuniform float style;\nuniform float weighting;\nuniform float alight;\nhalf4 main(float2 coord) {\n    half4 c = image.eval(coord);\n    float3 rgb = float3(unpremul(c).rgb);\n    float lum = dot(rgb, float3(0.2126, 0.7152, 0.0722));\n    float m = weighting > 1.5 ? 0.625 * sqrt(dot(rgb, rgb) / 3.0) : weighting > 0.5 ? 0.806 * lum : lum;\n    float keep = softness > 0.0 ? smoothstep(threshold, threshold + softness + 0.0001, m) : step(threshold, m);\n    if (alight > 0.5 && weighting < 1.5) {\n        float low = threshold + softness;\n        keep = low > 0.0001 ? smoothstep(low, low + softness + 0.0001, lum) : 1.0;\n    }\n    if (weighting > 1.5) lum = 0.775 * sqrt(dot(rgb, rgb) / 3.0);\n    if (style > 0.5) {\n        float n = length(float3(unpremul(c).rgb));\n        keep = softness > 0.0 ? smoothstep(threshold - softness, threshold + 0.0001, n) : step(threshold, n);\n    }\n    if (high < 1.0) keep *= softness > 0.0 ? 1.0 - smoothstep(high, high + softness + 0.0001, lum) : step(lum, high);\n    return c * (invert > 0.5 ? 1 - keep : keep);\n}\n"
 }

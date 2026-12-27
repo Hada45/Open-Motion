@@ -1,5 +1,9 @@
 package app.absentmotion.ui.editor
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import app.absentmotion.ui.tutorial.tutorialGuard
 import app.absentmotion.ui.AppDialog
 
@@ -60,7 +64,8 @@ private val BrowserLine get() = Am.Line
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClose: () -> Unit, googleList: (suspend () -> List<GoogleFamily>)? = null, deviceList: List<FontName>? = null) {
+internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClose: () -> Unit, googleList: (suspend () -> List<GoogleFamily>)? = null, deviceList: List<FontName>? = null, sample: String? = null,
+    daFontPages: suspend (String?, Int) -> DaFontPage = ::daFontSearch) {
     val context = LocalContext.current
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
@@ -85,22 +90,32 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     val device by produceState(emptyList<FontName>(), deviceList) { value = deviceList ?: withContext(Dispatchers.IO) { library.deviceFonts() } }
     LaunchedEffect(search != null) { if (search != null) { searchFocus.requestFocus(); keyboard?.show() } else keyboard?.hide() }
     suspend fun importFonts(uris: List<android.net.Uri>): List<FontName> {
-        val failures = mutableListOf<String>()
-        val imported = mutableListOf<FontName>()
-        uris.forEach { uri ->
-            val result = try { library.importAll(uri) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { FontLibrary.Imported(emptyList(), listOf((uri.lastPathSegment ?: "") to FontProblem.Corrupted)) } catch (_: OutOfMemoryError) { FontLibrary.Imported(emptyList(), listOf((uri.lastPathSegment ?: "") to FontProblem.TooLarge)) }
-            imported += result.fonts
-            result.failures.forEach { (name, problem) -> failures += app.absentmotion.i18n.AppText.get(R.string.font_import_reason_line, name, app.absentmotion.i18n.AppText.get(FontReasons.getValue(problem))) }
-        }
-        if (failures.isNotEmpty()) error = FontError(if (imported.isEmpty()) R.string.font_import_failed_title else R.string.font_import_some_failed_title, R.string.font_import_reasons_body, failures.joinToString("\n"))
+        val (imported, problem) = importFontFiles(library, uris)
+        if (problem != null) error = problem
         revision++
         return imported
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> scope.launch { importFonts(uris) } }
     val addDaFont: suspend (String) -> String? = { slug ->
-        val zip = try { daFontDownload(slug, java.io.File(context.cacheDir, "dafont")) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
-        if (zip == null) { error = FontError(R.string.font_load_failed_title, R.string.font_load_failed_body); null }
-        else try { importFonts(listOf(android.net.Uri.fromFile(zip))).firstOrNull()?.xml } finally { zip.delete() }
+        val fetched = fetchDaFont(library, java.io.File(context.cacheDir, "dafont"), slug)
+        if (fetched.problem != null) error = fetched.problem
+        if (fetched.changed) revision++
+        fetched.name
+    }
+    val addFree: suspend (FreeFont) -> String? = { font ->
+        val name = font.name.xml
+        if (library.resolve(name, download = true) != null) {
+            library.remember(name)
+            revision++
+            name
+        } else {
+            error = FontError(R.string.font_load_failed_title, R.string.font_load_failed_body)
+            null
+        }
+    }
+    val freeFonts: suspend (String) -> List<FreeFont> = { query ->
+        val listed = (googleList ?: library::googleFonts)()
+        withContext(Dispatchers.Default) { OpenFonts.free(library.openFonts, listed, query) }
     }
     val choose = { name: String ->
         if (!loading) scope.launch {
@@ -114,25 +129,19 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     }
     LaunchedEffect(categories, sorting, language) { library.browserCategories = categories; library.browserSorting = sorting; library.browserLanguage = language }
     val title = when {
+        source == FontSource.Recent -> stringResource(R.string.font_source_recent)
         categories.isEmpty() || categories.containsAll(AllCategories) ->
             LanguageLabels[language]?.takeIf { language in TitledLanguages }?.let { stringResource(R.string.font_title_language, stringResource(it)) } ?: stringResource(R.string.font_title_all)
         language == 0 && categories.size == 1 -> stringResource(R.string.font_title_category, stringResource(CategoryLabels.getValue(categories.single())))
         else -> stringResource(R.string.font_title_filtered)
     }
     val closeSearch = { search = null; source = FontSource.All }
-    BackHandler { when { daFont -> daFont = false; drawer -> drawer = false; search != null -> closeSearch(); else -> onClose() } }
+    val example = remember(sample) { fontSample(sample) }
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    BackHandler { when { daFont -> daFont = false; drawer -> drawer = false; search != null || source != FontSource.All -> closeSearch(); else -> onClose() } }
     val favourites = remember(revision) { library.favourites.toSet() }
     val imported = remember(revision) { library.importedFonts() }
-    val results = remember(revision, categories, sorting, language, search, source, google, device) {
-        fun kept(all: List<FontEntry>) = all.filter { entry ->
-            val matchesCategory = categories.isEmpty() || (entry.category in categories && (entry.category != 100 || entry.name.source == "imported")) || (110 in categories && entry.name.xml in favourites)
-            matchesCategory && (language == 0 || language in entry.languages || entry.category == 100)
-        }.let { filtered -> if (sorting == "Alphabetical") filtered.sortedBy { it.name.label.lowercase() } else filtered }
-        val realCategories = categories.filter { it in 1..5 }
-        GoogleFonts.arrange(kept(imported.map { FontEntry(it, 100, emptySet()) }), kept(FontCatalog.entries),
-            kept(device.map { FontEntry(it, 100, emptySet()) }),
-            google.filter { realCategories.isEmpty() || it.category in realCategories }, search.orEmpty(), source)
-    }
+    val results = remember(revision, categories, sorting, language, search, source, google, device) { fontResults(library, imported, favourites, categories, sorting, language, search, source, google, device) }
     val entries = results.local
     val familyChosen = { family: GoogleFamily ->
         if (downloading == null) scope.launch {
@@ -144,8 +153,23 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
         }
         Unit
     }
+    val links = androidx.compose.ui.platform.LocalUriHandler.current
+    val fontCell: @Composable (FontEntry) -> Unit = { entry ->
+        val needsDownload by produceState(false, entry.name.xml, downloads) {
+            value = !entry.bundled && entry.category != 100 && withContext(Dispatchers.IO) { library.localFile(entry.name.xml) == null }
+        }
+        Box(Modifier.fillMaxWidth().height(100.dp).border(.5.dp, BrowserLine).rightClick { if (entry.name.source == "imported") deleting = entry }.combinedClickable(onLongClick = { if (entry.name.source == "imported") deleting = entry }) { choose(entry.name.xml) }) {
+            FontPreview(library, entry.name.xml, example, Modifier.align(Alignment.TopCenter).padding(top = 13.dp, start = 10.dp, end = 10.dp).fillMaxWidth().height(46.dp))
+            Text(entry.name.label, Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 25.dp, bottom = 13.dp),
+                color = Am.OnDark, fontSize = 12.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            if (entry.category == 100) Icon(TextIcons.Import, stringResource(R.string.font_imported), Modifier.padding(8.dp).size(13.dp), tint = Am.OnDark.copy(alpha = .38f))
+            if (needsDownload) Icon(TextIcons.Cloud, stringResource(R.string.font_downloads_when_chosen), Modifier.align(Alignment.TopEnd).padding(8.dp).size(15.dp), tint = Am.OnDark.copy(alpha = .38f))
+            FavouriteStar(entry.name.xml in favourites, { library.favourite(entry.name.xml); revision++ }, stringResource(R.string.font_favorite), Modifier.align(Alignment.BottomEnd).size(34.dp),
+                starSize = 20.dp, offTint = Am.OnDark.copy(alpha = .38f), holdName = entry.category != 100)
+        }
+    }
     val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    Box(Modifier.fillMaxSize().background(BrowserBg).swipeOpens(!drawer && !loading && !daFont, rtl, anywhere = true) { drawer = true }) {
+    Box(Modifier.fillMaxSize().background(BrowserBg).swipeOpens(!drawer && !loading && !daFont, rtl) { drawer = true }) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.fillMaxWidth().height(42.dp).border(0.5.dp, BrowserLine), verticalAlignment = Alignment.CenterVertically) {
                 FontIconButton(TextIcons.Menu, stringResource(R.string.font_menu)) { drawer = true }
@@ -153,38 +177,26 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                 else BasicTextField(search.orEmpty(), { search = it }, Modifier.weight(1f).focusRequester(searchFocus), textStyle = TextStyle(color = Am.Gold, fontSize = 16.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content).withUiFont(),
                     singleLine = true, decorationBox = { inner -> if (search.isNullOrEmpty()) Text(stringResource(R.string.type_here_to_search), color = Am.OnDark.copy(alpha = .3f), fontSize = 16.sp); inner() })
+                if (search == null) FontIconButton(TextIcons.Recent, stringResource(R.string.font_source_recent), tint = if (source == FontSource.Recent) Am.Accent else Am.OnDark) {
+                    source = if (source == FontSource.Recent) FontSource.All else FontSource.Recent
+                    grid.requestScrollToItem(0)
+                }
                 FontIconButton(if (search == null) TextIcons.Search else TextIcons.Tick, if (search == null) stringResource(R.string.font_search) else stringResource(R.string.done)) {
-                    if (search == null) search = "" else closeSearch()
+                    if (search == null) { search = ""; source = FontSource.All } else closeSearch()
                 }
             }
             if (search != null) Row(Modifier.fillMaxWidth().height(44.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 FontSource.entries.forEach { option ->
-                    Box(Modifier.defaultMinSize(minHeight = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (option == source) Am.Accent else Am.Field).clickable { source = option }.padding(horizontal = 14.dp, vertical = 6.dp), Alignment.Center) {
+                    Box(Modifier.defaultMinSize(minHeight = 32.dp).clip(RoundedCornerShape(16.dp)).background(if (option == source) Am.Accent else Am.Field).clickable { if (option != source) { source = option; grid.requestScrollToItem(0) } }.padding(horizontal = 14.dp, vertical = 6.dp), Alignment.Center) {
                         Text(stringResource(SourceLabels.getValue(option)), color = if (option == source) Am.OnAccent else Am.OnDark, fontSize = 13.sp, maxLines = 1)
                     }
                 }
             }
-            LazyVerticalGrid(if (app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true) GridCells.Adaptive(180.dp) else GridCells.Fixed(2), Modifier.weight(1f)) {
-                items(entries, key = { it.name.xml }) { entry ->
-                    val needsDownload by produceState(false, entry.name.xml, downloads) {
-                        value = !entry.bundled && entry.category != 100 && withContext(Dispatchers.IO) { library.localFile(entry.name.xml) == null }
-                    }
-                    Box(Modifier.fillMaxWidth().height(100.dp).border(.5.dp, BrowserLine).rightClick { if (entry.name.source == "imported") deleting = entry }.combinedClickable(onLongClick = { if (entry.name.source == "imported") deleting = entry }) { choose(entry.name.xml) }) {
-                        FontPreview(library, entry.name.xml, "Abcdefg", Modifier.align(Alignment.TopCenter).padding(top = 13.dp, start = 10.dp, end = 10.dp).fillMaxWidth().height(46.dp))
-                        Text(entry.name.label, Modifier.align(Alignment.BottomCenter).padding(start = 10.dp, end = 25.dp, bottom = 13.dp),
-                            color = Am.OnDark, fontSize = 12.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                        if (entry.category == 100) Icon(TextIcons.Import, stringResource(R.string.font_imported), Modifier.padding(8.dp).size(13.dp), tint = Am.OnDark.copy(alpha = .38f))
-                        if (needsDownload) Icon(TextIcons.Cloud, stringResource(R.string.font_downloads_when_chosen), Modifier.align(Alignment.TopEnd).padding(8.dp).size(15.dp), tint = Am.OnDark.copy(alpha = .38f))
-                        FavouriteStar(entry.name.xml in favourites, { library.favourite(entry.name.xml); revision++ }, stringResource(R.string.font_favorite), Modifier.align(Alignment.BottomEnd).size(34.dp),
-                            starSize = 20.dp, offTint = Am.OnDark.copy(alpha = .38f), holdName = entry.category != 100)
-                    }
-                }
+            Box(Modifier.weight(1f)) {
+            LazyVerticalGrid(if (app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true) GridCells.Adaptive(180.dp) else GridCells.Fixed(2), Modifier.fillMaxSize(), grid) {
+                items(entries, key = { it.name.xml }) { fontCell(it) }
                 if (results.google.isNotEmpty() && source == FontSource.All) item(key = "google-divider", span = { GridItemSpan(maxLineSpan) }) {
-                    Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = Am.Caption.copy(alpha = .4f))
-                        Text(stringResource(R.string.font_source_google), Modifier.padding(horizontal = 10.dp), color = Am.Caption, fontSize = 12.sp, maxLines = 1)
-                        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = Am.Caption.copy(alpha = .4f))
-                    }
+                    SectionDivider(stringResource(R.string.font_source_google))
                 }
                 items(results.google, key = { "google:" + it.family }, span = { GridItemSpan(maxLineSpan) }) { family ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).border(.5.dp, BrowserLine).clickable { familyChosen(family) }.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -207,9 +219,21 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
                         Text(stringResource(R.string.dafont_hint), Modifier.padding(top = 4.dp), color = Am.Caption, fontSize = 12.sp)
                     }
                 }
+                if (results.open.isNotEmpty()) {
+                    item(key = "open-divider", span = { GridItemSpan(maxLineSpan) }) { SectionDivider(stringResource(R.string.open_fonts)) }
+                    items(results.open, key = { "open:" + it.name.xml }) { fontCell(it) }
+                }
+                item(key = "online-fonts", span = { GridItemSpan(maxLineSpan) }) {
+                    Column(Modifier.fillMaxWidth().clickable { runCatching { links.openUri(OnlineFontsUrl) } }.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                        Text(stringResource(R.string.online_fonts_find), color = Am.Gold, fontSize = 15.sp)
+                        Text(stringResource(R.string.online_fonts_hint), Modifier.padding(top = 4.dp), color = Am.Caption, fontSize = 12.sp)
+                    }
+                }
+            }
+            GridSlider(grid, Modifier.align(Alignment.CenterEnd))
             }
         }
-        Presence(drawer) { Box(Modifier.fillMaxSize().swipeOpens(drawer, !rtl, anywhere = true) { drawer = false }) {
+        Presence(drawer) { Box(Modifier.fillMaxSize().swipeOpens(drawer, !rtl) { drawer = false }) {
             Box(Modifier.fillMaxSize().presenceScrim(Color.Black.copy(alpha = .6f)).clickable(interactionSource = null, indication = null) { drawer = false })
             Column(Modifier.presence(fade = false, slideX = -1f).width(280.dp).fillMaxHeight().background(DrawerBg).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 listOf(2, 1, 3, 4, 5, 110, 100).forEach { category ->
@@ -256,7 +280,7 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
         } }
         Presence(daFont) {
             Box(Modifier.presence(fade = false, slideX = 1f).fillMaxSize().background(BrowserBg).clickable(interactionSource = null, indication = null) {}) {
-                DaFontPanel(search, addDaFont, choose) { daFont = false }
+                DaFontPanel(search, daFontPages, addDaFont, freeFonts, addFree, choose) { daFont = false }
             }
         }
         if (loading) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .5f)).clickable(interactionSource = null, indication = null) {}, contentAlignment = Alignment.Center) {
@@ -269,36 +293,108 @@ internal fun FontBrowser(library: FontLibrary, onSelect: (String) -> Unit, onClo
     error?.let { failure -> AppDialog(onDismissRequest = { error = null }, title = { Text(stringResource(failure.title)) }, text = { Column(Modifier.verticalScroll(rememberScrollState())) { Text(stringResource(failure.body, failure.detail)) } }, confirmButton = { DialogPill(stringResource(R.string.ok)) { error = null } }, containerColor = Am.Field, titleContentColor = Am.OnDark, textContentColor = Am.OnDark) }
 }
 
+internal suspend fun importFontFiles(library: FontLibrary, uris: List<android.net.Uri>): Pair<List<FontName>, FontError?> {
+    val failures = mutableListOf<String>()
+    val imported = mutableListOf<FontName>()
+    uris.forEach { uri ->
+        val result = try { library.importAll(uri) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { FontLibrary.Imported(emptyList(), listOf((uri.lastPathSegment ?: "") to FontProblem.Corrupted)) } catch (_: OutOfMemoryError) { FontLibrary.Imported(emptyList(), listOf((uri.lastPathSegment ?: "") to FontProblem.TooLarge)) }
+        imported += result.fonts
+        result.failures.forEach { (name, problem) -> failures += app.absentmotion.i18n.AppText.get(R.string.font_import_reason_line, name, app.absentmotion.i18n.AppText.get(FontReasons.getValue(problem))) }
+    }
+    return imported to if (failures.isNotEmpty()) FontError(if (imported.isEmpty()) R.string.font_import_failed_title else R.string.font_import_some_failed_title, R.string.font_import_reasons_body, failures.joinToString("\n")) else null
+}
+
+internal class DaFontFetch(val name: String?, val problem: FontError?, val changed: Boolean)
+
+internal suspend fun fetchDaFont(library: FontLibrary, cache: java.io.File, slug: String): DaFontFetch {
+    val zip = try { daFontDownload(slug, cache) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+    if (zip == null) return DaFontFetch(null, FontError(R.string.font_load_failed_title, R.string.font_load_failed_body), false)
+    return try {
+        val (imported, problem) = importFontFiles(library, listOf(android.net.Uri.fromFile(zip)))
+        DaFontFetch(imported.firstOrNull()?.xml, problem, true)
+    } finally { zip.delete() }
+}
+
+internal fun fontResults(
+    library: FontLibrary, imported: List<FontName>, favourites: Set<String>, categories: Set<Int>, sorting: String, language: Int, search: String?, source: FontSource,
+    google: List<GoogleFamily>, device: List<FontName>,
+): FontResults {
+    fun kept(all: List<FontEntry>) = all.filter { entry ->
+        val matchesCategory = categories.isEmpty() || (entry.category in categories && (entry.category != 100 || entry.name.source == "imported")) || (110 in categories && entry.name.xml in favourites)
+        matchesCategory && (language == 0 || language in entry.languages || entry.category == 100)
+    }.let { filtered -> if (sorting == "Alphabetical") filtered.sortedBy { it.name.label.lowercase() } else filtered }
+    val realCategories = categories.filter { it in 1..5 }
+    if (source == FontSource.Recent) {
+        val known = (imported.map { FontEntry(it, 100, emptySet()) } + FontCatalog.entries + device.map { FontEntry(it, 100, emptySet()) }).associateBy { it.name.xml }
+        return app.absentmotion.fonts.FontResults(library.recent.map { known[it] ?: FontEntry(FontName.parse(it), 0, emptySet()) }.filter { matchesSearch(search.orEmpty(), it.name.label, it.name.family) }, emptyList())
+    }
+    return GoogleFonts.arrange(kept(imported.map { FontEntry(it, 100, emptySet()) }), kept(FontCatalog.entries),
+        kept(device.map { FontEntry(it, 100, emptySet()) }),
+        google.filter { realCategories.isEmpty() || it.category in realCategories }, search.orEmpty(), source,
+        kept(library.openFonts.map { FontEntry(it.regular, it.category, it.languages) }))
+}
+
+internal fun fontSample(text: String?): String =
+    text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.isNotEmpty() }?.let { if (it.length > 24) it.take(24).trimEnd() else it } ?: "Abcdefg"
+
+@Composable
+private fun GridSlider(grid: androidx.compose.foundation.lazy.grid.LazyGridState, modifier: Modifier = Modifier) {
+    val scope = rememberCoroutineScope()
+    val total by remember(grid) { androidx.compose.runtime.derivedStateOf { grid.layoutInfo.totalItemsCount } }
+    val seen by remember(grid) { androidx.compose.runtime.derivedStateOf { grid.layoutInfo.visibleItemsInfo.size } }
+    if (total <= seen * 3 || seen == 0) return
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxHeight().width(20.dp)) {
+        val room = constraints.maxHeight.toFloat()
+        val thumb = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.toPx() }
+        val span = (total - seen).coerceAtLeast(1)
+        val at by remember(grid) { androidx.compose.runtime.derivedStateOf { grid.firstVisibleItemIndex } }
+        val y = (room - thumb).coerceAtLeast(0f) * (at.toFloat() / span).coerceIn(0f, 1f)
+        val state by androidx.compose.runtime.rememberUpdatedState(y)
+        Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(0, y.roundToInt()) }.size(20.dp, 48.dp).pointerInput(room, span) {
+            var held = 0f
+            detectVerticalDragGestures(onDragStart = { held = state }) { change, delta ->
+                change.consume()
+                held = (held + delta).coerceIn(0f, (room - thumb).coerceAtLeast(1f))
+                scope.launch { grid.scrollToItem((held / (room - thumb).coerceAtLeast(1f) * span).roundToInt()) }
+            }
+        }, Alignment.CenterEnd) {
+            Box(Modifier.padding(end = 3.dp).size(6.dp, 40.dp).background(Am.OnDark.copy(alpha = .45f), RoundedCornerShape(3.dp)))
+        }
+    }
+}
+
 private val DrawerShape = RoundedCornerShape(8.dp)
+
+private const val OnlineFontsUrl = "https://online-fonts.com/"
 
 @Composable
 private fun DrawerLabel(text: String) {
     Text(text, Modifier.padding(start = 2.dp, bottom = 8.dp), color = Am.Caption, fontSize = 12.sp, maxLines = 1)
 }
 
-private class FontError(@StringRes val title: Int, @StringRes val body: Int, val detail: String = "")
+internal class FontError(@StringRes val title: Int, @StringRes val body: Int, val detail: String = "")
 
-private val FontReasons = mapOf(
+internal val FontReasons = mapOf(
     FontProblem.NotFont to R.string.font_reason_not_font, FontProblem.Unsupported to R.string.font_reason_unsupported,
     FontProblem.TooLarge to R.string.font_reason_too_large, FontProblem.AlreadyImported to R.string.font_reason_duplicate,
     FontProblem.Corrupted to R.string.font_reason_corrupted, FontProblem.Unreadable to R.string.font_reason_unreadable,
     FontProblem.NoFonts to R.string.font_reason_zip_empty, FontProblem.ZipTooBig to R.string.font_reason_zip_too_big,
 )
 
-private val AllCategories = setOf(1, 2, 3, 4, 5, 100, 110)
-private val TitledLanguages = setOf(22, 12, 16, 7, 1, 31, 20, 17)
+internal val AllCategories = setOf(1, 2, 3, 4, 5, 100, 110)
+internal val TitledLanguages = setOf(22, 12, 16, 7, 1, 31, 20, 17)
 
-private val CategoryLabels = mapOf(
+internal val CategoryLabels = mapOf(
     1 to R.string.font_category_sans_serif, 2 to R.string.font_category_serif, 3 to R.string.font_category_display,
     4 to R.string.font_category_handwriting, 5 to R.string.font_category_monospace, 110 to R.string.font_favorite, 100 to R.string.font_imported,
 )
 
-private val SourceLabels = mapOf(FontSource.All to R.string.font_source_all, FontSource.Imported to R.string.font_imported, FontSource.App to R.string.font_source_app,
-    FontSource.Device to R.string.font_source_device, FontSource.Google to R.string.font_source_google)
+internal val SourceLabels = mapOf(FontSource.All to R.string.font_source_all, FontSource.Imported to R.string.font_imported, FontSource.App to R.string.font_source_app,
+    FontSource.Device to R.string.font_source_device, FontSource.Google to R.string.font_source_google, FontSource.Recent to R.string.font_source_recent)
 
-private val SortingLabels = linkedMapOf("Popular" to R.string.font_sort_popular, "Alphabetical" to R.string.font_sort_alphabetical)
+internal val SortingLabels = linkedMapOf("Popular" to R.string.font_sort_popular, "Alphabetical" to R.string.font_sort_alphabetical)
 
-private val LanguageLabels = mapOf(
+internal val LanguageLabels = mapOf(
     1 to R.string.font_language_arabic, 3 to R.string.font_language_bengali, 5 to R.string.font_language_chinese_simplified,
     6 to R.string.font_language_chinese_traditional, 7 to R.string.font_language_cyrillic, 8 to R.string.font_language_cyrillic_extended,
     9 to R.string.font_language_devanagari, 12 to R.string.font_language_greek, 13 to R.string.font_language_greek_extended,
@@ -336,7 +432,28 @@ internal fun FontPreview(library: FontLibrary, name: String, content: String, mo
 }
 
 @Composable
-private fun DaFontPanel(initial: String?, add: suspend (String) -> String?, use: (String) -> Unit, onClose: () -> Unit) {
+private fun SectionDivider(title: String) {
+    Row(Modifier.fillMaxWidth().height(40.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = Am.Caption.copy(alpha = .4f))
+        Text(title, Modifier.padding(horizontal = 10.dp), color = Am.Caption, fontSize = 12.sp, maxLines = 1)
+        HorizontalDivider(Modifier.weight(1f), thickness = 1.dp, color = Am.Caption.copy(alpha = .4f))
+    }
+}
+
+@Composable
+private fun AddButton(added: Boolean, busy: Boolean, onClick: () -> Unit) {
+    Box(Modifier.padding(start = 10.dp).widthIn(min = 84.dp).height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (added) Am.Field else Am.Accent)
+        .clickable(enabled = !busy, onClick = onClick).padding(horizontal = 14.dp), Alignment.Center) {
+        val hidden = Modifier.alpha(0f).clearAndSetSemantics {}
+        Text(stringResource(R.string.dafont_add), if (!added && !busy) Modifier else hidden, color = Am.OnAccent, fontSize = 13.sp, maxLines = 1)
+        Text(stringResource(R.string.dafont_added), if (added) Modifier else hidden, color = Am.OnDark, fontSize = 13.sp, maxLines = 1)
+        if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = Am.OnAccent, strokeWidth = 2.dp)
+    }
+}
+
+@Composable
+private fun DaFontPanel(initial: String?, pages: suspend (String?, Int) -> DaFontPage, add: suspend (String) -> String?, others: suspend (String) -> List<FreeFont>, addOther: suspend (FreeFont) -> String?,
+    use: (String) -> Unit, onClose: () -> Unit) {
     val links = androidx.compose.ui.platform.LocalUriHandler.current
     val focus = androidx.compose.ui.platform.LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -357,7 +474,7 @@ private fun DaFontPanel(initial: String?, add: suspend (String) -> String?, use:
     suspend fun load(next: Int) {
         val asked = query
         if (next == 1) busy = true
-        val result = try { daFontSearch(asked, next) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+        val result = try { pages(asked, next) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
         if (asked != query) return
         if (result != null) { found = if (next == 1) result.items else (found + result.items).distinctBy { it.slug }; page = next }
         more = result?.more == true
@@ -365,6 +482,9 @@ private fun DaFontPanel(initial: String?, add: suspend (String) -> String?, use:
         busy = false
     }
     LaunchedEffect(query) { busy = true; failed = false; more = false; found = emptyList(); kotlinx.coroutines.delay(400); load(1) }
+    var free by remember { mutableStateOf(emptyList<FreeFont>()) }
+    val missing = !busy && (failed || found.isEmpty())
+    LaunchedEffect(missing, query) { free = emptyList(); if (missing) free = others(query) }
     val site = { runCatching { links.openUri(daFontUrl(query)) }; Unit }
     val span: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     Column(Modifier.fillMaxSize()) {
@@ -397,15 +517,9 @@ private fun DaFontPanel(initial: String?, add: suspend (String) -> String?, use:
                             if (item.author.isNotEmpty()) Text(stringResource(R.string.dafont_by, item.author), color = Am.Caption, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             Text(item.licence.ifEmpty { stringResource(R.string.dafont_licence_unknown) }, color = Am.Gold, fontSize = 12.sp, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         }
-                        Box(Modifier.padding(start = 10.dp).widthIn(min = 84.dp).height(34.dp).clip(RoundedCornerShape(17.dp)).background(if (font != null) Am.Field else Am.Accent)
-                            .clickable(enabled = item.slug !in adding) {
-                                if (font != null) use(font)
-                                else scope.launch { adding += item.slug; add(item.slug)?.let { added[item.slug] = it }; adding -= item.slug }
-                            }.padding(horizontal = 14.dp), Alignment.Center) {
-                            val hidden = Modifier.alpha(0f).clearAndSetSemantics {}
-                            Text(stringResource(R.string.dafont_add), if (font == null && item.slug !in adding) Modifier else hidden, color = Am.OnAccent, fontSize = 13.sp, maxLines = 1)
-                            Text(stringResource(R.string.dafont_added), if (font != null) Modifier else hidden, color = Am.OnDark, fontSize = 13.sp, maxLines = 1)
-                            if (item.slug in adding) CircularProgressIndicator(Modifier.size(18.dp), color = Am.OnAccent, strokeWidth = 2.dp)
+                        AddButton(font != null, item.slug in adding) {
+                            if (font != null) use(font)
+                            else scope.launch { adding += item.slug; add(item.slug)?.let { added[item.slug] = it }; adding -= item.slug }
                         }
                     }
                 }
@@ -414,10 +528,30 @@ private fun DaFontPanel(initial: String?, add: suspend (String) -> String?, use:
                 LaunchedEffect(Unit) { load(page + 1) }
                 Box(Modifier.fillMaxWidth().height(56.dp), Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = Am.Gold, strokeWidth = 2.dp) }
             }
-            if (!busy && (failed || found.isEmpty())) item(key = "empty", span = span) {
+            if (missing) item(key = "empty", span = span) {
                 Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(if (failed) R.string.dafont_failed else R.string.dafont_no_results), color = Am.OnDark, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                     Text(stringResource(R.string.dafont_open_site), Modifier.padding(top = 10.dp).clip(DrawerShape).clickable(onClick = site).padding(8.dp), color = Am.Gold, fontSize = 14.sp)
+                    Text(stringResource(R.string.online_fonts_find), Modifier.clip(DrawerShape).clickable { runCatching { links.openUri(OnlineFontsUrl) } }.padding(8.dp), color = Am.Gold, fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
+            }
+            if (missing && free.isNotEmpty()) {
+                item(key = "free-title", span = span) { SectionDivider(stringResource(R.string.dafont_free_fonts)) }
+                items(free, key = { "free:" + it.family }) { other ->
+                    val key = "free:" + other.family
+                    val font = added[key]
+                    Row(Modifier.fillMaxWidth().border(.5.dp, BrowserLine).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(other.family, color = Am.OnDark, fontSize = 15.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, style = TextStyle().withUiFont())
+                            if (other.author.isNotEmpty()) Text(stringResource(R.string.dafont_by, other.author), color = Am.Caption, fontSize = 12.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            val detail = other.licence.ifEmpty { CategoryLabels[other.category]?.let { stringResource(it) }.orEmpty() }
+                            if (detail.isNotEmpty()) Text(detail, color = Am.Gold, fontSize = 12.sp, maxLines = 1)
+                        }
+                        AddButton(font != null, key in adding) {
+                            if (font != null) use(font)
+                            else scope.launch { adding += key; addOther(other)?.let { added[key] = it }; adding -= key }
+                        }
+                    }
                 }
             }
         }

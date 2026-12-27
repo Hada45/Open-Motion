@@ -124,7 +124,7 @@ class MotionTrackTest {
     private fun frame(dx: Int, dy: Int, width: Int = 64, height: Int = 48) =
         LumaFrame(width, height, ByteArray(width * height) { i -> texture(i % width - dx, i / width - dy).toByte() }, factor = 2)
 
-    private class BlockMatcher(start: List<Pt>, val failOn: Int = -1) : PointTracker {
+    private class BlockMatcher(start: List<Pt>, val failOn: IntRange = IntRange.EMPTY) : PointTracker {
         private var positions = start
         private var template: List<IntArray>? = null
         private var calls = 0
@@ -139,7 +139,7 @@ class MotionTrackTest {
                 }
                 Pt(p.x + best.first, p.y + best.second)
             }
-            return TrackResult(positions, calls == failOn)
+            return TrackResult(positions, calls in failOn)
         }
         override fun close() {}
     }
@@ -178,10 +178,24 @@ class MotionTrackTest {
         val lumas = frames.associate { it * 1000L to frame(20 - it, 0) }
         val stamps = (0..30).map { it * 1000L }.toLongArray()
         val outcome = trackFrames(frames, pts, stamps, listOf(Pt(60f, 40f)), 128, 96,
-            read = { batch, deliver -> batch.forEach { deliver(it, lumas.getValue(it)) } }, tracker = { BlockMatcher(it, failOn = 5) })
+            read = { batch, deliver -> batch.forEach { deliver(it, lumas.getValue(it)) } }, tracker = { BlockMatcher(it, failOn = 5..99) })
         assertEquals(16, outcome.lostAt)
         assertEquals(listOf(20, 19, 18, 17), outcome.steps.map { it.frame })
         near(Pt(68f, 40f), outcome.lostPoints.single())
+    }
+
+    @Test fun aShortCoverDoesNotStopTheTrack() = runBlocking {
+        val frames = (0 until 12).toList()
+        val pts = frames.map { it * 1000L }
+        val lumas = frames.associate { it * 1000L to frame(it, 0) }
+        val shown = ArrayList<Pair<Int, Float>>()
+        val outcome = trackFrames(frames, pts, pts.toLongArray(), listOf(Pt(60f, 40f)), 128, 96,
+            read = { batch, deliver -> batch.forEach { deliver(it, lumas.getValue(it)) } }, tracker = { BlockMatcher(it, failOn = 5..7) }) { step, part -> shown += step.frame to part }
+        assertNull(outcome.lostAt)
+        assertEquals(frames, outcome.steps.map { it.frame })
+        outcome.steps.forEach { assertEquals(60f + 2 * it.frame, it.points.single().x, 2.1f) }
+        near(Pt(82f, 40f), outcome.steps.last().points.single())
+        assertEquals("the bar keeps moving while the point is covered", frames.map { it to (it + 1) / 12f }, shown)
     }
 
     @Test fun aNewNullFollowsTheTrackWithSimplifiedKeys() {

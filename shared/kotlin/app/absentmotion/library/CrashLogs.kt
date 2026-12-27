@@ -187,13 +187,18 @@ internal fun writeCrash(folder: File, time: Long, reason: CrashReason, header: S
     crashEntries(folder).drop(keep).forEach { it.file.delete() }
 }
 
-internal fun systemName(): String = if (PlatformFeatures.desktop) "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})"
+internal fun systemName(): String = if (PlatformFeatures.desktopAi) "${System.getProperty("os.name")} ${System.getProperty("os.version")} (${System.getProperty("os.arch")})"
     else "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), ${Build.MANUFACTURER} ${Build.MODEL}"
 
 private val HsErrName = Regex("""hs_err_pid\d+\.log""")
 
 internal fun hsErrFiles(folders: List<File>, after: Long): List<File> =
     folders.distinct().flatMap { dir -> dir.listFiles { f -> HsErrName.matches(f.name) && f.isFile && f.lastModified() > after }.orEmpty().toList() }.sortedBy { it.lastModified() }
+
+internal fun hsErrFolders(): List<File> = listOfNotNull(System.getProperty("user.dir"), System.getProperty("java.io.tmpdir")).map(::File)
+
+internal fun crashedWhileDrawing(after: Long, folders: List<File> = hsErrFolders()): Boolean =
+    hsErrFiles(folders, after).any { file -> runCatching { parseHsErr(file.inputStream().use { it.readAtMost(4 shl 20) }.decodeToString())?.whileDrawing() }.getOrNull() == true }
 
 object CrashLogs {
     private const val MaxDetail = 64 * 1024
@@ -206,6 +211,9 @@ object CrashLogs {
     @Volatile var gpu = ""
     @Volatile var display = ""
     @Volatile var graphicsMb: () -> Long = { -1L }
+    private var graphics = -1L
+    private var graphicsRss = 0L
+    private var samples = 0
     @Volatile var project: () -> Scene? = { null }
     private val crumbs = Ring<Crumb>(30)
     private val memory = Ring<MemorySample>(12)
@@ -292,7 +300,11 @@ object CrashLogs {
         activities?.getMemoryInfo(info)
         val rss = runCatching { File("/proc/self/status").useLines { lines -> lines.first { it.startsWith("VmRSS:") }.filter(Char::isDigit).toLong() / 1024 } }
             .getOrElse { Runtime.getRuntime().run { totalMemory() - freeMemory() } shr 20 }
-        memory.add(MemorySample(rss, info.availMem shr 20, info.lowMemory, runCatching { graphicsMb() }.getOrDefault(-1L)))
+        if (task != null || samples++ % 6 == 0 || kotlin.math.abs(rss - graphicsRss) > 64) {
+            graphics = runCatching { graphicsMb() }.getOrDefault(-1L)
+            graphicsRss = rss
+        }
+        memory.add(MemorySample(rss, info.availMem shr 20, info.lowMemory, graphics))
     }
 
     private fun gb(bytes: Long) = String.format(java.util.Locale.ROOT, "%.1f GB", bytes / 1073741824.0)
@@ -360,16 +372,16 @@ object CrashLogs {
         val prefs = app.getSharedPreferences("crashlogs", Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
         val seen = prefs.getLong("hsErrSeen", now - 7 * 24 * 3600_000L)
-        val folders = listOfNotNull(System.getProperty("user.dir"), System.getProperty("java.io.tmpdir")).map(::File)
         val dir = folder ?: return
-        for (file in hsErrFiles(folders, seen)) runCatching {
+        for (file in hsErrFiles(hsErrFolders(), seen)) runCatching {
             val text = file.inputStream().use { it.readAtMost(4 shl 20) }.decodeToString()
             val crash = parseHsErr(text)?.takeIf { it.ours && !it.forProbe } ?: return@runCatching
             val before = previous?.takeIf { it.pid == crash.pid }
             val head = text.substringBefore("\nRegisters:").take(8 * 1024)
             writeCrash(dir, file.lastModified(), CrashReason.Engine, "$about\nKind: Native crash\nDoing: ${before?.doing ?: "unknown"}",
-                listOfNotNull(crash.text(), before?.context?.takeIf { it.isNotBlank() }, head).joinToString("\n\n"))
+                listOfNotNull(crash.text(), drawingCrash(File(app.filesDir, DRAWING_CRASH), crash.pid), before?.context?.takeIf { it.isNotBlank() }, head).joinToString("\n\n"))
         }
+        File(app.filesDir, DRAWING_CRASH).delete()
         prefs.edit().putLong("hsErrSeen", now).apply()
     }
 

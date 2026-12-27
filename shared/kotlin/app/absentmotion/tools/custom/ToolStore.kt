@@ -14,6 +14,16 @@ data class Review(
     val added: Set<Perm>, val addedHosts: List<String>, val source: String, val assets: Map<String, ToolBlob> = emptyMap(),
 ) {
     fun discard() { assets.values.forEach { it.file?.delete() } }
+
+    val newParts: Set<String> get() {
+        val old = previous?.manifest ?: return emptySet()
+        return buildSet {
+            if (manifest.buttons.any { b -> old.buttons.none { it.id == b.id && it.label == b.label } }) add("buttons")
+            if ((manifest.badge || manifest.ticks) && !(old.badge || old.ticks)) add("running")
+            if (manifest.downloadMb > old.downloadMb && Perm.Download in old.perms) add("download")
+            manifest.models.filter { m -> old.models.none { it == m } }.forEach { add("model:" + it.id) }
+        }
+    }
 }
 
 data class InstalledTool(
@@ -240,5 +250,6 @@ class ToolStore internal constructor(private val root: File, private val appVers
         remember(tool.key, tool.manifest.version)
         File(root, tool.key).deleteRecursively()
         File(dataRoot, tool.key).deleteRecursively()
+        ToolModels.root(dataRoot, tool).deleteRecursively()
     }
 }

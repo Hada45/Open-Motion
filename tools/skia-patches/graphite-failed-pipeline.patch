@@ -1,0 +1,15 @@
+diff --git a/src/gpu/graphite/QueueManager.cpp b/src/gpu/graphite/QueueManager.cpp
+index 0e68c15..3222da4 100644
+--- a/src/gpu/graphite/QueueManager.cpp
++++ b/src/gpu/graphite/QueueManager.cpp
+@@ -203,6 +203,10 @@ InsertStatus QueueManager::addRecording(const InsertRecordingInfo& info, Context
+         std::string failureMsg;
+         const bool validPipelines = info.fRecording->priv().taskList()->visitPipelines(
+                 [&failureMsg](const GraphicsPipeline* pipeline) {
++                    if (!pipeline) {
++                        failureMsg = "Pipeline creation failed";
++                        return false;
++                    }
+                     if (auto failure = pipeline->didAsyncCompilationFail()) {
+                         failureMsg = *failure;
+                         return false;

@@ -67,12 +67,12 @@ class ImportActivity : Activity() {
         if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
         else intent.getParcelableArrayListExtra<android.os.Parcelable>(Intent.EXTRA_STREAM).orEmpty().filterIsInstance<Uri>()
     }.getOrDefault(emptyList())
+}
 
-    private fun isOwnPrivateFile(uri: Uri): Boolean {
-        if (uri.scheme != "file") return false
-        val path = runCatching { java.io.File(uri.path.orEmpty()).canonicalPath }.getOrNull() ?: return true
-        return listOf(applicationInfo.dataDir, applicationInfo.deviceProtectedDataDir).any { dir ->
-            runCatching { java.io.File(dir).canonicalPath }.getOrNull()?.let { path == it || path.startsWith("$it/") } == true
-        }
+internal fun android.content.Context.isOwnPrivateFile(uri: Uri): Boolean {
+    if (uri.scheme != "file") return false
+    val path = runCatching { java.io.File(uri.path.orEmpty()).canonicalPath }.getOrNull() ?: return true
+    return listOf(applicationInfo.dataDir, applicationInfo.deviceProtectedDataDir).any { dir ->
+        runCatching { java.io.File(dir).canonicalPath }.getOrNull()?.let { path == it || path.startsWith("$it/") } == true
     }
 }

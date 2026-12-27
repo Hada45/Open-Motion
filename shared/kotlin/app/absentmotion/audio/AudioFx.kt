@@ -88,6 +88,26 @@ enum class FxKind(val id: Int, val xml: String, @StringRes val label: Int, val p
     RingModulator(10, "ringmod", R.string.audio_fx_ring_modulator, listOf(
         FxParam("freq", R.string.audio_param_frequency, 5f, 5000f, 100f, "Hz", log = true),
     )),
+    Rotate8D(11, "audio8d", R.string.audio_fx_8d, listOf(
+        FxParam("turn", R.string.audio_param_seconds_per_turn, 1f, 30f, 8f, "s", log = true),
+        FxParam("width", R.string.audio_param_width, 0f, 1f, 1f, "%"),
+        FxParam("room", R.string.audio_param_room, 0f, 1f, 0.25f, "%"),
+    )),
+    Harmony(12, "harmony", R.string.audio_fx_harmony, listOf(
+        FxParam("pitch1", R.string.audio_param_voice_1_pitch, -12f, 12f, 4f, "st"),
+        FxParam("level1", R.string.audio_param_voice_1_level, 0f, 1f, 0.5f, "%"),
+        FxParam("pitch2", R.string.audio_param_voice_2_pitch, -12f, 12f, 7f, "st"),
+        FxParam("level2", R.string.audio_param_voice_2_level, 0f, 1f, 0.35f, "%"),
+    )),
+    Distortion(13, "distortion", R.string.audio_fx_distortion, listOf(
+        FxParam("drive", R.string.audio_param_drive, 0f, 60f, 24f, "dB"),
+        FxParam("tone", R.string.audio_param_tone, 500f, 20000f, 9000f, "Hz", log = true),
+        FxParam("level", R.string.audio_param_level, -36f, 12f, -6f, "dB"),
+    )),
+    BassTreble(-1, "basstreble", R.string.audio_fx_bass_treble, listOf(
+        FxParam("bass", R.string.audio_param_bass, -12f, 12f, 0f, "dB"),
+        FxParam("treble", R.string.audio_param_treble, -12f, 12f, 0f, "dB"),
+    )),
     BassBoost(-1, "bassboost", R.string.audio_preset_bass_boost, listOf(
         FxParam("amount", R.string.audio_param_amount, 0f, 18f, 8f, "dB"),
         FxParam("freq", R.string.audio_param_frequency, 40f, 250f, 110f, "Hz", log = true),
@@ -163,6 +183,7 @@ private fun AudioFx.units(kind: FxKind): List<FxUnit> = when (kind) {
         val freq = this[kind.params[1]]
         listOf(FxUnit(FxKind.Eq.id, mix, bypass || amount < 0.05f, floatArrayOf(freq, amount, freq * 1.6f, amount * 0.6f, 0.8f, 1500f, 0f, 1f, 5000f, 0f, 1f, 10000f, 0f)))
     }
+    FxKind.BassTreble -> listOf(FxUnit(FxKind.Eq.id, mix, bypass || (this[kind.params[0]] == 0f && this[kind.params[1]] == 0f), floatArrayOf(150f, this[kind.params[0]], 400f, 0f, 1f, 1500f, 0f, 1f, 5000f, 0f, 1f, 4500f, this[kind.params[1]])))
     FxKind.LowPass, FxKind.HighPass -> listOf(FxUnit(kind.id, mix, bypass, FloatArray(kind.params.size) { this[kind.params[it]] } + if (flatSlope) 1f else 0f))
     else -> listOf(FxUnit(kind.id, mix, bypass, FloatArray(kind.params.size) { this[kind.params[it]] }))
 }

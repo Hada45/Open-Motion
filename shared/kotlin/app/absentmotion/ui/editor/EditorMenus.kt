@@ -1,5 +1,6 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.editor.panels.textScale
 import app.absentmotion.ui.editor.panels.buttonLabel
 import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.platform.Toast
@@ -8,6 +9,7 @@ import app.absentmotion.editor.canPasteStyle
 import app.absentmotion.editor.pasteStyleOnChosen
 import app.absentmotion.editor.selectAll
 import app.absentmotion.editor.removeAllBookmarks
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -56,8 +58,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.openCrop
+import app.absentmotion.model.tracksTimeline
+import app.absentmotion.model.withTracksTimeline
 import app.absentmotion.model.remapped
 import app.absentmotion.model.outlineShape
+import app.absentmotion.editor.hasEmptyGaps
+import app.absentmotion.editor.setRangeIn
+import app.absentmotion.editor.setRangeOut
+import app.absentmotion.editor.clearRange
+import app.absentmotion.editor.removeEmptyGaps
 import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.canClip
 import app.absentmotion.editor.toggleClippingMask
@@ -130,7 +139,7 @@ import app.absentmotion.editor.duplicateChosen
 import app.absentmotion.editor.pasteCount
 import app.absentmotion.editor.copySelected
 import app.absentmotion.editor.duplicateSelected
-import app.absentmotion.editor.extractAudio
+import app.absentmotion.editor.askExtractAudio
 import app.absentmotion.editor.startTracking
 import app.absentmotion.editor.markIntroEnd
 import app.absentmotion.editor.markOutroStart
@@ -176,7 +185,7 @@ internal fun MenuPopup(
     val width = if (deskLayout) 240.dp else 250.dp
     Popup(position, onDismiss, PopupProperties(focusable = true)) {
         app.absentmotion.ui.editor.panels.NativeOverlayLayer {
-            Column(Modifier.deskCursor().presence(scaleFrom = 0.92f, origin = origin).then(if (fit) Modifier.widthIn(min = width).width(IntrinsicSize.Max) else Modifier.width(width)).clip(MenuShape).background(MenuBg).then(if (deskLayout) Modifier.border(1.dp, ListLine, MenuShape) else Modifier), content = content)
+            Column(Modifier.deskCursor().presence(scaleFrom = 0.92f, origin = origin).then(if (fit) Modifier.widthIn(min = width).width(IntrinsicSize.Max) else Modifier.width(width)).clip(MenuShape).background(MenuBg).then(if (deskLayout) Modifier.border(1.dp, ListLine, MenuShape) else Modifier).deskVerticalScroll(), content = content)
         }
     }
 }
@@ -196,15 +205,15 @@ internal fun MenuRow(
     onClick: () -> Unit = {},
 ) {
     Box(
-        Modifier.fillMaxWidth().height(if (deskLayout && subText == null) 36.dp else 40.dp)
+        Modifier.fillMaxWidth().heightIn(min = (if (deskLayout && subText == null) 36.dp else 40.dp) * textScale).height(IntrinsicSize.Min)
             .then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier)
             .drawBehind { if (divider) drawRect(MenuLine, size = Size(size.width, 1.dp.toPx())) },
     ) {
         Row(Modifier.fillMaxSize().alpha(if (enabled) 1f else DimAlpha), verticalAlignment = Alignment.CenterVertically) {
             if (icon != null) Box(Modifier.size(40.dp), Alignment.Center) { Icon(icon, null, Modifier.size(24.dp), tint = Am.OnDark) }
             Column(Modifier.weight(1f).padding(start = 14.dp), verticalArrangement = Arrangement.Center) {
-                Text(text, color = Am.OnDark, fontSize = if (deskLayout) 14.sp else 15.sp, lineHeight = if (subText == null) 20.sp else 19.5.sp, maxLines = 1)
-                if (subText != null) Text(subText, color = Am.OnDark, fontSize = deskSp(10f), lineHeight = 20.5.sp, maxLines = 1)
+                Text(text, color = Am.OnDark, fontSize = if (deskLayout) 14.sp else 15.sp, lineHeight = if (subText == null) 20.sp else 19.5.sp, maxLines = 2)
+                if (subText != null) Text(subText, color = Am.OnDark, fontSize = deskSp(10f), lineHeight = 20.5.sp, maxLines = 2)
             }
             if (trailing != null) {
                 if (trailingAction == null) Icon(trailing, null, Modifier.padding(end = 7.dp).size(24.dp), tint = Am.OnDark)
@@ -267,7 +276,7 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
         }
         if (video != null) {
             MenuRow(stringResource(R.string.menu_extract_audio), enabled = state.selectedLayer?.remapped != true) {
-                state.extractAudio()
+                scope.launch { state.askExtractAudio(context) }
                 onDismiss()
             }
             if (!MultiSelect.active) MenuRow(stringResource(R.string.draw_title_track_motion)) {
@@ -301,6 +310,23 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
         }
         if (mediaRecord != null) MenuRow(stringResource(R.string.media_info)) { mediaInfo = true }
         LabelColours(state, onDismiss)
+        if (!MultiSelect.active && state.hasEmptyGaps) MenuRow(stringResource(R.string.menu_remove_empty_gaps)) {
+            state.removeEmptyGaps()
+            onDismiss()
+        }
+        MenuRow(stringResource(R.string.range_set_in)) { state.setRangeIn(); onDismiss() }
+        MenuRow(stringResource(R.string.range_set_out)) { state.setRangeOut(); onDismiss() }
+        if (app.absentmotion.export.ExportMarks.inMs != null || app.absentmotion.export.ExportMarks.outMs != null) MenuRow(stringResource(R.string.range_clear)) { state.clearRange(); onDismiss() }
+        if (video != null && !MultiSelect.active) MenuRow(stringResource(R.string.reframe_title)) {
+            state.playing = false
+            state.reframeOpen = true
+            onDismiss()
+        }
+        if (beatLayer?.soundUri != null && !MultiSelect.active) MenuRow(stringResource(R.string.midi_markers_title)) {
+            state.playing = false
+            state.midiMarkersOpen = true
+            onDismiss()
+        }
     }
 }
 
@@ -400,25 +426,18 @@ internal fun CopyPasteMenu(state: EditorState, below: Boolean = false, onDismiss
                 state.selectAll()
                 onDismiss()
             }
-            MenuRow(pluralStringResource(R.plurals.menu_duplicate_layers, count, count.toString()), enabled = count > 0, icon = ChromeIcons.Duplicate) {
+            MenuRow(pluralStringResource(R.plurals.menu_duplicate_layers, count.coerceAtLeast(1), count.toString()), enabled = count > 0, icon = ChromeIcons.Duplicate) {
                 state.duplicateChosen()
                 onDismiss()
             }
             MenuRow(stringResource(R.string.menu_save_preset), enabled = layer != null && canSavePreset(layer), icon = ChromeIcons.SavePreset) {
                 scope.launch {
-                    saved = try {
-                        state.savePreset(PresetStore(context))
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Toast.makeText(context, context.getString(R.string.preset_save_failed), Toast.LENGTH_LONG).show()
-                        null
-                    }
+                    saved = savePresetReported(state, PresetStore(context), context)
                     if (saved == null) onDismiss()
                 }
             }
             MenuRow(
-                pluralStringResource(R.plurals.menu_copy_layers, count, count.toString()), enabled = count > 0, icon = ChromeIcons.Copy,
+                pluralStringResource(R.plurals.menu_copy_layers, count.coerceAtLeast(1), count.toString()), enabled = count > 0, icon = ChromeIcons.Copy,
                 subText = stringResource(R.string.menu_with_its_style),
             ) {
                 state.copySelected()
@@ -586,9 +605,8 @@ private fun SettingsPanel(state: EditorState, onDismiss: () -> Unit, modifier: M
         change(width = w, height = h)
     }
     var advanced by remember { mutableStateOf(false) }
-    val extra by androidx.compose.animation.core.animateDpAsState(if (advanced) 103.dp else 56.dp, app.absentmotion.ui.theme.Motion.fast(), label = "advanced")
     Column(
-        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).height((if (scene.isElement) 447.dp else 377.dp) + extra).clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(MenuBg)
+        modifier.fillMaxWidth().verticalScroll(rememberScrollState()).animateContentSize(app.absentmotion.ui.theme.Motion.fast()).heightIn(min = if (scene.isElement) 503.dp else 433.dp).clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(MenuBg)
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = if (LocalWide.current) ((androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp - 420.dp) / 2).coerceAtLeast(0.dp) else 0.dp),
     ) {
@@ -688,6 +706,35 @@ private fun SettingsPanel(state: EditorState, onDismiss: () -> Unit, modifier: M
                     }
                 }
             }
+            Spacer(Modifier.height(10.dp))
+            SettingRow(stringResource(R.string.timeline_style)) {
+                Dropdown(stringResource(if (scene.tracksTimeline) R.string.timeline_style_tracks else R.string.timeline_style_layers)) { close ->
+                    PickRow(stringResource(R.string.timeline_style_layers), divider = true) { state.edit { it.withTracksTimeline(false) }; close() }
+                    PickRow(stringResource(R.string.timeline_style_tracks), divider = false) { state.edit { it.withTracksTimeline(true) }; close() }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingRow(stringResource(R.string.settings_safe_zones)) {
+                Dropdown(stringResource(if (state.settings.safeZones) R.string.audio_choice_on else R.string.audio_choice_off)) { close ->
+                    PickRow(stringResource(R.string.audio_choice_on), divider = true) { state.settings.safeZones = true; close() }
+                    PickRow(stringResource(R.string.audio_choice_off), divider = false) { state.settings.safeZones = false; close() }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingRow(stringResource(R.string.timeline_row_height)) {
+                val choices = listOf(R.string.timeline_row_normal, R.string.timeline_row_tall, R.string.timeline_row_extra_tall)
+                Dropdown(stringResource(choices[state.settings.timelineRows])) { close ->
+                    choices.forEachIndexed { i, label -> PickRow(stringResource(label), divider = i < choices.lastIndex) { state.settings.timelineRows = i; close() } }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            SettingRow(stringResource(R.string.preview_3d_space)) {
+                Dropdown(stringResource(if (state.spaceView != null) R.string.audio_choice_on else R.string.audio_choice_off)) { close ->
+                    PickRow(stringResource(R.string.audio_choice_on), divider = true) { if (state.spaceView == null) state.toggleSpaceView(); close() }
+                    PickRow(stringResource(R.string.audio_choice_off), divider = false) { if (state.spaceView != null) state.toggleSpaceView(); close() }
+                }
+            }
+            Spacer(Modifier.height(64.dp))
         }
     }
 }

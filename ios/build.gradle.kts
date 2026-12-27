@@ -1,7 +1,6 @@
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
-    id("org.jetbrains.compose") version "1.10.3"
 }
 
 val nativeOut = providers.gradleProperty("amNativeOut").getOrElse(rootDir.resolve("build/native").path)
@@ -10,7 +9,7 @@ val pcStandins = listOf(
     "engine/DeskEngineThread.kt", "engine/DeskInterpolation.kt", "engine/DeskMosh.kt",
     "export/DeskExportStore.kt", "export/DeskVideoExport.kt", "export/DeskExportRun.kt", "export/DeskExportVerify.kt", "export/DeskAudioExport.kt",
     "audio/DeskPcmDecoder.kt", "audio/DeskAudioEngine.kt",
-    "ai/DeskBackgroundRemoval.kt", "desk/DeskProbe.kt", "fonts/DeskTextLayout.kt", "ui/editor/panels/DeskEffectRuler.kt", "platform/DeskThumbnails.kt",
+    "ai/DeskBackgroundRemoval.kt", "desk/DeskProbe.kt", "fonts/DeskTextLayout.kt",
     "ui/tutorial/DeskGrip.kt", "ui/camera/DeskCameraSource.kt", "media/MediaEngine.kt", "media/FfampEngine.kt", "media/DeskFrameReader.kt",
     "platform/DeskCompress.kt", "platform/DeskTools.kt", "media/DeskGifVideo.kt",
     "ai/DeskAiNative.kt", "ai/DeskFaces.kt", "ai/DeskSubjects.kt", "ai/DeskReverse.kt", "ai/DeskVideoMatte.kt", "ai/DeskAiVideo.kt", "ai/DeskClipSmooth.kt",
@@ -26,9 +25,11 @@ val syncPcStandins = tasks.register<Sync>("syncPcStandins") {
         }
     }
     filesMatching("media/FfampEngine.kt") { filter { it.replace("if (app.absentmotion.export.EncoderGuard.prepare()) FfampNative.disableSystemEncoder()", "").replace("finally { app.absentmotion.export.EncoderGuard.finish() }", "finally { }") } }
+    filesMatching("media/FfampEngine.kt") { filter { line -> if ("org.jetbrains.skia.ImageInfo" in line) null else if ("org.jetbrains.skia.Image.makeRaster" in line) "        return null" else line } }
     filesMatching("ai/DeskBackgroundRemoval.kt") { filter { bridgedExternals(it, "BackgroundRemovalJni") } }
     filesMatching("ai/DeskAiNative.kt") { filter { bridgedExternals(it, "DeskAiNativeJni") } }
     filesMatching("ai/DeskSubjects.kt") { filter { it.replace("!DeskOs.mac || ", "") } }
+    filesMatching("**/*.kt") { filter { it.replace(Regex("^(\\s*)internal "), "$1") } }
     filesMatching("**/*.kt") { filter { it.replace("object : LinkedHashMap<", "object : app.absentmotion.ios.AccessMap<") } }
     filesMatching(listOf("export/DeskExportStore.kt", "export/DeskVideoExport.kt")) {
         filter {
@@ -112,7 +113,7 @@ val missingNative = Regex("""external fun ([^\n]*?)\s*$""", RegexOption.MULTILIN
 val bridgedShared = mapOf(
     "app/absentmotion/audio/FxRack.kt" to "NativeFxJni", "app/absentmotion/ai/Captions.kt" to "WhisperJni", "app/absentmotion/ai/NoiseReduction.kt" to "NoiseReductionJni",
     "app/absentmotion/ai/AiNative.kt" to "AiNativeJni", "app/absentmotion/media/FaceDetector.kt" to "FaceDetectorJni", "app/absentmotion/media/MotionTracker.kt" to "MotionTrackerJni", "app/absentmotion/media/ObjectTracker.kt" to "ObjectTrackerJni",
-    "app/absentmotion/tools/custom/ToolJs.kt" to "ToolJsNative",
+    "app/absentmotion/tools/custom/ToolJs.kt" to "ToolJsNative", "app/absentmotion/tools/PyEngine.kt" to "PyJni",
 )
 fun bridgedExternals(text: String, target: String): String = missingNative.replace(text) { m ->
     val sig = m.groupValues[1]
@@ -126,25 +127,33 @@ val sharedPatches = mapOf(
     ".stackTrace.firstOrNull()" to ".jvmStackTrace.firstOrNull()",
     "matchEntire(share.rawPath)" to "matchEntire(share.rawPath.orEmpty())",
     "f.toURI().rawPath.trimEnd" to "f.toURI().rawPath.orEmpty().trimEnd",
-    "down.pressure.coerceIn(0f, 1f)" to "app.absentmotion.platform.touchPressure(down.pressure)",
-    "change.pressure.coerceIn(0f, 1f)" to "app.absentmotion.platform.touchPressure(change.pressure)",
 )
 
+val swiftNames = listOf(
+    Triple("app/absentmotion/model/DrawingModel.kt", "class Stroke(", "DrawnStroke"), Triple("app/absentmotion/ui/editor/EditorMenus.kt", "class BackgroundChoice(", "EditorBackgroundChoice"),
+    Triple("app/absentmotion/export/ExportChoices.kt", "class Choice<", "ExportChoice"), Triple("app/absentmotion/ai/AiVideo.kt", "class VideoJob(", "AiVideoJob"),
+    Triple("app/absentmotion/export/ExportOptions.kt", "class AudioCodec(", "ExportAudioCodec"), Triple("app/absentmotion/ui/home/NewProjectSheet.kt", "class Form(", "ProjectForm"),
+    Triple("app/absentmotion/model/Styling.kt", "class StrokeStyle(", "LayerStrokeStyle"), Triple("app/absentmotion/library/CrashDetails.kt", "class Snapshot(", "CrashSnapshot"),
+).groupBy { it.first }
+
 val lockedShared = tasks.register("lockedShared") {
-    val from = file("../shared/kotlin")
+    val logic = layout.buildDirectory.dir("generated/logic")
     val into = layout.buildDirectory.dir("generated/shared")
-    inputs.dir(from)
+    val extractor = file("shared_logic.py").path
+    inputs.dir(file("../shared/kotlin"))
     outputs.dir(into)
     outputs.upToDateWhen { false }
     doLast {
+        val from = logic.get().asFile
+        from.deleteRecursively()
+        check(ProcessBuilder("python3", extractor, from.path).inheritIO().start().waitFor() == 0) { "shared_logic.py failed" }
         val out = into.get().asFile
         out.deleteRecursively()
         from.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { f ->
             val relative = f.relativeTo(from).path
-            val source = f.relativeTo(from).invariantSeparatorsPath.removePrefix("app/absentmotion/")
-            if (source.startsWith("physics/") || source.startsWith("editor/Physics")) return@forEach
             val text = f.readText()
-            val fixed = sharedPatches.entries.fold(text) { t, (a, b) -> t.replace(a, b) }
+            val named = swiftNames[relative].orEmpty().fold(text) { t, (_, at, name) -> t.replace(Regex("(?m)^((?:data |enum |internal )*)" + Regex.escape(at)), "@kotlin.native.ObjCName(\"$name\") $1" + at) }
+            val fixed = sharedPatches.entries.fold(named.replace(Regex("@JvmInline\\s+value class"), "data class")) { t, (a, b) -> t.replace(a, b) }
             val patched = bridgedShared[relative]?.let { bridgedExternals(fixed, it) } ?: withoutExternals(fixed)
             File(out, f.relativeTo(from).path).apply { parentFile.mkdirs(); writeText(if ("@Synchronized" in patched) lockedBodies(patched) else patched) }
         }
@@ -164,20 +173,15 @@ kotlin {
             freeCompilerArgs += "-Xbinary=sourceInfoType=libbacktrace"
         }
     }
-    compilerOptions.freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xexpect-actual-classes")
+    compilerOptions.freeCompilerArgs.addAll("-Xallow-kotlin-package", "-Xexpect-actual-classes", "-opt-in=kotlin.experimental.ExperimentalObjCName")
     sourceSets.iosMain {
         kotlin.srcDir("src/standins/kotlin")
         kotlin.srcDir(lockedShared.map { layout.buildDirectory.dir("generated/shared").get() })
         kotlin.srcDir(layout.buildDirectory.dir("generated/strings"))
         kotlin.srcDir(syncPcStandins.map { layout.buildDirectory.dir("generated/pc").get() })
         dependencies {
-            implementation(compose.runtime)
-            implementation(compose.foundation)
-            implementation(compose.animation)
-            implementation(compose.material3)
-            implementation(compose.ui)
+            implementation("org.jetbrains.compose.runtime:runtime:1.10.3")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-            implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.6")
         }
     }
 }
@@ -186,6 +190,9 @@ val generateStrings = tasks.register("generateStrings") {
     val source = file("../shared/res/values/strings.xml")
     val out = layout.buildDirectory.file("generated/strings/app/absentmotion/R.kt")
     inputs.file(source)
+    inputs.file("../shared/kotlin/app/absentmotion/ui/theme/Am.kt")
+    inputs.file("swift_names.py")
+    outputs.dir("App/AbsentMotion/Generated")
     outputs.file(out)
     doLast {
         val text = source.readText()
@@ -199,6 +206,7 @@ val generateStrings = tasks.register("generateStrings") {
         body.append("    }\n    object drawable {\n        const val ic_notification = 0x7f080000\n    }\n}\n\nobject RNames {\n    val strings = arrayOf(")
         body.append(strings.joinToString(",") { "\"$it\"" }).append(")\n    val plurals = arrayOf(").append(plurals.joinToString(",") { "\"$it\"" }).append(")\n}\n")
         out.get().asFile.apply { parentFile.mkdirs(); writeText(body.toString()) }
+        check(ProcessBuilder("python3", file("swift_names.py").path).inheritIO().start().waitFor() == 0) { "swift_names.py failed" }
     }
 }
 

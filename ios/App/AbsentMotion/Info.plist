@@ -14,6 +14,11 @@
 	<array>
 		<string>processing</string>
 	</array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBg</string>
+	</dict>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -30,7 +35,9 @@
 	<key>NSAppleMusicUsageDescription</key>
 	<string>Lets you add songs from your Music library to projects.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Takes photos and records videos for your projects.</string>
+	<string>Takes photos and records videos for your projects, and scans QR codes.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sends projects to your other devices and edits projects that are open on your computer.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Records sound for videos and voice-overs in your projects.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -64,6 +71,7 @@
 				<string>public.xml</string>
 				<string>public.json</string>
 				<string>public.zip-archive</string>
+				<string>app.absentmotion.edit</string>
 			</array>
 		</dict>
 		<dict>
@@ -83,6 +91,16 @@
 	</array>
 	<key>UTExportedTypeDeclarations</key>
 	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.absentmotion.layer</string>
+			<key>UTTypeDescription</key>
+			<string>AbsentMotion layer</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+		</dict>
 		<dict>
 			<key>UTTypeIdentifier</key>
 			<string>app.absentmotion.project</string>
@@ -140,6 +158,33 @@
 				</array>
 				<key>public.mime-type</key>
 				<string>application/x-absentmotion-backup</string>
+			</dict>
+		</dict>
+	</array>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>app.absentmotion.edit</string>
+			<key>UTTypeDescription</key>
+			<string>Edit from another program</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>fcpxml</string>
+					<string>edl</string>
+					<string>otio</string>
+					<string>drp</string>
+					<string>drt</string>
+					<string>lottie</string>
+					<string>fla</string>
+					<string>psb</string>
+				</array>
 			</dict>
 		</dict>
 	</array>

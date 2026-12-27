@@ -29,7 +29,7 @@ data class EffectCatalog(
 
     fun isNew(effect: EffectDefinition): Boolean = effect.since in newest
 
-    private val tiles: List<EffectDefinition> by lazy(LazyThreadSafetyMode.PUBLICATION) { definitions + definitions.flatMap { it.shortcutTiles() } }
+    internal val tiles: List<EffectDefinition> by lazy(LazyThreadSafetyMode.PUBLICATION) { definitions + definitions.flatMap { it.shortcutTiles() } }
 
     fun listed(category: String? = null): List<EffectDefinition> = tiles.filter {
         when {
@@ -81,7 +81,8 @@ data class EffectCatalog(
         val (named, rest) = tiles.partition { e -> matchesSearch(query, e.name) || e.aliases.any { matchesSearch(query, it) } }
         val byName = named.map { e -> Triple(e, (e.aliases + e.name).minOf { searchRank(query, it) }, e.name.lowercase()) }
             .sortedWith(compareBy({ it.second }, { it.third })).map { it.first }
-        return byName + rest.filter { matchesSearch(query, it.name, it.description, *it.aliases.toTypedArray()) }.sortedBy { it.name.lowercase() }
+        val exact = byName + rest.filter { matchesSearch(query, it.name, it.description, *it.aliases.toTypedArray()) }.sortedBy { it.name.lowercase() }
+        return if (query.isBlank() || byName.isNotEmpty()) exact else (exact + describedBy(query)).distinct()
     }
 
     val categories: List<Pair<String, String>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -110,6 +111,8 @@ data class EffectCatalog(
         }.getOrNull()
     }
 
+    fun givePictures(take: (String, ByteArray) -> Unit) = definitions.flatMap { it.pictureFiles }.distinct().forEach { name -> bytes(name)?.let { take(name, it) } }
+
     fun loadInto(load: (String) -> String): EffectCatalog {
         val status = definitions.associate { it.id to load(it.runtimeXml()).substringBefore('\n') }
         return copy(definitions = definitions.map { it.copy(status = status.getValue(it.id)) })
@@ -133,20 +136,26 @@ data class EffectCatalog(
             "procedural" to "Procedural", "3d" to "3D", "move" to "Move/Transform", "repeat" to "Repeat", "key" to "Matte/Mask/Key",
             "opacity" to "Opacity/Visibility", "text" to "Text", "other" to "Other")
 
-        fun read(context: Context): EffectCatalog {
-            val tag = currentLanguage(context).tag
-            app.absentmotion.i18n.LanguagePacks.prepare(context, tag)
-            return parse(tag) { app.absentmotion.i18n.LanguagePacks.open(context, tag, "effects/$it") }
+        private var ownEffects: Pair<String, EffectCatalog>? = null
+
+        private fun own(context: Context, tag: String): EffectCatalog = synchronized(this) {
+            ownEffects?.takeIf { it.first == tag }?.second ?: run {
+                app.absentmotion.i18n.LanguagePacks.prepare(context, tag)
+                parse(tag) { app.absentmotion.i18n.LanguagePacks.open(context, tag, "effects/$it") }.also { if (it.message == null) ownEffects = tag to it }
+            }
+        }
+
+        fun read(context: Context): EffectCatalog =
+            own(context.applicationContext, currentLanguage(context).tag)
                 .let { if (it.message != null) it.copy(message = context.getString(R.string.effects_not_loaded)) else it }
                 .withAdded(AddedEffectStore(context))
-        }
 
         fun parse(language: String = "en", open: (String) -> InputStream): EffectCatalog = runCatching {
             fun text(path: String) = open(path).bufferedReader().use { it.readText() }
             val keys = JSONArray(text("index.json"))
             val definitions = List(keys.length()) { keys.getString(it) }.mapNotNull { key ->
                 if (!app.absentmotion.platform.PlatformFeatures.physics && key == "textphysics") return@mapNotNull null
-                runCatching { EffectDefinition.parse(JSONObject(text("$key.json")), open) }.getOrNull()
+                runCatching { EffectDefinition.parse(JSONObject(text("$key.json")), ownImages = true) }.getOrNull()
             }
             val releases = runCatching { JSONArray(text("releases.json")).let { a -> List(a.length()) { a.getString(it) } } }.getOrDefault(emptyList())
             val catalog = EffectCatalog(definitions, open = open, newest = (definitions.mapNotNull { it.since } + definitions.flatMap { it.shortcuts }.mapNotNull { it.since }).let { since -> newestLine(releases + since, since) })

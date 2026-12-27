@@ -94,7 +94,7 @@ private class NativeInput {
 }
 
 open class Inflater(nowrap: Boolean = false) {
-    internal constructor(nowrap: Boolean, gzip: Boolean) : this(nowrap) {
+    constructor(nowrap: Boolean, gzip: Boolean) : this(nowrap) {
         reinit(if (gzip) 31 else 15)
     }
 
@@ -288,7 +288,7 @@ class GZIPInputStream(input: InputStream, size: Int = 512) : InflaterInputStream
 
 open class DeflaterOutputStream(out: OutputStream, given: Deflater? = null, size: Int = 512) : FilterOutputStream(out) {
     protected val def: Deflater = given ?: Deflater()
-    internal var owns = given == null
+    var owns = given == null
     private var closed = false
     protected val buf = ByteArray(size)
 
@@ -356,8 +356,8 @@ open class ZipEntry(val name: String) {
     var method: Int = -1
     var extra: ByteArray? = null
     var comment: String? = null
-    internal var offset: Long = 0
-    internal var flags: Int = 0
+    var offset: Long = 0
+    var flags: Int = 0
     val isDirectory: Boolean get() = name.endsWith("/")
     override fun toString(): String = name
 
@@ -681,7 +681,7 @@ open class ZipOutputStream(private val target: OutputStream, private val charset
     }
 }
 
-class ZipFile(file: File, private val charset: Charset = Charsets.UTF_8) : Closeable {
+@kotlin.native.ObjCName("JavaZipFile") class ZipFile(file: File, private val charset: Charset = Charsets.UTF_8) : Closeable {
     constructor(path: String) : this(File(path))
 
     private val raf = RandomAccessFile(file, "r")

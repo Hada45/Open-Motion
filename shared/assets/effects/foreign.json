@@ -81,7 +81,9 @@
     }
    },
    "offset": {
-    "to": "offset"
+    "to": "offset",
+    "scale": 0.002,
+    "per": "span"
    }
   },
   "set": {
@@ -93,7 +95,8 @@
   "to": "exposure",
   "params": {
    "exposure": {
-    "to": "stops"
+    "to": "stops",
+    "absent": "0"
    },
    "gamma": {
     "to": "gamma",
@@ -296,13 +299,15 @@
    "strength": {
     "to": "blur",
     "scale": 204,
-    "min": 0
+    "min": 0,
+    "absent": "0.25"
    },
    "threshold": {
     "to": "threshold",
     "offset": -0.02,
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.7"
    },
    "intensity": {
     "to": "intensity",
@@ -310,17 +315,20 @@
     "min": 0
    },
    "color": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffff5566"
    },
    "alpha": {
     "to": "opacity",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.75"
    },
    "blend": {
     "to": "blend",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.25"
    },
    "halo": {
     "to": "soften",
@@ -342,7 +350,8 @@
    },
    "brightness": {
     "to": "brightness",
-    "min": 0
+    "min": 0,
+    "absent": "1"
    },
    "contrast": {
     "to": "contrast",
@@ -905,8 +914,12 @@
     "max": 1
    },
    "phase": {
-    "to": "phase"
+    "to": "phase",
+    "scale": 2
    }
+  },
+  "set": {
+   "style": 1
   }
  },
  "com.alightcreative.effects.pulsate2": {
@@ -914,7 +927,8 @@
   "params": {
    "freq": {
     "to": "frequency",
-    "scale": 0.5
+    "scale": 0.5,
+    "absent": "2"
    },
    "minsize": {
     "to": "shrink"
@@ -940,7 +954,8 @@
   "params": {
    "freq": {
     "to": "frequency",
-    "scale": 0.5
+    "scale": 0.5,
+    "absent": "2"
    },
    "strength": {
     "to": "strength"
@@ -1277,32 +1292,16 @@
   "to": "channelremaphsv",
   "params": {
    "hue": {
-    "to": "h",
-    "values": {
-     "4": 5,
-     "5": 6
-    }
+    "to": "h"
    },
    "sat": {
-    "to": "s",
-    "values": {
-     "4": 5,
-     "5": 6
-    }
+    "to": "s"
    },
    "val": {
-    "to": "v",
-    "values": {
-     "4": 5,
-     "5": 6
-    }
+    "to": "v"
    },
    "alpha": {
-    "to": "a",
-    "values": {
-     "4": 5,
-     "5": 6
-    }
+    "to": "a"
    }
   }
  },
@@ -1935,7 +1934,8 @@
     "to": "fgAlpha"
    },
    "tintColor": {
-    "to": "tintColor"
+    "to": "tintColor",
+    "absent": "#ffff5566"
    },
    "edgeColor": {
     "to": "edgeColor"
@@ -2382,7 +2382,10 @@
   "params": {
    "scale": {
     "to": "zoom",
-    "min": 0.0001
+    "power": -1,
+    "scale": 14.4,
+    "min": 0.0001,
+    "absent": "1"
    },
    "phase": {
     "to": "phase"
@@ -2422,6 +2425,9 @@
    "slack": {
     "to": "slack"
    }
+  },
+  "set": {
+   "style": 1
   }
  },
  "com.alightcreative.effects.timequant": {
@@ -2570,11 +2576,15 @@
    },
    "angle": {
     "to": "angle"
+   },
+   "frame": {
+    "to": "growth",
+    "per": "frame",
+    "absent": "4,4"
    }
   },
   "set": {
-   "sizing": 2,
-   "sampleInset": 0.875
+   "sizing": 2
   }
  },
  "com.alightcreative.effects.motionblur4": {
@@ -3136,17 +3146,28 @@
    "evolution": {
     "to": "evolution"
    },
-   "direction": {
-    "to": "direction",
-    "values": {
-     "0": 1,
-     "1": 2,
-     "2": 0,
-     "3": 3,
-     "4": 0,
-     "5": 4
+   "direction": [
+    {
+     "to": "direction",
+     "values": {
+      "0": 1,
+      "1": 2,
+      "2": 0,
+      "3": 3,
+      "4": 4,
+      "5": 4
+     },
+     "component": 0
+    },
+    {
+     "to": "axes",
+     "component": 0,
+     "values": {
+      "4": 2
+     },
+     "otherwise": 1
     }
-   },
+   ],
    "scale": {
     "to": "scale",
     "min": 0.01,
@@ -3181,7 +3202,8 @@
    }
   },
   "set": {
-   "legacy": 2
+   "legacy": 2,
+   "axes": 1
   }
  },
  "com.alightcreative.effects.warpblur": {
@@ -3250,16 +3272,29 @@
    "evolution": {
     "to": "evolution"
    },
-   "direction": {
-    "to": "direction",
-    "values": {
-     "0": 1,
-     "1": 2,
-     "2": 0,
-     "3": 3,
-     "4": 4
+   "direction": [
+    {
+     "to": "direction",
+     "values": {
+      "0": 1,
+      "1": 2,
+      "2": 0,
+      "3": 3,
+      "4": 4
+     },
+     "absent": "4",
+     "component": 0
+    },
+    {
+     "to": "axes",
+     "component": 0,
+     "values": {
+      "4": 2
+     },
+     "otherwise": 1,
+     "absent": "4"
     }
-   },
+   ],
    "scale": {
     "to": "scale",
     "min": 0.01,
@@ -3267,11 +3302,8 @@
    },
    "stretch": {
     "to": "stretch",
-    "blank": "1,1",
-    "pad": [
-     null,
-     1
-    ]
+    "slot": 0,
+    "offset": 1
    },
    "seed": {
     "to": "seed",
@@ -3299,7 +3331,8 @@
    }
   },
   "set": {
-   "legacy": 1
+   "legacy": 1,
+   "axes": 1
   }
  },
  "com.alightcreative.effects.pixelate2": {
@@ -3428,7 +3461,8 @@
    }
   },
   "set": {
-   "style": 1
+   "style": 1,
+   "alight": 1
   }
  },
  "com.alightcreative.effects.wipe2": {
@@ -3476,10 +3510,13 @@
     "to": "angle"
    },
    "feather": {
-    "to": "feather",
+    "to": "softness",
     "min": 0,
     "max": 100
    }
+  },
+  "set": {
+   "feather": 0
   }
  },
  "com.alightcreative.effects.radialwipe": {
@@ -3560,13 +3597,15 @@
     "min": 0,
     "max": 1,
     "plus": "feather",
-    "plusScale": 0.4
+    "plusScale": 0.4,
+    "absent": "0.1"
    },
    "feather": {
     "to": "softness",
     "min": 0,
     "max": 1,
-    "scale": 0.8
+    "scale": 0.8,
+    "absent": "0.05"
    },
    "defringe": {
     "to": "defringe"
@@ -3579,8 +3618,8 @@
    "tolerance": 0,
    "softness": 0,
    "luma": 0.25,
-   "neutralLuma": 1,
-   "style": 1
+   "neutralLuma": 0.25,
+   "style": 2
   }
  },
  "com.alightcreative.effects.lumakey3": {
@@ -3597,7 +3636,8 @@
     "to": "softness",
     "min": 0,
     "max": 1,
-    "scale": 0.645
+    "scale": 0.645,
+    "absent": "0.05"
    },
    "invert": {
     "to": "invert"
@@ -3617,7 +3657,8 @@
   },
   "set": {
    "threshold": 0,
-   "softness": 0
+   "softness": 0,
+   "alight": 1
   }
  },
  "com.alightcreative.effects.lumakey2": {
@@ -3631,7 +3672,8 @@
    "feather": {
     "to": "softness",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.05"
    },
    "invert": {
     "to": "invert"
@@ -3641,7 +3683,8 @@
     "scale": 1.3,
     "min": 0,
     "plus": "feather",
-    "plusScale": -0.3
+    "plusScale": -0.3,
+    "absent": "1"
    },
    "weighted": {
     "to": "weighting",
@@ -3695,10 +3738,12 @@
     "wrap": 360
    },
    "color1": {
-    "to": "ink"
+    "to": "ink",
+    "absent": "#ff113355"
    },
    "color2": {
-    "to": "paper"
+    "to": "paper",
+    "absent": "#ffffeedd"
    },
    "strength": {
     "to": "strength",
@@ -3782,7 +3827,8 @@
     "to": "blur",
     "scale": 240,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "0.25"
    },
    "threshold": {
     "to": "threshold",
@@ -3790,7 +3836,8 @@
     "max": 1
    },
    "color": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffff5566"
    },
    "blend": {
     "to": "blend",
@@ -3814,15 +3861,18 @@
     "to": "blur",
     "scale": 1.0,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "50"
    },
    "alpha": {
     "to": "opacity",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.75"
    },
    "color": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffffffaa"
    },
    "hardness": {
     "to": "intensity",
@@ -3834,7 +3884,8 @@
     ],
     "power": -1,
     "min": 0,
-    "max": 4
+    "max": 4,
+    "absent": "0.2"
    },
    "blendMode": {
     "to": "blend",
@@ -3936,7 +3987,8 @@
     "scale": 0.001,
     "per": "short",
     "offset": 0.5,
-    "blank": "250,-250"
+    "blank": "250,-250",
+    "absent": "250,-250"
    },
    "radius": {
     "to": "radius",
@@ -3984,15 +4036,27 @@
   "params": {
    "centerPoint": {
     "to": "center",
-    "relative": true
+    "scale": 0.002,
+    "offset": 0.5
    },
-   "strength": {
-    "to": "reach",
-    "scale": 0.18,
-    "power": 1.3,
-    "min": 0,
-    "max": 4
-   },
+   "strength": [
+    {
+     "to": "reach",
+     "min": 0,
+     "max": 100,
+     "absent": "0.15",
+     "component": 0
+    },
+    {
+     "to": "grown",
+     "power": 0,
+     "per": "zoom",
+     "min": 0.001,
+     "max": 1000,
+     "absent": "0.15",
+     "component": 0
+    }
+   ],
    "intensity": {
     "to": "intensity",
     "min": 0,
@@ -4019,7 +4083,7 @@
    }
   },
   "set": {
-   "look": 1
+   "look": 2
   }
  },
  "com.alightcreative.effects.radialrays": {
@@ -4141,7 +4205,8 @@
    "brightness": {
     "to": "brightness",
     "min": 0.001,
-    "max": 3
+    "max": 3,
+    "absent": "0.0015"
    },
    "darkmatter": {
     "to": "darkMatter",
@@ -4164,7 +4229,8 @@
    "brightness": {
     "to": "brightness",
     "min": 0.001,
-    "max": 3
+    "max": 3,
+    "absent": "0.0015"
    },
    "darkmatter": {
     "to": "darkMatter",
@@ -4179,7 +4245,8 @@
    "amount": {
     "to": "count",
     "min": 0.5,
-    "max": 200
+    "max": 200,
+    "absent": "10"
    },
    "width": {
     "to": "width",
@@ -4224,7 +4291,8 @@
    "width": {
     "to": "width",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.005"
    },
    "color": {
     "to": "color"
@@ -4235,7 +4303,8 @@
    "smoothing": {
     "to": "smoothing",
     "min": 0,
-    "max": 0.5
+    "max": 0.5,
+    "absent": "0.05"
    },
    "screenSpace": {
     "to": "origin",
@@ -4268,7 +4337,8 @@
    "width": {
     "to": "width",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.005"
    },
    "color": {
     "to": "color"
@@ -4279,7 +4349,8 @@
    "smoothing": {
     "to": "smoothing",
     "min": 0,
-    "max": 0.5
+    "max": 0.5,
+    "absent": "0.05"
    },
    "screenSpace": {
     "to": "origin",
@@ -4524,7 +4595,8 @@
      "1": 1,
      "2": 2,
      "3": 3
-    }
+    },
+    "absent": "2"
    }
   }
  },
@@ -4629,10 +4701,12 @@
     "max": 1000
    },
    "typex": {
-    "to": "phi"
+    "to": "phi",
+    "absent": "1"
    },
    "typey": {
-    "to": "rho"
+    "to": "rho",
+    "absent": "2"
    },
    "edges": {
     "to": "edges",
@@ -4701,7 +4775,7 @@
     "to": "strength",
     "scale": 3,
     "min": 0,
-    "absent": 0.5
+    "absent": "0.1"
    },
    "position": {
     "to": "offset"
@@ -4851,7 +4925,8 @@
     "to": "count",
     "min": 0,
     "max": 200,
-    "scale": 0.274
+    "scale": 0.274,
+    "absent": "20"
    },
    "contourOffset": {
     "to": "phase"
@@ -4870,7 +4945,8 @@
    "glowColor": "#ffddbbaa",
    "maskColor": "#ffeedd55",
    "strength": 0.42,
-   "contourStyle": 1
+   "contourStyle": 1,
+   "alight": 1
   }
  },
  "com.alightcreative.effects.ominoglass": {
@@ -4981,7 +5057,8 @@
     "to": "strength",
     "scale": 120,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "0.35"
    },
    "channel": {
     "neutral": 0
@@ -4994,9 +5071,10 @@
    "strength": {
     "to": "blur",
     "scale": 0.1574,
-    "per": "short",
+    "per": "picture",
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "0.15"
    },
    "iter": {
     "to": "iterations",
@@ -5074,7 +5152,7 @@
      "to": "scale",
      "power": 0,
      "scale": 0.1574,
-     "per": "short",
+     "per": "picture",
      "component": 0,
      "absent": "0.15"
     }
@@ -5100,14 +5178,16 @@
      "scale": 1080,
      "min": 0,
      "max": 4000,
-     "take": 1
+     "take": 1,
+     "absent": "0.15"
     },
     {
      "to": "samples",
      "scale": 1000,
      "min": 64,
      "max": 512,
-     "take": 1
+     "take": 1,
+     "absent": "0.15"
     }
    ],
    "angle": {
@@ -5119,12 +5199,14 @@
    "alpha": {
     "to": "alpha",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.1"
    },
    "fade": {
     "to": "fade",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0"
    },
    "solidity": {
     "to": "solidity",
@@ -5153,14 +5235,16 @@
      "scale": 1080,
      "min": 0,
      "max": 4000,
-     "take": 1
+     "take": 1,
+     "absent": "0.15"
     },
     {
      "to": "samples",
      "scale": 1000,
      "min": 64,
      "max": 512,
-     "take": 1
+     "take": 1,
+     "absent": "0.15"
     }
    ],
    "angle": {
@@ -5172,12 +5256,14 @@
    "alpha": {
     "to": "alpha",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.1"
    },
    "fade": {
     "to": "fade",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0"
    },
    "solidity": {
     "to": "solidity",
@@ -5203,7 +5289,8 @@
    "light": {
     "to": "light",
     "relative": true,
-    "per": "screenMilli"
+    "per": "screenMilli",
+    "absent": "0,-100"
    },
    "size": {
     "to": "reach",
@@ -5312,7 +5399,8 @@
    "threshold": {
     "to": "threshold",
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "0.25"
    },
    "feather": {
     "to": "feather",
@@ -5343,12 +5431,14 @@
    "threshold": {
     "to": "tolerance",
     "min": 0,
-    "max": 10
+    "max": 10,
+    "absent": "0.25"
    },
    "feather": {
     "to": "softness",
     "min": 0,
-    "max": 4
+    "max": 4,
+    "absent": "0.25"
    },
    "alpha": {
     "to": "alpha",
@@ -5363,26 +5453,32 @@
    "match": 1,
    "choke": 2,
    "tolerance": 0,
-   "softness": 0
+   "softness": 0,
+   "alight": 1
   }
  },
  "com.alightcreative.effects.palettemap": {
   "to": "palettemap",
   "params": {
    "color1": {
-    "to": "color1"
+    "to": "color1",
+    "absent": "#ff000000"
    },
    "color2": {
-    "to": "color2"
+    "to": "color2",
+    "absent": "#ff5555ff"
    },
    "color3": {
-    "to": "color3"
+    "to": "color3",
+    "absent": "#ff55ff55"
    },
    "color4": {
-    "to": "color4"
+    "to": "color4",
+    "absent": "#ff55ffff"
    },
    "color5": {
-    "to": "color5"
+    "to": "color5",
+    "absent": "#ffff5555"
    },
    "color6": {
     "to": "color6"
@@ -5421,7 +5517,8 @@
     "to": "strength",
     "scale": 1.0,
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "0.2"
    },
    "scale": {
     "to": "scale",
@@ -5431,7 +5528,8 @@
    "octaves": {
     "to": "complexity",
     "min": 1,
-    "max": 9
+    "max": 9,
+    "absent": "6"
    },
    "offs": {
     "to": "offset"
@@ -5441,7 +5539,8 @@
    },
    "intensity": {
     "to": "intensity",
-    "min": 0
+    "min": 0,
+    "absent": "0.5"
    },
    "screenSpace": {
     "to": "screenSpace"
@@ -5458,7 +5557,8 @@
     "to": "strength",
     "scale": 1.0,
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "0.2"
    },
    "scale": {
     "to": "scale",
@@ -5468,7 +5568,8 @@
    "octaves": {
     "to": "complexity",
     "min": 1,
-    "max": 9
+    "max": 9,
+    "absent": "6"
    },
    "offs": {
     "to": "offset"
@@ -5478,7 +5579,8 @@
    },
    "intensity": {
     "to": "intensity",
-    "min": 0
+    "min": 0,
+    "absent": "0.5"
    },
    "screenSpace": {
     "to": "screenSpace"
@@ -5513,7 +5615,9 @@
     "to": "angle"
    },
    "offset": {
-    "to": "offset"
+    "to": "offset",
+    "scale": 0.002,
+    "per": "span"
    },
    "maskToLayer": {
     "to": "mask"
@@ -5635,6 +5739,9 @@
     "min": 0,
     "max": 1
    }
+  },
+  "set": {
+   "alight": 1
   }
  },
  "com.alightcreative.effects.oscillate2": {
@@ -5646,11 +5753,15 @@
     "max": 2
    },
    "angle": {
-    "to": "angle"
+    "to": "angle",
+    "scale": -1,
+    "absent": 45,
+    "offset": 90
    },
    "freq": {
     "to": "frequency",
-    "scale": 0.5
+    "scale": 0.5,
+    "absent": "2"
    },
    "mag": {
     "to": "magnitude"
@@ -5661,7 +5772,8 @@
     "max": 1
    },
    "phase": {
-    "to": "phase"
+    "to": "phase",
+    "scale": 2
    }
   }
  },
@@ -5670,7 +5782,8 @@
   "params": {
    "freq": {
     "to": "frequency",
-    "scale": 0.5
+    "scale": 0.5,
+    "absent": "2"
    },
    "minsize": {
     "to": "shrink"
@@ -5696,7 +5809,8 @@
   "params": {
    "freq": {
     "to": "frequency",
-    "scale": 0.5
+    "scale": 0.5,
+    "absent": "2"
    },
    "strength": {
     "to": "strength"
@@ -5758,7 +5872,8 @@
   "params": {
    "scale": {
     "to": "zoom",
-    "min": 0.0001
+    "min": 0.0001,
+    "absent": "16"
    },
    "phase": {
     "to": "phase"
@@ -5778,13 +5893,16 @@
     "to": "color2"
    },
    "density": {
-    "to": "density"
+    "to": "density",
+    "offset": 10,
+    "absent": "2"
    },
    "position": {
     "to": "offset"
    },
    "fill": {
-    "to": "fill"
+    "to": "fill",
+    "absent": "0"
    },
    "alpha": {
     "to": "alpha"
@@ -5798,6 +5916,9 @@
    "slack": {
     "to": "slack"
    }
+  },
+  "set": {
+   "style": 1
   }
  },
  "com.alightcreative.effects.checker": {
@@ -6236,16 +6357,29 @@
    "evolution": {
     "to": "evolution"
    },
-   "direction": {
-    "to": "direction",
-    "values": {
-     "0": 1,
-     "1": 2,
-     "2": 0,
-     "3": 3,
-     "4": 4
+   "direction": [
+    {
+     "to": "direction",
+     "values": {
+      "0": 1,
+      "1": 2,
+      "2": 0,
+      "3": 3,
+      "4": 4
+     },
+     "absent": "3",
+     "component": 0
+    },
+    {
+     "to": "axes",
+     "component": 0,
+     "values": {
+      "4": 2
+     },
+     "otherwise": 1,
+     "absent": "3"
     }
-   },
+   ],
    "scale": {
     "to": "scale",
     "min": 0.01,
@@ -6283,7 +6417,8 @@
    }
   },
   "set": {
-   "legacy": 1
+   "legacy": 1,
+   "axes": 1
   }
  },
  "com.alightcreative.effects.tilerotate": {
@@ -6336,7 +6471,7 @@
     "to": "strength",
     "scale": 3,
     "min": 0,
-    "absent": 0.5
+    "absent": "0.1"
    },
    "position": {
     "to": "offset"
@@ -6482,7 +6617,8 @@
    "size": {
     "to": "reach",
     "min": 0,
-    "max": 5
+    "max": 5,
+    "absent": "0.15"
    },
    "color": {
     "to": "color"
@@ -6534,7 +6670,8 @@
    },
    "speed": {
     "to": "frequency",
-    "min": 0
+    "min": 0,
+    "absent": "1"
    },
    "evolution": {
     "to": "evolution"
@@ -6551,17 +6688,20 @@
    }
   },
   "set": {
-   "pattern": 1
+   "pattern": 1,
+   "alight": 1
   }
  },
  "com.alightcreative.gradientoverlay": {
   "to": "gradientoverlay",
   "params": {
    "color1": {
-    "to": "color1"
+    "to": "color1",
+    "absent": "#ffee5533"
    },
    "color2": {
-    "to": "color2"
+    "to": "color2",
+    "absent": "#ffffee88"
    },
    "angle": {
     "to": "angle",
@@ -6577,7 +6717,8 @@
    "alpha": {
     "to": "opacity",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.75"
    },
    "gradType": {
     "to": "shape",
@@ -6597,7 +6738,9 @@
     }
    },
    "offset": {
-    "to": "offset"
+    "to": "offset",
+    "scale": 0.002,
+    "per": "span"
    }
   },
   "set": {
@@ -6620,7 +6763,8 @@
     "values": {
      "false": 2,
      "true": 6
-    }
+    },
+    "absent": "true"
    }
   }
  },
@@ -6667,7 +6811,8 @@
   "to": "hexagontilerotate",
   "params": {
    "rotate": {
-    "to": "rotation"
+    "to": "rotation",
+    "absent": "45"
    },
    "position": {
     "to": "offset"
@@ -6772,7 +6917,8 @@
     "to": "offset",
     "scale": 1.067,
     "min": 0,
-    "max": 2000
+    "max": 2000,
+    "absent": "10"
    },
    "width": [
     {
@@ -6782,14 +6928,16 @@
      "plus": "offset",
      "plusScale": 1.667,
      "min": 1,
-     "max": 300
+     "max": 300,
+     "absent": "5"
     },
     {
      "to": "width",
      "component": 0,
      "scale": 0.9,
      "min": 0,
-     "max": 100
+     "max": 100,
+     "absent": "5"
     }
    ],
    "alpha": {
@@ -6800,7 +6948,8 @@
    "fill": {
     "to": "fill",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "1"
    },
    "count": {
     "to": "count",
@@ -6827,7 +6976,8 @@
     "to": "color1"
    },
    "color2": {
-    "to": "color2"
+    "to": "color2",
+    "absent": "#fff16751"
    },
    "width": {
     "to": "blur",
@@ -6835,7 +6985,8 @@
     "plus": "offset",
     "plusScale": 1.69,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "25"
    },
    "alpha": {
     "to": "alpha",
@@ -7077,7 +7228,7 @@
  "com.alightcreative.effects.simplestars2": {
   "to": "simplestarfield",
   "set": {
-   "style": 1
+   "style": 2
   },
   "params": {
    "starParallax": [
@@ -7129,9 +7280,9 @@
     "to": "blend",
     "values": {
      "0": 0,
-     "1": 1,
+     "1": 3,
      "2": 2,
-     "3": 3
+     "3": 0
     }
    }
   }
@@ -7179,11 +7330,14 @@
     "to": "blend",
     "values": {
      "0": 0,
-     "1": 1,
+     "1": 3,
      "2": 2,
-     "3": 3
+     "3": 0
     }
    }
+  },
+  "set": {
+   "style": 2
   }
  },
  "com.alightcreative.effects.colortint": {
@@ -7335,7 +7489,8 @@
     "to": "randomOrder"
    },
    "seed": {
-    "to": "seed"
+    "to": "seed",
+    "absent": "0"
    }
   }
  },
@@ -7403,24 +7558,29 @@
    "start": {
     "to": "from",
     "per": "short",
-    "scale": 0.001
+    "scale": 0.001,
+    "absent": "-200,-200"
    },
    "end": {
     "to": "to",
     "per": "short",
-    "scale": 0.001
+    "scale": 0.001,
+    "absent": "200,200"
    },
    "color1": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffff77ff"
    },
    "color2": {
-    "to": "haloColor"
+    "to": "haloColor",
+    "absent": "#ffddbbaa"
    },
    "spread": {
     "to": "width",
     "scale": 0.9,
     "min": 0.5,
-    "max": 100
+    "max": 100,
+    "absent": "40"
    },
    "alpha": {
     "to": "opacity",
@@ -7431,13 +7591,15 @@
     "to": "glow",
     "scale": 4.0,
     "min": 0,
-    "max": 4
+    "max": 4,
+    "absent": "0.5"
    },
    "haloAlpha": {
     "to": "halo",
     "scale": 1.0,
     "min": 0,
-    "max": 4
+    "max": 4,
+    "absent": "0.3"
    },
    "haloSpread": {
     "to": "haloWidth",
@@ -7445,7 +7607,8 @@
     "max": 400
    },
    "progress": {
-    "to": "progress"
+    "to": "progress",
+    "absent": "0.5"
    },
    "clip": {
     "to": "span",
@@ -7455,13 +7618,15 @@
    "fstr": {
     "to": "wiggle",
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "0.02"
    },
    "freq": {
     "to": "frequency",
     "scale": 0.3,
     "min": 0.1,
-    "max": 100
+    "max": 100,
+    "absent": "15"
    },
    "evolution": {
     "to": "evolution"
@@ -7474,7 +7639,8 @@
      "2": 1
     },
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "2"
    }
   },
   "set": {
@@ -7524,7 +7690,8 @@
    "thickness": {
     "to": "blur",
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "5"
    },
    "feather": {
     "to": "feather",
@@ -7532,7 +7699,8 @@
     "max": 1
    },
    "excludeColor1": {
-    "to": "color1"
+    "to": "color1",
+    "absent": "#ffdd7755"
    },
    "threshold1": {
     "to": "threshold1",
@@ -7540,7 +7708,8 @@
     "max": 1
    },
    "excludeColor2": {
-    "to": "color2"
+    "to": "color2",
+    "absent": "#ffdd7755"
    },
    "threshold2": {
     "to": "threshold2",
@@ -7548,7 +7717,8 @@
     "max": 1
    },
    "excludeColor3": {
-    "to": "color3"
+    "to": "color3",
+    "absent": "#ffdd7755"
    },
    "threshold3": {
     "to": "threshold3",
@@ -7567,7 +7737,8 @@
     "to": "strength",
     "scale": 0.5,
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.02"
    }
   }
  },
@@ -7679,22 +7850,27 @@
    "strength": {
     "to": "strength",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.35"
    },
    "fillColor": {
     "to": "color",
-    "gate": "c1active"
+    "gate": "c1active",
+    "absent": "#00000000"
    },
    "fillColorBlend": {
     "to": "tint",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0"
    },
    "t1active": {
-    "to": "t1active"
+    "to": "t1active",
+    "absent": "true"
    },
    "t1region": {
-    "to": "t1region"
+    "to": "t1region",
+    "absent": "1"
    },
    "t1grain": {
     "to": "t1grain"
@@ -7718,10 +7894,12 @@
     "to": "t1alpha"
    },
    "t1color": {
-    "to": "t1color"
+    "to": "t1color",
+    "absent": "#ffff5566"
    },
    "t1burn": {
-    "to": "t1burn"
+    "to": "t1burn",
+    "absent": "0.5"
    },
    "t1spread": {
     "ignore": true
@@ -7739,16 +7917,20 @@
     "ignore": true
    },
    "t1blendMode": {
-    "to": "t1blendMode"
+    "to": "t1blendMode",
+    "absent": "1"
    },
    "t2active": {
-    "to": "t2active"
+    "to": "t2active",
+    "absent": "true"
    },
    "t2region": {
-    "to": "t2region"
+    "to": "t2region",
+    "absent": "2"
    },
    "t2grain": {
-    "to": "t2grain"
+    "to": "t2grain",
+    "absent": "3"
    },
    "t2scale": {
     "to": "t2scale"
@@ -7769,10 +7951,12 @@
     "to": "t2alpha"
    },
    "t2color": {
-    "to": "t2color"
+    "to": "t2color",
+    "absent": "#ffff6633"
    },
    "t2burn": {
-    "to": "t2burn"
+    "to": "t2burn",
+    "absent": "-0.5"
    },
    "t2spread": {
     "ignore": true
@@ -7790,7 +7974,8 @@
     "ignore": true
    },
    "t2blendMode": {
-    "to": "t2blendMode"
+    "to": "t2blendMode",
+    "absent": "2"
    },
    "t3active": {
     "ignore": true
@@ -8338,7 +8523,8 @@
     "to": "scale",
     "scale": 0.02,
     "min": 0,
-    "max": 10
+    "max": 10,
+    "absent": "30"
    },
    "angle": {
     "to": "angle"
@@ -8367,7 +8553,8 @@
    "lineWidth": {
     "to": "lineWidth",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.05"
    },
    "feather": {
     "to": "feather",
@@ -8375,15 +8562,22 @@
     "max": 1
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "twirl",
+    "scale": -1
    },
    "edges": {
     "neutral": 3
+   },
+   "frameEdge": {
+    "to": "alight",
+    "absent": "2",
+    "frame": true
    }
   },
   "set": {
    "fit": 1,
-   "edgeStyle": 1
+   "edgeStyle": 1,
+   "alight": 1
   }
  },
  "com.alightcreative.effects.mirror": {
@@ -8403,14 +8597,31 @@
    "offset": {
     "to": "offset"
    },
-   "blendMode": {
-    "to": "blend",
-    "values": {
-     "0": 0,
-     "1": 1,
-     "2": 2
+   "blendMode": [
+    {
+     "to": "blend",
+     "take": 1,
+     "values": {
+      "0": 0,
+      "1": 1,
+      "2": 2,
+      "3": 0,
+      "4": 0
+     }
+    },
+    {
+     "to": "cover",
+     "take": 1,
+     "absent": "0",
+     "values": {
+      "0": 1,
+      "1": 0,
+      "2": 0,
+      "3": 0,
+      "4": 2
+     }
     }
-   }
+   ]
   },
   "set": {
    "style": 1
@@ -8423,7 +8634,8 @@
     "to": "scale",
     "power": -1,
     "min": 0.01,
-    "max": 50
+    "max": 50,
+    "absent": "1.352"
    }
   },
   "set": {
@@ -8438,7 +8650,8 @@
     "to": "scale",
     "power": -1,
     "min": 0.01,
-    "max": 50
+    "max": 50,
+    "absent": "2"
    }
   },
   "set": {
@@ -8453,13 +8666,15 @@
     "to": "blur",
     "scale": 0.9,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "5"
    },
    "feather": {
     "to": "softness",
     "scale": 0.18,
     "min": 0.001,
-    "max": 0.5
+    "max": 0.5,
+    "absent": "0"
    },
    "invert": {
     "to": "invert"
@@ -8478,13 +8693,15 @@
     "to": "blur",
     "scale": 0.9,
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "5"
    },
    "feather": {
     "to": "softness",
     "scale": 0.18,
     "min": 0.001,
-    "max": 0.5
+    "max": 0.5,
+    "absent": "0"
    },
    "invert": {
     "to": "invert"
@@ -8601,7 +8818,7 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -8615,10 +8832,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -8840,10 +9057,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -8981,7 +9198,7 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -8995,10 +9212,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9141,7 +9358,7 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -9155,10 +9372,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9311,10 +9528,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9471,10 +9688,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9613,7 +9830,7 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -9627,10 +9844,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9750,7 +9967,7 @@
     "min": 0.0001
    },
    "outset": {
-    "neutral": 0
+    "to": "outset"
    },
    "smooth": {
     "to": "smoothing",
@@ -9758,58 +9975,100 @@
     "max": 1
    },
    "frontMode": {
-    "neutral": 0
+    "to": "frontSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "frontAmount": {
-    "neutral": 0.5
+    "to": "frontAmount",
+    "min": 0,
+    "max": 1
    },
    "frontOutset": {
-    "neutral": 0.5
+    "to": "frontOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "topMode": {
-    "neutral": 0
+    "to": "topSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "topAmount": {
-    "neutral": 0.5
+    "to": "topAmount",
+    "min": 0,
+    "max": 1
    },
    "topOutset": {
-    "neutral": 0.5
+    "to": "topOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "leftMode": {
-    "neutral": 0
+    "to": "leftSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "leftAmount": {
-    "neutral": 0.5
+    "to": "leftAmount",
+    "min": 0,
+    "max": 1
    },
    "leftOutset": {
-    "neutral": 0.5
+    "to": "leftOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "rightMode": {
-    "neutral": 0
+    "to": "rightSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "rightAmount": {
-    "neutral": 0.5
+    "to": "rightAmount",
+    "min": 0,
+    "max": 1
    },
    "rightOutset": {
-    "neutral": 0.5
+    "to": "rightOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "backMode": {
-    "neutral": 0
+    "to": "backSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "backAmount": {
-    "neutral": 0.5
+    "to": "backAmount",
+    "min": 0,
+    "max": 1
    },
    "backOutset": {
-    "neutral": 0.5
+    "to": "backOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "bottomMode": {
-    "neutral": 0
+    "to": "bottomSide",
+    "min": 0,
+    "max": 5,
+    "absent": "0"
    },
    "bottomAmount": {
-    "neutral": 0.5
+    "to": "bottomAmount",
+    "min": 0,
+    "max": 1
    },
    "bottomOutset": {
-    "neutral": 0.5
+    "to": "bottomOutset",
+    "scale": 5,
+    "offset": -2.5
    },
    "mirror": {
     "to": "texMirror"
@@ -9831,10 +10090,11 @@
     "to": "texCrop",
     "scale": 0.995,
     "min": 0.05,
-    "max": 10
+    "max": 10,
+    "absent": "1"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 30
@@ -9848,10 +10108,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -9879,7 +10139,8 @@
    "alight": 1,
    "alZ": 600.0,
    "alLight": "75,-75",
-   "alElev": 100
+   "alElev": 100,
+   "sideStyle": 1
   },
   "orientation": {
    "quat": "orient",
@@ -9993,17 +10254,17 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -10140,17 +10401,17 @@
     "max": 10
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -10272,22 +10533,31 @@
     "to": "interior"
    },
    "widthRatio": {
-    "neutral": 1
+    "to": "widthRatio",
+    "min": 0.01,
+    "max": 5
    },
    "heightRatio": {
-    "neutral": 1
+    "to": "heightRatio",
+    "min": 0.01,
+    "max": 5
    },
    "strength": {
     "neutral": 0.1
    },
    "interiorBlend": {
-    "neutral": 0
+    "to": "interiorMix",
+    "min": 0,
+    "max": 1,
+    "absent": "0"
    },
    "fadeColor": {
-    "neutral": "#ffaa3366"
+    "to": "fadeColor"
    },
    "fadeBlend": {
-    "neutral": 0
+    "to": "fade",
+    "min": 0,
+    "max": 1
    },
    "MAX_ITER": {
     "neutral": 200
@@ -10312,7 +10582,9 @@
    "style": 1,
    "alLight": "75,-75",
    "alElev": 100,
-   "alZ": 500
+   "alZ": 500,
+   "mixStyle": 1,
+   "interiorMix": 0
   },
   "orientation": {
    "quat": "orient",
@@ -10484,7 +10756,8 @@
     {
      "to": "light",
      "polar": true,
-     "take": 2
+     "take": 2,
+     "absent": "100,-75"
     },
     {
      "to": "alLight",
@@ -10498,7 +10771,8 @@
      "over": "lightDir",
      "overDefault": "75,-75",
      "min": 0,
-     "take": 1
+     "take": 1,
+     "absent": "50"
     },
     {
      "to": "alElev",
@@ -10539,10 +10813,11 @@
     "to": "texCrop",
     "scale": 0.998,
     "min": 0.05,
-    "max": 10
+    "max": 10,
+    "absent": "1"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -10552,14 +10827,15 @@
     "values": {
      "false": 1,
      "true": 2
-    }
+    },
+    "absent": "true"
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -10690,20 +10966,21 @@
     "to": "texCrop",
     "scale": 0.995,
     "min": 0.05,
-    "max": 10
+    "max": 10,
+    "absent": "1"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -10761,7 +11038,8 @@
    "backAlpha": {
     "to": "backAlpha",
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "1"
    },
    "shineAlpha": {
     "to": "shine",
@@ -11030,10 +11308,11 @@
     "to": "texCrop",
     "scale": 0.995,
     "min": 0.05,
-    "max": 10
+    "max": 10,
+    "absent": "1"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
@@ -11047,10 +11326,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -11100,7 +11379,8 @@
    },
    "fog": {
     "to": "fog",
-    "min": 0
+    "min": 0,
+    "absent": "1"
    },
    "twirl": {
     "to": "twist",
@@ -11169,11 +11449,20 @@
     }
    },
    "light": {
-    "to": "light"
+    "to": "light",
+    "absent": "0"
    },
    "zdist": {
     "to": "alZ",
     "scale": 2
+   },
+   "layerSize": {
+    "to": "scale",
+    "per": "unzoomed",
+    "frame": true,
+    "min": 0.01,
+    "max": 100,
+    "absent": "1"
    }
   },
   "set": {
@@ -11223,7 +11512,8 @@
     }
    },
    "light": {
-    "to": "light"
+    "to": "light",
+    "absent": "0"
    },
    "solid": {
     "neutral": "false"
@@ -11536,7 +11826,7 @@
     "to": "texAngle"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "mirror": {
     "to": "texMirror"
@@ -11546,10 +11836,10 @@
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -12164,7 +12454,8 @@
     "to": "strength",
     "scale": 1.0,
     "min": 0,
-    "max": 2
+    "max": 2,
+    "absent": "0.2"
    },
    "scale": {
     "to": "scale",
@@ -12174,11 +12465,13 @@
    "octaves": {
     "to": "complexity",
     "min": 1,
-    "max": 9
+    "max": 9,
+    "absent": "6"
    },
    "intensity": {
     "to": "intensity",
-    "min": 0
+    "min": 0,
+    "absent": "0.5"
    },
    "screenSpace": {
     "to": "screenSpace"
@@ -12218,7 +12511,8 @@
     "pad": [
      null,
      1
-    ]
+    ],
+    "absent": "0"
    },
    "seed": {
     "to": "seed",
@@ -12248,13 +12542,15 @@
     "to": "sweep",
     "scale": 45,
     "min": 0,
-    "max": 360
+    "max": 360,
+    "absent": "0.15"
    },
    "radius": {
     "to": "radius",
     "min": 0,
     "max": 2,
-    "scale": 2
+    "scale": 2,
+    "absent": "0.15"
    }
   },
   "set": {
@@ -12279,13 +12575,15 @@
     "to": "sweep",
     "scale": 45,
     "min": 0,
-    "max": 360
+    "max": 360,
+    "absent": "0.15"
    },
    "radius": {
     "to": "radius",
     "min": 0,
     "max": 2,
-    "scale": 2
+    "scale": 2,
+    "absent": "0.15"
    }
   },
   "set": {
@@ -12461,19 +12759,22 @@
    "radius": {
     "to": "blur",
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "50"
    },
    "angle": {
     "to": "angle",
     "scale": -1,
     "offset": 180,
-    "wrap": 360
+    "wrap": 360,
+    "absent": "45"
    },
    "refract": {
     "to": "refraction",
     "scale": 40,
     "min": -300,
-    "max": 300
+    "max": 300,
+    "absent": "0.25"
    },
    "intensity": [
     {
@@ -12481,29 +12782,31 @@
      "scale": 0.5,
      "min": 0,
      "max": 1,
-     "component": 0
+     "component": 0,
+     "absent": "1"
     },
     {
      "to": "highlight",
      "scale": 0.4,
      "min": 0,
      "max": 1,
-     "component": 0
+     "component": 0,
+     "absent": "1"
     }
    ],
    "fill": {
     "to": "fill",
-    "scale": 0.64,
     "min": 0,
     "max": 1
    },
    "color_d": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffffffff"
    }
   },
   "set": {
    "light": 1,
-   "style": 1
+   "style": 2
   }
  },
  "com.alightcreative.effect.glass": {
@@ -12512,45 +12815,50 @@
    "radius": {
     "to": "blur",
     "min": 0,
-    "max": 300
+    "max": 300,
+    "absent": "50"
    },
    "angle_s": {
     "to": "angle",
     "scale": -1,
     "offset": 180,
-    "wrap": 360
+    "wrap": 360,
+    "absent": "45"
    },
    "refract": {
     "to": "refraction",
     "scale": 40,
     "min": -300,
-    "max": 300
+    "max": 300,
+    "absent": "0.2"
    },
    "intensity_d": {
     "to": "tint",
     "scale": 1.537,
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.1"
    },
    "intensity_s": {
     "to": "highlight",
     "scale": 0.639,
     "min": 0,
-    "max": 1
+    "max": 1,
+    "absent": "0.9"
    },
    "fill": {
     "to": "fill",
-    "scale": 0.64,
     "min": 0,
     "max": 1
    },
    "color_d": {
-    "to": "color"
+    "to": "color",
+    "absent": "#ffffffff"
    }
   },
   "set": {
    "light": 1,
-   "style": 1
+   "style": 2
   }
  },
  "com.alightcreative.effects.glowscan": {
@@ -12575,7 +12883,7 @@
     "to": "smoothing",
     "min": 0,
     "max": 1,
-    "absent": 0.12
+    "absent": "0.05"
    },
    "fillColor": {
     "to": "tint"
@@ -13273,17 +13581,17 @@
     "to": "texAngle"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -13401,17 +13709,17 @@
     "to": "texAngle"
    },
    "texTwirl": {
-    "neutral": 0
+    "to": "texTwirl"
    },
    "MAX_ITER": {
     "neutral": 60
    },
    "texOffset": {
     "to": "texOffset",
-    "scale": 0.01,
+    "scale": 0.001,
     "signs": [
-     1,
-     -1
+     -1,
+     1
     ]
    }
   },
@@ -13506,7 +13814,8 @@
      10
     ],
     "times": "amount",
-    "overDefault": "10"
+    "overDefault": "10",
+    "absent": "0"
    },
    "maskToLayer": {
     "to": "maskToLayer"
@@ -14074,22 +14383,31 @@
     "to": "interior"
    },
    "widthRatio": {
-    "neutral": 1
+    "to": "widthRatio",
+    "min": 0.01,
+    "max": 5
    },
    "heightRatio": {
-    "neutral": 1
+    "to": "heightRatio",
+    "min": 0.01,
+    "max": 5
    },
    "strength": {
     "neutral": 0.1
    },
    "interiorBlend": {
-    "neutral": 0
+    "to": "interiorMix",
+    "min": 0,
+    "max": 1,
+    "absent": "0"
    },
    "fadeColor": {
-    "neutral": "#ffaa3366"
+    "to": "fadeColor"
    },
    "fadeBlend": {
-    "neutral": 0
+    "to": "fade",
+    "min": 0,
+    "max": 1
    },
    "MAX_ITER": {
     "neutral": 200
@@ -14114,7 +14432,9 @@
    "style": 1,
    "alLight": "75,-75",
    "alElev": 100,
-   "alZ": 500
+   "alZ": 500,
+   "mixStyle": 1,
+   "interiorMix": 0
   },
   "orientation": {
    "quat": "orient",

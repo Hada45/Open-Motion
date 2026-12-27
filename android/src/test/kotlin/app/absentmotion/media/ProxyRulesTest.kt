@@ -78,6 +78,74 @@ class ProxyRulesTest {
         assertFalse(ProxyRules.sameFrames(source, longArrayOf(10_000, 43_333, 76_666, 110_000)))
     }
 
+    @Test fun aCopyOfAVideoThatStartsLateBeginsWithItsFirstFrameTwice() {
+        val late = longArrayOf(39_973, 73_307, 106_640)
+        assertTrue(ProxyRules.sameFrames(late, longArrayOf(0, 39_978, 73_311, 106_644)))
+        assertTrue(ProxyRules.sameFrames(late, late))
+        assertFalse(ProxyRules.sameFrames(late, longArrayOf(0, 33_333, 66_667)))
+        assertFalse(ProxyRules.sameFrames(late, longArrayOf(0, 39_978, 73_311)))
+        assertFalse(ProxyRules.sameFrames(late, longArrayOf(0, 20_000, 39_978, 73_311, 106_644)))
+    }
+
+    @Test fun aSlowDecoderOnlyJumpsToAKeyPictureItHasNotSeenYet() {
+        val syncs = longArrayOf(0, 1_000_000, 2_000_000)
+        assertTrue(syncs.anyIn(900_000, 1_000_000))
+        assertTrue(syncs.anyIn(900_000, 1_900_000))
+        assertTrue(syncs.anyIn(Long.MIN_VALUE, 0))
+        assertFalse(syncs.anyIn(1_000_000, 1_900_000))
+        assertFalse(syncs.anyIn(2_000_000, 9_000_000))
+        assertFalse(syncs.anyIn(500_000, 900_000))
+        assertFalse(longArrayOf().anyIn(0, 9_000_000))
+    }
+
+    private val everyFiveSeconds = longArrayOf(0, 5_000_000, 10_000_000)
+
+    private fun way(wanted: Long, at: Long, queuedTo: Long, joined: Long = Long.MIN_VALUE, late: Boolean, hurried: Boolean = true, mayFlush: Boolean = false, joins: Boolean = true) =
+        everyFiveSeconds.wayTo(wanted, at, queuedTo, joined, late, hurried, mayFlush) { joins }
+
+    @Test fun aPictureThatWasJumpedOverIsReadAgain() {
+        assertEquals(Way.Join, way(wanted = 5_200_000, at = 2_600_000, queuedTo = 2_800_000, late = true))
+        assertEquals(Way.On, way(wanted = 5_300_000, at = 2_700_000, queuedTo = 5_100_000, joined = 5_000_000, late = true))
+        assertEquals(Way.Seek, way(wanted = 4_000_000, at = 2_700_000, queuedTo = 5_100_000, joined = 5_000_000, late = true))
+        assertEquals(Way.Seek, way(wanted = 3_000_000, at = 2_700_000, queuedTo = 5_100_000, joined = 5_000_000, late = false))
+        assertEquals(Way.Seek, way(wanted = 2_600_000, at = 2_700_000, queuedTo = 2_800_000, late = false))
+    }
+
+    @Test fun aJumpForwardEmptiesTheDecoderAtOnceAlsoAfterLatePictures() {
+        for (joins in listOf(true, false)) {
+            assertEquals(Way.Seek, way(wanted = 5_200_000, at = 2_600_000, queuedTo = 2_800_000, late = false, joins = joins))
+            assertEquals(Way.Seek, way(wanted = 5_200_000, at = 2_600_000, queuedTo = 2_800_000, late = true, hurried = false, joins = joins))
+            assertEquals(Way.On, way(wanted = 4_900_000, at = 2_600_000, queuedTo = 2_800_000, late = true, hurried = false, joins = joins))
+        }
+        assertEquals(Way.On, way(wanted = 5_200_000, at = 2_600_000, queuedTo = 2_800_000, late = true, joins = false))
+        assertEquals(Way.Seek, way(wanted = 5_200_000, at = 2_600_000, queuedTo = 2_800_000, late = true, mayFlush = true, joins = false))
+    }
+
+    @Test fun aPictureFromBeforeTheKeyPictureTheDecoderStartedAtIsNeverShownLate() {
+        val key = 5_000_000L
+        assertFalse(newestPicture(key - 33_333, shown = 2_600_000, decodedTo = key - 1))
+        assertTrue(newestPicture(key, shown = 2_600_000, decodedTo = key))
+        assertFalse(newestPicture(key, shown = key, decodedTo = key))
+    }
+
+    @Test fun onlyAPictureThatNeedsNothingBeforeItMayFollowWithoutEmptyingTheDecoder() {
+        fun sample(vararg units: Int) = java.nio.ByteBuffer.wrap(units.flatMap { listOf(0, 0, 0, 1, it, 9, 9) }.map { it.toByte() }.toByteArray())
+        assertTrue(sample(0x67, 0x68, 0x06, 0x65).let { it.startsWithIdr(it.capacity()) })
+        assertFalse(sample(0x67, 0x68, 0x06, 0x41, 0x65).let { it.startsWithIdr(it.capacity()) })
+        assertFalse(sample(0x67, 0x68).let { it.startsWithIdr(it.capacity()) })
+        assertFalse(java.nio.ByteBuffer.wrap(byteArrayOf(0, 0, 1)).startsWithIdr(3))
+    }
+
+    @Test fun theVideoChipComesBeforeTheProcessorEvenWhenTheClipIsFasterThanItPromises() {
+        val chip = "OMX.qcom.video.decoder.avc"; val cpu = "OMX.google.h264.decoder"
+        assertEquals(listOf(chip, cpu), decoderOrder(cpu, listOf(chip), listOf(cpu)) { true })
+        assertEquals(listOf(cpu, chip), decoderOrder(cpu, listOf(chip), listOf(cpu)) { false })
+        assertEquals(listOf(chip, cpu), decoderOrder(chip, listOf(chip), listOf(cpu)) { error("not asked") })
+        assertEquals(listOf(chip, cpu), decoderOrder(null, listOf(chip), listOf(cpu)) { error("not asked") })
+        assertEquals(listOf("b", "a", cpu), decoderOrder("b", listOf("a", "b"), listOf(cpu)) { error("not asked") })
+        assertEquals(listOf(cpu), decoderOrder(cpu, emptyList(), listOf(cpu)) { error("not asked") })
+    }
+
     @Test fun theLongestGopIncludesTheTail() {
         fun gap(vararg syncs: Long, last: Long, first: Long = 0L) = longestSyncGap(Stamps().apply { syncs.forEach(::add) }.sortedDistinct(), last, first)
         assertEquals(1_000_000L, gap(0L, 1_000_000L, 2_000_000L, last = 2_900_000L))
@@ -114,6 +182,9 @@ class ProxyRulesTest {
     @Test fun aFailedCopyIsTriedAgainAFewTimesUnlessItsFramesDiffered() {
         assertEquals(0, ProxyRules.failures(null))
         assertEquals(2, ProxyRules.failures("2"))
+        assertEquals(3, ProxyRules.failures("3", 3_600_000L))
+        assertEquals(0, ProxyRules.failures("3", 25 * 3_600_000L))
+        assertEquals(Int.MAX_VALUE, ProxyRules.failures(ProxyRules.FRAMES_DIFFER, 25 * 3_600_000L))
         assertEquals(1, ProxyRules.failures("java.lang.IllegalStateException: insufficient resources"))
         assertTrue(ProxyRules.failures(ProxyRules.FRAMES_DIFFER) >= ProxyRules.MAX_TRIES)
     }

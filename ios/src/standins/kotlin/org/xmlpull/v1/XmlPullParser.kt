@@ -166,8 +166,8 @@ class SimpleXmlParser : XmlPullParser {
     }
 
     private fun entity(): String {
-        val end = src.indexOf(';', pos)
-        if (end < 0 || end - pos > 12) {
+        val end = (pos + 1..minOf(pos + 12, src.lastIndex)).firstOrNull { src[it] == ';' }
+        if (end == null) {
             pos++
             return "&"
         }

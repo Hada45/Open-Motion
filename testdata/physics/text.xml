@@ -1,0 +1,59 @@
+<scene title="Text Physics" width="640" height="360" fps="30" totalTime="3000" bgcolor="#ff101420">
+  <shape id="10" startTime="0" endTime="3000" s=".circle" fillType="color">
+    <transform><location value="470,250,0"/><rotation><kf t="0" v="0"/><kf t="1" v="180"/></rotation></transform>
+    <property name="size" type="vec2" value="60,40"/>
+    <fillColor value="#ff3b82f6"/>
+  </shape>
+  <shape id="11" startTime="0" endTime="3000" s=".rect" fillType="color">
+    <transform><location value="170,260,0"/><rotation value="20"/></transform>
+    <property name="size" type="vec2" value="70,8"/>
+    <fillColor value="#ff3ed698"/>
+    <effect id="absent.collider2d" hidden="false">
+      <property name="width" type="float" value="140"/>
+      <property name="height" type="float" value="16"/>
+    </effect>
+  </shape>
+  <text id="1" startTime="0" endTime="3000" fillType="color" wrapWidth="600" align="center" size="24" font="googlefonts?name=Roboto&amp;weight=700">
+    <transform><location value="180,70,0"/></transform>
+    <fillColor value="#ffffffff"/>
+    <content>FALLING</content>
+    <effect id="absent.textphysics" hidden="false">
+      <property name="startTime" type="float" value="0.2"/>
+      <property name="gravity" type="float" value="14.0"/>
+      <property name="colliderMode" type="float" value="2.0"/>
+      <property name="solidUntilImpact" type="bool" value="false"/>
+      <property name="spin" type="float" value="2.0"/>
+      <property name="seed" type="float" value="5.0"/>
+    </effect>
+  </text>
+  <text id="2" startTime="0" endTime="3000" fillType="color" wrapWidth="600" align="center" size="22" font="googlefonts?name=Roboto&amp;weight=700">
+    <transform><location value="470,60,0"/></transform>
+    <fillColor value="#ffffc21a"/>
+    <content>Layer hit</content>
+    <effect id="absent.textphysics" hidden="false">
+      <property name="startTime" type="float" value="0.2"/>
+      <property name="gravity" type="float" value="20.0"/>
+      <property name="colliderMode" type="float" value="1.0"/>
+      <property name="colliderLayer" type="string" value="10"/>
+      <property name="solidUntilImpact" type="bool" value="true"/>
+      <property name="shatterForce" type="float" value="4.0"/>
+      <property name="seed" type="float" value="9.0"/>
+    </effect>
+  </text>
+  <text id="3" startTime="0" endTime="3000" fillType="color" wrapWidth="600" align="center" size="16" font="googlefonts?name=Roboto&amp;weight=700">
+    <transform><location value="330,130,0"/></transform>
+    <fillColor value="#ffff7a3d"/>
+    <content>floor and fade</content>
+    <effect id="absent.textphysics" hidden="false">
+      <property name="startTime" type="float" value="0.4"/>
+      <property name="gravity" type="float" value="12.0"/>
+      <property name="colliderMode" type="float" value="0.0"/>
+      <property name="floorY" type="float" value="0.95"/>
+      <property name="solidUntilImpact" type="bool" value="true"/>
+      <property name="bounce" type="float" value="0.6"/>
+      <property name="fadeAfterImpact" type="bool" value="true"/>
+      <property name="fadeDelay" type="float" value="0.8"/>
+      <property name="seed" type="float" value="3.0"/>
+    </effect>
+  </text>
+</scene>

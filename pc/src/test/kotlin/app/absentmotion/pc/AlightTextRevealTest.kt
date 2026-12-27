@@ -7,11 +7,11 @@ import org.junit.Test
 import java.io.File
 
 class AlightTextRevealTest {
-    private fun brightness(effect: String): Float {
+    private fun brightness(effect: String, fill: String = "#ffffffff", opacity: Float = 1f, imported: Boolean = true): Float {
         val scene = Scene.parse(
-            """<scene width="200" height="200" fps="30" totalTime="1000" bgcolor="#ff000000" alightImport="true">
-            <text id="1" startTime="0" endTime="1000" fillType="color" size="80" wrapWidth="200" align="center"><transform><location value="100,100,0"/></transform>
-            <fillColor value="#ffffffff"/>$effect<content>I</content></text></scene>"""
+            """<scene width="200" height="200" fps="30" totalTime="1000" bgcolor="#ff000000"${if (imported) " alightImport=\"true\"" else ""}>
+            <text id="1" startTime="0" endTime="1000" fillType="color" size="80" wrapWidth="200" align="center"><transform><location value="100,100,0"/><opacity value="$opacity"/></transform>
+            <fillColor value="$fill"/>$effect<content>I</content></text></scene>"""
         )
         val root = File("..").canonicalFile
         DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
@@ -31,6 +31,26 @@ class AlightTextRevealTest {
         assertEquals(0.67f, brightness(reveal(0f, 0f, 1)), 0.04f)
         assertEquals(0.25f, brightness(reveal(-1f, 1f, 1)), 0.04f)
         assertEquals(0.90f, brightness(reveal(1f, -1f, 1)), 0.04f)
+    }
+
+    private fun fade(alpha: Float, end: Float, fade: Int?) = """<effect id="absent.texttransform">
+        <property name="version" type="float" value="1"/><property name="style" type="float" value="1"/><property name="end" type="float" value="$end"/>
+        <property name="alpha" type="float" value="$alpha"/>""" + (fade?.let { """<property name="fade" type="float" value="$it"/>""" } ?: "") + "</effect>"
+
+    @Test fun aPositiveAlphaHidesTheLettersOutsideTheRange() {
+        assertEquals("inside", 1f, brightness(fade(1f, 1f, 1), imported = false), 0.02f)
+        assertEquals("outside", 0f, brightness(fade(1f, 0f, 1), imported = false), 0.02f)
+        assertEquals("half", 0.5f, brightness(fade(0.5f, 0f, 1), imported = false), 0.03f)
+        assertEquals("a project saved before keeps its look", 1f, brightness(fade(1f, 0f, null), imported = false), 0.02f)
+        assertEquals("imported", 0f, brightness(fade(1f, 0f, null)), 0.02f)
+    }
+
+    @Test fun importedTransparentTextIsAsBrightAsInAlightMotion() {
+        assertEquals("half transparent fill", 0.5f, brightness(fade(0f, 1f, 1), fill = "#80ffffff"), 0.03f)
+        assertEquals("layer at 40 %", 0.4f, brightness(fade(0f, 1f, 1), opacity = 0.4f), 0.03f)
+        assertEquals("Alpha is taken off the layer's opacity", 0.15f, brightness(fade(-0.25f, 1f, 1), opacity = 0.4f), 0.03f)
+        assertEquals(0f, brightness(fade(-0.5f, 1f, 1), opacity = 0.4f), 0.02f)
+        assertEquals("plain text at 40 %", 0.4f, brightness("", opacity = 0.4f), 0.02f)
     }
 
     @Test fun savedProjectsKeepTheLinearReveal() {

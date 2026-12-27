@@ -70,6 +70,9 @@ import app.absentmotion.editor.canPasteStyle
 import app.absentmotion.editor.pasteStyleOnChosen
 import app.absentmotion.editor.PastedStyle
 import app.absentmotion.editor.removeAudioOfChosen
+import app.absentmotion.editor.chosenHasSound
+import app.absentmotion.editor.chosenMuted
+import app.absentmotion.editor.muteChosen
 import app.absentmotion.editor.addCamera
 import app.absentmotion.editor.addLight
 import app.absentmotion.editor.addEmptyGroup
@@ -77,6 +80,7 @@ import app.absentmotion.editor.addModel
 import app.absentmotion.editor.addNull
 import app.absentmotion.editor.alignSelection
 import app.absentmotion.editor.distributeSelection
+import app.absentmotion.editor.groupAsFrames
 import app.absentmotion.editor.groupLayersCentred
 import app.absentmotion.editor.setParent
 import app.absentmotion.editor.setParentOfChosen
@@ -192,12 +196,13 @@ internal fun ObjectPage(state: EditorState, modifier: Modifier) {
 
 @Composable
 private fun ObjectTiles(state: EditorState, reading: Boolean, pick: () -> Unit, importSvg: () -> Unit, importModel: () -> Unit, speak: () -> Unit) = BoxWithConstraints {
+    val context = LocalContext.current
     val tile = Modifier.size(minOf(70.dp, (maxWidth - 44.dp) / 4), 80.dp)
     Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ObjectTile(stringResource(R.string.camera), PanelIcons.Camera, tile, enabled = !state.inGroup) { state.addCamera() }
             ObjectTile(stringResource(R.string.light_layer), PanelIcons.Brightness, tile) { state.addLight() }
-            ObjectTile(stringResource(R.string.structure_null), ChromeIcons.NullObject, tile) { state.addNull() }
+            ObjectTile(stringResource(R.string.structure_null), ChromeIcons.NullObject, tile) { state.addNull(); app.absentmotion.ui.editor.panels.nullTip(context) }
             ObjectTile(stringResource(R.string.structure_empty_group), SelectionIcons.Group, tile) { state.addEmptyGroup() }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -253,7 +258,7 @@ internal suspend fun EditorState.importSvgFile(context: Context, uri: Uri) {
     if (result.skipped.isNotEmpty()) say(context.resources.getQuantityString(R.plurals.structure_svg_imported, result.shapes, result.shapes.toString(), result.skipped.joinToString(", ") { it.resolve(context) }))
 }
 
-private suspend fun importModel(context: Context, state: EditorState, picked: List<Uri>): Pair<String?, Int> =
+internal suspend fun importModel(context: Context, state: EditorState, picked: List<Uri>): Pair<String?, Int> =
     withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val names = picked.map { uri ->
@@ -306,10 +311,13 @@ private suspend fun importModel(context: Context, state: EditorState, picked: Li
         } catch (_: OutOfMemoryError) {
             folder.deleteRecursively()
             context.getString(R.string.model_too_large) to 0
+        } catch (_: StackOverflowError) {
+            folder.deleteRecursively()
+            context.getString(R.string.model_unreadable, "") to 0
         }
     }
 
-private class ModelTooLarge : Exception()
+internal class ModelTooLarge : Exception()
 
 @Composable
 internal fun MultiBar(state: EditorState, modifier: Modifier) {
@@ -321,7 +329,9 @@ internal fun MultiBar(state: EditorState, modifier: Modifier) {
     var transition by remember { mutableStateOf<List<Pair<Long, Long>>?>(null) }
     var animation by remember { mutableStateOf<Set<Long>?>(null) }
     transition?.let { TransitionSheet(state, it) { transition = null } }
+    var stretch by remember { mutableStateOf<Set<Long>?>(null) }
     animation?.let { AnimationSheet(state, it) { animation = null } }
+    stretch?.let { StretchSheet(state, it) { stretch = null } }
     BoxWithConstraints(modifier.padding(6.dp)) {
     val cell = minOf(40.dp, maxWidth / 8.7f)
     Row(Modifier.fillMaxSize().clip(RoundedCornerShape(3.dp)).background(Am.PanelInset), verticalAlignment = Alignment.CenterVertically) {
@@ -392,6 +402,16 @@ internal fun MultiBar(state: EditorState, modifier: Modifier) {
                             closeMore()
                             val n = state.removeAudioOfChosen()
                             Toast.makeText(context, context.resources.getQuantityString(R.plurals.structure_audio_removed, n, n.toString()), Toast.LENGTH_SHORT).show()
+                        }
+                        val muted = state.chosenMuted
+                        MenuRow(stringResource(if (muted) R.string.structure_unmute_all else R.string.structure_mute_all), enabled = state.chosenHasSound) {
+                            closeMore()
+                            state.muteChosen(!muted)
+                        }
+                        MenuRow(stringResource(R.string.multi_stretch_timing), enabled = layers.any { it.endTime > it.startTime }) {
+                            closeMore()
+                            state.playing = false
+                            stretch = layers.map { it.id }.toSet()
                         }
                     }
                 }
@@ -464,6 +484,10 @@ internal fun MultiTopBar(state: EditorState, modifier: Modifier) {
                             groupMenu = false
                             scope.launch { state.groupLayersCentred(ids, "exclude") }
                         }
+                        MenuRow(stringResource(R.string.structure_group_frames), icon = app.absentmotion.ui.home.HomeIcons.FrameRate) {
+                            groupMenu = false
+                            scope.launch { state.groupAsFrames(ids) }
+                        }
                     }
                 }
             }
@@ -524,7 +548,7 @@ private fun SelectionButton(icon: ImageVector, description: String, modifier: Mo
 }
 
 @Composable
-internal fun ChoiceList(items: List<String>, onDismiss: () -> Unit, below: Boolean = false, onPick: (Int) -> Unit) {
+internal fun ChoiceList(items: List<String>, onDismiss: () -> Unit, below: Boolean = false, picture: (@Composable (Int) -> Unit)? = null, onPick: (Int) -> Unit) {
     val start = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else 0f
     Popup(if (below) DropOrRise else ChoicePosition, onDismiss, PopupProperties(focusable = true)) {
         Column(
@@ -532,7 +556,8 @@ internal fun ChoiceList(items: List<String>, onDismiss: () -> Unit, below: Boole
                 .verticalScroll(rememberScrollState()),
         ) {
             items.forEachIndexed { i, label ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { onPick(i); onDismiss() }.padding(horizontal = 14.dp, vertical = 6.dp), contentAlignment = Alignment.CenterStart) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable { onPick(i); onDismiss() }.padding(horizontal = 14.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (picture != null) Box(Modifier.padding(end = 10.dp).size(28.dp), Alignment.Center) { picture(i) }
                     Text(label, color = Am.OnDark, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -546,7 +571,7 @@ internal fun ParentMenu(state: EditorState, below: Boolean = false, onDismiss: (
     val others = state.scene.layers.filter { it.id != layer.id }.reversed()
     val current = layer.node["parent"]?.toLongOrNull()
     ChoiceList(
-        listOf(stringResource(R.string.none)) + others.map { (if (it.id == current) "> " else "") + it.shownName() }, onDismiss, below,
+        listOf(stringResource(R.string.structure_no_parent)) + others.map { (if (it.id == current) "> " else "") + it.shownName() }, onDismiss, below, { others.getOrNull(it - 1)?.let { layer -> LayerThumbnail(layer, state.engine, Modifier.fillMaxSize()) } },
     ) { i -> state.setParent(if (i == 0) null else others[i - 1].id) }
 }
 
@@ -556,7 +581,7 @@ internal fun MultiParentMenu(state: EditorState, below: Boolean = false, onDismi
     val skippedText = stringResource(R.string.structure_link_parent_skipped)
     val ids = MultiSelect.ids
     val others = state.scene.layers.filter { it.id !in ids }.reversed()
-    ChoiceList(listOf(stringResource(R.string.none)) + others.map { it.shownName() }, onDismiss, below) { i ->
+    ChoiceList(listOf(stringResource(R.string.structure_no_parent)) + others.map { it.shownName() }, onDismiss, below, { others.getOrNull(it - 1)?.let { layer -> LayerThumbnail(layer, state.engine, Modifier.fillMaxSize()) } }) { i ->
         val skipped = state.setParentOfChosen(if (i == 0) null else others[i - 1].id)
         if (skipped > 0) Toast.makeText(context, skippedText, Toast.LENGTH_LONG).show()
     }

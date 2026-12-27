@@ -29,6 +29,8 @@ import app.absentmotion.model.snappedToOne
 import app.absentmotion.model.speedCurve
 import app.absentmotion.model.speedKeyMs
 import app.absentmotion.model.steppedSpeed
+import app.absentmotion.model.rulerPosition
+import app.absentmotion.model.positionSpeed
 import app.absentmotion.model.tickSpeed
 import app.absentmotion.model.trimmedTo
 import app.absentmotion.model.videoTiming
@@ -64,7 +66,8 @@ class SpeedCurveTest {
         for ((tick, speed) in majors) assertEquals("tick $tick", speed, tickSpeed(tick), 1e-5f)
         assertEquals(1, rulerTick(0.01f))
         assertEquals(170, rulerTick(500f))
-        assertEquals(2.35f, steppedSpeed(2.34f), 1e-6f)
+        assertEquals(2.34f, steppedSpeed(2.341f), 0f)
+        assertEquals(0.98f, steppedSpeed(0.98f), 0f)
         assertEquals(SLOWEST_SPEED, steppedSpeed(0.01f), 0f)
         assertEquals(FASTEST_SPEED, steppedSpeed(250f), 0f)
     }
@@ -230,5 +233,21 @@ class SpeedCurveTest {
         history.undo()
         assertEquals(start, current)
         assertFalse(history.canUndo)
+    }
+
+    @Test fun aWholeMarkOfTheSpeedRulerIsStillExactlyItsSpeed() {
+        for (tick in 1..SpeedTicks.size) {
+            assertEquals(tickSpeed(tick), positionSpeed(tick.toFloat()), 0f)
+            assertEquals(tick.toFloat(), rulerPosition(tickSpeed(tick)), 0f)
+        }
+    }
+
+    @Test fun betweenTwoMarksTheRulerGoesInHundredthsAndBack() {
+        for (hundredth in 5..10000) {
+            val speed = hundredth / 100f
+            assertEquals(speed, positionSpeed(rulerPosition(speed)), 0f)
+        }
+        val nearOne = rulerPosition(0.98f)
+        assertEquals(rulerTick(1f) - 0.4f, nearOne, 1e-3f)
     }
 }

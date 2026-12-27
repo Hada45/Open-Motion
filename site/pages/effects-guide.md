@@ -17,7 +17,7 @@ To read about an effect first, press and hold its tile. A page opens with an ani
 
 ## The Effects Library
 
-- The top has a search box ("Search") that matches names first, then descriptions, and also finds AI tools and presets.
+- The top has a search box ("Search") that matches names first, then descriptions, and also finds AI tools and presets. If no name matches, it also looks for effects by what they do, so words like "trail", "crack", "stop-motion" or "typing" find fitting effects.
 - A strip of three recommended effects for the selected layer: up to two that you use most on that kind of layer (video, photo, text, shape, group or 3D model), and at least one that fits the layer, such as Chroma Key for a green-screen clip. Effects you keep passing over make room for others. Then a grid of your **Recent** or **Favorite** effects, then the categories. To switch between Recent and Favorite, tap the two small icons, swipe left or right on the grid, or press and hold the icons until the phone vibrates and slide your thumb (right for Favorite, left for Recent).
 - **Categories:** Color & Light, Drawing & Edge, Blur, Distortion/Warp, Procedural, 3D, Move/Transform, Repeat, Matte/Mask/Key, Opacity/Visibility, Text and Other. After them, a **New** category lists only the effects added in the current version and its updates (5.3, 5.3.1 and so on). An **Audio** category appears for layers that have sound, and **AI** holds the AI tools.
 - An effect that cannot run on your phone is grayed out.
@@ -66,7 +66,7 @@ Every number, color and position in an effect can have keyframes. Open the effec
 
 ## Presets inside effects
 
-Eight effects come with ready-made presets: Text Progress (Typewriter, Fade In by Word, Slide Up by Letter, Pop In), Text Transform (Wave, Spin Cascade), Text Randomizer (Scramble), Count Up/Down (Count Up), Text Shake (Nervous, Scared, Uneasy, Floaty, Wavy, Dizzy, Wobbly), Text Blips (Hero, Monster, Robot, Fast Talker, Typewriter), ASCII (Terminal, Binary Rain, Amber Monitor, Newspaper, Blocks, Line Art) and Particles (Snow, Sparks, Confetti, Bubbles, Dust, Hearts, Twinkle, Petals, Layer Fountain, Beat Confetti).
+Ten effects come with ready-made presets: Text Progress (Typewriter, Fade In by Word, Slide Up by Letter, Pop In), Text Transform (Wave, Spin Cascade), Text Randomizer (Scramble), Count Up/Down (Count Up), Text Shake (Nervous, Scared, Uneasy, Floaty, Wavy, Dizzy, Wobbly), Text Blips (Hero, Monster, Robot, Fast Talker, Typewriter), ASCII (Terminal, Binary Rain, Amber Monitor, Newspaper, Blocks, Line Art), Particles (Snow, Sparks, Confetti, Bubbles, Dust, Hearts, Twinkle, Petals, Layer Fountain, Beat Confetti), Light & Shadow (Warm Lamp, Sunset, Neon) and 3D Book (Open, Flip Through).
 
 - On an open effect, tap **Presets** in its header. A list shows each preset with a small picture; tap one to use it.
 - In the library, press and hold the effect: its page lists the presets under **PRESET**, with pictures.
@@ -79,7 +79,7 @@ These are different from the **Presets** tool of a layer, which keeps your own l
 
 - **Move/Transform** effects (Auto-Shake, Oscillate, Swing, Spin, Random Displacement, Random Jitter, Pulse Size, Offset, Move Along Path) animate a layer by themselves. **Scale Assist** is also here and **Parenting Helper** is in **Other**: see below.
 - **Repeat** effects make copies in a line, a circle, a grid, along a path or scattered. See **Repeat: delay and random per copy** below.
-- **3D** effects turn a layer into a cube, sphere, torus and other solids. The Rotate tab then controls the effect's rotation.
+- **3D** effects turn a layer into a cube, sphere, torus and other solids, or show it in a book or on the screen of a phone, tablet or monitor. The Rotate tab then controls the effect's rotation.
 - The **Beat** effects (Beat Blur, Beat Flash, Beat Glitch, Beat Glow, Beat Pulse, Beat RGB Split, Beat Rotate, Beat Shake and Beat Zoom) hit on every beat of the music. Each one is in the category of the look it makes, such as Beat Shake in Move/Transform, and searching for "beat" finds them all. Select the music clip and tap **Mark Beats** in its tools or its layer menu first; without beat marks they follow the **BPM** setting. See [Audio](@audio).
 - **Matte/Mask/Key** effects (Chroma Key, Luma Key) remove a color or the dark and bright parts of a layer, for example a green screen.
 - **Text** effects (Text Progress, Text Transform, Text Randomizer, Text Shake, Text Blips, Font Weight, Count Up/Down, Timecode, Text Along Path) animate text letter by letter. See [Text and fonts](@text).
@@ -106,6 +106,48 @@ With **Depth** switched on, particles also fly toward or away from the camera: *
 Both follow the layer's own 3D rotation, its parent's and the camera, and turn with it when it tilts or orbits. Their pieces sit in front of and behind each other. With **Depth order** on, the whole effect also sits in front of or behind other layers by its depth. With **Sort** set to **By piece**, its pieces also slot in between the pieces of other layers; **Mix pieces with other layers** on the effect card turns this off for one layer. Light layers shade the pieces. See [Camera layers and 3D](@camera-3d).
 
 **Video Feedback** (in Repeat) draws the layer inside itself again and again, like a camera pointed at its own screen. **Zoom**, **Rotation** and **Offset** set each step; with **Use Layer Transform** on, moving, scaling or turning the layer steers the tunnel. **Fade** and **Hue Shift** change each copy, and **Delay** makes the inner copies follow the layer's animation a moment later.
+
+### 3D Book, 3D Phone, 3D Tablet and 3D Monitor
+
+**3D Book** (in 3D) makes a book out of your pictures and videos. The pages turn one after the other.
+
+1. Select the pictures and videos and tap **Group**. Then add **3D Book** to the group. Every layer becomes a page, and the lowest layer is the cover.
+2. Move **Page** to turn the pages. At 0 the book is closed, at 1 it is open, and at 1.5 the next page is halfway over.
+3. To let the book turn its own pages, set keyframes on **Page**, or tap **Presets** and choose **Flip Through**. It turns as many pages as your group has.
+
+Hidden layers are left out, and a mask stays with the page below it. Videos and keyframes keep running on their page. A page stays empty before its layer starts and after it ends, so make the layers as long as the group. On a single layer, every page shows the same picture. **Across Both Pages** spreads one picture over both pages. With **Close at the End** on, the book closes after the last page.
+
+**3D Phone**, **3D Tablet** and **3D Monitor** show a picture, a video, a text or a group on a screen, in its true colors. **Direction** stands the phone or tablet upright or lays it sideways. **Picture** sets how the layer fits the screen: **Fill** covers the whole screen, **Fit** shows the whole layer. **Screen Shape** and **Ratio** change the shape of the screen. **Reflection** is off at first.
+
+Turn all four with the Rotate tab, or with **Rotation X**, **Rotation Y** and **Rotation Z**.
+
+### 2D Bones
+
+**2D Bones** (in Distortion/Warp) puts a skeleton inside a picture, a drawing or a group. You turn the bones and the picture bends with them. Use it for an arm, a leg, a tail or hair.
+
+1. Select the layer, open **Effects**, **Add Effect**, **Distortion/Warp**, **2D Bones**.
+2. Tap **Start With 2 Bones**. The effect puts a first bone chain inside the layer.
+3. Turn on **Edit Bones**. Tap along the limb to add a bone to the chosen joint, and drag a joint to move it. Tap with no joint chosen to start another chain. A layer can have up to 32 joints.
+4. Turn **Edit Bones** off to pose. Drag a joint in the preview, or use the value boxes in its row. The **Start** joint also moves the whole skeleton with X and Y boxes. The other joints turn by an angle.
+5. With more than two joints, **Drag turns** says how many bones turn when you drag a joint: **One Bone**, **Two Bones** or **Whole Chain**.
+6. Choose a joint row to see its **Stretch** (not on **Start**) and **Overlap**: **Behind**, **Normal** or **In Front**.
+7. Set **Swing** in the effect to **Chosen Bones** or **All Bones** and hair, ears or a tail move on their own. With **Chosen Bones**, each joint row has a **Swing** switch, **On** or **Off**. **Stiffness**, **Damping**, **Gravity**, **Air Drag**, **Wind** and **Most Swing** shape the movement.
+
+Each joint row also has **Reset this bone** and **Delete this bone**. **Reset Pose** replaces **Start With 2 Bones** once bones exist and puts every joint back. **Softness** makes the bend smoother, **Reach** sets how far from a bone the picture follows it (a picture with bones on one limb then bends only that limb) and **Detail** sets how fine the bending grid is. Every turn, move and stretch can have keyframes: choose the joint, then tap the keyframe button.
+
+### Light & Shadow
+
+**Light & Shadow** (in Color & Light) puts a lamp in the picture. It works best on a layer without a background, for example after **Remove Background** (see [AI tools](@ai-tools)).
+
+1. Add the effect, then drag on the preview to move the lamp. The shadow falls away from the lamp and gets longer when the lamp is low. With keyframes on **Light** the lamp moves by itself.
+2. Set **Shadow** to **Floor**, **Wall** or **None**. With **Behind Subject** on, the lamp shines from behind: the shadow comes forward and the edges light up.
+3. To make the lamp flicker, set **Flicker** to **Fire**, **Bulb** or **Neon**.
+
+The floor is at the lowest point of the layer. If the person jumps, open **Advanced**, set **Floor** to **By Hand** and move **Floor Position** to where the floor is. 100% is the lower edge of the layer.
+
+### New effects
+
+Flag Wave, Fisheye and 2D Bones are in Distortion/Warp. Newsprint is in Drawing & Edge. Metaballs and Audio Spectrum are in Procedural. Directional Echo and Popcorn are in Repeat. Quick Shake and Audio React are in Move/Transform. Audio React and Audio Spectrum follow sound: see [Audio](@audio).
 
 ### Copy Background
 

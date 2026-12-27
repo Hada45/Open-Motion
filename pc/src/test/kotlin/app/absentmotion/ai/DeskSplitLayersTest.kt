@@ -79,7 +79,9 @@ class DeskSplitLayersTest {
                 assertEquals(result.height, image.height)
                 for (y in 0 until image.height) for (x in 0 until image.width) if (image.getRGB(x, y) ushr 24 != 0) sum[y * image.width + x]++
             }
-            assertTrue(sum.all { it == 1 })
+            for (y in 0 until result.height) for (x in 0 until result.width) {
+                assertEquals("$x $y", if (source.width == result.width && source.getRGB(x, y) ushr 24 == 0) 0 else 1, sum[y * result.width + x])
+            }
             assertEquals(maxOf(source.width, source.height).coerceAtMost(SplitLayers.MAX_SIDE), maxOf(result.width, result.height))
             val preview = SplitLayers.preview(result.parts, result.parts.indices.toSet(), result.width, result.height, File(dir, "preview.png"))
             assertTrue(ImageIO.read(preview).width > 0)
@@ -218,6 +220,24 @@ class DeskSplitLayersTest {
             }
         } finally {
             Am.palette = previous
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test fun hugeMotionValuesStayInsideThePicture() {
+        val dir = java.nio.file.Files.createTempDirectory("ai-warp").toFile()
+        try {
+            assertTrue(AiNative.loaded)
+            val param = File(dir, "warp.param").apply { writeText("7767517\n3 3\nInput a 0 1 a\nInput b 0 1 b\nrife.Warp move 2 1 a b out\n") }
+            val bin = File(dir, "warp.bin").apply { writeBytes(ByteArray(4)) }
+            val handle = AiNative.nativeOpen(param.path, bin.path, null, 1f, false)
+            assertTrue(handle != 0L)
+            for (motion in floatArrayOf(3e9f, Float.POSITIVE_INFINITY, -3e9f, Float.NEGATIVE_INFINITY, Float.NaN)) {
+                val numbers = FloatArray(16 * 16 * 3) { if (it < 256) 1f else motion }
+                assertEquals(0, AiNative.nativeForward(handle, numbers, intArrayOf(16, 16, 1, 16, 16, 2), FloatArray(256), IntArray(3)))
+            }
+            AiNative.nativeClose(handle)
+        } finally {
             dir.deleteRecursively()
         }
     }

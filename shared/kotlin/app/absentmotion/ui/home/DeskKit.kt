@@ -70,7 +70,6 @@ import androidx.compose.ui.window.PopupProperties
 import app.absentmotion.platform.BackHandler
 import app.absentmotion.desk.DeskTyping
 import app.absentmotion.platform.Hint
-import app.absentmotion.ui.editor.panels.ThinSwitch
 import app.absentmotion.ui.editor.LocalWide
 import app.absentmotion.ui.adaptive.AdaptiveSpace
 import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
@@ -240,14 +239,18 @@ internal fun DeskMenuDivider() {
     Box(Modifier.padding(vertical = 4.dp, horizontal = 8.dp).fillMaxWidth().height(1.dp).background(Am.HomeLine))
 }
 
-internal fun Modifier.onSecondaryPress(onPress: (androidx.compose.ui.geometry.Offset) -> Unit): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope {
-        while (true) {
-            val event = awaitPointerEvent()
-            if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
-                val change = event.changes.first()
-                onPress(change.position)
-                change.consume()
+@Composable
+internal fun Modifier.onSecondaryPress(onPress: (androidx.compose.ui.geometry.Offset) -> Unit): Modifier {
+    val press by rememberUpdatedState(onPress)
+    return pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.type == PointerEventType.Press && event.buttons.isSecondaryPressed) {
+                    val change = event.changes.first()
+                    press(change.position)
+                    change.consume()
+                }
             }
         }
     }
@@ -282,18 +285,6 @@ internal fun <T> DeskDropdown(
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun DeskSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(8.dp)).deskPress(8.dp)
-            .clickable { onChange(!checked) }.padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, Modifier.weight(1f), color = Am.HomeInk, fontSize = 14.sp)
-        ThinSwitch(checked, enabled = true, offTrack = Am.SwitchOff, onTrack = Am.HomeAccent.copy(alpha = 0.5f), onThumb = Am.HomeAccent, onChange = onChange)
     }
 }
 

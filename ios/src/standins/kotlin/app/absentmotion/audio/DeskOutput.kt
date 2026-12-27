@@ -1,6 +1,6 @@
 package app.absentmotion.audio
 
-internal class DeskOutput {
+class DeskOutput {
     @Volatile private var line: IosAudioOut? = null
     @Volatile private var accepting = false
     var written = 0L
@@ -11,6 +11,7 @@ internal class DeskOutput {
         opened.stop()
         written = opened.played
         accepting = opened.start()
+        check(accepting) { "The audio output did not start" }
     }
 
     fun write(block: FloatArray, frames: Int): Boolean {
@@ -43,7 +44,7 @@ internal class DeskOutput {
 
         @Volatile var capture: ((FloatArray, Int) -> Unit)? = null
 
-        fun latencyNs(): Long = -1L
+        fun latencyNs(): Long = IosAudioOut.latencyNs()
 
         val nativeRate: Int = 48_000
 
@@ -51,7 +52,7 @@ internal class DeskOutput {
     }
 }
 
-internal class DeskClock(private val startMs: Double, private val rate: Int) {
+class DeskClock(private val startMs: Double, private val rate: Int) {
     private val leads = DoubleArray(WINDOW)
     private var seen = 0
     private var skipped = 0

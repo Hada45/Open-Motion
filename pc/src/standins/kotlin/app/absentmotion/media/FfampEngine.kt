@@ -69,7 +69,7 @@ internal object FfampNative {
     external fun times(path: String, decoded: Boolean, from: Double): DoubleArray?
     external fun compress(input: String, output: String, startUs: Long, endUs: Long, width: Int, height: Int, fps: Int, bitrate: Int, sound: Int, soundBitrate: Int, software: Boolean, proxy: Boolean, progress: FfampProgress): String?
     external fun trim(input: String, output: String, startUs: Long, endUs: Long, progress: FfampProgress): String?
-    external fun extractAudio(input: String, output: String, how: Int, bitrate: Int, progress: FfampProgress): String?
+    external fun extractAudio(input: String, output: String, how: Int, bitrate: Int, track: Int = -1, startUs: Long = 0, progress: FfampProgress): String?
     external fun reverse(input: String, output: String, startUs: Long, endUs: Long, progress: FfampProgress): DoubleArray?
     external fun gifVideo(input: String, colour: String, matte: String, progress: FfampProgress): DoubleArray?
     external fun join(inputs: Array<String>, output: String, copy: Boolean, width: Int, height: Int, fps: Int, bitrate: Int, soundBitrate: Int, progress: FfampProgress): String?
@@ -531,6 +531,7 @@ object FfampEngine : MediaEngine {
             AudioFormat.Wav16 -> 0 to null
             AudioFormat.Wav24 -> 1 to null
             AudioFormat.Flac -> 2 to null
+            AudioFormat.Flac24 -> 6 to null
             AudioFormat.M4a -> 3 to null
             AudioFormat.Ogg -> 4 to ("libopus" to AudioCodec.Opus.label)
             AudioFormat.Mp3 -> 5 to ("libmp3lame" to "MP3")
@@ -579,10 +580,16 @@ object FfampEngine : MediaEngine {
 
     override fun extractAudio(input: File, job: AudioJob, durationUs: Long, out: File, progress: (Float) -> Unit, alive: () -> Boolean) {
         if (job.mp3 && "libmp3lame" !in listed) throw ExportError(txt(R.string.export_support_no_encoder, "MP3"))
-        val problem = FfampNative.extractAudio(input.path, out.path, if (job.copy) 1 else if (job.mp3) 3 else 2, job.kbps * 1000) {
+        val (index, startUs) = if (job.track < 0) -1 to 0L else DeskProbe.of(input).let { probe ->
+            val sound = probe.streams.filter { it.type == "audio" }.getOrNull(job.track) ?: throw ExportError(txt(R.string.tools_no_sound))
+            sound.index to probe.shiftUs(sound)
+        }
+        fun write(how: Int) = FfampNative.extractAudio(input.path, out.path, how, job.kbps * 1000, index, startUs) {
             progress(it.toFloat().coerceIn(0f, 0.99f))
             alive()
         }
+        var problem = write(if (job.copy) 1 else if (job.mp3) 3 else 2)
+        if (problem != null && job.copy && index >= 0 && alive()) problem = write(2)
         told(problem, { ExportError(txt(R.string.tools_engine_stopped)) }, alive)
     }
 

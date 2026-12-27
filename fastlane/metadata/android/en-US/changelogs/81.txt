@@ -1,0 +1,10 @@
+Edit on your phone what is open on your computer.
+New: Tracks timeline, clips share a line.
+New: Photoshop, Lottie and Final Cut imports.
+New: Audio React and Audio Spectrum follow the sound.
+New: 2D Bones bend a picture like a puppet.
+New: Auto reframe, 3D view, voice and music splitter.
+Recently deleted keeps projects for 30 days.
+Exports use less memory.
+Fix: boxes and crashes on phones with a faulty graphics driver.
+Fix: effects stay in place when zooming and exporting larger.

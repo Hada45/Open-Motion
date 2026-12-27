@@ -29,9 +29,9 @@ class MoveEffectsTest {
 
     @Test fun theMoveCategoryHoldsTheMotionEffects() {
         val moves = catalog.listed("move").map { it.key }.toSet()
-        assertEquals(setOf("autoshake", "randomdisplace", "randomjitter", "oscillate", "swing", "spin", "pulsesize",
-            "stretchaxis", "offset", "rastertransform", "movealongpath", "scaleassist", "facetrack", "objecttrack", "stabilizer", "beatzoom", "beatshake", "beatrotate"), moves)
-        assertEquals(setOf("stretchaxis", "offset", "rastertransform", "beatzoom", "beatshake", "beatrotate"), catalog.listed("move").filterNot { it.native && it.sksl == null }.map { it.key }.toSet())
+        assertEquals(setOf("autoshake", "quickshake", "randomdisplace", "randomjitter", "oscillate", "swing", "spin", "pulsesize",
+            "stretchaxis", "offset", "rastertransform", "movealongpath", "scaleassist", "facetrack", "objecttrack", "stabilizer", "audioreact", "beatzoom", "beatshake", "beatrotate"), moves)
+        assertEquals(setOf("quickshake", "stretchaxis", "offset", "rastertransform", "beatzoom", "beatshake", "beatrotate"), catalog.listed("move").filterNot { it.native && it.sksl == null }.map { it.key }.toSet())
         assertEquals("Move/Transform", EffectCatalog.Categories["move"])
     }
 
@@ -53,7 +53,7 @@ class MoveEffectsTest {
         assertEquals(listOf(row("Magnitude", "float", "50.000000", "0.0..2000.0"), row("Frequency", "float", "2.000000", "0.0..16.0", "Hz"),
             row("Evolution", "float", "0.000000", "0.0..2000.0"), row("Seed", "float", "0.000000", "0.0..5.0"), row("Angle", "angle", "45.000000", "-3600.0..3600.0"),
             row("Slack", "float", "0.250000", "0.0..1.0", "%"), row("Z Shake", "float", "0.000000", "0.0..2000.0"),
-            row("Pattern", "choice", "1.000000", "Classic/Standard"), row("Style", "choice", "0.000000", "Classic/Standard")), params("autoshake"))
+            row("Pattern", "choice", "1.000000", "Classic/Standard"), row("Style", "choice", "0.000000", "Classic/Standard"), row("Style", "choice", "0.000000", "Classic/Standard")), params("autoshake"))
         assertEquals(listOf(row("Magnitude", "float", "50.000000", "0.0..2000.0"), row("Evolution", "float", "0.000000", "0.0..2000.0"),
             row("Seed", "float", "0.000000", "0.0..5.0"), row("Scatter", "float", "0.500000", "0.0..2.0", "%"),
             row("Speed", "float", "1.000000", "0.0..50.0"), row("Style", "choice", "1.000000", "Classic/Standard")), params("randomdisplace"))
@@ -62,7 +62,7 @@ class MoveEffectsTest {
             row("Z Jitter", "float", "0.000000", "0.0..2000.0")), params("randomjitter"))
         assertEquals(listOf(row("Direction", "choice", "0.000000", "Angle/Depth/Orbit"), row("Angle", "angle", "45.000000", "-3600.0..3600.0"),
             row("Frequency", "float", "2.000000", "0.0..16.0", "Hz"), row("Magnitude", "float", "25.000000", "0.0..4000.0"), wave,
-            row("Phase", "float", "0.000000", "0.0..1000.0")), params("oscillate"))
+            row("Phase", "float", "0.000000", "0.0..1000.0"), row("Style", "choice", "0.000000", "Classic/Standard"), row("Style", "choice", "0.000000", "Classic/Standard")), params("oscillate"))
         assertEquals(listOf(row("Frequency", "float", "2.000000", "0.1..16.0", "Hz"), row("Angle 1", "angle", "-30.000000", "-3600.0..3600.0"),
             row("Angle 2", "angle", "30.000000", "-3600.0..3600.0"), row("Phase", "float", "0.000000", "0.0..2.0"), wave,
             row("Style", "choice", "0.000000", "Classic/Standard")), params("swing"))
@@ -148,7 +148,7 @@ class MoveEffectsTest {
 
     @Test fun oscillateMatchesTheGuide() {
         val oscillate = catalog.find("absent.oscillate")!!.params.associateBy { it.id }
-        assertEquals(listOf("direction", "angle", "frequency", "magnitude", "wave", "phase"), catalog.find("absent.oscillate")!!.params.map { it.id })
+        assertEquals(listOf("direction", "angle", "frequency", "magnitude", "wave", "phase", "style", "alight"), catalog.find("absent.oscillate")!!.params.map { it.id })
         assertEquals(Triple(-3600f, 3600f, 45f), oscillate.getValue("angle").range())
         assertEquals(Triple(0f, 16f, 2f), oscillate.getValue("frequency").range())
         assertEquals(Triple(0f, 4000f, 25f), oscillate.getValue("magnitude").range())

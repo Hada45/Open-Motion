@@ -1,0 +1,18 @@
+{
+  "id": "deep-fry",
+  "name": "Deep Fry",
+  "version": 1,
+  "versionName": "1.0",
+  "creator": "AbsentMotion",
+  "description": "Deep fries every layer and sound, also inside groups. Locked layers stay as they are.",
+  "logo": "logo.svg",
+  "api": 2,
+  "minVersion": 81,
+  "permissions": {"project": true},
+  "where": ["editor"],
+  "window": "panel",
+  "run": "Deep fry everything",
+  "inputs": [
+    {"id": "strength", "type": "number", "label": "Strength (%)", "min": 10, "max": 100, "step": 5, "default": 60}
+  ]
+}

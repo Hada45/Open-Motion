@@ -16,6 +16,7 @@ import app.absentmotion.export.MuxerSink
 import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.fpsText
+import app.absentmotion.platform.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -59,8 +60,8 @@ suspend fun gifVideo(context: Context, uri: Uri): GifVideo? = withContext(Dispat
         val ys = IntArray(height) { (it * summary.height / height).coerceAtMost(summary.height - 1) }
         val starts = gifStartsUs(summary.delaysMs)
         val total = summary.durationMs * 1000
-        YuvEncoder.open(colourFile, width, height, fps, (width * height * 8).coerceIn(1_500_000, 20_000_000)).use { colour ->
-            (matteFile?.let { YuvEncoder.open(it, width, height, fps, (width * height * 4).coerceIn(500_000, 6_000_000)) }).use { matte ->
+        fun encode(gentle: Boolean) = YuvEncoder.open(colourFile, width, height, fps, (width * height * 8).coerceIn(1_500_000, 40_000_000) / (if (gentle) 2 else 1), gentle).use { colour ->
+            (matteFile?.let { YuvEncoder.open(it, width, height, fps, (width * height * 4).coerceIn(500_000, 6_000_000), gentle) }).use { matte ->
                 var index = 0
                 open().use { stream ->
                     GifDecoder(stream).read { canvas, _ ->
@@ -79,6 +80,10 @@ suspend fun gifVideo(context: Context, uri: Uri): GifVideo? = withContext(Dispat
                 matte?.finish()
             }
         }
+        try { encode(false) } catch (e: LostPictures) {
+            Log.w("AMGif", "${e.message}, trying again with gentler settings")
+            encode(true)
+        }
         coroutineContext.ensureActive()
         val title = runCatching { resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }
             .getOrNull() ?: uri.lastPathSegment ?: "GIF"
@@ -93,19 +98,22 @@ suspend fun gifVideo(context: Context, uri: Uri): GifVideo? = withContext(Dispat
     }
 }
 
+private fun java.nio.ByteBuffer.row(at: Int, line: ByteArray, step: Int) {
+    if (step == 1) { position(at); put(line) } else for (i in line.indices) put(at + i * step, line[i])
+}
+
 private fun Image.fillColour(canvas: IntArray, stride: Int, xs: IntArray, ys: IntArray) {
     val (yPlane, uPlane, vPlane) = planes
-    val y = yPlane.buffer
+    val y = yPlane.buffer.duplicate()
+    val line = ByteArray(xs.size)
     for (row in ys.indices) {
         val base = row * yPlane.rowStride
         val source = ys[row] * stride
         for (col in xs.indices) {
-            val p = canvas[source + xs[col]]
-            val r = if (p ushr 24 == 0) 0 else p shr 16 and 255
-            val g = if (p ushr 24 == 0) 0 else p shr 8 and 255
-            val b = if (p ushr 24 == 0) 0 else p and 255
-            y.put(base + col * yPlane.pixelStride, (((47 * r + 157 * g + 16 * b + 128) shr 8) + 16).toByte())
+            val p = canvas[source + xs[col]].let { if (it ushr 24 == 0) 0 else it }
+            line[col] = (((47 * (p shr 16 and 255) + 157 * (p shr 8 and 255) + 16 * (p and 255) + 128) shr 8) + 16).toByte()
         }
+        y.row(base, line, yPlane.pixelStride)
     }
     val u = uPlane.buffer
     val v = vPlane.buffer
@@ -127,11 +135,13 @@ private fun Image.fillColour(canvas: IntArray, stride: Int, xs: IntArray, ys: In
 
 private fun Image.fillMatte(canvas: IntArray, stride: Int, xs: IntArray, ys: IntArray) {
     val (yPlane, uPlane, vPlane) = planes
-    val y = yPlane.buffer
+    val y = yPlane.buffer.duplicate()
+    val line = ByteArray(xs.size)
     for (row in ys.indices) {
         val base = row * yPlane.rowStride
         val source = ys[row] * stride
-        for (col in xs.indices) y.put(base + col * yPlane.pixelStride, matteLuma(canvas[source + xs[col]] ushr 24).toByte())
+        for (col in xs.indices) line[col] = matteLuma(canvas[source + xs[col]] ushr 24).toByte()
+        y.row(base, line, yPlane.pixelStride)
     }
     for (plane in listOf(uPlane, vPlane)) {
         val buffer = plane.buffer
@@ -139,22 +149,31 @@ private fun Image.fillMatte(canvas: IntArray, stride: Int, xs: IntArray, ys: Int
     }
 }
 
+internal class LostPictures(given: Int, got: Int) : Exception("the encoder gave back $got of $given pictures")
+
+internal fun lostPictures(given: Int, got: Int, ended: Boolean): Boolean = given - got > if (ended) maxOf(2, given / 20) else 90
+
 internal class YuvEncoder(private val codec: MediaCodec, private val mux: Mux) : Closeable {
     private val info = MediaCodec.BufferInfo()
     private var track = -1
     private var finished = false
+    private var given = 0
+    private var got = 0
 
     fun write(pts: Long, fill: (Image) -> Unit) {
         val index = input()
         val size = codec.getInputBuffer(index)!!.capacity()
         fill(checkNotNull(codec.getInputImage(index)))
         codec.queueInputBuffer(index, 0, size, pts, 0)
+        given++
         drain(false)
+        if (lostPictures(given, got, false)) throw LostPictures(given, got)
     }
 
     fun finish() {
         codec.queueInputBuffer(input(), 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
         drain(true)
+        if (lostPictures(given, got, true)) throw LostPictures(given, got)
         finished = true
     }
 
@@ -175,7 +194,10 @@ internal class YuvEncoder(private val codec: MediaCodec, private val mux: Mux) :
             when {
                 index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> track = mux.addTrack(codec.outputFormat)
                 index >= 0 -> {
-                    if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0 && track >= 0) mux.write(track, codec.getOutputBuffer(index)!!, info)
+                    if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0 && info.size > 0 && track >= 0) {
+                        mux.write(track, codec.getOutputBuffer(index)!!, info)
+                        got++
+                    }
                     codec.releaseOutputBuffer(index, false)
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) return
                 }
@@ -196,12 +218,13 @@ internal class YuvEncoder(private val codec: MediaCodec, private val mux: Mux) :
     }
 
     companion object {
-        fun open(file: File, width: Int, height: Int, fps: Int, bitrate: Int): YuvEncoder =
-            open(Mux(MuxerSink(file.path), 1) { throw it }, width, height, fps, bitrate)
+        fun open(file: File, width: Int, height: Int, fps: Int, bitrate: Int, gentle: Boolean = false): YuvEncoder =
+            open(Mux(MuxerSink(file.path), 1) { throw it }, width, height, fps, bitrate, gentle = gentle)
 
         fun open(mux: Mux, width: Int, height: Int, fps: Int, bitrate: Int, range: Int = MediaFormat.COLOR_RANGE_LIMITED,
-                 standard: Int = MediaFormat.COLOR_STANDARD_BT709): YuvEncoder {
-            val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+                 standard: Int = MediaFormat.COLOR_STANDARD_BT709, gentle: Boolean = false): YuvEncoder {
+            fun format(steady: Boolean) = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
+                if (steady) setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
                 setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
                 setInteger(MediaFormat.KEY_FRAME_RATE, fps)
@@ -210,18 +233,26 @@ internal class YuvEncoder(private val codec: MediaCodec, private val mux: Mux) :
                 setInteger(MediaFormat.KEY_COLOR_STANDARD, standard)
                 setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
             }
-            var codec: MediaCodec? = null
-            try {
-                val name = MediaCodecList(MediaCodecList.REGULAR_CODECS).findEncoderForFormat(format) ?: error("no H.264 encoder for ${width}x$height")
-                codec = MediaCodec.createByCodecName(name)
-                codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
-                codec.start()
-                return YuvEncoder(codec, mux)
-            } catch (e: Exception) {
-                codec?.release()
-                mux.release()
-                throw e
+            val list = MediaCodecList(MediaCodecList.REGULAR_CODECS)
+            val anySpeed = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height)
+            val names = (listOf(format(false), anySpeed).mapNotNull { runCatching { list.findEncoderForFormat(it) }.getOrNull() } +
+                list.codecInfos.filter { it.isEncoder && MediaFormat.MIMETYPE_VIDEO_AVC in it.supportedTypes }.map { it.name }).distinct()
+            var trouble: Exception? = null
+            val tries = names.flatMap { name -> if (gentle || name.startsWith("OMX.qcom.", ignoreCase = true)) listOf(name to true, name to false) else listOf(name to false) }
+            for ((name, steady) in tries) {
+                var codec: MediaCodec? = null
+                try {
+                    codec = MediaCodec.createByCodecName(name)
+                    codec.configure(format(steady), null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+                    codec.start()
+                    return YuvEncoder(codec, mux)
+                } catch (e: Exception) {
+                    codec?.release()
+                    trouble = trouble ?: e
+                }
             }
+            mux.release()
+            throw IllegalStateException("no H.264 encoder for ${width}x$height", trouble)
         }
     }
 }

@@ -20,6 +20,8 @@ suspend fun extractAudioOnDesktop(uri: String, job: AudioJob, durationUs: Long, 
     MediaEngine.current.extractAudio(input, job, durationUs, out, progress) { context.isActive }
 }
 
+suspend fun extractSoundTrack(context: android.content.Context, uri: String, job: AudioJob, durationUs: Long, out: File, progress: (Float) -> Unit) = extractAudioOnDesktop(uri, job, durationUs, out, progress)
+
 suspend fun trimCopyOnDesktop(uri: String, startUs: Long, endUs: Long, out: File, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
     val input = android.net.Uri.parse(uri).toFile() ?: throw ExportError(txt(R.string.compress_unreadable))
     val context = currentCoroutineContext()

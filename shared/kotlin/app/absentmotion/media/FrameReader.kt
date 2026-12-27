@@ -27,7 +27,7 @@ internal interface DesktopFrameInput : Closeable {
     suspend fun read(wanted: List<Long>, consume: suspend (Long, Yuv) -> Unit): Int
 }
 
-internal class StopReading(val now: () -> Boolean) : kotlin.coroutines.AbstractCoroutineContextElement(StopReading) {
+internal class StopReading(val lateAt: Long = Long.MAX_VALUE, val now: () -> Boolean) : kotlin.coroutines.AbstractCoroutineContextElement(StopReading) {
     companion object Key : kotlin.coroutines.CoroutineContext.Key<StopReading>
 }
 

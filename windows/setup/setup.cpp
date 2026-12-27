@@ -766,7 +766,7 @@ bool SwapFiles(const std::wstring& root, const std::wstring& staging, const std:
     auto undo = [&](const std::wstring& rel) {
         DWORD e = GetLastError();
         Log(L"could not move " + rel + L": " + SystemMessage(e));
-        for (auto i = in.rbegin(); i != in.rend(); ++i) MoveFileExW(Long(Join(root, *i)).c_str(), Long(Join(staging, *i)).c_str(), 0);
+        for (auto i = in.rbegin(); i != in.rend(); ++i) if (!MoveFileExW(Long(Join(root, *i)).c_str(), Long(Join(staging, *i)).c_str(), 0)) DeleteFileW(Long(Join(root, *i)).c_str());
         for (auto i = aside.rbegin(); i != aside.rend(); ++i)
             if (!MoveFileExW(Long(Join(old, *i)).c_str(), Long(Join(root, *i)).c_str(), 0)) Log(L"could not put back " + *i + L": " + SystemMessage(GetLastError()));
         if (!CountFiles(old)) DeleteTree(old);
@@ -779,12 +779,23 @@ bool SwapFiles(const std::wstring& root, const std::wstring& staging, const std:
             aside.push_back(rel);
         }
     for (const std::wstring& rel : p.paths) {
-        if (!put(Join(staging, rel), Join(root, rel))) return undo(rel);
+        const std::wstring from = Join(staging, rel), to = Join(root, rel);
+        if (!put(from, to) && !CopyFileW(Long(from).c_str(), Long(to).c_str(), TRUE)) return undo(rel);
         in.push_back(rel);
     }
     Log(L"moved " + std::to_wstring(aside.size()) + L" old and " + std::to_wstring(in.size()) + L" new files one by one");
     DeleteTree(staging);
     return true;
+}
+
+bool PutInPlace(const std::wstring& root, const std::wstring& staging, const std::wstring& old, const Payload& p) {
+    if (MoveRetry(staging, root, 10000)) return true;
+    Log(L"the new folder could not be renamed: " + SystemMessage(GetLastError()));
+    if (SwapFiles(root, staging, old, p)) return true;
+    const DWORD e = GetLastError();
+    if (!CountFiles(root)) DeleteTree(root);
+    SetLastError(e);
+    return false;
 }
 
 std::wstring Lockers(const std::wstring& folder) {
@@ -1156,7 +1167,7 @@ void Associate(const Options& o) {
     for (const wchar_t* ext : kExtensions) {
         const std::wstring key = classes + ext;
         std::wstring current = ReadString(HKEY_CURRENT_USER, key.c_str(), nullptr);
-        if (current.empty() || current == id || !ClassExists(current)) SetKeyDefault(key, id);
+        if (KeyName(o.name) == L"AbsentMotion" && (current.empty() || current == id || !ClassExists(current))) SetKeyDefault(key, id);
         HKEY k = nullptr;
         if (RegCreateKeyExW(HKEY_CURRENT_USER, (key + L"\\OpenWithProgids").c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
             RegSetValueExW(k, id.c_str(), 0, REG_NONE, nullptr, 0);
@@ -1417,6 +1428,10 @@ int MatchLanguage(std::wstring tag) {
         hans = hans || parts[i] == L"hans";
     }
     if (lang == L"zh") region = hant || (!hans && (region == L"tw" || region == L"hk" || region == L"mo")) ? L"tw" : L"cn";
+    const auto among = [&](const wchar_t* list) { return !region.empty() && wcsstr(list, (L" " + region + L" ").c_str()); };
+    if (lang == L"en" && among(L" ag ai at au bb be bm bs bw bz cc ch ck cm cx cy cz de dg dk dm er es fi fj fk fm fr gb gd gg gh gi gm gs gy hk hu id ie il im in io it je jm ke ki kn"
+                               L" ky lc lr ls mg mo ms mt mu mv mw my na nf ng nl no nr nu nz pg pk pl pn pt pw ro rw sb sc sd se sg sh si sk sl ss sx sz tc tk to tt tv tz ug vc vg vu ws za zm zw ")) region = L"gb";
+    if (lang == L"pt" && among(L" ao ch cv fr gq gw lu mo mz pt st tl ")) region = L"pt";
     int plain = -1, any = -1;
     for (int i = 0; i < kLanguageCount; ++i) {
         std::wstring t = kLanguages[i].tag;
@@ -1632,7 +1647,7 @@ int Install(Options o, Shared& s, const Payload& p) {
                 Fail(Say(Id::StillInUse, {{L"name", name}}) + L" " + SystemMessage(e) + InUse(root));
             }
             s.Show(w);
-            if (aside == 1 && !MoveRetry(staging, root, 20000)) {
+            if (aside == 1 && !PutInPlace(root, staging, old, p)) {
                 DWORD e = GetLastError();
                 if (present) MoveFileExW(Long(old).c_str(), Long(root).c_str(), 0);
                 SetLastError(e);
@@ -1818,7 +1833,7 @@ int Update(const Options& o, Shared& s) {
                 }
                 moved = true;
             }
-            if (!files && !MoveRetry(staging, root, 20000)) {
+            if (!files && !PutInPlace(root, staging, old, p)) {
                 std::wstring why = SystemMessage(GetLastError());
                 if (MoveRetry(old, root, 20000)) moved = false;
                 StopWith(kPlace, L"Could not put the new version in place: " + why);

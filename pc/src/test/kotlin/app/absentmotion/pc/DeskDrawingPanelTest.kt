@@ -85,7 +85,7 @@ class DeskDrawingPanelTest {
         waitUntil(timeoutMillis = 30_000) { app.engine.frame != null }
         mainClock.advanceTimeBy(1000)
         val editor = app.editor!!
-        runOnIdle { editor.selectedId = 2; editor.editDrawing() }
+        runOnIdle { editor.settings.bigCanvas = false; editor.selectedId = 2; editor.editDrawing() }
         mainClock.advanceTimeBy(600)
         val mode = editor.drawing as FreehandMode
         runOnIdle { mode.pick(DrawTool.Pen); mode.pressure = Pressure.Off; mode.choose(BrushPreset.Classic); mode.resize(24f); mode.settings.smoothing = 0f; mode.settings.hardness = 1f; mode.recolour(0xFFFFFFFF.toInt()) }
@@ -153,6 +153,74 @@ class DeskDrawingPanelTest {
                 assertEquals(3, editor.scene.layers.size)
                 assertEquals(editor.scene.layers.last().id, editor.selectedId)
             }
+            runBlocking { app.closeEditor() }
+        }
+    }
+
+    @Test fun wideScreensStartWithTheToolsAtTheSidesUntilSomeoneChooses() {
+        val context = android.content.Context()
+        context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE).edit().remove("drawBigCanvas").apply()
+        fun fresh() = app.absentmotion.library.AppSettings(context)
+        assertTrue("computers and tablets", fresh().drawsBig(wide = true, low = false))
+        assertFalse("phones keep the panel at the bottom", fresh().drawsBig(wide = false, low = false))
+        fresh().toggleDrawsBig(wide = true, low = false)
+        assertFalse("the old panel is remembered", fresh().drawsBig(wide = true, low = false))
+        fresh().toggleDrawsBig(wide = true, low = false)
+        assertTrue(fresh().drawsBig(wide = true, low = false))
+    }
+
+    @Test fun theBiggerCanvasKeepsEveryToolAndStaysOn() {
+        for ((w, h) in listOf(430 to 900, 1280 to 800, 820 to 380)) runSkikoComposeUiTest(size = Size(w.toFloat(), h.toFloat())) {
+            val (app, mode) = open(w, h)
+            val editor = app.editor!!
+            runOnIdle { editor.settings.bigCanvas = false }
+            mainClock.advanceTimeBy(300)
+            shot("${w}x$h-big-off")
+            val low = h < 480
+            if (low) {
+                button("Bigger canvas").performClick()
+                mainClock.advanceTimeBy(500)
+                assertTrue("a low screen can go back to the panel", runOnIdle { editor.settings.lowDrawPanel })
+                shot("${w}x$h-old-panel")
+                button("Bigger canvas").performClick()
+                mainClock.advanceTimeBy(500)
+                assertFalse(runOnIdle { editor.settings.lowDrawPanel })
+            } else {
+                button("Bigger canvas").performClick()
+                mainClock.advanceTimeBy(500)
+                assertTrue(runOnIdle { editor.settings.bigCanvas })
+            }
+            shot("${w}x$h-big-on")
+            for (label in listOf("Pen", "Brush", "Fill", "Eraser", "Layers", "Mask Brush", "Eyedropper", "Undo", "Redo")) assertNotNull(label, button(label).fetchSemanticsNode())
+            val c = Offset(w * 0.45f, h * 0.45f)
+            val before = runOnIdle { editor.scene.layer(2)!!.strokes.size }
+            if (w < 700) {
+                button("Brush settings").performClick()
+                mainClock.advanceTimeBy(400)
+                shot("${w}x$h-big-settings")
+                assertTrue(onAllNodesWithText("Smoothing").fetchSemanticsNodes().isNotEmpty())
+                onAllNodes(isRoot()).onFirst().performMouseInput { moveTo(c); press(); release() }
+                mainClock.advanceTimeBy(400)
+                assertFalse("a tap on the canvas closes the panel", runOnIdle { mode.settingsOpen })
+                assertEquals("and draws nothing", before, runOnIdle { editor.scene.layer(2)!!.strokes.size })
+                runOnIdle { mode.colourOpen = true }
+                mainClock.advanceTimeBy(400)
+                shot("${w}x$h-big-colour")
+                runOnIdle { mode.colourOpen = false }
+                mainClock.advanceTimeBy(400)
+                val slider = button("Size").fetchSemanticsNode().boundsInRoot
+                onAllNodes(isRoot()).onFirst().performMouseInput { moveTo(slider.center); press(); moveTo(Offset(slider.center.x, slider.top + 12f), 60); release() }
+                mainClock.advanceTimeBy(100)
+                shot("${w}x$h-big-size")
+                assertTrue("the slider goes up to thick brushes: ${mode.width}", runOnIdle { mode.width } > 200f)
+                runOnIdle { mode.resize(20f) }
+                mainClock.advanceTimeBy(1000)
+            } else assertTrue(onAllNodesWithText("Smoothing").fetchSemanticsNodes().isNotEmpty())
+            onAllNodes(isRoot()).onFirst().performMouseInput { moveTo(c); press(); for (i in 1..8) moveTo(c + Offset(i * 6f, i * 3f), 16); release() }
+            mainClock.advanceTimeBy(400)
+            assertEquals("strokes still land", before + 1, runOnIdle { editor.scene.layer(2)!!.strokes.size })
+            shot("${w}x$h-big-stroke")
+            runOnIdle { editor.settings.bigCanvas = false }
             runBlocking { app.closeEditor() }
         }
     }

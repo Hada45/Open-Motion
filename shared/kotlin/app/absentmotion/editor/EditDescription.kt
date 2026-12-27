@@ -29,6 +29,7 @@ fun summarizeEdit(before: Scene, after: Scene, effectName: (String) -> String? =
     val removed = diff.removed
     if (added.isNotEmpty() || removed.isNotEmpty()) {
         val text = when {
+            removed.isEmpty() && diff.isCut() -> txt(R.string.timeline_split)
             removed.isEmpty() -> named(added.map { it.layer }, R.string.history_add_named, R.string.history_add_layer, R.string.history_add_layers)
             added.isEmpty() -> named(removed.map { it.layer }, R.string.history_delete_named, R.string.history_delete_layer, R.string.history_delete_layers)
             else -> txt(R.string.history_edit_layers)
@@ -117,6 +118,13 @@ private class Spotted(val path: List<Long>, val layer: Layer)
 private class Changed(val path: List<Long>, val old: Layer, val new: Layer)
 
 private class SceneDiff {
+    fun isCut() = added.all { part ->
+        changed.any {
+            part.layer.startTime - it.new.endTime in 0..1 && it.old.endTime == part.layer.endTime ||
+                it.new.startTime - part.layer.endTime in 0..1 && it.old.startTime == part.layer.startTime
+        }
+    }
+
     val added = ArrayList<Spotted>()
     val removed = ArrayList<Spotted>()
     val changed = ArrayList<Changed>()

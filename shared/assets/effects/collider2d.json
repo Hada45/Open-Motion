@@ -9,7 +9,7 @@
  "category": "other",
  "since": "5.6.2",
  "native": true,
- "description": "An invisible wall for the Sprite Controller and Text Physics. Add it to any layer, a null layer works well, and pick a square, triangle or circle with its own width and height; it also moves, turns and scales with the layer. The outline shows only while the layer is selected or the controller is open, and the collider never changes how the layer looks or exports.",
+ "description": "An invisible wall for the Sprite Controller and Text Physics. Add it to any layer, a null layer works well, and pick a square, triangle or circle with its own width and height; drag the dots on its outline to size it, or turn on Fit to Layer to follow the shape of the layer or the solid part of its picture. It also moves, turns and scales with the layer. The outline shows only while the layer is selected or the controller is open, and the collider never changes how the layer looks or exports.",
  "params": [
   {
    "id": "shape",
@@ -39,6 +39,12 @@
    "min": 1,
    "max": 20000,
    "step": 1
+  },
+  {
+   "id": "fit",
+   "label": "Fit to Layer",
+   "type": "switch",
+   "default": false
   }
  ]
 }

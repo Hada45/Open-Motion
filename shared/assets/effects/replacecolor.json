@@ -74,7 +74,22 @@
     "RGB",
     "Chroma"
    ]
+  },
+  {
+   "id": "alight",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "alight": [
+     2
+    ]
+   }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 source;\nlayout(color) uniform half4 target;\nuniform float tolerance;\nuniform float softness;\nuniform float choke;\nuniform float alpha;\nuniform float lockLuminance;\nuniform float match;\nfloat luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\nfloat2 chroma(float3 c) { return float2(dot(c, float3(0.596, -0.274, -0.322)), dot(c, float3(0.211, -0.523, 0.312))); }\nhalf4 main(float2 coord) {\n    half4 src = image.eval(coord);\n    if (src.a <= 0.0) return src;\n    float3 rgb = float3(src.rgb) / float(src.a);\n    float d = (match > 0.5 ? distance(chroma(rgb), chroma(float3(source.rgb))) : distance(rgb, float3(source.rgb))) * choke;\n    float keep = 1.0 - smoothstep(tolerance * 0.4, tolerance * 0.4 + softness * 0.5 + 0.0001, d);\n    float light = lockLuminance > 0.5 ? luma(rgb) - luma(float3(source.rgb)) : 0.0;\n    float3 swapped = clamp(float3(target.rgb) + light, 0.0, 1.0);\n    if (match > 0.5 && lockLuminance > 0.5) {\n        swapped = clamp(mix(rgb, float3(target.rgb) + dot(rgb - float3(source.rgb), float3(0.299, 0.587, 0.114)), keep), 0.0, 1.0);\n        keep = 1.0;\n    }\n    return half4(half3(mix(rgb, swapped, keep * float(target.a) * clamp(alpha, 0.0, 1.0))) * src.a, src.a);\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nlayout(color) uniform half4 source;\nlayout(color) uniform half4 target;\nuniform float tolerance;\nuniform float softness;\nuniform float choke;\nuniform float alpha;\nuniform float lockLuminance;\nuniform float match;\nuniform float alight;\nfloat luma(float3 c) { return dot(c, float3(0.2126, 0.7152, 0.0722)); }\nfloat2 chroma(float3 c) { return float2(dot(c, float3(0.596, -0.274, -0.322)), dot(c, float3(0.211, -0.523, 0.312))); }\nhalf4 main(float2 coord) {\n    half4 src = image.eval(coord);\n    if (src.a <= 0.0) return src;\n    float3 rgb = float3(src.rgb) / float(src.a);\n    if (match > 0.5 && alight > 0.5) {\n        float3 off = rgb - float3(source.rgb);\n        float3 bright = float3(0.299, 0.587, 0.114);\n        float far = length(float3(0.15 * dot(off, bright), chroma(off)));\n        float part = (1.0 - smoothstep(0.25 * max(tolerance - softness, 0.0), 0.25 * (tolerance + softness) + 0.0001, far)) * float(target.a) * clamp(alpha, 0.0, 1.0);\n        float3 way = lockLuminance > 0.5 ? float3(target.rgb) + dot(rgb - float3(target.rgb), bright) - rgb : float3(target.rgb) - float3(source.rgb);\n        return half4(half3(clamp(rgb + way * part, 0.0, 1.0)) * src.a, src.a);\n    }\n    float d = (match > 0.5 ? distance(chroma(rgb), chroma(float3(source.rgb))) : distance(rgb, float3(source.rgb))) * choke;\n    float keep = 1.0 - smoothstep(tolerance * 0.4, tolerance * 0.4 + softness * 0.5 + 0.0001, d);\n    float light = lockLuminance > 0.5 ? luma(rgb) - luma(float3(source.rgb)) : 0.0;\n    float3 swapped = clamp(float3(target.rgb) + light, 0.0, 1.0);\n    if (match > 0.5 && lockLuminance > 0.5) {\n        swapped = clamp(mix(rgb, float3(target.rgb) + dot(rgb - float3(source.rgb), float3(0.299, 0.587, 0.114)), keep), 0.0, 1.0);\n        keep = 1.0;\n    }\n    return half4(half3(mix(rgb, swapped, keep * float(target.a) * clamp(alpha, 0.0, 1.0))) * src.a, src.a);\n}\n"
 }

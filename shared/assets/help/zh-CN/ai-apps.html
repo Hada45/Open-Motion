@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="zh-CN" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI应用（MCP） | AbsentMotion</title><meta name="description" content="让电脑上的AI应用通过MCP编辑你的项目。仅限Windows、Mac和Linux。"><meta name="color-scheme" content="light dark"><link rel="stylesheet" href="../assets/site.css"></head><body class="app" data-page="guide"><header class="top appbar"><nav class="main" aria-label="帮助"><a href="index.html">目录</a><a href="effects/index.html">特效</a></nav></header><div class="wrap"><main id="main"><h1>AI应用（MCP）</h1><p class="lead">让电脑上的AI应用通过MCP编辑你的项目。仅限Windows、Mac和Linux。</p><details class="toc"><summary>本页内容</summary><ul><li><a href="#turn-it-on">开启</a></li><li><a href="#what-it-can-do">可执行的操作</a></li><li><a href="#good-to-know">须知</a></li></ul></details><p>Windows、Mac和Linux版AbsentMotion可以被支持MCP的AI应用使用，例如添加文字、设置关键帧和特效、查看某一帧、导出视频。默认关闭，手机和平板应用中没有。</p>
+<h2 id="turn-it-on">开启</h2>
+<ol><li>打开<strong>设置</strong>，再进入<strong>播放</strong>页面。在底部开启<strong>允许AI应用编辑项目（MCP）</strong>。</li><li>点按<strong>复制配置</strong>，粘贴到AI应用的MCP设置中。那是一小段文本，写明AbsentMotion程序和参数<code>--mcp</code>。</li></ol>
+<p>AI应用会自行启动不带窗口的AbsentMotion，只通过该程序与它通信。没有任何端口在网络上监听，也不向任何地方发送内容。关掉开关即可停用：AI应用仍能连接，但每个请求只会答复在哪里重新开启。</p>
+<h2 id="what-it-can-do">可执行的操作</h2>
+<ul><li>列出项目，读取项目及其图层，读取单个图层的全部信息。</li><li>新建项目，添加文本、形状、图片、视频、声音和空图层，修改、复制、分割和删除图层。</li><li>设置带缓动的关键帧，添加特效并更改其设置，添加标记。</li><li>用真实引擎绘制一帧并查看。</li><li>撤销，连接期间每个项目最多50步。</li><li>将视频导出到常用导出文件夹。</li></ul>
+<p>图片、视频和声音用电脑上的完整路径指定，并复制到项目中，就像在编辑器中添加一样。</p>
+<h2 id="good-to-know">须知</h2>
+<ul><li>在AbsentMotion窗口中打开着的项目无法被AI应用修改。请先关闭。AI应用仍可读取它。</li><li>更改会立即保存到项目中，项目列表及其缩略图随之更新。</li></ul><nav class="pager" aria-label="上一页和下一页"><a rel="prev" href="projects.html">&larr; 项目、备份与导入</a><a rel="next" href="troubleshooting.html">故障排除和常见问题 &rarr;</a></nav></main></div></body></html>

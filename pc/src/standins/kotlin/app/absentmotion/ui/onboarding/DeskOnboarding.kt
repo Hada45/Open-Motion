@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
@@ -61,8 +63,8 @@ fun DeskOnboarding(settings: AppSettings, first: FirstRun, onDone: () -> Unit) {
     DeskBack.Handler(step == OnboardingStep.Check || step == OnboardingStep.Look && settings.onboarding < ONBOARDING_DONE) {
         step = if (step == OnboardingStep.Check) OnboardingStep.Look else OnboardingStep.Language
     }
-    Box(Modifier.fillMaxSize().background(Am.HomeBg), Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 760.dp).fillMaxSize().padding(horizontal = 32.dp, vertical = 36.dp)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Am.HomeBg)) { val large = (maxWidth / 2).coerceIn(760.dp, 960.dp); StepSwap(step) {
+        Column(Modifier.align(Alignment.TopCenter).widthIn(max = if (step == OnboardingStep.Look) large else 760.dp).fillMaxSize().padding(horizontal = 32.dp, vertical = 36.dp)) {
             when (step) {
                 OnboardingStep.Language -> {
                     Text(stringResource(R.string.desk_welcome_title), color = Am.Navy, fontSize = 30.sp, fontWeight = FontWeight.Bold)
@@ -81,8 +83,18 @@ fun DeskOnboarding(settings: AppSettings, first: FirstRun, onDone: () -> Unit) {
                         }, primary = true, minWidth = 140.dp, height = 40.dp)
                     }
                 }
-                OnboardingStep.Look -> LookStep(settings) {
-                    if (settings.onboarding >= ONBOARDING_DONE) onDone() else step = OnboardingStep.Check
+                OnboardingStep.Look -> {
+                    Spacer(Modifier.weight(1f))
+                    Text(stringResource(R.string.theme_select), color = Am.Navy, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    LookChoices(settings, modifier = Modifier.padding(top = 28.dp))
+                    Row(Modifier.fillMaxWidth().padding(top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.onboarding_language_later), Modifier.weight(1f), color = Am.HomeMid, fontSize = 13.sp)
+                        DeskButton(stringResource(R.string.action_continue), {
+                            settings.lookChosen = true
+                            if (settings.onboarding >= ONBOARDING_DONE) onDone() else step = OnboardingStep.Check
+                        }, primary = true, minWidth = 140.dp, height = 40.dp)
+                    }
+                    Spacer(Modifier.weight(1.4f))
                 }
                 OnboardingStep.Check -> {
                     var updates by remember { mutableStateOf(settings.checkUpdates) }
@@ -110,7 +122,7 @@ fun DeskOnboarding(settings: AppSettings, first: FirstRun, onDone: () -> Unit) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable

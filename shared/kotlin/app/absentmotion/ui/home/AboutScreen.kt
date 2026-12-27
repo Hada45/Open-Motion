@@ -64,6 +64,8 @@ import app.absentmotion.ui.HoldName
 internal const val HOME_PAGE ="https://github.com/Comett1225/AbsentMotion"
 internal val UPDATE_HOME = if (app.absentmotion.BuildConfig.TESTER) "$HOME_PAGE-Testing" else HOME_PAGE
 internal const val WEBSITE = "https://absentmotion.com/"
+internal const val TIKTOK = "https://www.tiktok.com/@absentmotionapp"
+internal const val YOUTUBE = "https://www.youtube.com/@absentmotion"
 
 internal const val LICENCES_ASSET = "licenses.txt"
 
@@ -84,7 +86,7 @@ fun AboutScreen(settings: app.absentmotion.library.AppSettings, onClose: () -> U
 }
 
 @Composable
-private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: () -> Unit) {
+internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: () -> Unit) {
     val version = appVersion()
     val context = LocalContext.current
     val notes = remember { WhatsNewNotes.currentName(context) }
@@ -139,6 +141,11 @@ private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: (
             Spacer(Modifier.height(16.dp))
             Link(stringResource(R.string.about_website), WEBSITE)
             Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                BrandButton("TikTok", HomeIcons.TikTok, androidx.compose.ui.graphics.Color.Black, TIKTOK, Modifier.weight(1f))
+                BrandButton("YouTube", HomeIcons.YouTube, YouTubeRed, YOUTUBE, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(24.dp))
         }
         }
     }
@@ -147,19 +154,23 @@ private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: (
 private val RowShape = RoundedCornerShape(7.dp)
 
 private val DiscordBlue = androidx.compose.ui.graphics.Color(0xFF5865F2)
+private val YouTubeRed = androidx.compose.ui.graphics.Color(0xFFE60000)
 
 @Composable
-internal fun DiscordButton(modifier: Modifier = Modifier) {
+internal fun DiscordButton(modifier: Modifier = Modifier) =
+    BrandButton(stringResource(R.string.join_discord), HomeIcons.Discord, DiscordBlue, rememberReportLinks().discord, modifier.fillMaxWidth())
+
+@Composable
+private fun BrandButton(label: String, icon: ImageVector, color: androidx.compose.ui.graphics.Color, url: String, modifier: Modifier) {
     val links = LocalUriHandler.current
-    val found = rememberReportLinks()
     Row(
-        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(DiscordBlue)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) { runCatching { links.openUri(found.discord) } }.padding(horizontal = 16.dp),
+        modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).background(color)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { runCatching { links.openUri(url) } }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Icon(HomeIcons.Discord, null, Modifier.size(26.dp), tint = androidx.compose.ui.graphics.Color.White)
+        Icon(icon, null, Modifier.size(26.dp), tint = androidx.compose.ui.graphics.Color.White)
         Spacer(Modifier.size(10.dp))
-        Text(stringResource(R.string.join_discord), color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 

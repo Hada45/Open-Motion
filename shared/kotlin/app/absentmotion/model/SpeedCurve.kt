@@ -27,7 +27,21 @@ fun rulerTick(speed: Float): Int = SpeedTicks.indices.minBy { abs(SpeedTicks[it]
 
 fun tickSpeed(tick: Int): Float = SpeedTicks[(tick - 1).coerceIn(SpeedTicks.indices)]
 
-fun steppedSpeed(value: Float): Float = ((value * 20).roundToInt() / 20f).coerceIn(SLOWEST_SPEED, FASTEST_SPEED)
+fun rulerPosition(speed: Float): Float {
+    val under = SpeedTicks.indexOfLast { it <= speed }
+    if (under < 0) return 1f
+    if (under == SpeedTicks.lastIndex) return SpeedTicks.size.toFloat()
+    return under + 1 + (speed - SpeedTicks[under]) / (SpeedTicks[under + 1] - SpeedTicks[under])
+}
+
+fun positionSpeed(position: Float): Float {
+    val under = position.toInt()
+    return steppedSpeed(tickSpeed(under) + (tickSpeed(under + 1) - tickSpeed(under)) * (position - under))
+}
+
+fun steppedSpeed(value: Float): Float = ((value * 100).roundToInt() / 100f).coerceIn(SLOWEST_SPEED, FASTEST_SPEED)
+
+fun draggedSpeed(value: Float): Float = ((value * 20).roundToInt() / 20f).coerceIn(SLOWEST_SPEED, FASTEST_SPEED)
 
 fun curveHeight(speed: Float): Float = ln(speed.coerceIn(CURVE_SLOWEST, CURVE_FASTEST) / CURVE_SLOWEST) / ln(CURVE_FASTEST / CURVE_SLOWEST)
 
@@ -116,6 +130,9 @@ fun Layer.withSpeedCurve(points: List<CurvePoint>?): Layer {
     val keys = points.mapIndexed { i, p -> Keyframe(((span.start + p.u * length) * 1e6).toFloat(), speedText(p.speed), p.ease.takeIf { i > 0 }) }
     return withVideoSpeedMap(XmlNode("speedMap").withKeyframes(keys))
 }
+
+val Layer.shapedByCurve: Boolean
+    get() = node.child("speedMap")?.keyframes.orEmpty().let { keys -> keys.size > 1 && keys.drop(1).all { it.e == RAMP_EASE } }
 
 fun Layer.lengthWithCurve(points: List<CurvePoint>?): Int = withSpeedCurve(points).let { it.endTime - it.startTime }
 

@@ -9,7 +9,7 @@ case "$SDK" in
     *) echo "usage: ios/build.sh [iphonesimulator|iphoneos] [Debug|Release]" >&2; exit 2 ;;
 esac
 OUT="${AM_IOS_OUT:-$HERE/build}"
-: "${AM_SKIA_LIBS:?set AM_SKIA_LIBS to the Skia out folder built for $SDK (see ios/SPIKE.md)}"
+: "${AM_SKIA_LIBS:?set AM_SKIA_LIBS to the Skia out folder built for $SDK (see ios/README.md)}"
 AM_IOS_OUT="$OUT/native" sh "$HERE/native/build.sh" "$SDK"
 set -- -PamNativeOut="$OUT/native"
 [ -n "${AM_VERSION_NAME:-}" ] && set -- "$@" "-PamVersionName=$AM_VERSION_NAME"

@@ -1,0 +1,68 @@
+{
+ "id": "flagwave",
+ "name": "Flag Wave",
+ "aliases": [
+  "Cloth",
+  "Waving Flag"
+ ],
+ "category": "distort",
+ "since": "6.0.0",
+ "description": "Waves the layer like cloth in the wind, with soft light and shade on the folds. Angle sets the direction the flag flies, Pinned Side holds the edge it hangs from.",
+ "params": [
+  {
+   "id": "amount",
+   "label": "Amount",
+   "type": "float",
+   "default": 6,
+   "min": 0,
+   "max": 40,
+   "step": 0.1
+  },
+  {
+   "id": "waves",
+   "label": "Waves",
+   "type": "float",
+   "default": 2.5,
+   "min": 0.2,
+   "max": 12,
+   "step": 0.05
+  },
+  {
+   "id": "speed",
+   "label": "Speed",
+   "type": "float",
+   "default": 0.6,
+   "min": -4,
+   "max": 4,
+   "step": 0.01
+  },
+  {
+   "id": "angle",
+   "label": "Angle",
+   "type": "angle",
+   "default": 0,
+   "min": -360,
+   "max": 360,
+   "step": 1
+  },
+  {
+   "id": "pin",
+   "label": "Pinned Side",
+   "type": "float",
+   "default": 0.8,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  },
+  {
+   "id": "shading",
+   "label": "Shading",
+   "type": "float",
+   "default": 0.6,
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float4 screen;\nuniform float time;\nuniform float amount;\nuniform float waves;\nuniform float speed;\nuniform float angle;\nuniform float pin;\nuniform float shading;\nfloat hgt(float u, float v, float k, float ph, float amp, float pin) {\n    float pf = mix(1.0, smoothstep(0.0, 0.85, u), pin);\n    float w = sin(k * u - ph + 1.4 * v) + 0.25 * sin(2.3 * k * u - 1.7 * ph - 2.0 * v + 1.0) + 0.1 * sin(3.7 * k * u - 0.6 * ph + 4.0 * v);\n    return amp * pf * w * 0.75;\n}\nhalf4 main(float2 coord) {\n    float a = radians(angle);\n    float2 dir = float2(cos(a), sin(a));\n    float2 nrm = float2(-dir.y, dir.x);\n    float len = max(abs(size.x * dir.x) + abs(size.y * dir.y), 1.0);\n    float wid = max(abs(size.x * nrm.x) + abs(size.y * nrm.y), 1.0);\n    float k = 6.2831853 * waves;\n    float amp = min(amount * 0.01 * min(size.x, size.y), 0.65 * len / k);\n    float ph = 6.2831853 * time * speed;\n    float2 q = coord - size * 0.5;\n    float u = dot(q, dir) / len + 0.5;\n    float v = dot(q, nrm) / wid;\n    float h = hgt(u, v, k, ph, amp, pin);\n    float e = 0.004;\n    float slope = (hgt(u + e, v, k, ph, amp, pin) - hgt(u - e, v, k, ph, amp, pin)) / (2.0 * e * len);\n    half4 c = image.eval(coord - nrm * h);\n    float l = clamp(slope * 1.6, -1.0, 1.0);\n    float shade = 1.0 + shading * 0.42 * l;\n    float spec = shading * 0.16 * pow(max(l, 0.0), 3.0);\n    half3 rgb = c.rgb * half(shade) + half3(half(spec)) * c.a;\n    return half4(min(rgb, half3(c.a)), c.a);\n}"
+}

@@ -57,5 +57,6 @@ internal fun EdgePanel(state: EditorState, layer: Layer, modifier: Modifier = Mo
             val changed = edge != MatteEdge()
             DialogPill(stringResource(R.string.cutout_edge_reset), Modifier.padding(start = 8.dp), primary = false, enabled = changed, editor = true) { set(MatteEdge(), null) }
         }
+        DialogPill(stringResource(R.string.cutout_fix), Modifier.padding(top = 10.dp).fillMaxWidth(), primary = false, editor = true) { state.fixCutout(id) }
     }
 }

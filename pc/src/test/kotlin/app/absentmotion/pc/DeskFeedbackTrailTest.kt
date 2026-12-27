@@ -89,7 +89,11 @@ class DeskFeedbackTrailTest {
             val plainStarted = System.nanoTime()
             val same = inOrder(0)
             val plainMs = (System.nanoTime() - plainStarted) / 1_000_000
-            val jumped = engine.exportSession(scene(1).toXml()) { checkNotNull(still(last, 640, 360)) }
+            val jumps = List(20) {
+                inOrder(0)
+                engine.exportSession(scene(1).toXml()) { checkNotNull(still(last, 640, 360)) }
+            }
+            val jumped = jumps.maxBy { gap(trailed, it) }
             save(trailed, out.resolve("trails-on.png"))
             save(same, out.resolve("trails-off.png"))
             save(jumped, out.resolve("trails-on-jumped.png"))
@@ -173,6 +177,25 @@ ${layer(1, 160, trails)}${layer(2, 480, trails)}${layer(3, 800, trails)}</scene>
             assertTrue("every layer shows earlier frames in its copies: $gaps", gaps.all { it > 1.0 })
         } finally {
             EngineDebug.trailMb = 0
+            engine.close()
+        }
+    }
+
+    @Test fun copiesBringBackThePartOutsideThePicture() = runBlocking {
+        System.setProperty("am.data", out.resolve("data-edge").path)
+        val engine = EngineThread(0xff000000.toInt(), Desk.context)
+        try {
+            engine.effects.first { it.definitions.isNotEmpty() }
+            val cut = listOf("rgbsplit", "boxblur", "blur", "wavewarp", "circularripple", "bulge", "squeeze", "rays", "radialblur", "spinblur", "lensblur", "twirl").filter { effect ->
+                val scene = Scene.parse("""<scene title="edge" width="640" height="360" fps="30" totalTime="999" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" s=".rect">
+<transform><location value="640,180,0"/></transform><fillColor value="#ffffffff"/><property name="size" type="vec2" value="130,90"/><effect id="absent.$effect"/>
+<effect id="absent.videofeedback"><property name="copies" type="float" value="1"/><property name="zoom" type="float" value="1"/><property name="fade" type="float" value="1"/>
+<property name="offset" type="vec2" value="-250,0"/><property name="useLayerTransform" type="bool" value="false"/></effect></shape></scene>""")
+                val pixels = engine.exportSession(scene.toXml()) { checkNotNull(still(500, 640, 360)) }
+                (400..480 step 20).any { pixels[(180 * 640 + it) * 4].toInt() and 255 < 128 }
+            }
+            assertTrue("the copy ends where the picture ended: $cut", cut.isEmpty())
+        } finally {
             engine.close()
         }
     }

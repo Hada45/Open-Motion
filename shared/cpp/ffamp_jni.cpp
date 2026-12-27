@@ -140,6 +140,17 @@ JNIEXPORT jstring JNICALL Java_app_absentmotion_ffamp_FfampNative_mime(JNIEnv* e
     return env->NewStringUTF(track ? android::mime(*track).c_str() : "");
 }
 
+JNIEXPORT jbyteArray JNICALL Java_app_absentmotion_ffamp_FfampNative_names(JNIEnv* env, jobject, jlong h, jint t) {
+    const Track* track = trackOf(h, t);
+    if (!track) return nullptr;
+    const std::string format = opened(h)->reader->format();
+    const bool english = track->language.empty() && (format == "mkv" || format == "webm");
+    const std::string both = (english ? "eng" : track->language) + "\n" + track->title;
+    jbyteArray out = env->NewByteArray(jsize(both.size()));
+    if (out) env->SetByteArrayRegion(out, 0, jsize(both.size()), reinterpret_cast<const jbyte*>(both.data()));
+    return out;
+}
+
 JNIEXPORT jlongArray JNICALL Java_app_absentmotion_ffamp_FfampNative_track(JNIEnv* env, jobject, jlong h, jint t) {
     const Track* k = trackOf(h, t);
     if (!k) return nullptr;
@@ -220,8 +231,6 @@ JNIEXPORT jlong JNICALL Java_app_absentmotion_ffamp_FfampNative_videoOpen(JNIEnv
     for (size_t i = k->samples.size(); i-- > 0;) later[i] = std::min(later[i + 1], micros(*k, k->samples[i].pts, start));
     return reinterpret_cast<jlong>(new Video{opened(h), k, std::move(soft), {}, {}, std::move(later), start});
 }
-
-JNIEXPORT jstring JNICALL Java_app_absentmotion_ffamp_FfampNative_videoName(JNIEnv* env, jobject, jlong v) { return env->NewStringUTF(reinterpret_cast<Video*>(v)->soft->name()); }
 
 JNIEXPORT jint JNICALL Java_app_absentmotion_ffamp_FfampNative_videoFeed(JNIEnv*, jobject, jlong v, jint index) {
     auto* d = reinterpret_cast<Video*>(v);

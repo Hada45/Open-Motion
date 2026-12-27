@@ -30,6 +30,19 @@ val Layer.keepPitch: Boolean get() = node["keepPitch"] == "true"
 val Layer.soundUri: String? get() = if (kind == "audio") node["src"] else mediaFill?.takeIf { it.video }?.uri
 
 internal class AudioClip(layer: Layer, val uri: String, private val track: LayerTrack? = null, durationMs: Double = Double.POSITIVE_INFINITY, val id: Long = layer.id) {
+    val layerId = layer.id
+
+    fun analysisKey(): String = buildString {
+        append(uri).append('|').append(outMs)
+        track?.parents?.forEach { (parent, fps) ->
+            append(fps).append(parent.nested?.node?.attrs)
+            parent.node.copy(children = parent.node.children.filter { it.name == "frame" || it.name == "speedMap" }).writeXml(this)
+        }
+        gainLayer.node.copy(children = gainLayer.node.children.filter {
+            it.name == "gain" || it.name == "speedMap" || it.name == AUDIO_FX_TAG
+        }).writeXml(this)
+    }
+
     val startMs = track?.startMs ?: layer.startTime
     val endMs = track?.endMs ?: (layer.endTime + 1)
     private val nestedWindow = track?.linearAudioWindow()

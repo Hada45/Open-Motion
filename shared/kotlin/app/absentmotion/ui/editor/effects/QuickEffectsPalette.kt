@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
+import app.absentmotion.model.Layer
 import app.absentmotion.ai.AiAction
 import app.absentmotion.audio.AudioFx
 import app.absentmotion.audio.FxKind
@@ -105,7 +106,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.withUiFont
 
-private sealed interface QuickEntry {
+internal sealed interface QuickEntry {
     val key: String
     val name: String
     val categoryLabel: String
@@ -157,15 +158,154 @@ internal object QuickAiRequest {
     var layerId: Long? = null
 }
 
+internal class QuickTexts(
+    val audio: Map<FxKind, String>, val voice: Map<VoicePreset, String>, val ai: Map<AiAction, String>,
+    val audioCategory: String, val voiceCategory: String, val addedCategory: String, val aiCategory: String, val otherCategory: String,
+)
+
+internal fun quickResults(catalog: EffectCatalog, query: String, model: EffectBrowserModel, multi: Boolean, layer: Layer?, texts: QuickTexts): List<QuickEntry> {
+    val recent = model.recent
+    val favourites = model.favourites
+    val audioOnly = !multi && layer?.kind == "audio"
+    val hasSound = audioOnly || (!multi && layer?.mediaFill?.video == true)
+    val blocked = if (multi) null else blockedCategory(layer)
+    val categoryNames = catalog.categories.toMap()
+    val audioCategoryName = texts.audioCategory
+    val voiceCategoryName = texts.voiceCategory
+    val addedCategoryName = texts.addedCategory
+    val aiCategoryName = texts.aiCategory
+    val otherCategoryName = texts.otherCategory
+    val audioLabels = texts.audio
+    val voiceLabels = texts.voice
+    val aiLabels = texts.ai
+    val layerAudio = layer?.audioEffects.orEmpty()
+    val recentSet = recent.toSet()
+    val out = ArrayList<QuickEntry>()
+    if (!audioOnly) {
+        fun labelFor(effect: EffectDefinition): String = when {
+            effect.isAdded -> categoryNames[effect.category] ?: addedCategoryName
+            else -> categoryNames[effect.category] ?: otherCategoryName
+        }
+        val defs = if (query.isBlank()) {
+            val seen = HashSet<String>()
+            val rec = recent.mapNotNull(catalog::find).filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }
+            val fav = favourites.mapNotNull(catalog::find).filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }.sortedBy { it.name.lowercase() }
+            val rest = catalog.definitions.filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }.sortedBy { it.name.lowercase() }
+            rec + fav + rest
+        } else {
+            catalog.search(query).filter { it.usable(blocked, layer?.kind) }
+        }
+        defs.forEach { effect ->
+            out.add(QuickEntry.Visual(effect, labelFor(effect), recent = effect.id in recentSet, favourite = effect.id in favourites))
+        }
+    }
+    if (audioOnly || (hasSound && query.isNotBlank())) {
+        AudioOrder.forEachIndexed { i, kind ->
+            val title = audioLabels[kind].orEmpty()
+            if (query.isBlank() || matchesSearch(query, title, audioCategoryName)) {
+                out.add(QuickEntry.AudioEffect(kind, title, audioCategoryName, i, layerAudio.fits(kind)))
+            }
+        }
+        VoiceOrder.filterNot { it == FxKind.Voice }.forEachIndexed { i, kind ->
+            val title = audioLabels[kind].orEmpty()
+            if (query.isBlank() || matchesSearch(query, title, voiceCategoryName, audioCategoryName)) {
+                out.add(QuickEntry.AudioEffect(kind, title, voiceCategoryName, i + 1, layerAudio.fits(kind)))
+            }
+        }
+        VoicePresets.forEachIndexed { i, preset ->
+            val title = voiceLabels[preset].orEmpty()
+            if (query.isBlank() || matchesSearch(query, title, voiceCategoryName, audioCategoryName)) {
+                val fits = layerAudio.any { it.kind == FxKind.Voice } || layerAudio.fits(FxKind.Voice)
+                out.add(QuickEntry.VoiceEffect(preset, title, voiceCategoryName, i + 2, fits))
+            }
+        }
+    }
+    if (app.absentmotion.platform.PlatformFeatures.ai && !multi && query.isNotBlank()) {
+        AiAction.entries.filter { it.offered && (!audioOnly || it.sound) }.forEach { action ->
+            val title = aiLabels[action].orEmpty()
+            if (matchesSearch(query, title, aiCategoryName, *action.aliases.toTypedArray())) {
+                out.add(QuickEntry.AiTool(action, title, aiCategoryName, action.unavailable(layer) == null))
+            }
+        }
+    }
+    return out
+}
+
+internal fun applyQuick(entry: QuickEntry, state: EditorState, model: EffectBrowserModel, multi: Boolean, context: app.absentmotion.platform.Context, close: () -> Unit): Boolean {
+    if (!entry.enabled) return false
+    when (entry) {
+        is QuickEntry.Visual -> {
+            val effect = entry.effect
+            app.absentmotion.library.CrashLogs.note("added effect ${effect.id}")
+            if (multi) {
+                val added = state.addEffectToChosen(MultiSelect.ids, skip = { !effect.usable(blockedCategory(it), it.kind) }) { target ->
+                    effect.instance(null, target.endTime - target.startTime)
+                }
+                if (added == 0) {
+                    Toast.makeText(context, context.getString(R.string.effects_paste_no_target), Toast.LENGTH_LONG).show()
+                    return false
+                }
+            } else {
+                if (state.selectedLayer == null) return false
+                state.editSelected { target -> target.addEffect(effect.instance(null, target.endTime - target.startTime)) }
+                state.easingOpen = false
+                state.volumeOpen = false
+                state.panel = EditorPanel.Effects
+                state.effectIndex = (state.selected?.effects?.size ?: 0) - 1
+                state.revealCount++
+            }
+            model.noteRecent(effect)
+        }
+        is QuickEntry.AudioEffect -> {
+            val existing = state.selected?.audioEffects ?: return false
+            if (!existing.fits(entry.kind)) return false
+            state.editSelected { it.withAudioEffects(it.audioEffects + AudioFx.of(entry.kind)) }
+            state.audioFxFocus = existing.size
+            state.easingOpen = false
+            state.panel = EditorPanel.Tools
+            state.volumeOpen = true
+            state.revealCount++
+        }
+        is QuickEntry.VoiceEffect -> {
+            state.editSelected { it.withVoicePreset(entry.preset) }
+            state.audioFxFocus = state.selected?.audioEffects?.indexOfFirst { it.kind == FxKind.Voice } ?: -1
+            state.easingOpen = false
+            state.panel = EditorPanel.Tools
+            state.volumeOpen = true
+            state.revealCount++
+        }
+        is QuickEntry.AiTool -> {
+            val id = state.selectedId ?: return false
+            if (entry.action == AiAction.Smooth) {
+                state.playing = false
+                state.smoothSlowmoLayer = id
+                close()
+                return false
+            }
+            if (entry.action == AiAction.Split) {
+                state.playing = false
+                state.splitLayer = id
+                close()
+                return false
+            }
+            QuickAiRequest.action = entry.action
+            QuickAiRequest.layerId = id
+            state.effectCategory = "ai"
+            state.effectBrowserOpen = true
+            close()
+            return false
+        }
+    }
+    return true
+}
+
 @Composable
 internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val searchFocus = remember { FocusRequester() }
     val catalog by state.engine.effects.collectAsState()
-    val history = remember(context) { context.getSharedPreferences("effects", 0) }
-    var recent by remember { mutableStateOf(history.getString("recent", "")!!.split('|').filter { it.isNotEmpty() }) }
-    val favourites = remember { history.getStringSet("favourites", emptySet())!!.toSet() }
+    val model = remember(state, context) { EffectBrowserModel(state, context) }
     var query by remember { mutableStateOf("") }
     var keepOpen by remember { mutableStateOf(false) }
     var activeIndex by remember { mutableIntStateOf(0) }
@@ -186,57 +326,9 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
         VoiceOrder.filterNot { it == FxKind.Voice }.associateWith { stringResource(it.label) }
     val voiceLabels = VoicePresets.associateWith { stringResource(it.name) }
     val layerAudio = layer?.audioEffects.orEmpty()
-    val results = remember(catalog, query, recent, favourites, blocked, audioOnly, hasSound, layerAudio, audioLabels, voiceLabels, aiLabels, layer) {
-        val recentSet = recent.toSet()
-        val out = ArrayList<QuickEntry>()
-        if (!audioOnly) {
-            fun labelFor(effect: EffectDefinition): String = when {
-                effect.isAdded -> categoryNames[effect.category] ?: addedCategoryName
-                else -> categoryNames[effect.category] ?: otherCategoryName
-            }
-            val defs = if (query.isBlank()) {
-                val seen = HashSet<String>()
-                val rec = recent.mapNotNull(catalog::find).filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }
-                val fav = favourites.mapNotNull(catalog::find).filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }.sortedBy { it.name.lowercase() }
-                val rest = catalog.definitions.filter { it.usable(blocked, layer?.kind) && seen.add(it.id) }.sortedBy { it.name.lowercase() }
-                rec + fav + rest
-            } else {
-                catalog.search(query).filter { it.usable(blocked, layer?.kind) }
-            }
-            defs.forEach { effect ->
-                out.add(QuickEntry.Visual(effect, labelFor(effect), recent = effect.id in recentSet, favourite = effect.id in favourites))
-            }
-        }
-        if (audioOnly || (hasSound && query.isNotBlank())) {
-            AudioOrder.forEachIndexed { i, kind ->
-                val title = audioLabels[kind].orEmpty()
-                if (query.isBlank() || matchesSearch(query, title, audioCategoryName)) {
-                    out.add(QuickEntry.AudioEffect(kind, title, audioCategoryName, i, layerAudio.fits(kind)))
-                }
-            }
-            VoiceOrder.filterNot { it == FxKind.Voice }.forEachIndexed { i, kind ->
-                val title = audioLabels[kind].orEmpty()
-                if (query.isBlank() || matchesSearch(query, title, voiceCategoryName, audioCategoryName)) {
-                    out.add(QuickEntry.AudioEffect(kind, title, voiceCategoryName, i + 1, layerAudio.fits(kind)))
-                }
-            }
-            VoicePresets.forEachIndexed { i, preset ->
-                val title = voiceLabels[preset].orEmpty()
-                if (query.isBlank() || matchesSearch(query, title, voiceCategoryName, audioCategoryName)) {
-                    val fits = layerAudio.any { it.kind == FxKind.Voice } || layerAudio.fits(FxKind.Voice)
-                    out.add(QuickEntry.VoiceEffect(preset, title, voiceCategoryName, i + 2, fits))
-                }
-            }
-        }
-        if (app.absentmotion.platform.PlatformFeatures.ai && !multi && query.isNotBlank()) {
-            AiAction.entries.filter { it.offered && (!audioOnly || it == AiAction.Noise) }.forEach { action ->
-                val title = aiLabels[action].orEmpty()
-                if (matchesSearch(query, title, aiCategoryName, *action.aliases.toTypedArray())) {
-                    out.add(QuickEntry.AiTool(action, title, aiCategoryName, action.unavailable(layer) == null))
-                }
-            }
-        }
-        out
+    val texts = QuickTexts(audioLabels, voiceLabels, aiLabels, audioCategoryName, voiceCategoryName, addedCategoryName, aiCategoryName, otherCategoryName)
+    val results = remember(catalog, query, model.recent, model.favourites, blocked, audioOnly, hasSound, layerAudio, audioLabels, voiceLabels, aiLabels, layer) {
+        quickResults(catalog, query, model, multi, layer, texts)
     }
 
     fun close() {
@@ -245,71 +337,7 @@ internal fun QuickEffectsPalette(state: EditorState, onDismiss: () -> Unit) {
     }
 
     fun apply(entry: QuickEntry) {
-        if (!entry.enabled) return
-        when (entry) {
-            is QuickEntry.Visual -> {
-                val effect = entry.effect
-                app.absentmotion.library.CrashLogs.note("added effect ${effect.id}")
-                if (multi) {
-                    val added = state.addEffectToChosen(MultiSelect.ids, skip = { !effect.usable(blockedCategory(it), it.kind) }) { target ->
-                        effect.instance(null, target.endTime - target.startTime)
-                    }
-                    if (added == 0) {
-                        Toast.makeText(context, context.getString(R.string.effects_paste_no_target), Toast.LENGTH_LONG).show()
-                        return
-                    }
-                } else {
-                    if (state.selectedLayer == null) return
-                    state.editSelected { target -> target.addEffect(effect.instance(null, target.endTime - target.startTime)) }
-                    state.easingOpen = false
-                    state.volumeOpen = false
-                    state.panel = EditorPanel.Effects
-                    state.effectIndex = (state.selected?.effects?.size ?: 0) - 1
-                    state.revealCount++
-                }
-                recent = (listOf(effect.id) + recent.filterNot { it == effect.id }).take(40)
-                history.edit().putString("recent", recent.joinToString("|")).apply()
-            }
-            is QuickEntry.AudioEffect -> {
-                val existing = state.selected?.audioEffects ?: return
-                if (!existing.fits(entry.kind)) return
-                state.editSelected { it.withAudioEffects(it.audioEffects + AudioFx.of(entry.kind)) }
-                state.audioFxFocus = existing.size
-                state.easingOpen = false
-                state.panel = EditorPanel.Tools
-                state.volumeOpen = true
-                state.revealCount++
-            }
-            is QuickEntry.VoiceEffect -> {
-                state.editSelected { it.withVoicePreset(entry.preset) }
-                state.audioFxFocus = state.selected?.audioEffects?.indexOfFirst { it.kind == FxKind.Voice } ?: -1
-                state.easingOpen = false
-                state.panel = EditorPanel.Tools
-                state.volumeOpen = true
-                state.revealCount++
-            }
-            is QuickEntry.AiTool -> {
-                val id = state.selectedId ?: return
-                if (entry.action == AiAction.Smooth) {
-                    state.playing = false
-                    state.smoothSlowmoLayer = id
-                    close()
-                    return
-                }
-                if (entry.action == AiAction.Split) {
-                    state.playing = false
-                    state.splitLayer = id
-                    close()
-                    return
-                }
-                QuickAiRequest.action = entry.action
-                QuickAiRequest.layerId = id
-                state.effectCategory = "ai"
-                state.effectBrowserOpen = true
-                close()
-                return
-            }
-        }
+        if (!applyQuick(entry, state, model, multi, context, ::close)) return
         if (keepOpen) {
             query = ""
             activeIndex = 0

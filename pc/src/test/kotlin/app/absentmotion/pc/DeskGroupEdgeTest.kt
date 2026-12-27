@@ -36,6 +36,40 @@ class DeskGroupEdgeTest {
         }
     }
 
+    @Test fun aBorderGoesAllAroundTheGroup() {
+        fun square(place: String) = """<shape id="11" startTime="0" endTime="1000" fillType="color" s=".rect">
+            <transform>$place</transform>
+            <property name="size" type="vec2" value="70,70"/>
+            <fillColor value="#ffff0000"/>
+        </shape>"""
+        fun group(id: Int, color: String, size: Int, inner: String, side: Int = 300, look: String = """bgcolor="#00000000"""") = """<embedScene id="$id" label="Group" startTime="0" endTime="1000">
+            <transform><location value="150,150,0"/></transform>
+            <border direction="outside"><color value="$color"/><size value="$size"/></border>
+            <scene width="$side" height="$side" fps="30" totalTime="1000" $look>$inner</scene>
+        </embedScene>"""
+        val text = """<text id="11" startTime="0" endTime="1000" fillType="color" size="170" font="googlefonts?name=GreatVibes&amp;weight=400" align="center">
+            <transform><location value="150,150,0"/></transform><fillColor value="#ffff0000"/><content>Qf</content></text>"""
+        val inside = mapOf(
+            "a tilted layer" to square("""<location value="150,150,0"/><tilt value="0,60"/>"""),
+            "a near layer" to square("""<location value="150,150,-60"/>"""),
+            "a group with a border" to group(12, "#ffff0000", 20, square("""<location value="150,150,0"/>""")),
+            "a text" to text)
+        val root = File("..").canonicalFile
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val groups = inside.mapValues { (_, inner) -> group(10, "#ffffffff", 4, inner) } + mapOf(
+                "a layer beside the background" to group(10, "#ffffffff", 4, square("""<location value="100,50,0"/>"""), 100, """bgcolor="#ff204060""""),
+                "a tilted layer in a group with a fixed resolution" to group(10, "#ffffffff", 4, inside.getValue("a tilted layer"), look = """bgcolor="#00000000" precompose="fixedResolution""""))
+            for ((name, group) in groups) {
+                engine.setScene(Scene.parse("""<scene width="300" height="300" fps="30" totalTime="1000" bgcolor="#ff000000">$group</scene>"""), null)
+                val image = engine.render(0, 300, 300)
+                val shown = (1 until 299).flatMap { y -> (1 until 299).map { it to y } }.filter { (x, y) -> red(image.getRGB(x, y)) }
+                assertTrue("$name shows ${shown.size} pixels", shown.size in 2000..60000)
+                val bare = shown.count { (x, y) -> listOf(x - 1 to y, x + 1 to y, x to y - 1, x to y + 1).any { (a, b) -> image.getRGB(a, b) and 0xffffff == 0 } }
+                assertEquals("$name has edges without a border", 0, bare)
+            }
+        }
+    }
+
     private fun filled(type: String, color: String) = """<scene width="200" height="200" fps="30" totalTime="1000" bgcolor="#ff000000">
         <embedScene id="10" label="Group" startTime="0" endTime="1000" fillType="$type">
             <transform><location value="100,100,0"/></transform>

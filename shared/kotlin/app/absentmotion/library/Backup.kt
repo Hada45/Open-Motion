@@ -41,8 +41,8 @@ object Backup {
         val (scenes, rest) = projects.partition { (name, _) -> name.count { it == '/' } == 1 && name.endsWith(".xml") }
         val templates = under("templates").filter { (name, _) -> includeMedia || name.split('/').getOrNull(2) != "media" }
         val media = if (includeMedia) under("media") + under("fonts/imported") + (ai?.let { under(it, "ai/") } ?: emptyList()) else emptyList()
-        val palettes = File(root, PaletteLibrary.FILE).takeIf { it.isFile }?.let { listOf(PaletteLibrary.FILE to it) }.orEmpty()
-        return scenes + rest + under("presets") + palettes + templates + media
+        val single = listOf(PaletteLibrary.FILE, Folders.FILE).map { it to File(root, it) }.filter { (_, file) -> file.isFile }
+        return scenes + rest + under("presets") + single + templates + media
     }
 
     fun write(root: File, out: OutputStream, includeMedia: Boolean, ai: File? = null, progress: (done: Long, total: Long) -> Unit = { _, _ -> }) =
@@ -114,6 +114,7 @@ object Backup {
         val texts = ArrayList<File>()
         val staging = File(root, "restore-staging").also { it.deleteRecursively() }
         val held = HashMap<String, Boolean>()
+        var folders: String? = null
         var added = 0
         var oldRoot = ""
         var oldAi = ""
@@ -148,6 +149,7 @@ object Backup {
         }
         fun settle(final: Boolean) {
             for ((id, text) in waiting) {
+                store.restoreTrashed(id)
                 val local = File(projects, "$id.xml")
                 if (local.exists()) {
                     if (runCatching { sameScene(local.readText(), moved(text.readText())) }.getOrDefault(false)) { unsure[id] = text; continue }
@@ -216,6 +218,10 @@ object Backup {
                 fun place(parts: List<String>, input: InputStream) {
                     if (parts.size == 1 && parts[0] == PaletteLibrary.FILE) {
                         PaletteLibrary.at(root).merge(readText(input))
+                        return
+                    }
+                    if (parts.size == 1 && parts[0] == Folders.FILE) {
+                        folders = readText(input)
                         return
                     }
                     fun known(id: String) = id.takeIf { ProjectId.matches(it) && it !in rejected }
@@ -345,6 +351,7 @@ object Backup {
                     place.walkTopDown().forEach { created += it }
                 }
                 publish()
+                folders?.let { text -> store.folders.merge(text) { id -> (renamed[id] ?: id).takeIf(store::exists) } }
             }
         } catch (t: Throwable) {
             created.asReversed().forEach { it.delete() }

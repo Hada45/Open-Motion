@@ -30,10 +30,10 @@ class KeyedBorderTest {
 
     private fun value(name: String, value: String) = XmlNode(name, mapOf("value" to value))
 
-    private fun scene(uri: String, extra: List<XmlNode>) = Scene(XmlNode("scene", mapOf("width" to "400", "height" to "400", "fps" to "30", "totalTime" to "1000", "bgcolor" to "#ff2040c0"), listOf(
+    private fun scene(uri: String, extra: List<XmlNode>, turn: String = "0") = Scene(XmlNode("scene", mapOf("width" to "400", "height" to "400", "fps" to "30", "totalTime" to "1000", "bgcolor" to "#ff2040c0"), listOf(
         XmlNode("media", mapOf("uri" to uri, "type" to "image/png", "width" to "240", "height" to "240")),
         XmlNode("shape", mapOf("id" to "1", "label" to "Image", "startTime" to "0", "endTime" to "1000", "s" to ".rect", "fillType" to "media", "fillImage" to uri, "mediaFillMode" to "fill"),
-            listOf(XmlNode("transform", children = listOf(value("location", "200,200,0"))), XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "120,120"))) + extra))))
+            listOf(XmlNode("transform", children = listOf(value("location", "200,200,0"), value("rotation", turn))), XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to "120,120"))) + extra))))
 
     private fun differing(a: BufferedImage, b: BufferedImage): Int {
         var count = 0
@@ -70,6 +70,22 @@ class KeyedBorderTest {
                     assertTrue("$name fills the keyed-out background at $x,$y", background(keyed.getRGB(x, y)))
                 }
             }
+        }
+    }
+
+    @Test fun aBorderUnderAGlowLeavesThePictureSharp() {
+        val stripes = BufferedImage(240, 240, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until 200) for (x in 0 until 240) stripes.setRGB(x, y, if (x / 3 % 2 == 0) -1 else 0xff202020.toInt())
+        val uri = File(folder, "stripes.png").also { ImageIO.write(stripes, "png", it); it.deleteOnExit() }.absolutePath
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val glow = engine.definitions.single { it.key == "glow" }.instance()
+            val border = XmlNode("border", mapOf("direction" to "outside"), listOf(value("color", "#ffffffff"), value("size", "12")))
+            fun middle(extra: List<XmlNode>): List<Int> {
+                engine.setScene(scene(uri, extra, "14"), root)
+                return engine.render(0, 400, 400).getRGB(160, 160, 80, 80, null, 0, 80).map { it and 255 }
+            }
+            val off = middle(listOf(glow)).zip(middle(listOf(glow, border))).maxOf { (a, b) -> kotlin.math.abs(a - b) }
+            assertTrue("the border changes the picture by $off", off <= 3)
         }
     }
 }

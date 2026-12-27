@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import app.absentmotion.ui.editor.panels.ThinSlider
+import app.absentmotion.ui.editor.panels.sliderSemantics
 import app.absentmotion.ui.editor.panels.TypedValue
 import app.absentmotion.editor.KeypadField
 import androidx.compose.material3.Text
@@ -71,6 +72,8 @@ import app.absentmotion.model.brushMaskOn
 import app.absentmotion.model.hasBrushMask
 import app.absentmotion.model.strokesIn
 import app.absentmotion.model.withBrushMask
+import app.absentmotion.model.paintSpills
+import app.absentmotion.model.withPaintSpill
 import app.absentmotion.editor.cutBrushMask
 import app.absentmotion.editor.switchBrushMask
 import app.absentmotion.model.withStroke
@@ -87,6 +90,7 @@ import app.absentmotion.ui.theme.enterFade
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.roundToInt
@@ -107,6 +111,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import app.absentmotion.editor.EdgePicture
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.isAltPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
@@ -126,20 +135,29 @@ private val Bar get() = Am.Button
 
 @Composable
 internal fun DrawingEditor(state: EditorState) {
-    val mode = state.drawing ?: return
+    val held = remember { arrayOf(state.drawing) }
+    state.drawing?.let { held[0] = it }
+    val mode = held[0] ?: return
     val slide = remember { androidx.compose.animation.core.Animatable(0f) }
-    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { slide.animateTo(1f, app.absentmotion.ui.theme.Motion.enter()) }
-    val close: () -> Unit = { scope.launch { slide.animateTo(0f, app.absentmotion.ui.theme.Motion.exit()); state.leaveDrawing() } }
-    BackHandler { close() }
+    val scope = rememberCoroutineScope()
+    val desk = deskLayout
+    val close: () -> Unit = { if (desk) scope.launch { slide.animateTo(0f, app.absentmotion.ui.theme.Motion.exit()); state.leaveDrawing() } else state.leaveDrawing() }
+    BackHandler(onBack = close)
     DrawingSession(state, mode)
-    Box(Modifier.fillMaxSize()) {
+    val brush = mode as? FreehandMode
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val wide = maxWidth >= 700.dp
+    val low = wide && maxHeight < 480.dp
+    val big = brush != null && state.settings.drawsBig(wide, low)
     Column(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding()) {
-        DrawingBar(state, mode, Modifier.fillMaxWidth().height(42.dp).enterFade(), close)
-        Box(Modifier.fillMaxWidth().weight(1f)) {
+        DrawingBar(state, mode, Modifier.fillMaxWidth().height(42.dp).enterFade(), big, { state.settings.toggleDrawsBig(wide, low) }, close)
+        Row(Modifier.fillMaxWidth().weight(1f)) {
+        if (brush != null && big && wide) Column(Modifier.width(56.dp).fillMaxHeight().background(Am.Panel).padding(top = 4.dp)) { ToolCells(brush, Modifier.fillMaxWidth().height(48.dp)) }
+        Box(Modifier.weight(1f).fillMaxHeight()) {
             Preview(state, Modifier.fillMaxSize())
             when (mode) {
-                is FreehandMode -> FreehandOverlay(state, mode, Modifier.fillMaxSize())
+                is FreehandMode -> FreehandOverlay(state, mode, Modifier.fillMaxSize(), slim = big && !wide)
                 is PointMode -> PointOverlay(state, mode, Modifier.fillMaxSize())
                 is TrackMode -> TrackOverlay(state, mode, Modifier.fillMaxSize())
                 is FaceMode -> if (mode.objects) ObjectOverlay(state, mode, Modifier.fillMaxSize()) else FaceOverlay(state, mode, Modifier.fillMaxSize())
@@ -147,12 +165,18 @@ internal fun DrawingEditor(state: EditorState) {
             if (mode is FreehandMode && deskLayout) ZoomGroup(state, Modifier.align(Alignment.BottomEnd).padding(12.dp))
             if (mode is FreehandMode && mode.eyedropper) Text(stringResource(R.string.draw_eyedropper_hint), Modifier.align(Alignment.TopCenter).padding(top = 10.dp)
                 .clip(RoundedCornerShape(14.dp)).background(Am.Panel.copy(alpha = 0.92f)).padding(horizontal = 14.dp, vertical = 6.dp), color = Am.OnDark, fontSize = 13.sp, maxLines = 1)
+            if (brush != null && big && !wide) {
+                if (!brush.popoverOpen) SideSliders(brush, Modifier.align(Alignment.CenterStart).padding(start = 6.dp).width(38.dp).fillMaxHeight(0.7f).heightIn(max = 400.dp))
+                app.absentmotion.ui.theme.Presence(brush.popoverOpen) { BrushPopover(state, brush, Modifier.align(Alignment.BottomCenter).padding(8.dp).widthIn(max = 420.dp).fillMaxWidth().height(224.dp)) }
+            }
+        }
+        if (brush != null && big && wide) BrushDock(state, brush, Modifier.width(300.dp).fillMaxHeight().background(Am.Panel).pointerInput(Unit) {})
         }
         if (mode !is FreehandMode || mode.target != StrokeTarget.Drawing) DrawingTimeBar(state, mode, Modifier.fillMaxWidth().height(40.dp))
-        BoxWithConstraints(Modifier.fillMaxWidth().height(if (mode is FreehandMode) FreehandPanelHeight else 200.dp)
+        if (!big || !wide) Box(Modifier.fillMaxWidth().height(if (big) 48.dp else if (mode is FreehandMode) FreehandPanelHeight else 200.dp)
             .graphicsLayer { translationY = (1f - slide.value) * size.height }.background(Am.Panel).pointerInput(Unit) {}) {
             when (mode) {
-                is FreehandMode -> FreehandPanel(state, mode, wide = maxWidth >= 700.dp)
+                is FreehandMode -> if (big) SlimBar(state, mode) else FreehandPanel(state, mode, wide)
                 is PointMode -> PointPanel(state, mode)
                 is TrackMode -> TrackPanel(state, mode)
                 is FaceMode -> FacePanel(state, mode)
@@ -173,7 +197,7 @@ internal fun DrawingSession(state: EditorState, mode: DrawingMode) {
     val gone = state.scene.layer(mode.layerId) == null
     LaunchedEffect(gone) { if (gone) state.drawing = null }
     DisposableEffect(mode) { onDispose { state.endGesture() } }
-    LaunchedEffect(mode, state.scene, state.cameraMode) { snapshotFlow { state.timeMs }.collectLatest { mode.seen = state.engine.layerMatrix(mode.layerId, it) } }
+    LaunchedEffect(mode, state.scene, state.cameraMode) { snapshotFlow { state.timeMs to state.spaceView }.collectLatest { (timeMs, space) -> mode.seen = state.engine.layerMatrix(mode.layerId, timeMs, space) } }
 }
 
 @Composable
@@ -220,7 +244,7 @@ internal fun PointTopBar(state: EditorState, mode: PointMode, modifier: Modifier
 }
 
 @Composable
-private fun DrawingBar(state: EditorState, mode: DrawingMode, modifier: Modifier, onBack: () -> Unit) {
+private fun DrawingBar(state: EditorState, mode: DrawingMode, modifier: Modifier, big: Boolean, onBig: () -> Unit, onBack: () -> Unit) {
     val cell = Modifier.width(40.dp).fillMaxHeight()
     val catalog by state.engine.effects.collectAsState()
     Row(modifier.background(Bar), verticalAlignment = Alignment.CenterVertically) {
@@ -236,6 +260,11 @@ private fun DrawingBar(state: EditorState, mode: DrawingMode, modifier: Modifier
             ),
             Modifier.weight(1f), color = Am.OnDark, fontSize = 15.sp, maxLines = 1,
         )
+        if (mode is FreehandMode) TopButton(ChromeIcons.Fullscreen, stringResource(R.string.draw_big_canvas), on = big) {
+            mode.settingsOpen = false
+            mode.colourOpen = false
+            onBig()
+        }
         val busy = (mode as? TrackMode)?.running == true || (mode as? FaceMode)?.running == true
         BarButton(ChromeIcons.Undo, stringResource(R.string.draw_undo), cell, enabled = state.canUndo && !busy) { state.undo() }
         BarButton(ChromeIcons.Redo, stringResource(R.string.draw_redo), cell, enabled = state.canRedo && !busy) { state.redo() }
@@ -323,7 +352,7 @@ private fun FreehandMode.layerUnit(toScene: app.absentmotion.platform.Matrix): F
 
 private fun softness(hardness: Float, width: Float) = (1f - hardness) * width.coerceAtLeast(0f) / 4f
 
-private class LiveStroke(
+internal class LiveStroke(
     val tool: DrawTool, val color: Int, val width: Float, val hardness: Float, val smoothing: Float,
     val toScreen: app.absentmotion.platform.Matrix, val opacity: Float, val existing: List<Stroke>, val look: BrushLook? = null,
     val shown: Int = color,
@@ -363,26 +392,13 @@ private class LiveStroke(
 }
 
 @Composable
-private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Modifier) {
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val frame = { previewFrame(size.width.toFloat(), size.height.toFloat(), 0f, state.scene.width.toFloat(), state.scene.height.toFloat(), state.canvasZoom, state.canvasPan) }
-    val strokes = remember { mutableStateListOf<LiveStroke>() }
-    val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
-    var cursor by remember { mutableStateOf<Offset?>(null) }
-    var picking by remember { mutableStateOf<Offset?>(null) }
-    val smartStrokes = remember { mutableStateListOf<SmartStroke>() }
-    val edgeKey = if (mode.target == StrokeTarget.Mask && mode.smart) state.scene.layer(mode.layerId)?.let { l -> Triple(l.node.copy(children = l.node.children.filter { it.name != "brushMask" }), state.timeMs, state.scene.width to state.scene.height) } else null
-    val edges = remember(edgeKey) { edgeKey?.let { key -> scope.async { state.edgePicture(mode.layerId, key.second) } } }
-    DisposableEffect(edges) { onDispose { edges?.cancel() } }
-    val edgesNow by rememberUpdatedState(edges)
-    val highlight = Am.Accent.copy(alpha = 0.75f).toArgb()
+internal fun EdgeSwipesOff(size: IntSize, origin: Offset) {
     val view = LocalView.current
     val density = LocalDensity.current.density
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    DisposableEffect(Unit) { onDispose { DrawingKeys.space = false } }
     DisposableEffect(view, size, origin) {
-        if (android.os.Build.VERSION.SDK_INT >= 29 && size.width > 0 && size.height > 0 && view.width > 0) {
+        val on = android.os.Build.VERSION.SDK_INT >= 29 && size.width > 0 && size.height > 0 && view.width > 0
+        val before = if (on) view.systemGestureExclusionRects else emptyList()
+        if (on) {
             val zone = (GestureEdges.ZONE_DP * density).toInt()
             val limit = (GestureEdges.LIMIT_DP * density).toInt()
             val top = origin.y.toInt().coerceAtLeast(0)
@@ -394,178 +410,216 @@ private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Mo
                 android.graphics.Rect((view.width - zone).coerceAtLeast(0), bandTop, view.width, bandBottom),
             )
         }
-        onDispose { if (android.os.Build.VERSION.SDK_INT >= 29) view.systemGestureExclusionRects = emptyList() }
+        onDispose { if (on) view.systemGestureExclusionRects = before }
     }
+}
+
+@Composable
+private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Modifier, slim: Boolean) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val live = remember(state, mode) { FreehandLive(state, mode, scope, { size }) { if (state.settings.vibration) haptic.performHapticFeedback(HapticFeedbackType.LongPress) } }
+    live.popover = slim
+    FreehandSession(live)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    EdgeSwipesOff(size, origin)
     Canvas(
         modifier.onSizeChanged { size = it }.onGloballyPositioned { origin = it.positionInWindow() }
-            .canvasNavigation(state, frame) { fingers -> if (fingers == 2 && state.canUndo) state.undo() else if (fingers == 3 && state.canRedo) state.redo() }
+            .canvasNavigation(state, live::frame) { fingers -> if (fingers == 2 && state.canUndo) state.undo() else if (fingers == 3 && state.canRedo) state.redo() }
             .then(if (deskLayout) Modifier.pointerHoverIcon(if (DrawingKeys.space) PointerIcon.Hand else PointerIcon.Crosshair) else Modifier)
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull() ?: continue
-                        cursor = if (event.type == PointerEventType.Exit || change.type != PointerType.Mouse) null else change.position
-                    }
-                }
+            .pointerInput(live) { with(live) { hovering() } }
+            .pointerInput(state, mode) { with(live) { drawing() } },
+    ) { with(live) { paint() } }
+}
+
+internal class FreehandLive(
+    val state: EditorState, val mode: FreehandMode, val scope: CoroutineScope, private val area: () -> IntSize, private val straightened: () -> Unit,
+) {
+    val strokes = mutableStateListOf<LiveStroke>()
+    val smartStrokes = mutableStateListOf<SmartStroke>()
+    var cursor by mutableStateOf<Offset?>(null)
+    var picking by mutableStateOf<Offset?>(null)
+    var sizing by mutableStateOf(false)
+    var popover = false
+    var edges: Deferred<EdgePicture?>? = null
+    private val highlight = Am.Accent.copy(alpha = 0.75f).toArgb()
+
+    fun frame() = previewFrame(area().width.toFloat(), area().height.toFloat(), 0f, state.scene.width.toFloat(), state.scene.height.toFloat(), state.canvasZoom, state.canvasPan)
+
+    suspend fun PointerInputScope.hovering() {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                val change = event.changes.firstOrNull() ?: continue
+                cursor = if (event.type == PointerEventType.Exit || change.type != PointerType.Mouse) null else change.position
             }
-            .pointerInput(state, mode) {
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    if (DrawingKeys.space || down.type == PointerType.Mouse && !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
-                    val keys = currentEvent.keyboardModifiers
-                    down.consume()
-                    if (deskLayout && keys.isAltPressed || mode.eyedropper) {
-                        fun sample(at: Offset) {
-                            if (size.width <= 0 || size.height <= 0) return
-                            readPreviewPixel(state.previewSurface, at.x / size.width, at.y / size.height) { c -> if (c != null) mode.recolour((c and 0xFFFFFF) or (mode.color and 0xFF000000.toInt())) }
-                        }
-                        try {
-                            picking = down.position
-                            sample(down.position)
-                            drag(down.id) { picking = it.position; sample(it.position); it.consume() }
-                        } finally {
-                            picking = null
-                            mode.eyedropper = false
-                        }
-                        return@awaitEachGesture
-                    }
-                    val layer = state.scene.layerAt(mode.layerId, state.timeMs) ?: return@awaitEachGesture
-                    val (s, ox, oy) = frame()
-                    val toScene = mode.screenMatrix(state.scene, state.timeMs) ?: return@awaitEachGesture
-                    val toLayer = app.absentmotion.platform.Matrix()
-                    if (!toScene.invert(toLayer)) return@awaitEachGesture
-                    val toScreen = app.absentmotion.platform.Matrix().apply { setTranslate(ox, oy); preScale(s, s); preConcat(toScene) }
-                    fun local(p: Offset): FloatArray = floatArrayOf((p.x - ox) / s, (p.y - oy) / s).also { toLayer.mapPoints(it) }
-                    val whole = mode.tool == DrawTool.Eraser && mode.wholeStrokes
-                    val own = layer.strokesIn(mode.target)
-                    val existing = if (whole) own else emptyList()
-                    val unit = mode.layerUnit(toScene)
-                    val width = mode.width / unit
-                    val look = mode.strokeLook?.let { it.copy(grainSize = it.grainSize / unit) }
-                    val masking = mode.target == StrokeTarget.Mask
-                    val shown = if (masking) (MaskTint and 0xFFFFFF) or ((app.absentmotion.platform.Color.alpha(mode.color) * 0.6f).roundToInt() shl 24) else mode.color
-                    fun begin(tool: DrawTool) = LiveStroke(tool, mode.color, width, mode.settings.hardness, mode.settings.smoothing, toScreen, if (masking) 1f else layer.opacity, existing, look.takeIf { tool == DrawTool.Brush }, shown).also { strokes += it }
-                    val images = mode.brushImages
-                    fun finish(live: LiveStroke, keep: Boolean) {
-                        val final = live.shape(true)
-                        if (keep && final.isNotEmpty()) {
-                            if (whole) {
-                                val drop = existing.touchedBy(final, live.width / 2)
-                                if (drop.isNotEmpty()) state.edit { sc -> sc.update(mode.layerId) { it.withoutStrokes(drop, mode.target) } }
-                            } else {
-                                state.edit { sc ->
-                                    sc.update(mode.layerId) {
-                                        it.withStroke(Stroke(final, live.color, live.tool, live.width, live.hardness, live.look), mode.target).withBrushImages(images, mode.target)
-                                            .let { l -> if (masking) l.withBrushMask(on = true) else l }
-                                    }
-                                }
+        }
+    }
+
+    suspend fun PointerInputScope.drawing() {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (DrawingKeys.space || down.type == PointerType.Mouse && !currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
+            val keys = currentEvent.keyboardModifiers
+            down.consume()
+            if (popover && mode.popoverOpen) {
+                mode.settingsOpen = false
+                mode.colourOpen = false
+                return@awaitEachGesture
+            }
+            if (deskLayout && keys.isAltPressed || mode.eyedropper) {
+                fun sample(at: Offset) {
+                    if (area().width <= 0 || area().height <= 0) return
+                    readPreviewPixel(state.previewSurface, at.x / area().width, at.y / area().height) { c -> if (c != null) mode.recolour((c and 0xFFFFFF) or (mode.color and 0xFF000000.toInt())) }
+                }
+                try {
+                    picking = down.position
+                    sample(down.position)
+                    drag(down.id) { picking = it.position; sample(it.position); it.consume() }
+                } finally {
+                    picking = null
+                    mode.eyedropper = false
+                }
+                return@awaitEachGesture
+            }
+            val layer = state.scene.layerAt(mode.layerId, state.timeMs) ?: return@awaitEachGesture
+            val (s, ox, oy) = frame()
+            val toScene = mode.screenMatrix(state.scene, state.timeMs) ?: return@awaitEachGesture
+            val toLayer = app.absentmotion.platform.Matrix()
+            if (!toScene.invert(toLayer)) return@awaitEachGesture
+            val toScreen = app.absentmotion.platform.Matrix().apply { setTranslate(ox, oy); preScale(s, s); preConcat(toScene) }
+            fun local(p: Offset): FloatArray = floatArrayOf((p.x - ox) / s, (p.y - oy) / s).also { toLayer.mapPoints(it) }
+            val whole = mode.tool == DrawTool.Eraser && mode.wholeStrokes
+            val own = layer.strokesIn(mode.target)
+            val existing = if (whole) own else emptyList()
+            val unit = mode.layerUnit(toScene)
+            val width = mode.width / unit
+            val look = mode.strokeLook?.let { it.copy(grainSize = it.grainSize / unit) }
+            val masking = mode.target == StrokeTarget.Mask
+            val shown = if (masking) (MaskTint and 0xFFFFFF) or ((app.absentmotion.platform.Color.alpha(mode.color) * 0.6f).roundToInt() shl 24) else mode.color
+            fun begin(tool: DrawTool) = LiveStroke(tool, mode.color, width, mode.settings.hardness, mode.settings.smoothing, toScreen, if (masking) 1f else layer.opacity, existing, look.takeIf { tool == DrawTool.Brush }, shown).also { strokes += it }
+            val images = mode.brushImages
+            fun finish(live: LiveStroke, keep: Boolean) {
+                val final = live.shape(true)
+                if (keep && final.isNotEmpty()) {
+                    if (whole) {
+                        val drop = existing.touchedBy(final, live.width / 2)
+                        if (drop.isNotEmpty()) state.edit { sc -> sc.update(mode.layerId) { it.withoutStrokes(drop, mode.target) } }
+                    } else {
+                        state.edit { sc ->
+                            sc.update(mode.layerId) {
+                                it.withStroke(Stroke(final, live.color, live.tool, live.width, live.hardness, live.look), mode.target).withBrushImages(images, mode.target)
+                                    .let { l -> if (masking) l.withBrushMask(on = true) else l }
                             }
                         }
-                        scope.launch { delay(90); strokes.remove(live) }
-                    }
-                    val picture = edgesNow
-                    if (masking && mode.smartStroke && picture != null) {
-                        val restore = mode.tool == DrawTool.Eraser
-                        val smart = SmartStroke(scope, picture, toScene, mode.width / 2, restore, toScreen, shown, width, mode.settings.hardness).also { smartStrokes += it }
-                        fun add(p: Offset) = local(p).let { smart.add(it[0], it[1]) }
-                        add(down.position)
-                        var dropped = false
-                        try {
-                            while (true) {
-                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                if (change.isConsumed) { dropped = true; break }
-                                if (change.changedToUpIgnoreConsumed() || !change.pressed) break
-                                change.historical.forEach { add(it.position) }
-                                add(change.position)
-                                change.consume()
-                            }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            dropped = true
-                            throw e
-                        } finally {
-                            scope.launch {
-                                val areas = smart.finish()
-                                val kind = if (restore) DrawTool.Eraser else DrawTool.Fill
-                                val made = if (areas == null) listOf(Stroke(smart.raw, mode.color, if (restore) DrawTool.Eraser else DrawTool.Brush, width, mode.settings.hardness))
-                                    else areas.map { Stroke(it, mode.color, kind, width, mode.settings.hardness, area = restore) }
-                                if (!dropped && made.isNotEmpty() && made.all { it.points.isNotEmpty() }) state.edit { sc ->
-                                    sc.update(mode.layerId) { l -> made.fold(l) { acc, stroke -> acc.withStroke(stroke, StrokeTarget.Mask) }.withBrushMask(on = true) }
-                                }
-                                delay(90)
-                                smartStrokes.remove(smart)
-                            }
-                        }
-                        return@awaitEachGesture
-                    }
-                    val anchor = own.lastOrNull()?.points?.lastOrNull()
-                    if (keys.isShiftPressed && anchor != null) {
-                        val live = begin(if (mode.savedTool == DrawTool.Fill) DrawTool.Pen else mode.savedTool)
-                        live.add(anchor.x, anchor.y, 1f)
-                        local(down.position).let { live.add(it[0], it[1], 1f) }
-                        live.straighten()
-                        finish(live, true)
-                        return@awaitEachGesture
-                    }
-                    val live = begin(mode.savedTool)
-                    val pressureMode = mode.pressure
-                    val dp = 1.dp.toPx()
-                    var speed = 1f
-                    var lastAt = down.position
-                    var lastTime = down.uptimeMillis
-                    fun pressure(raw: Float, at: Offset, time: Long): Float {
-                        val p = when {
-                            pressureMode == Pressure.Speed -> speedPressure(speed, (at - lastAt).getDistance() / dp, time - lastTime).also { speed = it }
-                            pressureMode == Pressure.Off && mode.tool == DrawTool.Brush -> 1f
-                            else -> raw
-                        }
-                        lastAt = at
-                        lastTime = time
-                        return p
-                    }
-                    var rawPressure = down.pressure.coerceIn(0f, 1f)
-                    local(down.position).let { live.add(it[0], it[1], if (pressureMode == Pressure.Speed) 1f else pressure(rawPressure, down.position, down.uptimeMillis)) }
-                    val holds = down.type != PointerType.Mouse
-                    val still = 6.dp.toPx()
-                    val reach = 24.dp.toPx()
-                    var stillAt = down.position
-                    var stillSince = down.uptimeMillis
-                    var now = down.uptimeMillis
-                    var travelled = 0f
-                    var dropped = false
-                    try {
-                        while (true) {
-                            val waiting = holds && !live.straight && travelled >= reach
-                            val event = if (waiting) withTimeoutOrNull((StraightenMs - (now - stillSince)).coerceAtLeast(1L)) { awaitPointerEvent() } else awaitPointerEvent()
-                            if (event == null) {
-                                live.straighten()
-                                if (state.settings.vibration) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                continue
-                            }
-                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                            if (change.isConsumed) { dropped = true; break }
-                            if (change.changedToUpIgnoreConsumed() || !change.pressed) break
-                            val next = change.pressure.coerceIn(0f, 1f)
-                            val history = change.historical
-                            history.forEachIndexed { i, h ->
-                                local(h.position).let { live.add(it[0], it[1], pressure(rawPressure + (next - rawPressure) * (i + 1) / (history.size + 1), h.position, h.uptimeMillis)) }
-                            }
-                            local(change.position).let { live.add(it[0], it[1], pressure(next, change.position, change.uptimeMillis)) }
-                            rawPressure = next
-                            now = change.uptimeMillis
-                            travelled = maxOf(travelled, (change.position - down.position).getDistance())
-                            if ((change.position - stillAt).getDistance() > still) { stillAt = change.position; stillSince = now }
-                            change.consume()
-                        }
-                    } catch (e: kotlinx.coroutines.CancellationException) {
-                        dropped = true
-                        throw e
-                    } finally {
-                        finish(live, live.raw.isNotEmpty() && !dropped)
                     }
                 }
-            },
-    ) {
+                scope.launch { delay(90); strokes.remove(live) }
+            }
+            val picture = edges
+            if (masking && mode.smartStroke && picture != null) {
+                val restore = mode.tool == DrawTool.Eraser
+                val smart = SmartStroke(scope, picture, toScene, mode.width / 2, restore, toScreen, shown, width, mode.settings.hardness).also { smartStrokes += it }
+                fun add(p: Offset) = local(p).let { smart.add(it[0], it[1]) }
+                add(down.position)
+                var dropped = false
+                try {
+                    while (true) {
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                        if (change.isConsumed) { dropped = true; break }
+                        if (change.changedToUpIgnoreConsumed() || !change.pressed) break
+                        change.historical.forEach { add(it.position) }
+                        add(change.position)
+                        change.consume()
+                    }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    dropped = true
+                    throw e
+                } finally {
+                    scope.launch {
+                        val areas = smart.finish()
+                        val kind = if (restore) DrawTool.Eraser else DrawTool.Fill
+                        val made = if (areas == null) listOf(Stroke(smart.raw, mode.color, if (restore) DrawTool.Eraser else DrawTool.Brush, width, mode.settings.hardness))
+                            else areas.map { Stroke(it, mode.color, kind, width, mode.settings.hardness, area = restore) }
+                        if (!dropped && made.isNotEmpty() && made.all { it.points.isNotEmpty() }) state.edit { sc ->
+                            sc.update(mode.layerId) { l -> made.fold(l) { acc, stroke -> acc.withStroke(stroke, StrokeTarget.Mask) }.withBrushMask(on = true) }
+                        }
+                        delay(90)
+                        smartStrokes.remove(smart)
+                    }
+                }
+                return@awaitEachGesture
+            }
+            val anchor = own.lastOrNull()?.points?.lastOrNull()
+            if (keys.isShiftPressed && anchor != null) {
+                val live = begin(if (mode.savedTool == DrawTool.Fill) DrawTool.Pen else mode.savedTool)
+                live.add(anchor.x, anchor.y, 1f)
+                local(down.position).let { live.add(it[0], it[1], 1f) }
+                live.straighten()
+                finish(live, true)
+                return@awaitEachGesture
+            }
+            val live = begin(mode.savedTool)
+            val pressureMode = mode.pressure
+            val dp = 1.dp.toPx()
+            var speed = 1f
+            var lastAt = down.position
+            var lastTime = down.uptimeMillis
+            fun pressure(raw: Float, at: Offset, time: Long): Float {
+                val p = when {
+                    pressureMode == Pressure.Speed -> speedPressure(speed, (at - lastAt).getDistance() / dp, time - lastTime).also { speed = it }
+                    pressureMode == Pressure.Off && mode.tool == DrawTool.Brush -> 1f
+                    else -> raw
+                }
+                lastAt = at
+                lastTime = time
+                return p
+            }
+            var rawPressure = down.pressure.coerceIn(0f, 1f)
+            local(down.position).let { live.add(it[0], it[1], if (pressureMode == Pressure.Speed) 1f else pressure(rawPressure, down.position, down.uptimeMillis)) }
+            val holds = down.type != PointerType.Mouse
+            val still = 6.dp.toPx()
+            val reach = 24.dp.toPx()
+            var stillAt = down.position
+            var stillSince = down.uptimeMillis
+            var now = down.uptimeMillis
+            var travelled = 0f
+            var dropped = false
+            try {
+                while (true) {
+                    val waiting = holds && !live.straight && travelled >= reach
+                    val event = if (waiting) withTimeoutOrNull((StraightenMs - (now - stillSince)).coerceAtLeast(1L)) { awaitPointerEvent() } else awaitPointerEvent()
+                    if (event == null) {
+                        live.straighten()
+                        straightened()
+                        continue
+                    }
+                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (change.isConsumed) { dropped = true; break }
+                    if (change.changedToUpIgnoreConsumed() || !change.pressed) break
+                    val next = change.pressure.coerceIn(0f, 1f)
+                    val history = change.historical
+                    history.forEachIndexed { i, h ->
+                        local(h.position).let { live.add(it[0], it[1], pressure(rawPressure + (next - rawPressure) * (i + 1) / (history.size + 1), h.position, h.uptimeMillis)) }
+                    }
+                    local(change.position).let { live.add(it[0], it[1], pressure(next, change.position, change.uptimeMillis)) }
+                    rawPressure = next
+                    now = change.uptimeMillis
+                    travelled = maxOf(travelled, (change.position - down.position).getDistance())
+                    if ((change.position - stillAt).getDistance() > still) { stillAt = change.position; stillSince = now }
+                    change.consume()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                dropped = true
+                throw e
+            } finally {
+                finish(live, live.raw.isNotEmpty() && !dropped)
+            }
+        }
+    }
+
+    fun DrawScope.paint() {
         for (stroke in strokes) {
             stroke.version
             for (i in stroke.doomed) {
@@ -592,7 +646,7 @@ private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Mo
             drawLiveStroke(path, true, smart.shown, smart.width, 1f, smart.toScreen, smart.restore, softness(smart.hardness, smart.width))
         }
         picking?.let { drawLoupe(it) }
-        val at = cursor
+        val at = cursor ?: center.takeIf { sizing }
         if (at != null && picking == null && !DrawingKeys.space && mode.tool != DrawTool.Fill) {
             val m = mode.screenMatrix(state.scene, state.timeMs)
             val v = floatArrayOf(1f, 0f, 0f, 1f).also { m?.mapVectors(it) }
@@ -601,6 +655,16 @@ private fun FreehandOverlay(state: EditorState, mode: FreehandMode, modifier: Mo
             drawCircle(Color.White, r, at, style = DrawStroke(1.dp.toPx()))
         }
     }
+}
+
+@Composable
+internal fun FreehandSession(live: FreehandLive) = with(live) {
+    LaunchedEffect(mode) { snapshotFlow { mode.width }.drop(1).collectLatest { sizing = true; delay(700); sizing = false } }
+    val edgeKey = if (mode.target == StrokeTarget.Mask && mode.smart) state.scene.layer(mode.layerId)?.let { l -> Triple(l.node.copy(children = l.node.children.filter { it.name != "brushMask" }), state.timeMs, state.scene.width to state.scene.height) } else null
+    val picture = remember(edgeKey) { edgeKey?.let { key -> scope.async { state.edgePicture(mode.layerId, key.second) } } }
+    DisposableEffect(picture) { onDispose { picture?.cancel() } }
+    SideEffect { edges = picture }
+    DisposableEffect(Unit) { onDispose { DrawingKeys.space = false } }
 }
 
 internal fun strokeShape(points: List<StrokePoint>, tool: DrawTool, width: Float, look: BrushLook? = null): Pair<app.absentmotion.platform.DrawPath, Boolean> {
@@ -674,7 +738,7 @@ private fun MaskControls(state: EditorState, mode: FreehandMode, modifier: Modif
 }
 
 @Composable
-private fun TopButton(icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun TopButton(icon: ImageVector, label: String, on: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val content = @Composable {
         Box(Modifier.width(44.dp).fillMaxHeight().alpha(if (enabled) 1f else DimAlpha).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier), Alignment.Center) {
             if (on) Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Am.Accent.copy(alpha = 0.18f)))
@@ -727,47 +791,147 @@ private fun LayersPopup(state: EditorState, mode: FreehandMode, onDismiss: () ->
     }
 }
 
+private val FreehandMode.popoverOpen get() = settingsOpen || colourOpen
+
+@Composable
+private fun SizeRow(mode: FreehandMode) {
+    Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(DrawingIcons.SizeDot, null, Modifier.padding(start = 8.dp).size(22.dp), tint = Am.OnDark)
+        val index = BrushWidths.indexOfLast { it <= mode.width }.coerceAtLeast(0)
+        ThinSlider(
+            index.toFloat(), { mode.resize(BrushWidths[it.roundToInt().coerceIn(0, BrushWidths.lastIndex)].toFloat()) },
+            Modifier.weight(1f).padding(horizontal = 6.dp), valueRange = 0f..BrushWidths.lastIndex.toFloat(),
+            active = Am.Accent, inactive = Am.FieldHi, thumb = Am.OnDark,
+        )
+        TypedValue(KeypadField(stringResource(R.string.panel_size), mode.width.roundToInt().toFloat(), "", BrushWidths.first().toFloat(), BrushWidths.last().toFloat()),
+            Modifier.padding(end = 8.dp).size(35.dp, 22.dp).clip(RoundedCornerShape(4.dp)).background(Am.Field), onDone = { mode.resize(it.roundToInt().toFloat()) }) {
+            Text("${mode.width.roundToInt()}", color = Am.Accent, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun ToolCells(mode: FreehandMode, modifier: Modifier) {
+    val masking = mode.target == StrokeTarget.Mask
+    for ((tool, icon) in listOf(DrawTool.Pen to DrawingIcons.Pen, DrawTool.Brush to DrawingIcons.Brush, DrawTool.Fill to DrawingIcons.Fill, DrawTool.Eraser to DrawingIcons.Eraser)) {
+        Box(modifier.clickable { mode.pick(tool); mode.settingsOpen = false }, Alignment.Center) {
+            val label = if (masking && tool == DrawTool.Eraser) R.string.restore else tool.labelRes()
+            Icon(icon, stringResource(label), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
+            HoldName(if (deskLayout) deskShortcut(label, tool.key) else stringResource(label))
+        }
+    }
+}
+
+@Composable
+private fun SlimBar(state: EditorState, mode: FreehandMode) {
+    val layer = state.scene.layer(mode.layerId)
+    val masking = mode.target == StrokeTarget.Mask
+    Row(Modifier.fillMaxSize().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        val cell = Modifier.weight(1f).fillMaxHeight()
+        ToolCells(mode, cell)
+        Box(Modifier.width(1.dp).height(22.dp).background(Am.PreviewBg))
+        Box(cell, Alignment.Center) {
+            TopButton(DrawingIcons.Layers, stringResource(R.string.desk_layers), on = mode.layersOpen) { mode.layersOpen = !mode.layersOpen }
+            app.absentmotion.ui.theme.Presence(mode.layersOpen) { LayersPopup(state, mode) { mode.layersOpen = false } }
+        }
+        Box(cell, Alignment.Center) { TopButton(SelectionIcons.Mask, stringResource(R.string.mask_brush), on = masking, enabled = layer?.maskable == true) { state.toggleMaskBrush() } }
+        if (masking) Box(cell, Alignment.Center) {
+            TopButton(DrawingIcons.CutOut, stringResource(R.string.mask_cut_to_layer), on = mode.colourOpen) { mode.settingsOpen = false; mode.colourOpen = !mode.colourOpen }
+        } else {
+            Box(cell, Alignment.Center) { TopButton(PanelIcons.Eyedropper, stringResource(R.string.a11y_eyedropper), on = mode.eyedropper) { mode.eyedropper = !mode.eyedropper } }
+            Box(cell, Alignment.Center) { app.absentmotion.ui.editor.panels.ColourSwatch(mode.color, 26.dp, round = true) { mode.settingsOpen = false; mode.colourOpen = !mode.colourOpen } }
+        }
+        Box(cell, Alignment.Center) { TopButton(DrawingIcons.Tune, stringResource(R.string.draw_brush_settings), on = mode.settingsOpen) { mode.colourOpen = false; mode.settingsOpen = !mode.settingsOpen } }
+    }
+}
+
+@Composable
+private fun BrushPopover(state: EditorState, mode: FreehandMode, modifier: Modifier) {
+    var last by remember { mutableStateOf(mode.settingsOpen) }
+    SideEffect { if (mode.popoverOpen) last = mode.settingsOpen }
+    Box(modifier.presence(origin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)).clip(RoundedCornerShape(12.dp)).background(Am.Panel).pointerInput(Unit) {}.padding(vertical = 8.dp)) {
+        when {
+            if (mode.popoverOpen) mode.settingsOpen else last -> BrushSettings(state, mode, Modifier.fillMaxSize())
+            mode.target == StrokeTarget.Mask -> MaskControls(state, mode, Modifier.fillMaxSize())
+            else -> DrawColorPicker(mode.color, mode::recolour, Modifier.fillMaxSize().padding(horizontal = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun BrushDock(state: EditorState, mode: FreehandMode, modifier: Modifier) {
+    Column(modifier) {
+        DrawingTopRow(state, mode, Modifier.fillMaxWidth().height(44.dp))
+        SizeRow(mode)
+        if (mode.target == StrokeTarget.Mask) MaskControls(state, mode, Modifier.fillMaxWidth())
+        else DrawColorPicker(mode.color, mode::recolour, Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 240.dp).padding(horizontal = 8.dp))
+        Box(Modifier.padding(8.dp).fillMaxWidth().height(1.dp).background(Am.PreviewBg))
+        BrushSettings(state, mode, Modifier.fillMaxWidth().weight(1f))
+    }
+}
+
+@Composable
+private fun SideSliders(mode: FreehandMode, modifier: Modifier) {
+    Column(modifier.clip(RoundedCornerShape(10.dp)).background(Am.Panel.copy(alpha = 0.8f)).pointerInput(Unit) {}.padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val size = stringResource(R.string.panel_size)
+        TypedValue(KeypadField(size, mode.width.roundToInt().toFloat(), "", BrushWidths.first().toFloat(), BrushWidths.last().toFloat()), Modifier.fillMaxWidth().height(24.dp), onDone = { mode.resize(it.roundToInt().toFloat()) }) {
+            Text("${mode.width.roundToInt()}", color = Am.Accent, fontSize = 12.sp, maxLines = 1)
+        }
+        val index = BrushWidths.indexOfLast { it <= mode.width }.coerceAtLeast(0)
+        UprightSlider(size, index.toFloat() / BrushWidths.lastIndex, Modifier.weight(1f).fillMaxWidth()) { mode.resize(BrushWidths[(it * BrushWidths.lastIndex).roundToInt()].toFloat()) }
+        if (mode.tool == DrawTool.Eraser) return@Column
+        Box(Modifier.padding(vertical = 5.dp).width(18.dp).height(1.dp).background(Am.Caption.copy(alpha = 0.5f)))
+        val opacity = stringResource(R.string.draw_opacity)
+        val alpha = app.absentmotion.platform.Color.alpha(mode.color) / 255f
+        UprightSlider(opacity, alpha, Modifier.weight(1f).fillMaxWidth()) { mode.opacity((it * 100).roundToInt() / 100f) }
+        TypedValue(KeypadField(opacity, (alpha * 100).roundToInt().toFloat(), "%", 0f, 100f), Modifier.fillMaxWidth().height(24.dp), onDone = { mode.opacity(it.roundToInt() / 100f) }) {
+            Text("${(alpha * 100).roundToInt()}%", color = Am.Accent, fontSize = 12.sp, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun UprightSlider(label: String, value: Float, modifier: Modifier, onChange: (Float) -> Unit) {
+    val change by rememberUpdatedState(onChange)
+    val active = Am.Accent
+    val inactive = Am.FieldHi
+    val knob = Am.OnDark
+    Canvas(modifier.semantics { contentDescription = label }.sliderSemantics(value, 0f..1f) { change(it) }.dragPoint { p, s ->
+        val r = 8.dp.toPx()
+        change((1f - (p.y - r) / (s.height - 2 * r).coerceAtLeast(1f)).coerceIn(0f, 1f))
+    }) {
+        val r = 8.dp.toPx()
+        val x = size.width / 2
+        val y = r + (1f - value.coerceIn(0f, 1f)) * (size.height - 2 * r)
+        drawLine(inactive, Offset(x, r), Offset(x, size.height - r), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(active, Offset(x, size.height - r), Offset(x, y), 3.dp.toPx(), androidx.compose.ui.graphics.StrokeCap.Round)
+        drawCircle(knob, r, Offset(x, y))
+    }
+}
+
 @Composable
 private fun FreehandPanel(state: EditorState, mode: FreehandMode, wide: Boolean) {
     val masking = mode.target == StrokeTarget.Mask
     Row(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxHeight()) {
             DrawingTopRow(state, mode, Modifier.fillMaxWidth().height(44.dp).padding(start = 2.dp))
-            Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(DrawingIcons.SizeDot, null, Modifier.padding(start = 8.dp).size(22.dp), tint = Am.OnDark)
-                val index = BrushWidths.indexOfLast { it <= mode.width }.coerceAtLeast(0)
-                ThinSlider(
-                    index.toFloat(), { mode.resize(BrushWidths[it.roundToInt().coerceIn(0, BrushWidths.lastIndex)].toFloat()) },
-                    Modifier.weight(1f).padding(horizontal = 6.dp), valueRange = 0f..BrushWidths.lastIndex.toFloat(),
-                    active = Am.Accent, inactive = Am.FieldHi, thumb = Am.OnDark,
-                )
-                TypedValue(KeypadField(stringResource(R.string.panel_size), mode.width.roundToInt().toFloat(), "", BrushWidths.first().toFloat(), BrushWidths.last().toFloat()),
-                    Modifier.padding(end = 8.dp).size(35.dp, 22.dp).clip(RoundedCornerShape(4.dp)).background(Am.Field), onDone = { mode.resize(it.roundToInt().toFloat()) }) {
-                    Text("${mode.width.roundToInt()}", color = Am.Accent, fontSize = 12.sp, maxLines = 1)
-                }
-            }
+            SizeRow(mode)
             val picker = Modifier.padding(start = 8.dp, bottom = 8.dp, end = if (wide) 0.dp else 8.dp)
             when {
                 wide -> Row(Modifier.fillMaxWidth().weight(1f)) {
                     if (masking) MaskControls(state, mode, Modifier.weight(1f).fillMaxHeight())
                     else DrawColorPicker(mode.color, mode::recolour, picker.weight(1f).fillMaxHeight())
                     Box(Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp).width(1.dp).fillMaxHeight().background(Am.PreviewBg))
-                    BrushSettings(mode, Modifier.width(320.dp).fillMaxHeight())
+                    BrushSettings(state, mode, Modifier.width(320.dp).fillMaxHeight())
                 }
-                mode.settingsOpen -> BrushSettings(mode, Modifier.fillMaxWidth().weight(1f))
+                mode.settingsOpen -> BrushSettings(state, mode, Modifier.fillMaxWidth().weight(1f))
                 masking -> MaskControls(state, mode, Modifier.fillMaxWidth().weight(1f))
                 else -> DrawColorPicker(mode.color, mode::recolour, picker.fillMaxWidth().weight(1f))
             }
         }
         Box(Modifier.width(1.dp).fillMaxHeight().background(Am.PreviewBg))
         Column(Modifier.width(59.dp).fillMaxHeight()) {
-            for ((tool, icon) in listOf(DrawTool.Pen to DrawingIcons.Pen, DrawTool.Brush to DrawingIcons.Brush, DrawTool.Fill to DrawingIcons.Fill, DrawTool.Eraser to DrawingIcons.Eraser)) {
-                Box(Modifier.weight(1f).fillMaxWidth().clickable { mode.pick(tool); mode.settingsOpen = false }, Alignment.Center) {
-                    val label = if (masking && tool == DrawTool.Eraser) R.string.restore else tool.labelRes()
-                    Icon(icon, stringResource(label), Modifier.size(26.dp), tint = app.absentmotion.ui.theme.animatedColor(if (mode.tool == tool) Am.Accent else Am.OnDark))
-                    HoldName(if (deskLayout) deskShortcut(label, tool.key) else stringResource(label))
-                }
-            }
+            ToolCells(mode, Modifier.weight(1f).fillMaxWidth())
             if (!wide) Box(Modifier.weight(1f).fillMaxWidth().clickable { mode.settingsOpen = !mode.settingsOpen }, Alignment.Center) {
                 Icon(DrawingIcons.Tune, stringResource(R.string.draw_brush_settings), Modifier.size(24.dp), tint = Am.OnDark)
                 HoldName(stringResource(R.string.draw_brush_settings))
@@ -828,7 +992,7 @@ private fun BrushLookRows(mode: FreehandMode) {
 }
 
 @Composable
-private fun BrushSettings(mode: FreehandMode, modifier: Modifier) {
+private fun BrushSettings(state: EditorState, mode: FreehandMode, modifier: Modifier) {
     val settings = mode.settings
     Column(modifier.deskVerticalScroll().padding(horizontal = 8.dp).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (mode.tool == DrawTool.Eraser) {
@@ -845,6 +1009,12 @@ private fun BrushSettings(mode: FreehandMode, modifier: Modifier) {
             Choices(stringResource(R.string.draw_pressure), Pressure.entries.map { stringResource(it.labelRes()) to it }, mode.pressure, true) { mode.pressure = it }
         }
         if (mode.tool == DrawTool.Brush) BrushLookRows(mode)
+        if (mode.target == StrokeTarget.Paint) {
+            val layer = state.scene.layer(mode.layerId)
+            Choices(stringResource(R.string.draw_past_edges), listOf(stringResource(R.string.audio_choice_on) to true, stringResource(R.string.audio_choice_off) to false), layer?.paintSpills == true, layer != null) { on ->
+                state.edit { it.update(mode.layerId) { l -> l.withPaintSpill(on) } }
+            }
+        }
     }
 }
 
@@ -914,7 +1084,13 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.knob(at: Offset, fi
     drawCircle(fill, 6.dp.toPx(), at)
 }
 
-private fun Modifier.dragPoint(onPoint: (Offset, IntSize) -> Unit): Modifier = pointerInput(Unit) {
+@Composable
+private fun Modifier.dragPoint(onPoint: androidx.compose.ui.unit.Density.(Offset, IntSize) -> Unit): Modifier {
+    val point by rememberUpdatedState(onPoint)
+    return pointerInput(Unit) { followPoint { p, s -> point(p, s) } }
+}
+
+private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.followPoint(onPoint: androidx.compose.ui.unit.Density.(Offset, IntSize) -> Unit) {
     awaitEachGesture {
         val down = awaitFirstDown()
         onPoint(down.position, size)

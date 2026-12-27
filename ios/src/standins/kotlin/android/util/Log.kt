@@ -1,6 +1,6 @@
 package android.util
 
-object Log {
+@kotlin.native.ObjCName("DroidLog") object Log {
     private val on = System.getProperty("am.log") != null
     private fun out(level: String, tag: String?, msg: String?, tr: Throwable? = null): Int {
         if (on || level == "E") platform.Foundation.NSLog(("$level/$tag: $msg" + (tr?.let { "\n" + it.stackTraceToString() } ?: "")).replace("%", "%%"))
@@ -49,9 +49,9 @@ open class LruCache<K : Any, V : Any>(private var max: Int) {
     }
 }
 
-class Range<T : Comparable<T>>(val lower: T, val upper: T) {
+@kotlin.native.ObjCName("DroidRange") class Range<T : Comparable<T>>(val lower: T, val upper: T) {
     fun contains(value: T): Boolean = value >= lower && value <= upper
     fun clamp(value: T): T = if (value < lower) lower else if (value > upper) upper else value
 }
 
-data class Size(val width: Int, val height: Int)
+@kotlin.native.ObjCName("DroidSize") data class Size(val width: Int, val height: Int)

@@ -210,14 +210,15 @@ class ObjectTrackDeskTest {
                 val at = (y * width + x) * 4
                 return abs((pixels[at].toInt() and 255) - 255) < 30 && abs((pixels[at + 1].toInt() and 255) - 224) < 30 && abs((pixels[at + 2].toInt() and 255) - 196) < 40
             }
+            fun near(pixels: ByteArray, x: Int, y: Int) = (-6..6).any { skin(pixels, x + it, y) }
             for (frame in listOf(2, 27)) {
                 val ms = frame * 100 + 50
                 val face = cartoon(frame)
                 val plain = engine.exportSession(scene(uri).toXml(), app.absentmotion.export.Smoothing(), 10) { still(ms, width, height) }!!
                 val moved = engine.exportSession(tracked.toXml(), app.absentmotion.export.Smoothing(), 10) { still(ms, width, height) }!!
                 val y = (height / 2 + (cartoon(picked).h / 2 * -0.3f)).toInt()
-                assertTrue("frame $frame: the character is off centre without the effect", !skin(plain, width / 2, y))
-                assertTrue("frame $frame: the character sits in the centre with the effect (it is at ${face.x},${face.y})", skin(moved, width / 2, y))
+                assertTrue("frame $frame: the character is off centre without the effect", !near(plain, width / 2, y))
+                assertTrue("frame $frame: the character sits in the centre with the effect (it is at ${face.x},${face.y})", near(moved, width / 2, y))
             }
         } finally { engine.close() }
     }

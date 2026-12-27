@@ -129,7 +129,7 @@ class DeskSmartBrushTest {
             waitUntil(timeoutMillis = 30_000) { app.engine.frame != null }
             mainClock.advanceTimeBy(1000)
             val editor = app.editor!!
-            runOnIdle { editor.selectedId = 1; editor.panel = EditorPanel.Blending }
+            runOnIdle { editor.settings.bigCanvas = false; editor.selectedId = 1; editor.panel = EditorPanel.Blending }
             mainClock.advanceTimeBy(500)
             onAllNodesWithText("Mask Brush").onFirst().performScrollTo().performClick()
             mainClock.advanceTimeBy(500)

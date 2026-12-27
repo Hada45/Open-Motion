@@ -5,6 +5,8 @@ import app.absentmotion.ui.AppDialog
 import app.absentmotion.globalState
 import app.absentmotion.ui.theme.pressShape
 import app.absentmotion.model.finiteDouble
+import app.absentmotion.model.formatFloats
+import app.absentmotion.model.withCopiedLayerIds
 import app.absentmotion.i18n.Ltr
 import app.absentmotion.platform.Uri
 import app.absentmotion.platform.Toast
@@ -104,11 +106,22 @@ import app.absentmotion.R
 import app.absentmotion.ui.HoldName
 
 private val Rounded = RoundedCornerShape(12.dp)
-private const val ReplaceHint = 1
-private const val ScaleHint = 2
+internal const val ReplaceHint = 1
+internal const val ScaleHint = 2
 
 object EmbedRequest {
     var templateId by globalState { mutableStateOf<String?>(null) }
+}
+
+fun app.absentmotion.editor.EditorState.embedTemplate(local: Scene, name: String) {
+    val start = scene.frameStart(frame)
+    val id = Layer.newId()
+    val copied = local.withCopiedLayerIds().node
+    val inner = copied.copy(children = copied.children.filterNot { it.name == "media" })
+    val layer = Layer(XmlNode("embedScene", linkedMapOf("id" to "$id", "label" to local.title.ifBlank { name }, "startTime" to "$start", "endTime" to "${start + local.totalTime}"),
+        listOf(XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, 0f)))))), inner)))
+    edit { it.add(layer, local.media) }
+    selectedId = id
 }
 
 private fun layersOf(scene: XmlNode, offset: Int = 0): Sequence<Pair<XmlNode, Int>> = scene.children.asSequence().filter { it.name in Scene.LAYER_TAGS }
@@ -126,7 +139,7 @@ internal class Slot(val uri: String, val video: Boolean, val length: Int, val st
 
 internal class Choice(val media: MediaDeclaration?, val trim: Int, val mode: MediaFillMode)
 
-private class Trimming(val slot: Slot, val media: MediaDeclaration)
+internal class Trimming(val slot: Slot, val media: MediaDeclaration)
 
 private fun XmlNode.span() = int("endTime", 0) - int("startTime", 0)
 
@@ -206,7 +219,7 @@ private fun turned(node: XmlNode, degrees: Int): XmlNode {
     return out.node
 }
 
-private fun clipScene(media: MediaDeclaration, fps: Int): Scene {
+internal fun clipScene(media: MediaDeclaration, fps: Int): Scene {
     val turned = media.orientation == 90 || media.orientation == 270
     val duration = (media.duration / 1000).toInt()
     var layer = Layer(XmlNode("shape", linkedMapOf("id" to "1", "startTime" to "0", "endTime" to "$duration", "fillType" to "media",
@@ -218,6 +231,59 @@ private fun clipScene(media: MediaDeclaration, fps: Int): Scene {
     return Scene.create("", w, h, fps, 0xFF000000.toInt()).add(layer, listOf(media))
 }
 
+internal enum class TemplatePick { Unreadable, Choose, Frozen, Trim }
+
+internal fun templatePick(slot: Slot, media: MediaDeclaration?): TemplatePick {
+    val duration = (media?.duration ?: -1) / 1000
+    return when {
+        media == null -> TemplatePick.Unreadable
+        !media.type.startsWith("video/") -> TemplatePick.Choose
+        !slot.loop && slot.length - 300 > duration -> TemplatePick.Frozen
+        slot.length + 600 < duration -> TemplatePick.Trim
+        else -> TemplatePick.Choose
+    }
+}
+
+internal fun templateHint(trimming: Boolean, selected: Boolean, choices: Map<String, Choice>, hints: Int): Pair<Int, Int>? = when {
+    trimming -> null
+    selected && hints and ReplaceHint == 0 -> R.string.template_hint_replace to ReplaceHint
+    choices.values.any { it.media != null } && hints and ScaleHint == 0 -> R.string.template_hint_scale to ScaleHint
+    else -> null
+}
+
+internal fun templateView(time: Int, scene: Scene, width: Int, height: Int): PreviewView? {
+    if (width <= 0) return null
+    val fit = min(width.toFloat() / scene.width, height.toFloat() / scene.height)
+    return PreviewView(time, fit, (width - scene.width * fit) / 2, (height - scene.height * fit) / 2, 0, -1)
+}
+
+internal fun trimStartAt(fraction: Float, duration: Int, needed: Int): Int = (fraction * duration - needed / 2f).roundToInt().coerceIn(0, (duration - needed).coerceAtLeast(0))
+
+internal fun MediaFillMode.next(): MediaFillMode = MediaFillMode.entries[(ordinal + 1) % MediaFillMode.entries.size]
+
+internal fun templateTimecode(ms: Int, fps: Int) = TimelineMath.timecode((ms * fps / 1000f).roundToInt(), fps)
+
+internal suspend fun templatePlayback(
+    engine: EngineThread, settings: AppSettings, from: Int, total: Int, playing: () -> Boolean, frame: suspend () -> Long, setPos: (Int) -> Unit, stop: () -> Unit,
+) {
+    val audio = engine.audio
+    audio?.quality = settings.audioResampling
+    val audible = audio?.play(from.toDouble()) == true
+    val start = frame()
+    try {
+        while (true) {
+            val now = frame()
+            if (!playing()) break
+            if (audible && audio.interrupted) { stop(); break }
+            val next = if (audible) audio.positionMs()?.toInt()?.coerceAtLeast(from) ?: from else from + ((now - start) / 1_000_000).toInt()
+            if (next >= total) { setPos(total); stop(); break }
+            setPos(next)
+        }
+    } finally {
+        audio?.stop()
+    }
+}
+
 @Composable
 fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettings, onClose: () -> Unit, onContinue: (Scene) -> Unit) {
     val context = LocalContext.current
@@ -225,7 +291,10 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
     val loaded by produceState<Result<Scene?>?>(null, templateId) { value = Result.success(withContext(Dispatchers.IO) { TemplateStore(context).load(templateId) }) }
     val template = loaded?.getOrNull()
     if (template == null) {
-        if (loaded == null) Box(Modifier.fillMaxSize().background(Am.TopBar).pointerInput(Unit) {}) else SideEffect(onClose)
+        if (loaded == null) Box(Modifier.fillMaxSize().background(Am.TopBar).pointerInput(Unit) {}) else LaunchedEffect(Unit) {
+            android.widget.Toast.makeText(context, context.getString(R.string.template_unreadable), android.widget.Toast.LENGTH_LONG).show()
+            onClose()
+        }
         return
     }
     val slots = remember(template) { slotsOf(template) }
@@ -252,13 +321,11 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
         if (uri == null || slot == null) return@rememberMediaPicker
         scope.launch {
             val media = mediaDeclaration(context, uri)
-            val duration = (media?.duration ?: -1) / 1000
-            when {
-                media == null -> Toast.makeText(context, app.absentmotion.ui.editor.mediaTroubleOf(context, uri) ?: context.getString(R.string.library_err_unsupported_type), Toast.LENGTH_SHORT).show()
-                !media.type.startsWith("video/") -> choose(slot, media, 0)
-                !slot.loop && slot.length - 300 > duration -> { frozen = true; choose(slot, media, 0) }
-                slot.length + 600 < duration -> { trimStart = 0; playing = false; trimming = Trimming(slot, media) }
-                else -> choose(slot, media, 0)
+            when (templatePick(slot, media)) {
+                TemplatePick.Unreadable -> Toast.makeText(context, app.absentmotion.ui.editor.mediaTroubleOf(context, uri) ?: context.getString(R.string.library_err_unsupported_type), Toast.LENGTH_SHORT).show()
+                TemplatePick.Choose -> choose(slot, media!!, 0)
+                TemplatePick.Frozen -> { frozen = true; choose(slot, media!!, 0) }
+                TemplatePick.Trim -> { trimStart = 0; playing = false; trimming = Trimming(slot, media!!) }
             }
         }
     }
@@ -268,32 +335,15 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
     DisposableEffect(Unit) { onDispose { engine.setPlaying(false) } }
     LaunchedEffect(playing) { engine.setPlaying(playing) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { playing = false }
-    val fit =if (box.width == 0) 1f else min(box.width.toFloat() / shown.width, box.height.toFloat() / shown.height)
-    LaunchedEffect(fit, time, shown, box) {
-        if (box.width > 0) engine.setView(PreviewView(time, fit, (box.width - shown.width * fit) / 2, (box.height - shown.height * fit) / 2, 0, -1))
+    LaunchedEffect(time, shown, box) {
+        templateView(time, shown, box.width, box.height)?.let(engine::setView)
     }
     LaunchedEffect(playing) {
         if (!playing) return@LaunchedEffect
         if (pos >= total) pos = 0
-        val from = pos
-        val audio = engine.audio
-        audio?.quality = settings.audioResampling
-        val audible = audio?.play(from.toDouble()) == true
-        val start = withFrameNanos { it }
-        try {
-            while (true) {
-                val now = withFrameNanos { it }
-                if (!playing) break
-                if (audible && audio.interrupted) { playing = false; break }
-                val next = if (audible) audio.positionMs()?.toInt()?.coerceAtLeast(from) ?: from else from + ((now - start) / 1_000_000).toInt()
-                if (next >= total) { pos = total; playing = false; break }
-                pos = next
-            }
-        } finally {
-            audio?.stop()
-        }
+        templatePlayback(engine, settings, pos, total, { playing }, { withFrameNanos { it } }, { pos = it }, { playing = false })
     }
-    fun timecode(ms: Int) = TimelineMath.timecode((ms * template.fps / 1000f).roundToInt(), template.fps)
+    fun timecode(ms: Int) = templateTimecode(ms, template.fps)
 
     Box(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding().pointerInput(Unit) {}, Alignment.TopCenter) {
     BoxWithConstraints(Modifier.then(if (app.absentmotion.ui.adaptive.deskLayout) Modifier.widthIn(max = 1280.dp) else Modifier).fillMaxSize()) {
@@ -318,12 +368,7 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
                 Icon(ChromeIcons.Play, stringResource(R.string.template_play), Modifier.size(32.dp), tint = Color.White)
                 HoldName(stringResource(R.string.template_play))
             }
-            val hint = when {
-                clip != null -> null
-                selected != null && hints and ReplaceHint == 0 -> stringResource(R.string.template_hint_replace) to ReplaceHint
-                choices.values.any { it.media != null } && hints and ScaleHint == 0 -> stringResource(R.string.template_hint_scale) to ScaleHint
-                else -> null
-            }
+            val hint = templateHint(clip != null, selected != null, choices, hints)?.let { (text, flag) -> stringResource(text) to flag }
             if (hint != null) Hint(hint.first, Modifier.align(Alignment.BottomCenter)) { hints = hints or hint.second; settings.templateHints = hints }
         }
         }
@@ -356,7 +401,7 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
                             else { selected = slot; playing = false; pos = slot.start }
                         },
                         onScale = {
-                            val next = MediaFillMode.entries[((choice?.mode ?: slot.mode).ordinal + 1) % MediaFillMode.entries.size]
+                            val next = (choice?.mode ?: slot.mode).next()
                             choices = choices + (slot.uri to Choice(choice?.media, choice?.trim ?: 0, next))
                         },
                     )
@@ -371,7 +416,7 @@ fun TemplateEditor(templateId: String, engine: EngineThread, settings: AppSettin
             val duration = (clip.media.duration / 1000).toInt()
             Ltr {
                 Track(0f, trimStart.toFloat() / duration to (trimStart + needed).toFloat() / duration, Modifier.padding(horizontal = 16.dp), window = true) {
-                    trimStart = (it * duration - needed / 2f).roundToInt().coerceIn(0, (duration - needed).coerceAtLeast(0))
+                    trimStart = trimStartAt(it, duration, needed)
                 }
             }
             Text(

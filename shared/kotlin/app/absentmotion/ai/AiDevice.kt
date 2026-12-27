@@ -29,6 +29,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -71,7 +72,7 @@ internal fun aiEstimate(phone: AiPhone, gmac: Double, measuredRate: Double?): Ai
     return AiEstimate(seconds, aiVerdict(phone, seconds), measuredRate != null)
 }
 
-private const val MIN_RAM = 2_500_000_000L
+internal const val MIN_RAM = 2_500_000_000L
 private const val DESKTOP_CPU_RATE = 60.0
 private const val GOOD_RAM = 4_000_000_000L
 private const val STRUGGLE_SECONDS = 45 * 60.0
@@ -80,13 +81,24 @@ private const val CANNOT_SECONDS = 8 * 3600.0
 private const val BENCH_SIDE = 96
 private const val LEARN_SECONDS = 20.0
 private const val SMOOTH_BENCH_SIDE = 256
-private const val PROBE_SIDE = 16
+private const val PROBE_SIDE = 32
+private const val PROBE_MISS = 32
 private const val PROBE_MS = 45_000L
-private const val GPU_OK = "ok"
+private const val GPU_OK = "looks right"
 private const val GPU_USE = "use"
 private const val GPU_FAILED = "failed"
 private const val GPU_RUNNING = "running"
 private const val GPU_AWAY = "~"
+
+internal fun probePicture(side: Int) = IntArray(side * side) { i ->
+    val x = i % side * 255 / side
+    val y = i / side * 255 / side
+    0xFF000000.toInt() or (x shl 16) or (y shl 8) or (255 - (x + y) / 2)
+}
+
+internal fun probeLooksRight(input: IntArray, output: IntArray): Boolean = input.size == output.size && input.indices.sumOf { i ->
+    listOf(16, 8, 0).sumOf { abs((input[i] ushr it and 255) - (output[i] ushr it and 255)) }.toLong()
+} < input.size * 3L * PROBE_MISS
 
 internal class GpuMark(private val token: String, private val read: () -> String?, private val write: (String?) -> Unit) {
     private var open = 0
@@ -187,7 +199,7 @@ internal object AiDevice {
 
     fun gpuOn(context: Context): Boolean = !quarantined && aiUsesGpu(AiNative.gpu, gpuChoice(context))
 
-    private fun gpuUsable(context: Context): Boolean = !AiNet.cpuOnly && !app.absentmotion.Tier.openGl && gpuOn(context)
+    private fun gpuUsable(context: Context): Boolean = !AiNet.cpuOnly && !app.absentmotion.Tier.weakGraphics && gpuOn(context)
 
     fun gpuRisky(context: Context): Boolean = AiNative.gpu?.known != true || gpuPrefs(context).getBoolean(GPU_FAILED, false)
 
@@ -220,15 +232,17 @@ internal object AiDevice {
                 AiNet.open(context, model, gpu = true).use { net ->
                     val smooth = SmoothLevel.entries.firstOrNull { it.model == model }
                     val side = smooth?.padding ?: PROBE_SIDE
-                    val input = IntArray(side * side) { 0xFF808080.toInt() }
-                    when {
+                    val input = probePicture(side)
+                    val right = when {
                         model == AiModel.Cutout || model == AiModel.CutoutSmall -> Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888).let { probe ->
                             try { probe.eraseColor(0xFF808080.toInt()); net.cutout(probe, if (model == AiModel.Cutout) CUTOUT_SIDE else CUTOUT_SMALL_SIDE) } finally { probe.recycle() }
+                            true
                         }
-                        smooth != null -> net.interpolate(input, input, side, side, 0.5f, smooth.padding)
-                        else -> net.upscale(input, side, side, 1)
+                        smooth != null -> probeLooksRight(input, net.interpolate(input, input, side, side, 0.5f, smooth.padding))
+                        else -> probeLooksRight(input, net.upscale(input, side, side, 1))
                     }
-                    net.onGpu
+                    if (!right) Log.w("AMAi", "the GPU draws ${model.folder} wrong, AI runs on the processor")
+                    net.onGpu && right
                 }
             } catch (e: CancellationException) {
                 throw e

@@ -36,7 +36,7 @@ The **Filename** field starts as the project name and you can change it; letters
 | Format | Codecs |
 |---|---|
 | **MP4** | H.264, H.265, AV1, APV |
-| **MOV** | H.264, H.265 |
+| **MOV** | H.264, H.265, ProRes 4444 |
 | **WebM** | VP9, AV1 |
 | **MKV** | H.264, H.265, AV1, VP9 |
 
@@ -76,12 +76,13 @@ It only acts on video clips whose frame rate (counting the clip's speed) is lowe
 - **Bit Rate:** 64, 96, 128 (default), 160, 192, 256 or 320 kbps.
 - **Sample Rate:** 44.1 kHz (default) or 48 kHz. Opus always uses 48 kHz.
 - **Channels:** Stereo (default) or Mono.
+- **Even out loudness:** measures the whole project first, then turns it up or down to −14 LUFS, the level TikTok and YouTube play at. Loud peaks stay below the limit, so a project with sudden loud sounds can end up a little quieter. Off by default.
 
 A project with no sound makes a video without an audio track.
 
 **Color.** Videos are exported as standard 8-bit SDR video (BT.709). There is no HDR export. HDR videos you import are converted to standard colors.
 
-**Transparency.** Video files have no transparency. Transparent areas of the project come out black.
+**Transparent background.** A switch that appears for WebM with VP9 and for MOV with ProRes 4444, the two choices that can keep transparency. Turn it on and transparent areas of the project stay transparent in the file. If the format you chose cannot be transparent, turning the switch on changes the format to one that can. Every other format has no transparency, and transparent areas come out black.
 
 ### Warnings
 
@@ -91,11 +92,21 @@ When the phone has only a software encoder for your choice, or its hardware enco
 
 ## Audio Only
 
-- **Format:** WAV 16-bit, WAV 24-bit, FLAC, M4A (AAC, the default), OGG (Opus) or MP3. WAV and MP3 work on every phone; the others need an encoder on the phone.
+- **Format:** WAV 16-bit, WAV 24-bit, FLAC, FLAC 24-bit (computers only, not offered on Android), M4A (AAC, the default), OGG (Opus) or MP3. WAV and MP3 work on every phone; the others need an encoder on the phone.
 - **Bit Rate:** 64 to 320 kbps for M4A, OGG and MP3. WAV and FLAC are lossless and have none.
 - **Sample Rate:** 44.1 or 48 kHz (OGG is always 48 kHz). **Channels:** Stereo or Mono.
 
 The file is the whole project length and contains the mix of every audible clip with its volume, effects and the limiter. The card is dimmed with "This project has no sound" if there is nothing to hear.
+
+## Export only a range
+
+Video, Audio Only, GIF and Image Sequence have a **Range** row with the switch **Export only a range**. Turn it on and type **Start (seconds)** and **End (seconds)**. Only that part of the project is exported, with the project's own times.
+
+To fill the two boxes from the timeline, put the playhead where the part starts and choose **Set in point**, then where it ends and choose **Set out point**: see [The timeline](@timeline#more-timeline-commands). When a range is set, the switch is already on when you open the Export screen. This does not work from the project list.
+
+## Customize the export menu
+
+The sliders button at the right of the title bar of the Export screen opens **Customize export menu**. It lists the cards of the table above. Tick a card to show it and untick it to hide it, and hold the grip to drag a card to another place. At least one card stays ticked. **Reset** brings back the standard menu and **Done** closes the list. The button is not shown for a preset or a frame export.
 
 ## GIF
 

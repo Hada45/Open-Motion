@@ -40,6 +40,21 @@ class MultiApplyTest {
         }
     }
 
+    @Test fun mutingKeepsTheVolumeAndItsKeyframesForLater() {
+        val keyed = XmlNode.parse("<gain><kf t=\"0\" v=\"0.2\"/><kf t=\"1\" v=\"0.9\"/></gain>")
+        val quiet = XmlNode("gain", mapOf("value" to "0.4"))
+        for (gain in listOf(keyed, quiet, null)) {
+            val layer = shapeLayer("audio", children = listOfNotNull(gain))
+            val muted = layer.withMute(true)
+            assertEquals("0", muted.node.child("gain")!!["value"])
+            assertSame(muted, muted.withMute(true))
+            val saved = app.absentmotion.model.Layer(XmlNode.parse(muted.node.toXml()))
+            assertEquals(gain ?: XmlNode("gain", mapOf("value" to "1")), saved.withMute(false).node.child("gain"))
+        }
+        val silent = shapeLayer("audio", children = listOf(XmlNode("gain", mapOf("value" to "0"))))
+        assertEquals("1", silent.withMute(false).node.child("gain")!!["value"])
+    }
+
     @Test fun presetReachesOnlySelectedLayersInOneEdit() {
         val before = clips()
         val preset = shapeLayer("text", children = listOf(XmlNode("shadow")))

@@ -83,6 +83,7 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
                             progress(0f)
                             mix = ExportAudio.mixFor?.invoke(scene, f.audio.effectiveRate)
                             closingUnlessAbandoned(mix) {
+                                if (f.audio.even) (mix as? app.absentmotion.audio.OfflineMix)?.evenLoudness(scene.exportMs * 1000L)
                                 direct(saved, name, f.container.ext, f.container.mime, "Movies/$AppFolder", targetFor(kind)) { fd, checkStorage ->
                                     watched { alive ->
                                         cool { thermal ->
@@ -102,8 +103,9 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
                     ExportKind.Audio -> {
                         val mix = ExportAudio.mixFor?.invoke(scene, audioRate(s)) ?: throw ExportError(txt(R.string.export_error_no_sound))
                         closingUnlessAbandoned(mix) {
+                            if (s.audio.even) (mix as? app.absentmotion.audio.OfflineMix)?.evenLoudness(scene.exportMs * 1000L)
                             direct(saved, name, s.audioFormat.ext, s.audioFormat.mime, "Music/$AppFolder", targetFor(kind)) { fd, checkStorage ->
-                                watched { alive -> exportAudio(s, (scene.totalTime + 1) * 1000L, mix, fd, checkStorage) { alive(); progress(it) } }
+                                watched { alive -> exportAudio(s, scene.exportMs * 1000L, mix, fd, checkStorage) { alive(); progress(it) } }
                             }.verified(kind, scene, s, true).unreadable(mix, scene)
                         }
                     }
@@ -122,7 +124,7 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
                         ExportResult(saved, shape.image.mime, store.location("Pictures/$AppFolder")).verified(kind, scene, shape, false)
                     }
                     ExportKind.Xml -> {
-                        save(saved, null, "$name.xml", "text/xml") { it.writeUtf8(scene::writeXml) }
+                        save(saved, null, "$name.xml", "text/xml") { it.writeUtf8(scene.withoutHome()::writeXml) }
                         ExportResult(saved, "text/xml", store.location("Documents/$AppFolder"))
                     }
                     ExportKind.Package -> {
@@ -148,14 +150,14 @@ class Exporter(context: Context, private val engine: EngineThread, private val s
 
     suspend fun measureBytes(kind: ExportKind, scene: Scene, s: ExportSettings, frame: Int, community: CommunityDetails? = null, includeAddedEffects: Boolean = true): Long = withContext(Dispatchers.Default) {
         when (kind) {
-            ExportKind.Xml -> scene.savedNode().xmlBytes()
+            ExportKind.Xml -> scene.withoutHome().savedNode().xmlBytes()
             ExportKind.Frame, ExportKind.FrameAs -> {
                 val shape = if (kind == ExportKind.Frame) s.copy(image = ImageKind.Png) else s
                 checkPicture(scene.width, scene.height)
                 val pixels = engine.exportSession(scene) { still(scene.frameStart(frame), scene.width, scene.height) } ?: error("Cannot draw the frame")
                 ByteCounter().also { encode(pixels, scene.width, scene.height, shape, null, it) }.bytes
             }
-            ExportKind.Audio -> measureAudioBytes(s, (scene.totalTime + 1) * 1000L, { ExportAudio.mixFor?.invoke(scene, audioRate(s)) }, context.cacheDir)
+            ExportKind.Audio -> measureAudioBytes(s, scene.exportMs * 1000L, { ExportAudio.mixFor?.invoke(scene, audioRate(s)) }, context.cacheDir)
             ExportKind.Package -> withContext(Dispatchers.IO) {
                 val effects = if (includeAddedEffects) AddedEffectStore(context.filesDir).bundled(scene) else emptyMap()
                 val shared = community?.let { communityPart(scene, it, effects.values.sumOf { bytes -> bytes.size.toLong() }) }
@@ -404,7 +406,7 @@ internal fun encoderTrouble(t: Throwable): Boolean =
 internal fun codecFailed(t: Throwable): Boolean = t is android.media.MediaCodec.CodecException ||
     t.javaClass == IllegalStateException::class.java && t.stackTrace.firstOrNull()?.className == "android.media.MediaCodec"
 
-internal suspend fun <T> watched(stallMs: Long = StallMs, block: suspend (alive: () -> Unit) -> T): T {
+internal suspend fun <T> watched(stallMs: Long = StallMs * app.absentmotion.platform.exportPatience(), block: suspend (alive: () -> Unit) -> T): T {
     val last = java.util.concurrent.atomic.AtomicLong(System.nanoTime() + 2 * stallMs * 1_000_000L)
     val alive: () -> Unit = { last.accumulateAndGet(System.nanoTime()) { a, b -> maxOf(a, b) } }
     val work = CoroutineScope(Dispatchers.Default).async { block(alive) }
@@ -434,6 +436,12 @@ internal suspend fun <T> watched(stallMs: Long = StallMs, block: suspend (alive:
     } finally {
         work.cancel()
     }
+}
+
+internal fun Scene.withoutHome(): Scene {
+    val home = System.getProperty("user.home")?.takeIf { app.absentmotion.platform.PlatformFeatures.desktop && it.length > 1 } ?: return this
+    val own = Uri.fromFile(File(home)).toString().removePrefix("file://").trimEnd('/') + "/"
+    return Scene(node.mapMediaUris { it.replace(own, "/~/", ignoreCase = true) })
 }
 
 internal fun Scene.communityBytes(access: MediaAccess): Long = packageBytes() + packedFonts(access).sumOf { it.length() } + savedNode().xmlBytes() + (128L shl 10)

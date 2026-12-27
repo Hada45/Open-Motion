@@ -1,4 +1,8 @@
 #include "video.h"
+#include "drawing_watch.h"
+#ifndef __APPLE__
+#include "planes.h"
+#endif
 #include "absent/media.h"
 #include <algorithm>
 #include <atomic>
@@ -46,7 +50,10 @@ sk_sp<SkImage> FfampCopy(GrDirectContext* context, const absent::Frame& frame, b
 }
 
 #ifndef __APPLE__
-sk_sp<SkImage> FfampImage(GrDirectContext* context, const absent::Frame& frame) { return FfampCopy(context, frame, true); }
+sk_sp<SkImage> FfampImage(GrDirectContext* context, const absent::Frame& frame) {
+    if (auto image = PlanesImage(context, frame)) return image;
+    return FfampCopy(context, frame, true);
+}
 #endif
 
 namespace {
@@ -64,6 +71,7 @@ constexpr auto kForgotten = std::chrono::seconds(10);
 constexpr int64_t kConvertedPixels = 2560 * 1600;
 constexpr int kLiveWaitMs = 1000;
 constexpr int64_t kMostStride = 60;
+constexpr int64_t kNearStride = 8;
 #if defined(__APPLE__) && TARGET_OS_IPHONE
 std::atomic<bool> FewerFrames{true};
 constexpr int kPreviewSide = 1920;
@@ -108,7 +116,7 @@ struct Buffers : std::enable_shared_from_this<Buffers> {
 };
 
 bool Hardware(const char* backend) {
-    for (const char* name : {"videotoolbox", "mediafoundation-gpu", "vaapi"}) if (std::strcmp(backend, name) == 0) return true;
+    for (const char* name : {"videotoolbox", "mediafoundation-gpu", "d3d11va", "vaapi"}) if (std::strcmp(backend, name) == 0) return true;
     return false;
 }
 
@@ -124,8 +132,8 @@ struct Lane {
     std::map<int64_t, sk_sp<SkImage>> pictures;
     std::shared_ptr<Buffers> buffers = std::make_shared<Buffers>();
     std::set<int64_t> failed;
-    int64_t want = -1, stride = 1, from = -1;
-    bool quit = false;
+    int64_t want = -1, stride = 1, from = -1, target = -1, wantedBy = INT64_MIN, targetBy = INT64_MIN;
+    bool quit = false, cut = false, dead = false;
     std::thread worker;
     int64_t at = -1, shownIndex = -1, owner = INT64_MIN;
     uint64_t used = 0;
@@ -133,33 +141,49 @@ struct Lane {
     bool warmed = false;
     sk_sp<SkImage> shown;
 
-    ~Lane() {
-        {
-            std::lock_guard<std::mutex> hold(lock);
-            quit = true;
-        }
+    void stop() {
+        std::lock_guard<std::mutex> hold(lock);
+        quit = true;
+        if (decoder) decoder->interrupt(true);
         wake.notify_all();
+    }
+
+    ~Lane() {
+        stop();
         if (worker.joinable()) worker.join();
     }
 
-    static std::unique_ptr<Lane> open(const std::string& path) {
-        auto lane = std::make_unique<Lane>();
+    bool start(const std::string& path) {
         try {
-            lane->file = absent::Reader::open(path);
-            if (!lane->file) return nullptr;
-            lane->track = lane->file->first(absent::Kind::Video);
-            if (!lane->track) return nullptr;
+            auto opened = absent::Reader::open(path);
+            const absent::Track* video = opened ? opened->first(absent::Kind::Video) : nullptr;
+            if (!video) return false;
             const bool software = std::getenv("AM_VIDEO_SOFTWARE") || std::getenv("AM_VIDEO_AV1_REFUSE");
-            lane->side = WantedSide.load();
-            lane->decoder = absent::VideoDecoder::open(*lane->file, *lane->track, nullptr, software, lane->side);
+            auto made = absent::VideoDecoder::open(*opened, *video, nullptr, software, side);
+            if (!made || !made->frames()) return false;
+            std::lock_guard<std::mutex> hold(lock);
+            file = std::move(opened);
+            track = video;
+            decoder = std::move(made);
+            total = decoder->frames();
+            return true;
         } catch (...) {
-            return nullptr;
+            return false;
         }
-        if (!lane->decoder || !lane->decoder->frames()) return nullptr;
-        lane->total = lane->decoder->frames();
+    }
+
+    static std::unique_ptr<Lane> open(const std::string& path, bool later = false) {
+        auto lane = std::make_unique<Lane>();
+        lane->side = WantedSide.load();
+        if (!later && !lane->start(path)) return nullptr;
         Lane* raw = lane.get();
         try {
-            lane->worker = std::thread([raw] { raw->run(); });
+            lane->worker = std::thread([raw, path, later] {
+                if (!later || raw->start(path)) return raw->run();
+                std::lock_guard<std::mutex> hold(raw->lock);
+                raw->dead = true;
+                raw->ready.notify_all();
+            });
         } catch (...) {
             return nullptr;
         }
@@ -178,7 +202,7 @@ struct Lane {
 #ifdef __APPLE__
         return false;
 #else
-        return (int64_t)frame.width * frame.height <= kConvertedPixels;
+        return (int64_t)frame.width * frame.height <= kConvertedPixels && !PlanesFit(frame);
 #endif
     }
 
@@ -187,8 +211,8 @@ struct Lane {
         while (!quit) {
             int64_t next = -1;
             bool convert = false;
-            const int64_t ahead = Ahead();
             const int64_t step = std::max<int64_t>(1, stride);
+            const int64_t ahead = step > kNearStride ? 1 : Ahead();
             if (want >= 0) {
                 const int64_t end = std::min(want + ahead * step, total - 1);
                 for (int64_t i = want; i <= end && next < 0; i += step) {
@@ -205,6 +229,7 @@ struct Lane {
             const auto found = frames.find(next);
             const bool decoded = found != frames.end();
             if (decoded) frame = found->second;
+            else target = next, targetBy = wantedBy;
             hold.unlock();
             if (!decoded) {
                 const uint64_t fed = decoder->fed();
@@ -218,6 +243,13 @@ struct Lane {
                 picture = nullptr;
             }
             hold.lock();
+            target = -1;
+            if (cut) {
+                cut = false;
+                if (quit) break;
+                decoder->interrupt(false);
+                if (!frame) continue;
+            }
             try {
                 if (!frame) failed.insert(next);
                 else {
@@ -229,7 +261,7 @@ struct Lane {
                 frames.clear();
                 pictures.clear();
             }
-            const int64_t reach = want + ahead * std::clamp<int64_t>(stride, 1, 8);
+            const int64_t reach = want + ahead * std::max(step, std::max<int64_t>(1, stride));
             const auto below = frames.lower_bound(want);
             const int64_t kept = below == frames.begin() ? -1 : std::prev(below)->first;
             std::erase_if(frames, [&](const auto& e) { return (e.first < want && e.first != kept) || e.first > reach; });
@@ -254,14 +286,19 @@ struct Lane {
             if (want >= 0 && index > want && index - want <= kMostStride) stride = index - want;
             else if (want >= 0 && index != want) stride = 1;
             want = index;
+            wantedBy = layer;
+            if (target >= 0 && !cut && (targetBy == layer || waitMs < 0) && std::abs(index - target) > kMostStride) {
+                cut = true;
+                decoder->interrupt(true);
+            }
             wake.notify_one();
             if (waitMs < 0) {
                 at = index;
-                return 0;
+                return frames.count(index) ? 1 : 0;
             }
             ready.wait_for(hold, std::chrono::milliseconds(std::max(waitMs, 0)), [&] {
                 const auto found = frames.find(index);
-                return failed.count(index) || pictures.count(index) || (found != frames.end() && !Converted(found->second));
+                return dead || failed.count(index) || pictures.count(index) || (found != frames.end() && !Converted(found->second));
             });
             auto found = frames.find(index);
             if (found != frames.end()) {
@@ -285,7 +322,12 @@ struct Lane {
         }
         if (pick) {
             GrDirectContext* context = DesktopContext(desktop);
-            sk_sp<SkImage> made = picture && context ? SkImages::TextureFromImage(context, picture.get()) : picture;
+            DrawingStep step("handing over a video picture");
+            sk_sp<SkImage> made;
+#ifndef __APPLE__
+            made = PlanesImage(context, pick);
+#endif
+            if (!made) made = picture && context ? SkImages::TextureFromImage(context, picture.get()) : picture;
             if (!made) made = FfampImage(context, pick);
             if (made) {
                 shown = std::move(made);
@@ -302,11 +344,7 @@ struct Lane {
 void Retire(std::unique_ptr<Lane> lane) {
     if (!lane) return;
     lane->shown.reset();
-    {
-        std::lock_guard<std::mutex> hold(lane->lock);
-        lane->quit = true;
-    }
-    lane->wake.notify_all();
+    lane->stop();
     std::thread([dead = std::move(lane)]() mutable { dead.reset(); }).detach();
 }
 
@@ -318,10 +356,29 @@ struct Video {
     double info[7] = {};
     std::chrono::steady_clock::time_point batch, lastBatch;
     bool shownSinceWarm = true;
+    size_t limit = kLanes;
+    std::chrono::steady_clock::time_point limitedAt;
+
+    ~Video() {
+        for (auto& lane : lanes) lane->stop();
+    }
+
+    bool drop() {
+        const size_t before = lanes.size();
+        std::erase_if(lanes, [](const auto& lane) {
+            std::lock_guard<std::mutex> hold(lane->lock);
+            return lane->dead;
+        });
+        if (lanes.size() == before) return false;
+        limit = std::max<size_t>(1, lanes.size());
+        limitedAt = std::chrono::steady_clock::now();
+        return true;
+    }
 
     Lane* route(int64_t index, int64_t layer, bool warm = false) {
         const auto now = std::chrono::steady_clock::now();
         const int side = WantedSide.load();
+        if (now - limitedAt > kForgotten) limit = kLanes;
         for (auto it = lanes.begin(); it != lanes.end();) {
             if ((*it)->side != side) { Retire(std::move(*it)); it = lanes.erase(it); }
             else ++it;
@@ -342,10 +399,10 @@ struct Video {
         }
         for (auto& lane : lanes) if (!best && lane->owner == layer) best = lane.get();
         for (auto& lane : lanes) if (!best && lane->at < 0) best = lane.get();
-        const size_t most = FewerFrames ? 2 : kLanes;
+        const size_t most = std::min<size_t>(limit, FewerFrames ? 2 : kLanes);
         const auto crowded = [&] { return !warm && lanes.size() < most && std::all_of(lanes.begin(), lanes.end(), [&](const auto& lane) { return lane->used + lanes.size() > turns; }); };
         if (!best && (lanes.size() < std::min<size_t>(3, most) || crowded())) {
-            if (auto made = Lane::open(path)) best = lanes.emplace_back(std::move(made)).get();
+            if (auto made = Lane::open(path, true)) best = lanes.emplace_back(std::move(made)).get();
         }
         if (!best) {
             for (auto& lane : lanes) if (!busy(*lane) && (!best || lane->used < best->used)) best = lane.get();
@@ -384,8 +441,14 @@ struct Video {
     int show(jlong desktop, const std::string& uri, int64_t t, int waitMs, int64_t layer) {
         auto it = std::upper_bound(times.begin(), times.end(), t);
         const int64_t index = it == times.begin() ? 0 : (it - times.begin()) - 1;
-        Lane* lane = route(index, layer, waitMs < 0);
-        return lane ? lane->show(desktop, uri, index, waitMs, layer) : 0;
+        for (;;) {
+            Lane* lane = route(index, layer, waitMs < 0);
+            if (!lane) return 0;
+            const int found = lane->show(desktop, uri, index, waitMs, layer);
+            if (!drop()) return found;
+            if (lanes.empty()) return -1;
+            if (waitMs < kLiveWaitMs) return found;
+        }
     }
 };
 
@@ -428,6 +491,7 @@ JNIEXPORT jint JNICALL JNI(ffampVideoFrameLayer)(JNIEnv* e, jobject, jlong h, jl
 JNIEXPORT void JNICALL JNI(ffampVideoClose)(JNIEnv*, jobject, jlong v) { delete video(v); }
 JNIEXPORT jint JNICALL JNI(ffampVideoRest)(JNIEnv*, jobject, jlong v) {
     const jint rested = (jint)video(v)->lanes.size();
+    for (auto& lane : video(v)->lanes) Retire(std::move(lane));
     video(v)->lanes.clear();
     return rested;
 }

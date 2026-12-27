@@ -1,0 +1,30 @@
+{
+  "id": "photo-boost",
+  "name": "Photo Boost",
+  "version": 1,
+  "versionName": "1.0",
+  "creator": "AbsentMotion",
+  "description": "Makes a picture larger and cleaner. It uses its own small AI model, 4xLSDIRCompact C3 by Philip Hofmann (CC BY 4.0), which is downloaded once and runs on this device. Best on photos that are small or have been compressed.",
+  "logo": "logo.svg",
+  "api": 2,
+  "minVersion": 81,
+  "permissions": {"ai": true},
+  "where": ["home", "editor"],
+  "run": "Boost the picture",
+  "inputs": [
+    {"id": "picture", "type": "image", "label": "Picture"},
+    {"id": "size", "type": "choice", "label": "Size", "options": ["2x larger", "4x larger"], "default": 0}
+  ],
+  "models": [
+    {
+      "id": "lsdir",
+      "name": "4xLSDIRCompact C3",
+      "licence": "CC BY 4.0, Philip Hofmann",
+      "scale": 4,
+      "files": [
+        {"name": "4xLSDIRCompactC3.param", "url": "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/4xLSDIRCompactC3.param", "bytes": 2767, "sha256": "6e3795fb5b6c68b2c39822e78bf83b575c918f96e9db6c36934a79e7d491d5e1"},
+        {"name": "4xLSDIRCompactC3.bin", "url": "https://raw.githubusercontent.com/upscayl/custom-models/4b6d2cfa59c7442af115dfc6e50fd8d7d40b96ef/models/4xLSDIRCompactC3.bin", "bytes": 1247368, "sha256": "692aa5e70c86522ce2d72b94f372751339a2fee65f515d06da5d496d8cf93667"}
+      ]
+    }
+  ]
+}

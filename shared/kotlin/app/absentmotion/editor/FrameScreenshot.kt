@@ -69,7 +69,7 @@ suspend fun EditorState.screenshotFrame(context: Context, scope: CoroutineScope)
         if (kept.uri != saved.toString()) scope.launch { dropIfRemoved(added, saved, gallery) }
         return true
     } finally {
-        withContext(Dispatchers.IO) { png.delete() }
+        withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { png.delete() }
     }
 }
 

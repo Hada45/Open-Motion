@@ -4,7 +4,6 @@ import app.absentmotion.audio.BeatBand
 import app.absentmotion.audio.BeatHit
 import app.absentmotion.audio.BeatMode
 import app.absentmotion.audio.soundUri
-import app.absentmotion.platform.Context
 import kotlin.math.roundToInt
 
 internal fun EditorState.applyBeatLinkHits(
@@ -60,23 +59,6 @@ internal fun EditorState.applyBeatLinkHits(
         next
     }
     return applied
-}
-
-internal suspend fun EditorState.applyBeatLink(
-    context: Context,
-    sourceId: Long,
-    targetId: Long,
-    band: BeatBand,
-    property: BeatProperty,
-    strength: Float,
-    markers: Boolean,
-    mode: BeatMode = BeatMode.Beats,
-    sensitivity: Float = 0.5f,
-): Int {
-    val source = scene.layer(sourceId)?.takeIf { it.soundUri != null } ?: return 0
-    val analysis = runCatching { analyzeLayerBeats(context, scene, source) }.getOrNull() ?: return 0
-    val hits = analysis.pick(band, mode, sensitivity)
-    return applyBeatLinkHits(sourceId, targetId, hits, band, mode, sensitivity, property, strength, markers)
 }
 
 internal fun EditorState.unlinkBeatLink(sourceId: Long, record: BeatLinkRecord) {

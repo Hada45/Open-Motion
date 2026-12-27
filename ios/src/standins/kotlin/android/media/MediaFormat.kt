@@ -45,6 +45,7 @@ class MediaFormat() {
         const val COLOR_TRANSFER_ST2084 = 6
         const val KEY_AAC_PROFILE = "aac-profile"
         const val KEY_BIT_RATE = "bitrate"
+        const val KEY_BITRATE_MODE = "bitrate-mode"
         const val KEY_CHANNEL_COUNT = "channel-count"
         const val KEY_CHANNEL_MASK = "channel-mask"
         const val KEY_COLOR_FORMAT = "color-format"
@@ -76,6 +77,7 @@ class MediaFormat() {
         const val MIMETYPE_VIDEO_AV1 = "video/av01"
         const val MIMETYPE_VIDEO_AVC = "video/avc"
         const val MIMETYPE_VIDEO_HEVC = "video/hevc"
+        const val MIMETYPE_VIDEO_VP8 = "video/x-vnd.on2.vp8"
         const val MIMETYPE_VIDEO_VP9 = "video/x-vnd.on2.vp9"
     }
 }

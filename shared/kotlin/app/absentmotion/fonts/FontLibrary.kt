@@ -97,9 +97,10 @@ class FontLibrary(context: Context) {
         ?.sortedByDescending { it.lastModified() }?.map { FontName("imported", it.name) } ?: emptyList()
     private fun hash(text: String) = MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
     private fun cachedFile(name: String): File = File(cache, hash(name) + ".ttf")
+    private val hashesFontFiles = Build.VERSION.SDK_INT < 31
     private val systemFiles: Map<String, List<File>> by lazy {
-        (listOf(File("/system/fonts"), File("/product/fonts")).flatMap { it.listFiles()?.toList().orEmpty() } +
-            if (Build.VERSION.SDK_INT >= 29) android.graphics.fonts.SystemFonts.getAvailableFonts().mapNotNull { it.file } else emptyList()).distinct()
+        (listOf("/system/fonts", "/product/fonts", "/system_ext/fonts").flatMap { File(it).listFiles()?.toList().orEmpty() } +
+            if (hashesFontFiles) emptyList() else collectionFaces.keys).distinct()
             .filter { it.isFile && it.extension.lowercase() in setOf("ttf", "otf", "ttc") }
             .groupBy { familyKey(app.absentmotion.platform.systemFontFamily(it) ?: it.nameWithoutExtension.substringBefore('-')) }
     }
@@ -107,6 +108,9 @@ class FontLibrary(context: Context) {
         FontName("googlefonts", app.absentmotion.platform.systemFontFamily(files.first())
             ?: files.first().nameWithoutExtension.substringBefore('-').replace(Regex("(?<=[a-z])(?=[A-Z])"), " "))
     }.filterNot { it.family.startsWith(".") }.distinctBy { familyKey(it.family) }.sortedWith(compareBy({ it.family.startsWith("Noto") }, { it.family.lowercase() }))
+    val openFonts: List<OpenFamily> by lazy { OpenFonts.parse(runCatching { this.context.assets.open(OpenFonts.ASSET).bufferedReader().use { it.readText() } }.getOrDefault("")) }
+    private val openByKey by lazy { openFonts.associateBy { familyKey(it.family) } }
+    fun openFamily(family: String): OpenFamily? = openByKey[familyKey(family)]
     private val googleList = File(this.context.cacheDir, "google-fonts.json")
     private var googleListFailed = 0L
     suspend fun googleFonts(): List<GoogleFamily> = withContext(Dispatchers.IO) {
@@ -118,6 +122,10 @@ class FontLibrary(context: Context) {
     private val collectionFaces: Map<File, List<Font>> by lazy {
         if (Build.VERSION.SDK_INT >= 29) android.graphics.fonts.SystemFonts.getAvailableFonts().filter { it.file != null }.groupBy { it.file!! } else emptyMap()
     }
+    private fun facesOf(file: File): List<Font> =
+        if (Build.VERSION.SDK_INT < 29) emptyList()
+        else (if (hashesFontFiles && !file.extension.equals("ttc", ignoreCase = true)) null else collectionFaces[file])
+            ?: listOfNotNull(runCatching { Font.Builder(file).build() }.getOrNull())
     private fun familyKey(value: String) = value.lowercase().filter { it.isLetterOrDigit() }
     fun systemFont(name: String): Font? {
         if (Build.VERSION.SDK_INT < 29) return null
@@ -128,7 +136,7 @@ class FontLibrary(context: Context) {
         if (systemFamilies.size > 64) systemFamilies.clear()
         return systemFamilies.getOrPut("$key/${here.toLanguageTag()}") {
             systemFiles[key].orEmpty().flatMap { file ->
-                collectionFaces[file]?.takeIf { file.extension.equals("ttc", ignoreCase = true) } ?: listOfNotNull(runCatching { Font.Builder(file).build() }.getOrNull())
+                if (file.extension.equals("ttc", ignoreCase = true)) facesOf(file) else listOfNotNull(runCatching { Font.Builder(file).build() }.getOrNull())
             }.sortedBy { font -> if ((0 until font.localeList.size()).any { sameWriting(font.localeList[it], here) }) 0 else 1 }
         }.minByOrNull { font -> kotlin.math.abs(font.style.weight - wanted.weight) +
             if ((font.style.slant == 1) == wanted.italic) 0 else 1000 }
@@ -242,10 +250,9 @@ class FontLibrary(context: Context) {
             val bundled = bundledNames.filter { it.startsWith("$folder/") && it.endsWith("Italic.ttf") == font.italic && "-Variable" !in it }.map { if ("Bold" in it) 700 else 400 }
             val listed = FontCatalog.entries.filter { it.name.family == font.family && it.name.italic == font.italic }.map { it.name.weight }
             val cached = (100..900 step 100).filter { cachedFile(FontName("googlefonts", font.family, it, font.italic).xml).isFile }
-            val device = if (Build.VERSION.SDK_INT >= 29) systemFiles[familyKey(font.family)].orEmpty().flatMap { file ->
-                collectionFaces[file] ?: listOfNotNull(runCatching { Font.Builder(file).build() }.getOrNull())
-            }.filter { (it.style.slant == 1) == font.italic }.map { it.style.weight } else emptyList()
-            (bundled + listed + cached + device + font.weight).filter { it in 1..1000 }.distinct().associateWith { FontName("googlefonts", font.family, it, font.italic).xml }
+            val open = openFamily(font.family)?.files.orEmpty().filter { it.italic == font.italic }.map { it.weight }
+            val device = if (Build.VERSION.SDK_INT >= 29) systemFiles[familyKey(font.family)].orEmpty().flatMap(::facesOf).filter { (it.style.slant == 1) == font.italic }.map { it.style.weight } else emptyList()
+            (bundled + listed + open + cached + device + font.weight).filter { it in 1..1000 }.distinct().associateWith { FontName("googlefonts", font.family, it, font.italic).xml }
         }
         return FontChoices(axes, if (weights.size > 1) weights.toSortedMap() else emptyMap())
     }
@@ -268,7 +275,8 @@ class FontLibrary(context: Context) {
             return@withContext Imported(emptyList(), listOf(filename to e.problem))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            unreadable("open $filename", e)
             return@withContext Imported(emptyList(), listOf(filename to FontProblem.Unreadable))
         }
         if (!isZip(head) && !filename.endsWith(".zip", ignoreCase = true)) {
@@ -299,7 +307,8 @@ class FontLibrary(context: Context) {
             throw e
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            unreadable("open the zip", e)
             throw FontImportError(FontProblem.Unreadable)
         }
         return object : java.io.FilterInputStream(inner) {
@@ -321,7 +330,11 @@ class FontLibrary(context: Context) {
         context.contentResolver.openInputStream(uri)?.use { input -> ByteArrayOutputStream().also { copyLimited(input, it, limit) }.toByteArray() }
     } catch (e: FontImportError) { throw e }
     catch (e: kotlinx.coroutines.CancellationException) { throw e }
-    catch (_: Exception) { null } ?: throw FontImportError(FontProblem.Unreadable)
+    catch (e: Exception) { unreadable("read", e); null } ?: throw FontImportError(FontProblem.Unreadable)
+    private fun unreadable(step: String, e: Exception) {
+        app.absentmotion.platform.Log.w("AMFonts", "font import: cannot $step", e)
+        app.absentmotion.library.CrashLogs.note("font import: cannot $step (${e.javaClass.simpleName}: ${e.message?.take(120)})")
+    }
     private fun store(filename: String, raw: ByteArray): FontName {
         val (bytes, kind) = checkedFont(raw)
         val stem = filename.substringAfterLast('/').substringAfterLast('\\').substringBeforeLast('.')
@@ -357,9 +370,11 @@ class FontLibrary(context: Context) {
                 } finally {
                     pending.delete()
                 }
-            } catch (_: IOException) {
+            } catch (e: IOException) {
+                unreadable("save $filename", e)
                 throw FontImportError(FontProblem.Unreadable)
-            } catch (_: SecurityException) {
+            } catch (e: SecurityException) {
+                unreadable("save $filename", e)
                 throw FontImportError(FontProblem.Unreadable)
             }
         }
@@ -392,22 +407,32 @@ class FontLibrary(context: Context) {
             localFile(name)?.let { return@withLock it }
             if (System.currentTimeMillis() - (failed[name] ?: 0L) < 60_000) return@withLock null
             runCatching {
+                val open = openFamily(font.family)
+                if (open != null) {
+                    val file = checkNotNull(open.file(font))
+                    val bytes = ByteArrayOutputStream().also { out -> request(file.url) { copyLimited(it, out, file.size) } }.toByteArray()
+                    check(file.matches(bytes))
+                    return@runCatching keep(name) { it.writeBytes(checkedFont(bytes).first) }
+                }
                 val css = styleCss(font) ?: renderFile(name)?.let { return@withLock it }
                     ?: googleFonts().firstOrNull { GoogleFonts.key(it.family) == GoogleFonts.key(font.family) }?.nearest(font.weight, font.italic)?.takeIf { it != font }?.let(::styleCss)
                     ?: error(AppText.get(R.string.font_err_unavailable))
                 val fontUrl = Regex("url\\((https://fonts\\.gstatic\\.com/[^)]+)\\)").find(css)?.groupValues?.get(1) ?: error(AppText.get(R.string.font_err_unavailable))
-                val temporary = File.createTempFile("download-", ".font", cache)
-                try {
-                    request(fontUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } }
-                    checkFont(temporary)
-                    val destination = cachedFile(name)
-                    check(temporary.renameTo(destination))
-                    fontRevision.update { it + 1 }
-                    pruneGoogleCache(destination)
-                    destination
-                } finally { temporary.delete() }
+                keep(name) { temporary -> request(fontUrl) { input -> temporary.outputStream().use { copyLimited(input, it) } } }
             }.onSuccess { failed.remove(name) }.getOrElse { if (it is app.absentmotion.platform.MobileDataRefused) mobileRefused = true; failed[name] = System.currentTimeMillis(); null }
         }
+    }
+    private fun keep(name: String, write: (File) -> Unit): File {
+        val temporary = File.createTempFile("download-", ".font", cache)
+        try {
+            write(temporary)
+            checkFont(temporary)
+            val destination = cachedFile(name)
+            check(temporary.renameTo(destination))
+            fontRevision.update { it + 1 }
+            pruneGoogleCache(destination)
+            return destination
+        } finally { temporary.delete() }
     }
     @Volatile private var mobileRefused = false
     private fun pruneGoogleCache(current: File, keep: Int = 256) {
@@ -426,7 +451,7 @@ class FontLibrary(context: Context) {
     }
     private fun <T> request(url: String, read: (java.io.InputStream) -> T): T {
         val target = URL(url)
-        require(target.protocol == "https" && target.host in listOf("fonts.googleapis.com", "fonts.gstatic.com", "fonts.google.com"))
+        require(target.protocol == "https" && (target.host in listOf("fonts.googleapis.com", "fonts.gstatic.com", "fonts.google.com") || OpenFonts.allows(url)))
         app.absentmotion.platform.MobileData.check(quiet = mobileRefused)
         val connection = target.openConnection() as HttpsURLConnection
         connection.instanceFollowRedirects = false

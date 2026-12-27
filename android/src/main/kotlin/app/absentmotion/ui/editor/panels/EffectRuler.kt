@@ -33,17 +33,17 @@ import app.absentmotion.ui.theme.Am
 internal fun EffectRuler(
     value: Float, step: Float, min: Float, max: Float, enabled: Boolean,
     onStart: () -> Unit, onValue: (Float) -> Unit, onEnd: () -> Unit,
-    modifier: Modifier = Modifier, default: Float? = null, vibrate: Boolean = true,
+    modifier: Modifier = Modifier, default: Float? = null, vibrate: Boolean = true, between: Boolean = false,
 ) {
     val scope = rememberCoroutineScope()
     key(LocalDensity.current.density) {
         AndroidView(modifier = modifier, factory = { EffectRulerView(it, scope) },
             onRelease = { it.stop() },
-            update = { it.configure(value, step, min, max, enabled, onStart, onValue, onEnd, default, vibrate) })
+            update = { it.configure(value, step, min, max, enabled, onStart, onValue, onEnd, default, vibrate, between) })
     }
 }
 
-private class EffectRulerView(context: Context, private val scope: CoroutineScope) : View(context) {
+internal class EffectRulerView(context: Context, private val scope: CoroutineScope) : View(context) {
     private val density = resources.displayMetrics.density
     private val spacing = (5.5f * density).toInt().coerceAtLeast(1)
     private val tickWidth = (.5f * density).toInt().coerceAtLeast(1).toFloat()
@@ -70,6 +70,8 @@ private class EffectRulerView(context: Context, private val scope: CoroutineScop
     private var vibrate = true
     private var tapUp = 0L
     private var resetting = false
+    private var between = false
+    private var parted = Float.NaN
     private var vertical = false
     private val interceptSlop = ViewConfiguration.get(context).scaledTouchSlop * 3 / 4
 
@@ -123,14 +125,23 @@ private class EffectRulerView(context: Context, private val scope: CoroutineScop
     })
 
     fun configure(value: Float, step: Float, min: Float, max: Float, enabled: Boolean,
-                  onStart: () -> Unit, onValue: (Float) -> Unit, onEnd: () -> Unit, default: Float? = null, vibrate: Boolean = true) {
+                  onStart: () -> Unit, onValue: (Float) -> Unit, onEnd: () -> Unit, default: Float? = null, vibrate: Boolean = true, between: Boolean = false) {
         this.vibrate = vibrate
+        this.between = between
         start = onStart; change = onValue; end = onEnd; reset = default
         this.step = step.takeIf { it > 0f } ?: 1f
         low = tick(min); high = tick(max)
         isEnabled = enabled
         val external = tick(value)
-        if (!ready || (!tracking && external != lastTick)) {
+        if (between) {
+            if (!tracking) {
+                val at = value / this.step
+                parted = if (abs(at - external) > 1e-3f) at else Float.NaN
+                position = at * spacing
+                lastTick = external
+                ready = true
+            }
+        } else if (!ready || (!tracking && external != lastTick)) {
             position = external.toFloat() * spacing
             lastTick = external
             ready = true
@@ -150,7 +161,12 @@ private class EffectRulerView(context: Context, private val scope: CoroutineScop
     private fun move(pixels: Float, notify: Boolean = true) {
         position = pixels.coerceIn(low.toFloat() * spacing, high.toFloat() * spacing)
         val next = (position / spacing).roundToInt().coerceIn(low, high)
-        if (next != lastTick) {
+        if (between && fine) {
+            parted = position / spacing
+            lastTick = next
+            if (notify) { begin(); change(parted * step) }
+        } else if (next != lastTick) {
+            parted = Float.NaN
             lastTick = next
             if (notify) { begin(); change(next * step) }
         }
@@ -158,6 +174,11 @@ private class EffectRulerView(context: Context, private val scope: CoroutineScop
     }
 
     private fun settle(notify: Boolean = true) {
+        if (!parted.isNaN()) {
+            position = parted * spacing
+            invalidate()
+            return
+        }
         val snapped = rulerSnap(position, spacing)
         move(snapped, notify)
     }
@@ -199,6 +220,7 @@ private class EffectRulerView(context: Context, private val scope: CoroutineScop
         start()
         position = target.toFloat() * spacing
         lastTick = target
+        parted = Float.NaN
         change(target * step)
         end()
         invalidate()

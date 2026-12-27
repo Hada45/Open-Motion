@@ -1,6 +1,6 @@
 package java.util.regex
 
-class Pattern internal constructor(internal val regex: Regex) {
+@kotlin.native.ObjCName("JavaPattern") class Pattern internal constructor(internal val regex: Regex) {
     fun matcher(input: CharSequence): Matcher = Matcher(regex, input)
     fun pattern(): String = regex.pattern
 

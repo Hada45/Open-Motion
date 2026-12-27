@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
@@ -148,21 +149,7 @@ internal fun TurnTab(state: EditorState, layer: Layer, turn: Turn) {
     }
     Box(
         Modifier.fillMaxSize().then(app.absentmotion.platform.dragPastEdge()).pointerInput(state) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                var fingers = 1
-                var moved = false
-                do {
-                    val event = awaitPointerEvent()
-                    fingers = maxOf(fingers, event.changes.size)
-                    if (!moved) moved = fingers > 1 || (event.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop
-                    if (moved) {
-                        state.turner?.invoke(if (fingers > 1) Offset.Zero else event.calculatePan() / density, if (fingers > 1) event.calculateRotation() else 0f)
-                        event.changes.forEach { it.consume() }
-                    }
-                } while (event.changes.any { it.pressed })
-                if (moved) state.endGesture()
-            }
+            turnGestures(state)
         },
     ) {
         TrackpadCorners()
@@ -175,5 +162,23 @@ internal fun TurnTab(state: EditorState, layer: Layer, turn: Turn) {
                 for (label in labels) Caption(label, Modifier.width(177.px).fillMaxHeight())
             }
         }
+    }
+}
+
+internal suspend fun PointerInputScope.turnGestures(state: EditorState) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var fingers = 1
+        var moved = false
+        do {
+            val event = awaitPointerEvent()
+            fingers = maxOf(fingers, event.changes.size)
+            if (!moved) moved = fingers > 1 || (event.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop
+            if (moved) {
+                state.turner?.invoke(if (fingers > 1) Offset.Zero else event.calculatePan() / density, if (fingers > 1) event.calculateRotation() else 0f)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+        if (moved) state.endGesture()
     }
 }

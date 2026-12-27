@@ -17,6 +17,9 @@ import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import app.absentmotion.R
 import app.absentmotion.audio.soundUri
+import app.absentmotion.editor.setRangeIn
+import app.absentmotion.editor.copyFrame
+import app.absentmotion.editor.setRangeOut
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.EffectClipboard
@@ -184,7 +187,10 @@ enum class Shortcut(val group: Int, val label: Int, val defaults: List<MenuKey>,
     CanvasReset(R.string.desk_menu_view, R.string.desk_key_canvas_reset, emptyList()),
     ZoomIn(R.string.desk_menu_view, R.string.desk_menu_zoom_in, listOf(cmd(Key.Equals), cmd(Key.Equals, shift = true), cmd(Key.Plus), cmd(Key.NumPadAdd)), repeats = true, global = true),
     ZoomOut(R.string.desk_menu_view, R.string.desk_menu_zoom_out, listOf(cmd(Key.Minus), cmd(Key.Minus, shift = true), cmd(Key.NumPadSubtract)), repeats = true, global = true),
-    ActualSize(R.string.desk_menu_view, R.string.desk_menu_actual_size, listOf(cmd(Key.Zero), cmd(Key.NumPad0)), global = true);
+    ActualSize(R.string.desk_menu_view, R.string.desk_menu_actual_size, listOf(cmd(Key.Zero), cmd(Key.NumPad0)), global = true),
+    CopyFrame(R.string.history_edit, R.string.desk_copy_frame, listOf(cmd(Key.C, alt = true))),
+    SetRangeIn(R.string.history_edit, R.string.range_set_in, listOf(plain(Key.I))),
+    SetRangeOut(R.string.history_edit, R.string.range_set_out, listOf(plain(Key.O)));
 
     val text: String get() = if (this == PlayPause) AppText.get(R.string.play_play) + " / " + AppText.get(R.string.play_pause) else AppText.get(label)
 }
@@ -206,33 +212,22 @@ object DeskShortcuts {
 
     fun chord(event: KeyEvent): MenuKey = MenuKey(event.key, command = ShortcutPlatform.isCommand(event), alt = event.isAltPressed, shift = event.isShiftPressed, ctrl = ShortcutPlatform.mac && event.isCtrlPressed)
 
-    fun wheelChord(event: PointerEvent): MenuKey? {
-        val delta = event.changes.firstOrNull()?.scrollDelta ?: return null
-        val amount = if (delta.y != 0f) delta.y else delta.x
-        if (amount == 0f) return null
-        val keys = event.keyboardModifiers
-        val mac = ShortcutPlatform.mac
-        return MenuKey(if (amount < 0f) WheelUp else WheelDown, command = if (mac) keys.isMetaPressed else keys.isCtrlPressed, alt = keys.isAltPressed, shift = keys.isShiftPressed, ctrl = mac && keys.isCtrlPressed)
-    }
-
     fun blocked(state: EditorState): Boolean =
         app.absentmotion.ui.home.DeskModals.open > 0 || state.exportOpen || state.effectBrowserOpen || state.quickEffectsOpen || state.historyOpen || state.presetsOpen || state.cameraOpen ||
             state.tutorialAnimation != null || state.toolOpen != 0 || state.userTool != null || state.pointsAsk != null ||
             (state.drawing != null && state.drawing !is app.absentmotion.editor.PointMode) || state.fullColor != null || state.keypad != null || state.easingHint || state.ungroupAsk ||
-            state.splitLayer != null || state.smoothSlowmoLayer != null || state.beatMarkersOpen || state.beatLinkOpen ||
+            state.splitLayer != null || state.smoothSlowmoLayer != null || state.cutoutFix != null || state.beatMarkersOpen || state.beatLinkOpen || state.reframeOpen || state.soundTrackPick != null ||
             app.absentmotion.ui.home.EmbedRequest.templateId != null
 
     private var wheelSum = 0f
     private var wheelLast: Shortcut? = null
     private var wheelAt = 0L
 
-    fun wheel(state: EditorState, event: PointerEvent, close: () -> Unit): Boolean {
-        val chord = wheelChord(event) ?: return false
+    fun wheel(state: EditorState, chord: MenuKey, turned: Float, close: () -> Unit): Boolean {
         if (DeskTyping.active > 0 || blocked(state)) return false
         val action = find(chord) { !it.global } ?: return false
         if (state.drawing is app.absentmotion.editor.PointMode && action !in pointModeKeys) return false
-        val delta = event.changes.first().scrollDelta
-        val amount = kotlin.math.abs(if (delta.y != 0f) delta.y else delta.x)
+        val amount = kotlin.math.abs(turned)
         if (action != wheelLast) wheelSum = 0f
         wheelLast = action
         wheelSum += amount
@@ -295,6 +290,7 @@ object DeskShortcuts {
         fun move(dx: Float, dy: Float): Boolean = state.moveChosen(dx, dy)
         when (action) {
             Shortcut.PlayPause -> state.togglePlayback()
+            Shortcut.CopyFrame -> return state.copyFrame()
             Shortcut.PreviousFrame -> step(-1)
             Shortcut.NextFrame -> step(1)
             Shortcut.Back10 -> step(-10)
@@ -339,6 +335,8 @@ object DeskShortcuts {
             Shortcut.PasteKeyframes -> return state.pasteKeyframes()
             Shortcut.AddKeyframe -> return state.addKeyframe()
             Shortcut.AddBookmark -> if (state.scene.bookmarks.none { state.scene.frameAt(it) == state.frame }) state.toggleBookmark()
+            Shortcut.SetRangeIn -> state.setRangeIn()
+            Shortcut.SetRangeOut -> state.setRangeOut()
             Shortcut.ToggleBookmark -> state.toggleBookmark()
             Shortcut.QuickEffects -> if (picked) { state.playing = false; state.quickEffectsOpen = true } else return false
             Shortcut.ToggleHide -> {
@@ -524,4 +522,18 @@ object DeskShortcuts {
         val claimed = saved.values.flatten().toSet()
         saved + Shortcut.entries.filter { it !in saved && it.defaults.any(claimed::contains) }.associateWith { it.defaults - claimed }
     }.getOrDefault(emptyMap())
+}
+
+internal fun DeskShortcuts.wheelChord(event: PointerEvent): MenuKey? {
+    val delta = event.changes.firstOrNull()?.scrollDelta ?: return null
+    val amount = if (delta.y != 0f) delta.y else delta.x
+    if (amount == 0f) return null
+    val keys = event.keyboardModifiers
+    val mac = ShortcutPlatform.mac
+    return MenuKey(if (amount < 0f) WheelUp else WheelDown, command = if (mac) keys.isMetaPressed else keys.isCtrlPressed, alt = keys.isAltPressed, shift = keys.isShiftPressed, ctrl = mac && keys.isCtrlPressed)
+}
+
+internal fun DeskShortcuts.wheel(state: EditorState, event: PointerEvent, close: () -> Unit): Boolean {
+    val delta = event.changes.first().scrollDelta
+    return wheel(state, wheelChord(event) ?: return false, if (delta.y != 0f) delta.y else delta.x, close)
 }

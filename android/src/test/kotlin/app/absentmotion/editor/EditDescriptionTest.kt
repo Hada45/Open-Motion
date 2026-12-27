@@ -6,6 +6,7 @@ import app.absentmotion.audio.FxKind
 import app.absentmotion.audio.withAudioEffects
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.Scene
+import app.absentmotion.model.withSplit
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.withKeyframes
 import org.junit.Assert.assertEquals
@@ -37,6 +38,13 @@ class EditDescriptionTest {
         assertEquals(R.string.history_delete_layer, say(base.remove(2), base))
         assertEquals(R.string.history_delete_layers, say(base.remove(2).remove(1), base))
         assertEquals(R.string.history_add_layers, say(base, base.remove(2).remove(1)))
+    }
+
+    @Test fun aCutIsNamedAsACut() {
+        val clip = base.layer(2)!!
+        val cut = base.withSplit(clip, base.frameAt((clip.startTime + clip.endTime) / 2), 99)!!
+        assertEquals(R.string.timeline_split, say(cut))
+        assertEquals(R.string.history_add_named, say(base, base.remove(1)))
     }
 
     @Test fun severalLayersChangingTheSameWayShareTheName() {

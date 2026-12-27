@@ -93,7 +93,7 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
         Box(modifier.background(Am.Button))
         return
     }
-    val inPanel = layer != null && state.panel != EditorPanel.Tools
+    val inPanel = layer != null && !state.showsTools()
     val railEffects = place == BarPlace.Layer && LocalRail.current && state.panel == EditorPanel.Effects && layer != null
     val focus = LocalFocusManager.current
     var settingsOpen by remember { mutableStateOf(false) }

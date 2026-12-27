@@ -29,6 +29,7 @@ internal interface PcmSource : Closeable {
 internal class PcmDecoder(context: Context, uri: String) : PcmSource {
     private val file: File = Uri.parse(openableUri(uri)).toFile() ?: throw java.io.FileNotFoundException(uri)
     private val chunk = PcmChunk()
+    private val timeline = PcmTimeline()
     private val channels: Int
     private var stream: MediaStream? = null
     private var fromUs = 0L
@@ -42,7 +43,7 @@ internal class PcmDecoder(context: Context, uri: String) : PcmSource {
     init {
         val probe = DeskProbe.of(file)
         val stream = probe.audio ?: error(AppText.get(R.string.ai_no_audio_track, uri))
-        shiftUs = ((probe.video ?: stream).startUs - probe.startUs).coerceAtLeast(0)
+        shiftUs = probe.shiftUs(stream)
         durationUs = stream.durationUs
         channels = stream.channels.coerceIn(1, 2)
         chunk.rate = stream.sampleRate.takeIf { it > 0 } ?: 48_000
@@ -52,6 +53,7 @@ internal class PcmDecoder(context: Context, uri: String) : PcmSource {
         stop()
         fromUs = us.coerceAtLeast(0)
         frames = 0
+        timeline.restart()
         ended = false
     }
 
@@ -68,7 +70,7 @@ internal class PcmDecoder(context: Context, uri: String) : PcmSource {
             return null
         }
         fill(got)
-        chunk.ptsUs = fromUs + frames * 1_000_000L / chunk.rate
+        chunk.ptsUs = timeline.place(fromUs + frames * 1_000_000L / chunk.rate, got, chunk.rate)
         frames += got
         return chunk
     }

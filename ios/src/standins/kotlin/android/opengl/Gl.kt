@@ -91,7 +91,7 @@ object GLES20 {
     fun glFinish(): Unit = noGl()
 }
 
-object Matrix {
+@kotlin.native.ObjCName("GlMatrix") object Matrix {
     fun setIdentityM(m: FloatArray, offset: Int) {
         for (i in 0 until 16) m[offset + i] = if (i % 5 == 0) 1f else 0f
     }

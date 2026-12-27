@@ -36,6 +36,7 @@ import app.absentmotion.desk.DeskShortcuts
 import app.absentmotion.desk.MenuKey
 import app.absentmotion.desk.ModifierKeys
 import app.absentmotion.desk.Shortcut
+import app.absentmotion.desk.wheelChord
 import app.absentmotion.ui.theme.Am
 
 @Composable

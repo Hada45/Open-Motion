@@ -61,6 +61,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -77,6 +78,8 @@ import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.max
+
+internal val textScale: Float @Composable get() = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceIn(1f, 2f)
 
 internal val Int.px: Dp get() = (this / 2.8125f).dp
 internal val Float.px: Dp get() = (this / 2.8125f).dp
@@ -139,7 +142,7 @@ internal fun NumberBox(
 @Composable
 internal fun Caption(text: String, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        Text(text, Modifier.wrapContentHeight(unbounded = true), color = PanelCaption, fontSize = deskSp(6f), maxLines = 1, softWrap = false)
+        Text(text, Modifier.wrapContentHeight(unbounded = true), color = PanelCaption, fontSize = deskSp(6f), maxLines = 1, softWrap = false, autoSize = if (deskLayout) app.absentmotion.ui.theme.WholeWords(7f / textScale, 12f) else null)
     }
 }
 
@@ -289,16 +292,21 @@ internal fun RulerSpinner(
 
 internal const val FINE_FACTOR = 0.1f
 
-internal fun rulerTip(context: android.content.Context) {
+internal fun rulerTip(context: android.content.Context) = tipOnce(context, "rulerTip", app.absentmotion.R.string.ruler_tip)
+internal fun nullTip(context: android.content.Context) = tipOnce(context, "nullTip", app.absentmotion.R.string.null_tip)
+
+private fun tipOnce(context: android.content.Context, key: String, text: Int) {
     val prefs = context.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
-    if (prefs.getBoolean("rulerTip", false)) return
-    prefs.edit().putBoolean("rulerTip", true).apply()
-    android.widget.Toast.makeText(context, context.getString(app.absentmotion.R.string.ruler_tip), android.widget.Toast.LENGTH_LONG).show()
+    if (prefs.getBoolean(key, false)) return
+    prefs.edit().putBoolean(key, true).apply()
+    android.widget.Toast.makeText(context, context.getString(text), android.widget.Toast.LENGTH_LONG).show()
 }
 
 private var handedDown: PointerId? = null
 
-internal fun Modifier.holdAndDoubleTap(timing: LongArray, slop: Dp? = null, onDoubleTap: (() -> Unit)?): Modifier = pointerInput(onDoubleTap != null) {
+internal fun Modifier.holdAndDoubleTap(timing: LongArray, slop: Dp? = null, onDoubleTap: (() -> Unit)?): Modifier = pointerInput(onDoubleTap != null) { doubleTapGestures(timing, slop, onDoubleTap) }
+
+internal suspend fun PointerInputScope.doubleTapGestures(timing: LongArray, slop: Dp?, onDoubleTap: (() -> Unit)?) {
     var lastTap = Offset.Zero
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial)

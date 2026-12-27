@@ -349,6 +349,11 @@ void customize(dsp::PitchShifter& e) { e.params.semitones = 5.0f; }
 void customize(dsp::Vibrato& e) { e.params.rateHz = 6.5f; e.params.depth = 0.8f; }
 void customize(dsp::RingModulator& e) { e.params.frequencyHz = 440.0f; }
 
+void customize(dsp::Rotate8D& e) { e.params.secondsPerTurn = 2.5f; e.params.room = 0.6f; }
+void customize(dsp::Harmony& e) { e.params.semitones = {{-5.0f, 12.0f}}; }
+
+void customize(dsp::Distortion& e) { e.params.driveDb = 36.0f; e.params.toneHz = 6000.0f; }
+
 void automate(dsp::Equalizer& e) { e.params.lowShelf.gainDb = -12.0f; e.params.peaks[1].frequency = 4000.0f; }
 void automate(dsp::Filters& e) { e.params.lowPassHz = 500.0f; e.params.highPass = false; e.params.slope = 12; }
 void automate(dsp::Reverb& e) { e.params.preDelayMs = 5.0f; e.params.width = 0.2f; e.params.damping = 0.9f; }
@@ -359,6 +364,10 @@ void automate(dsp::Limiter& e) { e.params.lookaheadMs = 5.0f; e.params.ceilingDb
 void automate(dsp::PitchShifter& e) { e.params.semitones = -7.0f; }
 void automate(dsp::Vibrato& e) { e.params.rateHz = 0.5f; e.params.depth = 1.0f; }
 void automate(dsp::RingModulator& e) { e.params.frequencyHz = 37.0f; }
+void automate(dsp::Rotate8D& e) { e.params.secondsPerTurn = 0.7f; e.params.width = 0.4f; e.params.room = 0.0f; }
+void automate(dsp::Harmony& e) { e.params.semitones = {{3.0f, -7.0f}}; e.params.level = {{0.9f, 0.0f}}; }
+
+void automate(dsp::Distortion& e) { e.params.driveDb = 12.0f; e.params.toneHz = 2000.0f; e.params.levelDb = 0.0f; }
 
 template <typename Effect>
 void testStreaming(const char* name) {
@@ -513,6 +522,104 @@ void testRingModulator() {
     std::printf("PASS Ring modulator turns a tone into its two sidebands\n");
 }
 
+void testRotate8D() {
+    for (int rate : {22050, 48000, 96000}) {
+        const auto measure = [&](float hz, float width, double at, bool left) {
+            dsp::Rotate8D spin;
+            spin.params.secondsPerTurn = 4.0f;
+            spin.params.width = width;
+            spin.params.room = 0.0f;
+            spin.prepare(rate, 4096);
+            std::vector<float> data(static_cast<std::size_t>(2 * 5 * rate));
+            for (int i = 0; i < 5 * rate; ++i)
+                data[static_cast<std::size_t>(2 * i)] = data[static_cast<std::size_t>(2 * i + 1)] = static_cast<float>(0.4 * std::sin(2.0 * pi * hz * i / rate));
+            runBlocks(spin, data, 777);
+            double energy = 0.0;
+            const int from = static_cast<int>(at * rate), count = rate / 20;
+            for (int i = from; i < from + count; ++i) energy += std::pow(data[static_cast<std::size_t>(2 * i + (left ? 0 : 1))], 2.0);
+            return std::sqrt(energy / count);
+        };
+        const double input = 0.4 * 0.70710678;
+        require(measure(500.0f, 1.0f, 0.99, false) > 4.0 * measure(500.0f, 1.0f, 0.99, true), "8D sound is not on the right a quarter turn in");
+        require(measure(500.0f, 1.0f, 2.99, true) > 4.0 * measure(500.0f, 1.0f, 2.99, false), "8D sound is not on the left three quarters in");
+        const double front = measure(500.0f, 1.0f, 3.98, true), frontRight = measure(500.0f, 1.0f, 3.98, false);
+        require(std::abs(front - frontRight) < 0.12 * input && std::abs(front - input) < 0.15 * input, "8D sound is not centred and at full level in front");
+        require(measure(500.0f, 1.0f, 1.99, true) < 0.85 * front, "8D sound is not quieter behind the head");
+        const double dull = measure(6000.0f, 1.0f, 1.99, true), bright = measure(6000.0f, 1.0f, 3.98, true);
+        require(dull < 0.45 * bright, "8D sound is not duller behind the head");
+        require(std::abs(measure(500.0f, 0.0f, 1.0, false) - input) < 0.1 * input && std::abs(measure(500.0f, 0.0f, 1.0, true) - input) < 0.1 * input, "8D with no width does not stay in the middle");
+    }
+    std::printf("PASS 8D audio circles the head, dulls and softens behind it\n");
+}
+
+void testHarmony() {
+    for (int rate : {44100, 48000}) {
+        const auto run = [&](std::array<float, 2> semitones, std::array<float, 2> level) {
+            dsp::Harmony harmony;
+            harmony.params.semitones = semitones;
+            harmony.params.level = level;
+            harmony.prepare(rate, 4096);
+            std::vector<float> data(static_cast<std::size_t>(4 * rate));
+            for (int i = 0; i < 2 * rate; ++i)
+                data[static_cast<std::size_t>(2 * i)] = data[static_cast<std::size_t>(2 * i + 1)] = static_cast<float>(0.4 * std::sin(2.0 * pi * 440.0 * i / rate));
+            runBlocks(harmony, data, 1000);
+            return data;
+        };
+        const auto level = [&](const std::vector<float>& data, double hz) {
+            double re = 0.0, im = 0.0;
+            for (int i = rate; i < 2 * rate; ++i) {
+                re += data[static_cast<std::size_t>(2 * i)] * std::cos(2.0 * pi * hz * i / rate);
+                im += data[static_cast<std::size_t>(2 * i)] * std::sin(2.0 * pi * hz * i / rate);
+            }
+            return 2.0 * std::hypot(re, im) / rate;
+        };
+        const auto silent = run({{7.0f, -5.0f}}, {{0.0f, 0.0f}});
+        for (int i = 0; i < rate; ++i)
+            require(std::abs(silent[static_cast<std::size_t>(2 * i)] - 0.4f * std::sin(2.0 * pi * 440.0 * i / rate)) < 1.0e-5, "Harmony with both levels at zero changed the sound");
+        const auto octave = run({{12.0f, 0.0f}}, {{0.5f, 0.0f}});
+        require(std::abs(level(octave, 440.0) - 0.4 * 0.8) < 0.04, "Harmony changed the original level (" + std::to_string(level(octave, 440.0)) + ")");
+        require(std::abs(level(octave, 880.0) - 0.4 * 0.4) < 0.06, "Harmony upper voice has the wrong level (" + std::to_string(level(octave, 880.0)) + ")");
+        const auto chord = run({{12.0f, -12.0f}}, {{0.4f, 0.4f}});
+        require(level(chord, 880.0) > 0.05 && level(chord, 220.0) > 0.05, "Harmony second voice is missing");
+        for (float sample : chord) require(std::abs(sample) < 1.0f, "Harmony is too loud");
+    }
+    std::printf("PASS Harmony adds the two voices under the original at their levels\n");
+}
+
+void testDistortion() {
+    const int rate = 48000;
+    const auto tones = [&](double hz, double loud, float drive, std::initializer_list<double> wanted) {
+        dsp::Distortion effect;
+        effect.params.driveDb = drive;
+        effect.params.toneHz = 20000.0f;
+        effect.params.levelDb = 0.0f;
+        effect.prepare(rate, 4096);
+        std::vector<float> data(static_cast<std::size_t>(2 * rate));
+        for (int i = 0; i < rate; ++i) data[static_cast<std::size_t>(2 * i)] = static_cast<float>(loud * std::sin(2.0 * pi * hz * i / rate));
+        runBlocks(effect, data, 255);
+        const float peak = std::abs(*std::max_element(data.begin(), data.end(), [](float a, float b) { return std::abs(a) < std::abs(b); }));
+        require(peak < 1.4f, "Distortion is louder than its ceiling: " + std::to_string(peak));
+        for (int i = 0; i < rate; ++i) require(data[static_cast<std::size_t>(2 * i + 1)] == 0.0f, "Distortion leaked into the silent channel");
+        std::vector<double> levels;
+        for (const double at : wanted) {
+            double re = 0.0, im = 0.0;
+            for (int i = 0; i < rate; ++i) {
+                re += data[static_cast<std::size_t>(2 * i)] * std::cos(2.0 * pi * at * i / rate);
+                im += data[static_cast<std::size_t>(2 * i)] * std::sin(2.0 * pi * at * i / rate);
+            }
+            levels.push_back(2.0 * std::hypot(re, im) / rate);
+        }
+        return levels;
+    };
+    const auto quiet = tones(1000.0, 0.01, 0.0f, {1000.0, 3000.0});
+    require(std::abs(quiet[0] - 0.01) < 0.0002 && quiet[1] < 0.0001, "Distortion with no drive changes a quiet tone");
+    const auto square = tones(1000.0, 0.5, 48.0f, {1000.0, 2000.0, 3000.0});
+    require(std::abs(square[0] - 4.0 / pi) < 0.03 && std::abs(square[2] - 4.0 / pi / 3.0) < 0.04 && square[1] < 0.001, "Distortion does not square off a loud tone");
+    const auto folded = tones(9000.0, 0.5, 48.0f, {9000.0, 3000.0});
+    require(folded[1] < 0.1 * folded[0], "Distortion folds high tones back down");
+    std::printf("PASS Distortion squares off loud tones, keeps quiet ones and stays under its ceiling\n");
+}
+
 void testChain() {
     std::array<dsp::Equalizer, 17> members;
     dsp::Chain full;
@@ -648,9 +755,15 @@ int main() {
         testStreaming<dsp::PitchShifter>("Pitch");
         testStreaming<dsp::Vibrato>("Vibrato");
         testStreaming<dsp::RingModulator>("Ring");
+        testStreaming<dsp::Rotate8D>("8D");
+        testStreaming<dsp::Harmony>("Harmony");
+        testStreaming<dsp::Distortion>("Distortion");
         testPitch();
         testVibrato();
         testRingModulator();
+        testRotate8D();
+        testHarmony();
+        testDistortion();
         testChain();
         timing<dsp::Equalizer>("Equalizer");
         timing<dsp::Filters>("Filters");
@@ -662,6 +775,9 @@ int main() {
         timing<dsp::PitchShifter>("Pitch");
         timing<dsp::Vibrato>("Vibrato");
         timing<dsp::RingModulator>("Ring");
+        timing<dsp::Rotate8D>("8D");
+        timing<dsp::Harmony>("Harmony");
+        timing<dsp::Distortion>("Distortion");
         timingChain();
         std::puts("ALL TESTS PASSED");
         return 0;

@@ -1,5 +1,6 @@
 package app.absentmotion.pc
 
+import app.absentmotion.export.frameTitle
 import app.absentmotion.ui.home.WhatsNew
 import app.absentmotion.ui.home.WhatsNewCard
 import app.absentmotion.ui.home.WhatsNewNotes
@@ -42,6 +43,7 @@ import app.absentmotion.desk.DeskOpen
 import app.absentmotion.desk.DeskOs
 import app.absentmotion.desk.Strings
 import app.absentmotion.ai.AiSmooth
+import app.absentmotion.export.Codec
 import app.absentmotion.export.DeskExports
 import app.absentmotion.export.ExportAudio
 import app.absentmotion.export.ExportKind
@@ -52,6 +54,7 @@ import app.absentmotion.export.ExportTimes
 import app.absentmotion.export.FrameInterpolation
 import app.absentmotion.export.ImageKind
 import app.absentmotion.export.exportSize
+import app.absentmotion.export.shortName
 import app.absentmotion.export.frameCount
 import app.absentmotion.export.SmoothLevel
 import app.absentmotion.editor.EditorPanel
@@ -341,6 +344,7 @@ class DeskParityRoundTest {
             val folders = app.context.filesDir.walkTopDown().filter { it.isDirectory || DeskOs.windows }.toList()
             folders.forEach { it.setWritable(false) }
             try {
+                org.junit.Assume.assumeFalse("an administrator can always write", folders.first().let { it.isDirectory && !DeskOs.windows && it.canWrite() })
                 runOnIdle { editor.renameLayer(editor.scene.layers.first().id, "Renamed") }
                 runBlocking { editor.saver.flush().get() }
                 assertTrue(editor.saver.failing)
@@ -637,7 +641,7 @@ class DeskParityRoundTest {
             val editor = openEditor(app, "styles.xml")
             runOnIdle { editor.exportOpen = true }
             settle(900)
-            onAllNodesWithText(text(R.string.export_kind_frame_as)).onFirst().performClick()
+            onAllNodesWithText(frameTitle(ImageKind.Jpeg)).onFirst().performClick()
             settle()
             assertTrue(onAllNodesWithText(text(R.string.export_kind_frame_png)).fetchSemanticsNodes().isEmpty())
             assertTrue(onAllNodesWithText(text(R.string.export_format)).fetchSemanticsNodes().isNotEmpty())
@@ -653,7 +657,7 @@ class DeskParityRoundTest {
             assertTrue(onAllNodesWithText(text(R.string.export_kind_frame_png)).fetchSemanticsNodes().isNotEmpty())
             assertTrue(onAllNodesWithText(text(R.string.export_transparent_becomes)).fetchSemanticsNodes().isEmpty())
             assertTrue(onAllNodesWithText(text(R.string.also_keep_a_copy_as_a)).fetchSemanticsNodes().isNotEmpty())
-            onAllNodesWithText(text(R.string.export_kind_frame_as)).onFirst().performClick()
+            onAllNodesWithText(frameTitle(ImageKind.Jpeg)).onFirst().performClick()
             settle()
             assertTrue(onAllNodesWithText(text(R.string.export_transparent_becomes)).fetchSemanticsNodes().isNotEmpty())
             runOnIdle { DeskBack.back() }
@@ -663,6 +667,45 @@ class DeskParityRoundTest {
             onNode(hasContentDescription(text(R.string.cancel)) and hasClickAction()).performClick()
             settle()
             assertFalse(editor.exportOpen)
+        }
+    }
+
+    @Test fun transparentBackgroundIsOnlyOfferedWhereTheFormatCanHoldIt() {
+        prepare("clear-switch")
+        session(1280, 800) { app ->
+            val editor = openEditor(app, "styles.xml")
+            runOnIdle { editor.exportOpen = true }
+            settle(900)
+            fun offered() = onAllNodesWithText(text(R.string.export_transparent_background)).fetchSemanticsNodes().isNotEmpty()
+            fun pick(name: String) { onAllNodesWithText(name).filter(hasClickAction()).onFirst().performScrollTo().performClick(); settle() }
+            pick("MP4")
+            assertFalse(offered())
+            shot("clear-mp4")
+            pick("WebM")
+            pick("VP9")
+            assertTrue(offered())
+            shot("clear-webm")
+            pick("AV1")
+            assertFalse(offered())
+            pick("MOV")
+            pick(Codec.ProRes.shortName)
+            assertTrue(offered())
+            pick("MP4")
+            assertFalse(offered())
+        }
+    }
+
+    @Test fun theExportMenuIsAlsoInCustomization() {
+        val settings = DeskAppState().settings
+        runSkikoComposeUiTest(size = androidx.compose.ui.geometry.Size(900f, 1400f)) {
+            setContent { androidx.compose.foundation.layout.Column { app.absentmotion.ui.home.ExportCustomizeRow(settings) } }
+            waitForIdle()
+            onNodeWithText(text(R.string.export_customize)).performClick()
+            waitForIdle()
+            onNodeWithText(text(R.string.export_kind_frame_png)).assertExists()
+            onNodeWithText(text(R.string.done)).performClick()
+            waitForIdle()
+            onAllNodesWithText(text(R.string.export_kind_frame_png)).assertCountEquals(0)
         }
     }
 

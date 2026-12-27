@@ -51,7 +51,15 @@ import kotlin.math.roundToInt
 import kotlin.math.tan
 import kotlin.math.sin
 import app.absentmotion.model.remapped
+import app.absentmotion.model.CameraOrbit
 import app.absentmotion.model.cameraFov
+import app.absentmotion.model.lookAt
+import app.absentmotion.model.orbitPlace
+import app.absentmotion.model.orbitTurns
+import app.absentmotion.model.orbits
+import app.absentmotion.model.withOrbit
+import app.absentmotion.model.withOrbitTurns
+import app.absentmotion.model.withSpot
 import app.absentmotion.model.cameraZoomOf
 import app.absentmotion.model.withCameraFrameScaled
 import app.absentmotion.model.effectProperty
@@ -105,7 +113,7 @@ fun EditorState.addNull() = addAndSelect(
 fun EditorState.addModel(uri: String, name: String) {
     fun value(name: String, v: Float) = XmlNode("property", mapOf("name" to name, "type" to "float", "value" to formatFloats(floatArrayOf(v))))
     addAndSelect(
-        XmlNode("model", newLayerAttrs(name.substringBeforeLast('.').ifBlank { numbered(AppText.get(R.string.model_layer_model)) }) + ("src" to uri) + ("pose" to app.absentmotion.media.MODEL_SKIN_POSE), listOf(
+        XmlNode("model", newLayerAttrs(name.substringBeforeLast('.').ifBlank { numbered(AppText.get(R.string.model_layer_model)) }) + ("src" to uri) + ("pose" to app.absentmotion.media.MODEL_SKIN_POSE) + ("look" to app.absentmotion.media.MODEL_REAL_LOOK), listOf(
             XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, 0f)))))),
             value("size", min(scene.width, scene.height) * 0.3f), value("lightAngle", 135f), value("ambient", 0.35f), value("intensity", 1f), value("spin", 0f),
         )),
@@ -181,6 +189,33 @@ suspend fun EditorState.groupLayersCentred(ids: Set<Long>, blend: String? = null
     groupLayers(ids, blend, anchor)
 }
 
+suspend fun EditorState.groupAsFrames(ids: Set<Long>) {
+    val visual = scene.layers.filter { it.id in ids && it.canAnimate }.map { it.id }.toSet()
+    if (visual.isEmpty()) return
+    val before = scene
+    val boxes = visual.mapNotNull { engine.layerBounds(it, sampleMs) }
+    if (scene.node !== before.node) return
+    val id = Layer.newId()
+    val label = numbered(AppText.get(R.string.model_layer_group))
+    edit { s ->
+        val group = s.grouped(visual, null, id, label, sampleMs)
+        (if (boxes.isEmpty()) group else group.withAnchorAt(id, (boxes.minOf { it[0] } + boxes.maxOf { it[2] }) / 2f, (boxes.minOf { it[1] } + boxes.maxOf { it[3] }) / 2f)).withFramesOf(id)
+    }
+    if (scene.layer(id) == null) return
+    MultiSelect.clear()
+    selectedId = id
+    panel = EditorPanel.Frame
+}
+
+internal fun Scene.withFramesOf(id: Long): Scene = update(id) { group ->
+    val inner = group.nested ?: return@update group
+    val list = inner.layers
+    var slot = -1
+    val slots = list.indices.associate { i -> list[i].id to (if (i > 0 && list.isMask(i)) slot.coerceAtLeast(0) else ++slot) }
+    val timed = slots.entries.fold(inner) { scene, (layer, at) -> scene.update(layer) { it.copy(node = it.node.with("startTime", "${scene.frameStart(at)}").with("endTime", "${scene.frameEnd(at)}")) } }
+    group.copy(node = group.node.withChild("scene", timed.node.with("totalTime", "${timed.frameEnd(slot)}")).withChild("frame", XmlNode("frame", mapOf("value" to "0"))))
+}
+
 internal fun Scene.withAnchorAt(id: Long, x: Float, y: Float): Scene = update(id) { group ->
     val inner = group.nested ?: return@update group
     group.withTransform("location", x, y, group.location[2]).withTransform("pivot", x - inner.width / 2f, y - inner.height / 2f)
@@ -214,7 +249,7 @@ internal fun Scene.grouped(ids: Set<Long>, blend: String?, id: Long, label: Stri
         when (layerId) {
             top -> group
             in inside -> null
-            else -> node
+            else -> if (node["lookAt"]?.toLongOrNull() in inside) node.with("lookAt", "$id") else node
         }
     }))
 }
@@ -327,12 +362,87 @@ private fun euler(m: DoubleArray, near: Float): Pair<Float, FloatArray> {
 private fun Scene.parentOf(layer: Layer): Layer? =
     layer.node["parent"]?.toLongOrNull()?.takeIf { it != layer.id }?.let { id -> layers.firstOrNull { it.id == id } }
 
+internal fun Scene.lookTarget(camera: Layer): Layer? = camera.lookAt?.takeIf { it != camera.id }?.let(::layer)
+
+internal fun Scene.lookTargets(camera: Layer): List<Layer> = layers.filter { l -> l.kind != "camera" && l.kind != "audio" && chain(l).none { it.id == camera.id } }
+
+private fun Scene.aimedPose(camera: Layer, timeMs: Int, depth: Int): Pose? {
+    val target = lookTarget(camera)?.takeIf { depth < 16 } ?: return null
+    val to = place(target, timeMs, depth + 1)
+    val here = camera.at(timeMs, fps)
+    val tilt = here.tilt
+    val own = ownPlace(camera, timeMs, fps)
+    val (at, aim) = if (here.orbits) {
+        val turn = if (here.orbitTurns) summedTurn(target, timeMs) else FloatArray(3)
+        val (angle, height, far) = here.orbitPlace
+        val side = Math.toRadians((angle + turn[1]).toDouble())
+        val up = Math.toRadians((height + turn[0]).toDouble())
+        own.copy(
+            x = (to.x + far * cos(up) * sin(side)).toFloat(), y = (to.y - far * sin(up)).toFloat(), z = (to.z - far * cos(up) * cos(side)).toFloat(),
+            rot = own.rot + turn[2],
+        ) to floatArrayOf(height + turn[0], angle + turn[1])
+    } else {
+        val at = parentOf(camera)?.let { lifted(own, pose(it, timeMs, depth + 1), camera.pull(timeMs, fps)) } ?: own
+        val (x, y, z) = listOf(to.x - at.x, to.y - at.y, to.z - at.z).map { it.toDouble() }
+        val across = kotlin.math.hypot(x, z)
+        at to if (kotlin.math.hypot(across, y) > 1e-4) floatArrayOf(Math.toDegrees(atan2(y, across)).toFloat(), Math.toDegrees(atan2(-x, z)).toFloat()) else FloatArray(2)
+    }
+    return Pose(at, mul(turnOf(0f, floatArrayOf(aim[0] + tilt[0], aim[1] + tilt[1])), spin(2, at.rot.toDouble())))
+}
+
+private fun Scene.summedTurn(layer: Layer, timeMs: Int): FloatArray = chain(layer).map { it.at(timeMs, fps) }.let { up ->
+    floatArrayOf(up.map { it.tilt[0] }.sum(), up.map { it.tilt[1] }.sum(), up.map { it.transform("rotation", 0f)[0] }.sum())
+}
+
+fun Scene.withOrbitFromHere(id: Long, timeMs: Int): Scene {
+    val camera = layer(id) ?: return this
+    val target = lookTarget(camera) ?: return this
+    if (camera.keyframes(CameraOrbit).isNotEmpty()) return update(id) { it.withOrbit(true) }
+    val (angle, height, far) = orbitSpot(camera, target, place(camera, timeMs).let { floatArrayOf(it.x, it.y, it.z) }, timeMs)
+    return update(id) { it.withOrbit(true).withSpot(angle, height, far) }
+}
+
+private fun Scene.orbitSpot(camera: Layer, target: Layer, at: FloatArray, timeMs: Int): FloatArray {
+    val to = place(target, timeMs)
+    val turn = if (camera.orbitTurns) summedTurn(target, timeMs) else FloatArray(3)
+    val (x, y, z) = listOf(at[0] - to.x, at[1] - to.y, at[2] - to.z).map { it.toDouble() }
+    val across = kotlin.math.hypot(x, z)
+    val height = Math.toDegrees(atan2(-y, across)).toFloat() - turn[0]
+    val angle = if (across > 1e-4) Math.toDegrees(atan2(x, -z)).toFloat() - turn[1] else 0f
+    return floatArrayOf(angle, height, kotlin.math.hypot(across, y).toFloat())
+}
+
+fun Scene.withOrbitTurning(id: Long, on: Boolean, timeMs: Int): Scene {
+    val camera = layer(id) ?: return this
+    val target = lookTarget(camera)
+    val place = camera.element(CameraOrbit)
+    if (target == null || place == null || on == camera.orbitTurns) return update(id) { it.withOrbitTurns(on) }
+    val turn = summedTurn(target, timeMs).map { if (on) -it else it }
+    val next = camera.withOrbitTurns(on).withElement(CameraOrbit, place.movedBy(floatArrayOf(turn[1], turn[0], 0f)))
+    return update(id) { next.copy(node = next.node.shifted("rotation", floatArrayOf(turn[2]))) }
+}
+
+internal fun Scene.steered(layer: Layer, from: FloatArray, dx: Float, dy: Float, dz: Float, ownAxes: Boolean): FloatArray = when {
+    layer.orbits -> floatArrayOf(from[0] + dx * ORBIT_PER_DP, from[1] - dy * ORBIT_PER_DP, from[2] * kotlin.math.exp(-dz * 0.004f))
+    ownAxes -> {
+        val tilt = if (layer.kind != "camera" || depthOrder) layer.tilt else FloatArray(2)
+        val step = turnOf(layer.transform("rotation", 0f)[0], tilt).on(dx.toDouble(), dy.toDouble(), dz.toDouble())
+        FloatArray(3) { from[it] + step[it].toFloat() }
+    }
+    else -> floatArrayOf(from[0] + dx, from[1] + dy, from[2] + dz)
+}
+
+private const val ORBIT_PER_DP = 0.5f
+
 internal fun Scene.place(layer: Layer, timeMs: Int, depth: Int = 0): Place {
+    aimedPose(layer, timeMs, depth)?.let { return it.place }
     val parent = parentOf(layer)?.takeIf { depth < 16 } ?: return ownPlace(layer, timeMs, fps)
+    if (parent.lookAt != null) return lifted(ownPlace(layer, timeMs, fps), pose(parent, timeMs, depth + 1), layer.pull(timeMs, fps))
     return compose(ownPlace(layer, timeMs, fps), place(parent, timeMs, depth + 1), layer.pull(timeMs, fps))
 }
 
 private fun Scene.pose(layer: Layer, timeMs: Int, depth: Int = 0): Pose {
+    aimedPose(layer, timeMs, depth)?.let { return it }
     val own = ownPlace(layer, timeMs, fps)
     val turn = turnOf(own.rot, layer.at(timeMs, fps).tilt)
     val parent = parentOf(layer)?.takeIf { depth < 16 }?.let { pose(it, timeMs, depth + 1) } ?: return Pose(own, turn)
@@ -363,11 +473,12 @@ internal fun Layer.moves(): Boolean = PLACED.any { node.child("transform")?.chil
 private fun XmlNode.withMoved(name: String, element: XmlNode): XmlNode =
     withChild("transform", (child("transform") ?: XmlNode("transform")).withChild(name, element))
 
-private fun XmlNode.shifted(name: String, by: FloatArray): XmlNode {
-    val element = child("transform")?.child(name) ?: XmlNode(name)
+private fun XmlNode.movedBy(by: FloatArray): XmlNode {
     fun moved(text: String?) = formatFloats(floats(text, FloatArray(by.size)).copyOf(by.size).also { v -> for (i in by.indices) v[i] += by[i] })
-    return withMoved(name, if (element.isKeyframed) element.withKeyframes(element.keyframes.map { it.copy(v = moved(it.v)) }) else element.with("value", moved(element["value"])))
+    return if (isKeyframed) withKeyframes(keyframes.map { it.copy(v = moved(it.v)) }) else with("value", moved(this["value"]))
 }
+
+private fun XmlNode.shifted(name: String, by: FloatArray): XmlNode = withMoved(name, (child("transform")?.child(name) ?: XmlNode(name)).movedBy(by))
 
 private fun Layer.converted(own: Place, convert: (Place) -> Place?): Layer? {
     val transform = node.child("transform")
@@ -525,10 +636,39 @@ internal fun Scene.withWorldLocation(layer: Layer, timeMs: Int, change: (x: Floa
     return layer.withTransform("location", x, y, layer.location[2])
 }
 
+internal fun Scene.standing(layer: Layer, timeMs: Int): FloatArray = pose(layer, timeMs).place.let { floatArrayOf(it.x, it.y, it.z) }
+
+private fun Scene.ownStep(layer: Layer, timeMs: Int, by: FloatArray): FloatArray? {
+    val up = chain(layer).getOrNull(1)?.let { pose(it, timeMs) } ?: return by
+    if (up.place.sx == 0f || up.place.sy == 0f) return null
+    val own = up.turn.inverse().on(by[0].toDouble(), by[1].toDouble(), by[2].toDouble())
+    return floatArrayOf((own[0] / up.place.sx).toFloat(), (own[1] / up.place.sy).toFloat(), own[2].toFloat())
+}
+
+internal fun Scene.steppedInSpace(layer: Layer, timeMs: Int, by: FloatArray): Layer {
+    val target = if (layer.orbits) lookTarget(layer) else null
+    if (target != null) {
+        val from = layer.orbitPlace
+        val (angle, height) = orbitSpot(layer, target, standing(layer, timeMs).also { at -> for (i in 0..2) at[i] += by[i] }, timeMs)
+        return layer.withSpot(angle + 360f * ((from[0] - angle) / 360f).roundToInt(), height, from[2])
+    }
+    val step = ownStep(layer, timeMs, by) ?: return layer
+    val at = layer.location
+    return layer.withTransform("location", at[0] + step[0], at[1] + step[1], at[2] + step[2])
+}
+
+internal fun Scene.slidOnItsPlane(layer: Layer, timeMs: Int, x: Float, y: Float): Layer =
+    steppedInSpace(layer, timeMs, pose(layer, timeMs).turn.on(x.toDouble(), y.toDouble(), 0.0).let { v -> FloatArray(3) { v[it].toFloat() } })
+
 internal fun Scene.viewedCamera(timeMs: Int): Layer? =
     layers.lastOrNull { it.kind == "camera" && it.activeAt(timeMs) } ?: layers.firstOrNull { it.kind == "camera" && !it.hidden }
 
 internal fun Scene.cameraDragged(layer: Layer, timeMs: Int, dx: Float, dy: Float, zoom: Float, throughLens: Boolean): Layer {
+    if (layer.orbits) {
+        val turn = (if (throughLens) -180f else 180f) / max(width, height)
+        val at = layer.at(timeMs, fps).orbitPlace
+        return layer.withSpot(at[0] + dx * turn, at[1] - dy * turn, if (zoom > 0f) at[2] / zoom else at[2])
+    }
     val (mx, my) = if (!throughLens) dx to dy else {
         val world = place(layer, timeMs)
         val reach = -max(-world.z, 1f) / cameraZoomOf(layer.at(timeMs, fps).cameraFov, max(width, height))
@@ -605,8 +745,21 @@ internal fun Scene.shiftedInWorld(moves: List<Pair<Layer, Float>>, horizontal: B
 
 private val NotPlaced = setOf("camera", "light", "audio")
 
+private fun Scene.leaders(ids: Set<Long>): List<Layer> = layers.filter { l -> l.id in ids && l.kind !in NotPlaced && chain(l).drop(1).none { it.id in ids } }
+
+internal fun Scene.middleOf(ids: Set<Long>, timeMs: Int): FloatArray? =
+    leaders(ids).map { standing(it, timeMs) }.takeIf { it.isNotEmpty() }?.let { all -> FloatArray(3) { i -> all.map { it[i] }.average().toFloat() } }
+
+internal fun Scene.steppedTogether(ids: Set<Long>, timeMs: Int, about: FloatArray, factor: Float, by: FloatArray): Scene =
+    updateAll(leaders(ids).mapTo(HashSet()) { it.id }, timeMs) { layer ->
+        val at = standing(layer, timeMs)
+        val step = ownStep(layer, timeMs, FloatArray(3) { (at[it] - about[it]) * (factor - 1f) + by[it] }) ?: FloatArray(3)
+        val moved = layer.node.mapTransform("location") { v -> for (i in 0..2) v[i] += step[i] }
+        layer.copy(node = if (factor == 1f) moved else moved.mapTransform("scale") { v -> v[0] *= factor; v[1] *= factor })
+    }
+
 internal fun Scene.movedTogether(ids: Set<Long>, timeMs: Int, aboutX: Float, aboutY: Float, factor: Float, dx: Float, dy: Float): Scene =
-    updateAll(layers.filter { l -> l.id in ids && l.kind !in NotPlaced && chain(l).drop(1).none { it.id in ids } }.mapTo(HashSet()) { it.id }, timeMs) { layer ->
+    updateAll(leaders(ids).mapTo(HashSet()) { it.id }, timeMs) { layer ->
         val from = layer.location
         val (toX, toY) = localLocation(layer, timeMs) { x, y -> aboutX + (x - aboutX) * factor + dx to aboutY + (y - aboutY) * factor + dy } ?: (from[0] to from[1])
         val moved = layer.copy(node = layer.node.mapTransform("location") { v -> v[0] += toX - from[0]; v[1] += toY - from[1] })
@@ -666,6 +819,43 @@ fun EditorState.moveClipEdges(end: Boolean, extend: Boolean) {
     lastBlockMove = BlockMove(java.lang.ref.WeakReference(scene.node), end, frame, MultiSelect.revision)
     hint(R.string.history_line_up_hint)
 }
+
+internal fun Scene.withoutGaps(): Scene? {
+    val clusters = ArrayList<MutableList<Layer>>()
+    var end = Int.MIN_VALUE
+    for (layer in layers.sortedBy { it.startTime }) {
+        if (clusters.isEmpty() || layer.startTime > end) { clusters += mutableListOf(layer); end = layer.endTime + 1 }
+        else { clusters.last() += layer; end = maxOf(end, layer.endTime + 1) }
+    }
+    if (clusters.size < 2) return null
+    var cursor = clusters[0].maxOf { it.endTime } + 1
+    var next = this
+    var moved = false
+    for (cluster in clusters.drop(1)) {
+        val delta = if (cluster.any { it.timingLocked }) 0 else cursor - cluster.minOf { it.startTime }
+        if (delta != 0) { moved = true; for (layer in cluster) next = next.update(layer.id) { next.movedClip(it, it.startTime + delta) } }
+        cursor = cluster.maxOf { it.endTime } + 1 + delta
+    }
+    return next.takeIf { moved }
+}
+
+internal fun Scene.inARow(ids: List<Long>): Scene {
+    var cursor = ids.firstNotNullOfOrNull { layer(it) }?.startTime ?: return this
+    return ids.fold(this) { acc, id ->
+        val layer = acc.layer(id) ?: return@fold acc
+        val next = if (layer.startTime == cursor) acc else acc.update(id) { acc.movedClip(it, cursor) }
+        cursor = (next.layer(id) ?: layer).endTime + 1
+        next
+    }
+}
+
+fun EditorState.removeEmptyGaps(): Boolean {
+    val closed = scene.withoutGaps() ?: return false
+    edit { closed }
+    return true
+}
+
+val EditorState.hasEmptyGaps: Boolean get() = scene.withoutGaps() != null
 
 internal fun Scene.withBlockAt(ids: List<Long>, frame: Int, end: Boolean): Scene {
     val chosen = layers.filter { it.id in ids }

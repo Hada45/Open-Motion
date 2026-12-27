@@ -1,4 +1,5 @@
 #include "scene.h"
+#include "include/effects/SkRuntimeEffect.h"
 #include "include/core/SkSamplingOptions.h"
 #include "include/effects/SkImageFilters.h"
 
@@ -22,9 +23,12 @@ const char* const kMotionIds[] = {"absent.autoshake", "absent.randomdisplace", "
                                   "absent.swing", "absent.spin", "absent.pulsesize", "absent.pulseopacity",
                                   "absent.echo", "absent.timeslice", "absent.videofeedback", "absent.timequant", "absent.shutterblur", "absent.motionblur", "absent.movealongpath",
                                   "absent.scaleassist", "absent.parenthelper", "absent.facetrack", "absent.objecttrack", "absent.stabilizer",
-                                  "absent.spritecontroller", "absent.collider2d"};
+                                  "absent.spritecontroller", "absent.collider2d", "absent.audioreact"};
+
+thread_local const AudioRead* gAudioRead = nullptr;
 
 thread_local bool gFastShutter = false;
+thread_local bool gSmallEffects = false;
 thread_local bool gShutterAnyTime = false;
 
 const Anim* Find(const LayerEffect& e, const char* name) {
@@ -37,6 +41,13 @@ const Anim* Find(const LayerEffect& e, const char* name) {
 float Param(const LayerEffect& e, const char* name, float t, float fallback, int i = 0) {
     const Anim* a = Find(e, name);
     return a ? a->get(i, t, fallback) : fallback;
+}
+
+float Heard(const LayerEffect& e, float t) {
+    if (!gAudioRead) return 0;
+    const float level = (*gAudioRead)(e, t, std::clamp((int)std::lround(Param(e, "band", t, 1)), 0, 3));
+    const float quiet = std::clamp(Param(e, "threshold", t, 0.15f), 0.0f, 0.99f);
+    return std::isfinite(level) ? std::clamp((level - quiet) / (1 - quiet), 0.0f, 1.0f) : 0;
 }
 
 double Integral(const LayerEffect& e, const char* name, const Layer& l, double seconds, float fallback) {
@@ -205,7 +216,7 @@ double Seconds(const Layer& l, double timeMs) {
 }
 
 const char* const kRepeatIds[] = {"absent.repeat", "absent.linearrepeat", "absent.radialrepeat", "absent.gridrepeat",
-                                  "absent.repeatalongpath", "absent.scatterfield", "absent.scatterrepeat"};
+                                  "absent.repeatalongpath", "absent.scatterfield", "absent.scatterrepeat", "absent.popcorn"};
 
 constexpr size_t kMaxCopies = 25000;
 
@@ -378,6 +389,35 @@ void Scattered(const Layer& l, const LayerEffect& e, float t, std::vector<Spot>*
         s.at = {(float)(std::cos(a) * r), (float)(std::sin(a) * r)};
         s.u = n > 1 ? (float)i / (n - 1) : 0;
         spots->push_back(s);
+    }
+}
+
+void Popcorn(const Layer& l, const LayerEffect& e, float t, double s, std::vector<RepeatCopy>* out) {
+    const int n = CountOf(e, t, 12, 150);
+    const double every = std::max((double)Param(e, "interval", t, 0.12f), 0.0);
+    const double pop = std::max((double)Param(e, "popTime", t, 0.3f), 0.01);
+    const double hold = std::max((double)Param(e, "hold", t, 0.6f), 0.0);
+    const float bounce = std::clamp(Param(e, "bounce", t, 1), 0.0f, 4.0f) * 1.70158f;
+    const SkPoint area = {std::max(ParamAt(e, "area", 0, t, 400), 0.0f), std::max(ParamAt(e, "area", 1, t, 300), 0.0f)};
+    const float tilt = std::clamp(Param(e, "tilt", t, 25), 0.0f, 360.0f), spin = Param(e, "spin", t, 20);
+    const float variance = std::clamp(Param(e, "sizeVariance", t, 0.3f), 0.0f, 1.0f);
+    const bool loop = Param(e, "loop", t, 1) >= 0.5f;
+    const double cycle = every * std::max(n - 1, 0) + pop + hold;
+    const double round = loop && cycle > 0 ? std::floor(s / cycle) : 0;
+    const double local = s - round * cycle;
+    const uint64_t seed = SeedOf(l, e, t, 31) ^ Mix((uint64_t)(int64_t)round + 0x9091ull);
+    for (int i = 0; i < n; i++) {
+        const double x = (local - every * i) / pop;
+        if (x <= 0) break;
+        const float u = (float)std::min(x, 1.0), v = u - 1;
+        const float grow = std::max(0.0f, 1 + (bounce + 1) * v * v * v + bounce * v * v);
+        auto random = [&](int channel) { return (float)(Unit(seed, i * 7 + channel) * 2 - 1); };
+        RepeatCopy c;
+        c.local = SkMatrix::Translate(area.fX * random(0), area.fY * random(1));
+        c.local.preRotate(tilt * random(2) + spin * (1 - u) * (random(3) < 0 ? -1 : 1));
+        const float k = grow * std::max(0.05f, 1 + variance * random(4));
+        c.local.preScale(k, k);
+        out->push_back(c);
     }
 }
 
@@ -570,7 +610,16 @@ void ApplyMotion(const Layer& l, double timeMs, Placement* p, size_t from) {
             continue;
         }
         if (k < from) continue;
-        if (id == "autoshake") {
+        if (id == "autoshake" && Param(e, "alight", t, 0) > 0.5f) {
+            const double frame = 1000.0 / std::max(ProjectFps(), 1), exact = std::round(timeMs / frame) * frame;
+            const double now = std::floor(exact) == timeMs ? exact : timeMs;
+            const double x = p->location.fX, y = p->location.fY, seed = Param(e, "seed", t, 0);
+            const double z = Param(e, "evolution", t, 0) + Param(e, "frequency", t, 1) * (now / 1000 - 1);
+            const float m = Param(e, "magnitude", t, 50), angle = Param(e, "angle", t, 45);
+            const double along = Simplex3(x + seed * 54623.245, y, z + seed * 49235.3198);
+            const double across = Simplex3(x, y + seed * 8723.5647, z + seed * 19337.9404 - 211.671);
+            p->location += Toward(angle, m * along) + Toward(angle + 90, m * Param(e, "slack", t, 0.25f) * across);
+        } else if (id == "autoshake") {
             const double x = Integral(e, "frequency", l, s, 2) + Param(e, "evolution", t, 0);
             const float seed = Param(e, "seed", t, 0), m = Param(e, "magnitude", t, 50), angle = Param(e, "angle", t, 45);
             const bool standard = Param(e, "pattern", t, 0) > 0.5f;
@@ -590,7 +639,8 @@ void ApplyMotion(const Layer& l, double timeMs, Placement* p, size_t from) {
             p->location += Toward(angle, m * along) + Toward(angle + 90, m * Param(e, "slack", t, 0) * (2 * Unit(seed ^ 1, k) - 1));
             p->z += (float)(Param(e, "zjitter", t, 0) * (2 * Unit(seed ^ 2, k) - 1));
         } else if (id == "oscillate") {
-            const double c = Integral(e, "frequency", l, s, 2) + Param(e, "phase", t, 0) / 2;
+            const double turns = Param(e, "alight", t, 0) > 0.5f ? Param(e, "frequency", t, 2) * s : Param(e, "style", t, 0) > 0.5f ? Sum120(e, "frequency", l, s, 2) : Integral(e, "frequency", l, s, 2);
+            const double c = turns + Param(e, "phase", t, 0) / 2;
             const float kind = Param(e, "wave", t, 0), m = Param(e, "magnitude", t, 25), angle = Param(e, "angle", t, 45);
             const long direction = std::lround(Param(e, "direction", t, 0));
             if (direction == 1) p->z += (float)(m * Wave(c, kind));
@@ -610,6 +660,13 @@ void ApplyMotion(const Layer& l, double timeMs, Placement* p, size_t from) {
             const float lo = Param(e, "shrink", t, 0.9f), hi = Param(e, "grow", t, 1.1f);
             const float k = (float)std::max(0.0, (lo + hi) / 2 + (hi - lo) / 2 * w);
             p->scale = {p->scale.fX * k, p->scale.fY * k};
+        } else if (id == "audioreact") {
+            const float heard = Heard(e, t);
+            const float k = std::max(0.0f, 1 + heard * Param(e, "scale", t, 0.25f)), shake = heard * Param(e, "shake", t, 0);
+            p->scale = {p->scale.fX * k, p->scale.fY * k};
+            p->rotation += heard * Param(e, "rotation", t, 0);
+            p->location += {heard * Param(e, "move", t, 0, 0), heard * Param(e, "move", t, 0, 1)};
+            if (shake != 0) p->location += {shake * (float)Noise(s * 14, 3.1f), shake * (float)Noise(s * 14, 47.7f)};
         } else if (id == "facetrack" || id == "objecttrack") {
             FaceTrack(l, e, t, p);
         } else if (id == "scaleassist") {
@@ -668,8 +725,12 @@ void ParentRoll(const Layer& l, double timeMs, Placement* own) {
 float MotionOpacity(const Layer& l, double timeMs) {
     float opacity = 1;
     for (const LayerEffect& e : l.effects) {
-        if (e.hidden || e.id != "absent.pulseopacity") continue;
+        if (e.hidden || (e.id != "absent.pulseopacity" && e.id != "absent.audioreact")) continue;
         const float t = l.localTime(timeMs);
+        if (e.id == "absent.audioreact") {
+            opacity *= 1 - std::clamp(Param(e, "fade", t, 0), 0.0f, 1.0f) * (1 - Heard(e, t));
+            continue;
+        }
         const double w = Wave(Integral(e, "frequency", l, Seconds(l, timeMs), 2) + Param(e, "phase", t, 0) / 2, Param(e, "wave", t, 0));
         opacity *= std::max(0.0f, 1 - std::max(Param(e, "strength", t, 1), 0.0f) * (float)(0.5 - 0.5 * w));
     }
@@ -772,14 +833,19 @@ bool TimeSliceOf(const Layer& l, double timeMs, TimeSlice* slice) {
         slice->count = std::clamp((int)std::lround(Param(e, "slices", t, 12)), 1, 64);
         slice->direction = std::clamp((int)std::lround(Param(e, "direction", t, 0)), 0, 5);
         slice->frames = std::clamp(Param(e, "frames", t, -2), -30.0f, 30.0f);
-        return slice->count > 1 && slice->frames != 0;
+        slice->angle = Param(e, "angle", t, 0);
+        slice->offset = std::clamp(Param(e, "offset", t, 0), -300.0f, 300.0f);
+        slice->feather = std::clamp(Param(e, "feather", t, 0), 0.0f, 1.0f);
+        return slice->count > 1 && (slice->frames != 0 || slice->offset != 0);
     }
     return false;
 }
 
-bool ShutterBlurOf(const Layer& l, double timeMs, ShutterBlur* blur) {
-    for (const LayerEffect& e : l.effects) {
+bool ShutterBlurOf(const Layer& l, double timeMs, ShutterBlur* blur, size_t* next) {
+    for (size_t k = next ? *next : 0; k < l.effects.size(); k++) {
+        const LayerEffect& e = l.effects[k];
         if (e.hidden || (e.id != "absent.shutterblur" && e.id != "absent.motionblur")) continue;
+        if (next) *next = k + 1;
         const float t = l.localTime(timeMs);
         blur->fast = gFastShutter;
         if (e.id == "absent.shutterblur") {
@@ -795,7 +861,8 @@ bool ShutterBlurOf(const Layer& l, double timeMs, ShutterBlur* blur) {
         blur->position = Param(e, "position", t, 1) >= 0.5f;
         blur->scale = Param(e, "scale", t, 1) >= 0.5f;
         blur->rotation = Param(e, "rotation", t, 1) >= 0.5f;
-        return tune > 0 && (blur->position || blur->scale || blur->rotation);
+        const bool on = tune > 0 && (blur->position || blur->scale || blur->rotation);
+        if (on || !l.alight) return on;
     }
     return false;
 }
@@ -803,19 +870,206 @@ bool ShutterBlurOf(const Layer& l, double timeMs, ShutterBlur* blur) {
 void SetFastShutterBlur(bool fast) { gFastShutter = fast; }
 bool FastShutterBlur() { return gFastShutter; }
 
+void SetSmallEffects(bool on) { gSmallEffects = on; }
+bool SmallEffects() { return gSmallEffects; }
+
 void SetShutterAnyTime(bool on) { gShutterAnyTime = on; }
 
 bool ShutterAnyTime() { return gShutterAnyTime; }
 
-sk_sp<SkImageFilter> SmearFilter(SkVector moved) {
-    const float length = moved.length();
+sk_sp<SkImageFilter> SmearFilter(SkVector moved, const SkRect& seen) {
+    float length = moved.length();
     if (!(length >= 0.5f) || !std::isfinite(length)) return nullptr;
+    length = std::min(length, std::max(seen.width(), seen.height()));
     const float angle = atan2f(moved.fY, moved.fX) * 180 / 3.14159265f;
     const SkSamplingOptions linear(SkFilterMode::kLinear);
     auto turned = SkImageFilters::MatrixTransform(SkMatrix::RotateDeg(-angle), linear, nullptr);
     auto blurred = SkImageFilters::Blur(length * 0.3f, 0, SkTileMode::kDecal, turned);
     return SkImageFilters::MatrixTransform(SkMatrix::RotateDeg(angle), linear, blurred);
 }
+
+thread_local bool gSweep = true, gSwept = false;
+void SetSweepBlur(bool on) { gSweep = on; gSwept = false; }
+bool SweptBlur() { return gSwept; }
+
+sk_sp<SkImageFilter> SweepFilter(const SkMatrix& drawn, const SkMatrix& from, const SkMatrix& to, const SkRect& box, const SkRect& seen, float pixels) {
+    return SweepFilter(drawn, from, to, box, seen, pixels, false, false);
+}
+
+sk_sp<SkImageFilter> SweepFilter(const SkMatrix& drawn, const SkMatrix& from, const SkMatrix& to, const SkRect& box, const SkRect& seen, float pixels, bool always, bool behind) {
+    SkMatrix undoFrom, undoTo;
+    if (!gSweep || drawn.hasPerspective() || from.hasPerspective() || to.hasPerspective() || !from.invert(&undoFrom) || !to.invert(&undoTo)) return nullptr;
+    SkMatrix a = SkMatrix::Concat(drawn, undoFrom), b = SkMatrix::Concat(drawn, undoTo);
+    const auto moved = [&](const SkRect& r) {
+        SkPoint corners[4];
+        r.toQuad(corners);
+        float most = 0;
+        for (const SkPoint& p : corners) most = std::max({most, (a.mapPoint(p) - p).length(), (b.mapPoint(p) - p).length()});
+        return most;
+    };
+    float reach = std::min(moved(drawn.mapRect(box)), moved(seen));
+    if (!(pixels > 0)) pixels = 1;
+    if (!std::isfinite(reach) || reach < 0.5f || reach * pixels < 0.5f) {
+        if (!always) return nullptr;
+        a = b = SkMatrix::I();
+        reach = 0;
+    }
+    static const sk_sp<SkRuntimeEffect> effect = [] {
+        auto result = SkRuntimeEffect::MakeForShader(SkString(R"(
+uniform shader image;
+uniform float3 ax, ay, bx, by;
+uniform float density, behind;
+half4 main(float2 p) {
+    float3 h = float3(p, 1);
+    float2 a = float2(dot(ax, h), dot(ay, h)), b = float2(dot(bx, h), dot(by, h));
+    float n = clamp(ceil(distance(a, b) * density), 1.0, 16.0);
+    half4 sum = half4(0);
+    for (int i = 0; i < 16; i++) {
+        if (float(i) >= n) break;
+        sum += min(image.eval(mix(a, b, (float(i) + 0.5) / n)), half4(1));
+    }
+    half4 own = behind > 0.5 ? min(image.eval(p), half4(1)) : half4(0);
+    return own.a > 0.004 ? half4(own.rgb / own.a, 1) * (sum.a / half(n)) : sum / half(n);
+}
+)"));
+        return result.effect;
+    }();
+    if (!effect) return nullptr;
+    SkRuntimeEffectBuilder builder(effect);
+    const auto row = [&](const char* name, const SkMatrix& m, int first) { builder.uniform(name) = SkV3{m.get(first), m.get(first + 1), m.get(first + 2)}; };
+    row("ax", a, 0);
+    row("ay", a, 3);
+    row("bx", b, 0);
+    row("by", b, 3);
+    builder.uniform("density") = pixels / 2;
+    builder.uniform("behind") = behind ? 1.0f : 0.0f;
+    gSwept = true;
+    return SkImageFilters::RuntimeShader(builder, reach, "image", nullptr);
+}
+
+static sk_sp<SkImageFilter> StepFilter(const std::vector<SkMatrix>& back, const SkPoint corners[4], float pixels, float taps, sk_sp<SkImageFilter> source) {
+    const auto step = [&](size_t i, int k) { return back[i + 1].mapPoint(corners[k]) - back[i].mapPoint(corners[k]); };
+    size_t longest = 0;
+    float reach = 0;
+    for (size_t i = 0; i + 1 < back.size(); i++) for (int k = 0; k < 4; k++) if (const float d = step(i, k).length(); d > reach) { reach = d; longest = i; }
+    for (size_t i = 0; i + 1 < back.size(); i++) for (int k = 0; k < 4; k++) {
+        const SkVector a = step(i, k), b = step(longest, k);
+        if (std::min((a - b).length(), (a + b).length()) * pixels > 3) return nullptr;
+    }
+    SkMatrix along;
+    if (!back[longest].invert(&along)) return nullptr;
+    along.postConcat(back[longest + 1]);
+    static const sk_sp<SkRuntimeEffect> effect = [] {
+        auto result = SkRuntimeEffect::MakeForShader(SkString(R"(
+uniform shader image;
+uniform float3 x, y;
+uniform float taps;
+half4 main(float2 p) {
+    float3 h = float3(p, 1);
+    float2 v = float2(dot(x, h), dot(y, h)) - p;
+    float4 sum = float4(0);
+    for (int j = 0; j < 16; j++) {
+        if (float(j) >= taps) break;
+        sum += image.eval(p + v * ((float(j) + 0.5) / taps - 0.5));
+    }
+    return half4(sum / taps);
+}
+)"));
+        return result.effect;
+    }();
+    if (!effect) return nullptr;
+    SkRuntimeEffectBuilder builder(effect);
+    builder.uniform("x") = SkV3{along.get(0), along.get(1), along.get(2)};
+    builder.uniform("y") = SkV3{along.get(3), along.get(4), along.get(5)};
+    builder.uniform("taps") = taps;
+    return SkImageFilters::RuntimeShader(builder, reach, "image", std::move(source), true);
+}
+
+sk_sp<SkImageFilter> PathFilter(const std::vector<SkMatrix>& back, const std::vector<float>& share, const SkRect& seen, const SkRect* body, float pixels, float most, float reads, float largest, sk_sp<SkImageFilter> input) {
+    constexpr int kSteps = 16, kTaps = 16;
+    const int steps = (int)share.size();
+    if (steps < 1 || steps > kSteps || (int)back.size() != steps + 1) return nullptr;
+    SkPoint corners[4];
+    seen.toQuad(corners);
+    float reach = 0, length = 0;
+    for (const SkPoint& p : corners) {
+        float run = 0;
+        for (size_t i = 0; i < back.size(); i++) {
+            const SkPoint q = back[i].mapPoint(p);
+            reach = std::max(reach, (q - p).length());
+            if (i > 0) run += (q - back[i - 1].mapPoint(p)).length();
+        }
+        length = std::max(length, run);
+    }
+    if (!(pixels > 0)) pixels = 1;
+    if (!std::isfinite(reach) || !std::isfinite(length)) return nullptr;
+    SkRect needed = seen;
+    for (const SkMatrix& m : back) needed.join(m.mapRect(seen));
+    needed.outset(2, 2);
+    if (body && !needed.intersect(*body)) return nullptr;
+    if (needed.width() * needed.height() > most * seen.width() * seen.height()) return nullptr;
+    if ((std::max(needed.width(), needed.height()) + 2 * length / steps) * pixels + 8 > largest) return nullptr;
+    const float even = std::max(std::ceil(length * pixels / (2.0f * steps)), 1.0f);
+    float taps[kSteps] = {};
+    sk_sp<SkImageFilter> source = SkImageFilters::Crop(needed, std::move(input));
+    sk_sp<SkImageFilter> fine = even > 2 ? StepFilter(back, corners, pixels, std::min(even, (float)kTaps), source) : nullptr;
+    for (int i = 0; i < steps; i++) {
+        float way = 0;
+        if (!fine) for (const SkPoint& p : corners) way = std::max(way, (back[i + 1].mapPoint(p) - back[i].mapPoint(p)).length());
+        taps[i] = std::clamp(std::ceil(way * pixels / 2), 1.0f, (float)kTaps);
+    }
+    float sum = fine ? std::min(even, (float)kTaps) : 0;
+    for (float n : taps) sum += n;
+    if (sum > reads) return nullptr;
+    if (fine) source = std::move(fine);
+    static const sk_sp<SkRuntimeEffect> effect = [] {
+        auto result = SkRuntimeEffect::MakeForShader(SkString(R"(
+uniform shader image;
+uniform float3 x[17];
+uniform float3 y[17];
+uniform float taps[16];
+uniform float weight[16];
+uniform float steps;
+half4 main(float2 p) {
+    float3 h = float3(p, 1);
+    float4 sum = float4(0);
+    float2 a = float2(dot(x[0], h), dot(y[0], h));
+    for (int i = 0; i < 16; i++) {
+        if (float(i) >= steps) break;
+        float2 b = float2(dot(x[i + 1], h), dot(y[i + 1], h));
+        float n = taps[i];
+        float2 v = (b - a) / n, q = a + 0.5 * v;
+        float4 part = float4(0);
+        for (int j = 0; j < 16; j++) {
+            if (float(j) >= n) break;
+            part += image.eval(q);
+            q += v;
+        }
+        sum += part * weight[i];
+        a = b;
+    }
+    return half4(sum);
+}
+)"));
+        return result.effect;
+    }();
+    if (!effect) return nullptr;
+    SkRuntimeEffectBuilder builder(effect);
+    float x[3 * (kSteps + 1)] = {}, y[3 * (kSteps + 1)] = {}, weight[kSteps] = {};
+    for (int i = 0; i <= kSteps; i++) {
+        const SkMatrix& m = back[std::min(i, steps)];
+        for (int k = 0; k < 3; k++) { x[3 * i + k] = m.get(k); y[3 * i + k] = m.get(3 + k); }
+        if (i < steps) weight[i] = share[i] / (steps * taps[i]);
+    }
+    builder.uniform("x").set(x, 3 * (kSteps + 1));
+    builder.uniform("y").set(y, 3 * (kSteps + 1));
+    builder.uniform("taps").set(taps, kSteps);
+    builder.uniform("weight").set(weight, kSteps);
+    builder.uniform("steps") = (float)steps;
+    return SkImageFilters::RuntimeShader(builder, reach, "image", std::move(source));
+}
+
+void SetAudioRead(const AudioRead* read) { gAudioRead = read; }
 
 bool RepeatEffect(const std::string& id) {
     return std::any_of(std::begin(kRepeatIds), std::end(kRepeatIds), [&](const char* m) { return id == m; });
@@ -855,6 +1109,7 @@ void RepeatCopies(const Layer& l, double timeMs, const RepeatSpace& space, std::
         std::vector<RepeatCopy> made;
         std::vector<Spot> spots;
         if (id == "repeat") Basic(e, t, &made);
+        else if (id == "popcorn") Popcorn(l, e, t, s, &made);
         else if (id == "scatterfield") Scatter(l, e, t, space, &made);
         else {
             if (id == "linearrepeat") Linear(e, t, &spots);

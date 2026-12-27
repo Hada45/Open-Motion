@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.engine.SnapGuide
+import app.absentmotion.engine.SpaceView
 import app.absentmotion.i18n.txt
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.ProjectSaver
@@ -37,7 +38,7 @@ enum class EditorPanel(@StringRes val title: Int) {
     EditShape(R.string.edit_panel_shape_options), EditText(R.string.edit_panel_edit_text),
     BorderShadow(R.string.edit_panel_frame_shadow), Blending(R.string.edit_panel_opacity_blend), Effects(R.string.edit_panel_effects), Camera(R.string.edit_panel_camera_options), Model(R.string.edit_panel_model_options), Crop(R.string.layer_tool_crop),
     Edge(R.string.cutout_edge), Light(R.string.light_options), Frame(R.string.layer_tool_frame),
-    Textures(R.string.model_textures), Pose(R.string.model_pose), SpriteController(R.string.sprite_controller_title),
+    Textures(R.string.model_textures), Pose(R.string.model_pose), SpriteController(R.string.sprite_controller_title), AdjustText(R.string.adjust_text),
 }
 
 data class KeyTarget(val ref: PropRef, val default: String, val type: String = "float")
@@ -46,7 +47,7 @@ data class KeypadField(val label: String, val value: Float, val unit: String = "
 
 data class KeypadRequest(val fields: List<KeypadField>, val active: Int, val confirm: Boolean = false, val onDone: (List<Float>) -> Unit)
 
-class FullColor(val start: Int, val apply: (Int, drag: Boolean) -> Unit)
+class FullColor(val start: Int, val sampled: ((Scene) -> Scene)? = null, val apply: (Int, drag: Boolean) -> Unit)
 
 object Glide {
     private var job: kotlinx.coroutines.Job? = null
@@ -84,6 +85,25 @@ class LayerPoints(
     val source: (app.absentmotion.model.Pt) -> app.absentmotion.model.Pt = { it },
     val scene: Boolean = false,
     val move: (Int, app.absentmotion.model.Pt) -> Unit,
+)
+
+class LiveLock(
+    val peerName: String,
+    val reconnecting: Boolean,
+    val isComputer: Boolean,
+    val mediaDoneBytes: Long,
+    val mediaTotalBytes: Long,
+    val onTakeControl: () -> Unit,
+    val onLeave: () -> Unit,
+)
+
+class LiveActive(
+    val peerName: String,
+    val isComputer: Boolean,
+    val mediaDoneBytes: Long,
+    val mediaTotalBytes: Long,
+    val onHandOver: () -> Unit,
+    val onLeave: () -> Unit,
 )
 
 private const val LANDING_MS = 120_000L
@@ -145,6 +165,7 @@ class EditorState(
             if (group != null) ms = hostMsOf(group, outer.fps, ms, enteredMs.getOrNull(i))
         }
         groupPath = groupPath.take(target)
+        app.absentmotion.export.ExportMarks.group = groupPath
         enteredMs = enteredMs.take(target)
         selectedId = exited
         frame = scene.frameAt(ms.toInt()).coerceIn(0, maxOf(scene.lastFrame, 0))
@@ -167,6 +188,7 @@ class EditorState(
         keyTarget = null
         enteredMs = enteredMs.take(groupPath.size) + hostMs
         groupPath = groupPath + id
+        app.absentmotion.export.ExportMarks.group = groupPath
         frame = inner.frameAt(group.nestedTime(hostMs.toDouble(), hostFps, quantize = false).ms.toInt().coerceIn(0, maxOf(inner.totalTime, 0))).coerceIn(0, maxOf(scene.lastFrame, 0))
         PreviewCache.interaction()
         if (!lookOnly) engine.setScene(scene, timeMs)
@@ -183,8 +205,6 @@ class EditorState(
         if (entered != null && inner.frameAt(group.nestedTime(entered.toDouble(), hostFps, quantize = false).ms.toInt()) == inner.frameAt(innerMs.toInt())) return entered.toDouble()
         return group.nestedHostTime(innerMs, hostFps)
     }
-
-    val premuteGain = HashMap<Long, Float>()
 
     var ungroupAsk by mutableStateOf(false)
 
@@ -287,12 +307,21 @@ class EditorState(
 
     var presetsOpen by mutableStateOf(false)
 
+    var mediaBrowserOpen by mutableStateOf(false)
+
 
     var toolOpen by mutableStateOf(0)
     var userTool by mutableStateOf<String?>(null)
     var userPanel by mutableStateOf<String?>(null)
     var splitLayer by mutableStateOf<Long?>(null)
     var smoothSlowmoLayer by mutableStateOf<Long?>(null)
+    var cutoutFix by mutableStateOf<Long?>(null)
+
+    fun fixCutout(id: Long) {
+        playing = false
+        effectBrowserOpen = false
+        cutoutFix = id
+    }
 
     fun openUserTool(key: String, panel: Boolean) {
         if (panel) {
@@ -329,9 +358,29 @@ class EditorState(
 
     var fullColor by mutableStateOf<FullColor?>(null)
 
-    var eyedropper by mutableStateOf<((Int) -> Unit)?>(null)
+    private var picking by mutableStateOf<((Int) -> Unit)?>(null)
+    private var pickedFrom: ((Scene) -> Scene)? = null
+    var eyedropperDone by mutableStateOf<(() -> Unit)?>(null)
+        private set
+    var eyedropper: ((Int) -> Unit)?
+        get() = picking
+        set(value) {
+            if (value === picking) return
+            picking = value
+            eyedropperDone = null
+            if (pickedFrom != null && previewChange === pickedFrom) previewChange = null
+            pickedFrom = null
+        }
+
+    fun pickColour(from: ((Scene) -> Scene)?, done: () -> Unit, pick: (Int) -> Unit) {
+        eyedropper = pick
+        eyedropperDone = done
+        pickedFrom = from
+        if (from != null) previewChange = from
+    }
 
     var previewSurface: Any? = null
+    var previewArea = androidx.compose.ui.geometry.Rect.Zero
     var previewView: app.absentmotion.engine.PreviewView? = null
 
     var keypad by mutableStateOf<KeypadRequest?>(null)
@@ -361,6 +410,25 @@ class EditorState(
             cameraView = on
         }
 
+    var spaceView by mutableStateOf<SpaceView?>(null)
+        private set
+    private var viewBeforeSpace: Pair<Float, Offset>? = null
+
+    fun toggleSpaceView() {
+        if (spaceView == null) {
+            viewBeforeSpace = canvasZoom to canvasPan
+            canvasZoom = 1f
+            canvasPan = Offset.Zero
+            spaceView = SpaceView()
+        } else {
+            spaceView = null
+            viewBeforeSpace?.let { (zoom, pan) -> canvasZoom = zoom; canvasPan = pan }
+            viewBeforeSpace = null
+        }
+    }
+
+    fun turnSpace(change: (SpaceView) -> SpaceView) { spaceView = spaceView?.let(change) }
+
     var cameraTip by mutableStateOf(false)
 
     var canvasZoom by mutableFloatStateOf(1f)
@@ -388,6 +456,15 @@ class EditorState(
         }
         zoomShown++
     }
+
+    var liveLock by mutableStateOf<LiveLock?>(null)
+    var liveActive by mutableStateOf<LiveActive?>(null)
+    private var applyingRemote = false
+    private val remoteGestureKeys = HashMap<Long, Any>()
+
+    val liveLocked: Boolean get() = liveLock != null
+
+    var liveOut: ((Scene, Boolean) -> Unit)? = null
 
     var canUndo by mutableStateOf(false)
         private set
@@ -418,6 +495,7 @@ class EditorState(
     internal val copying = HashSet<String>()
 
     fun relinkMedia(old: String, fresh: app.absentmotion.model.MediaDeclaration) {
+        if (liveLocked && !applyingRemote) return
         history.relink { scene -> if (scene.media(old) != null) scene.replaceMedia(old, fresh) else scene }
     }
 
@@ -429,7 +507,10 @@ class EditorState(
 
     val sampleMs: Int get() = scene.frameTime(frame)
 
+    var soloBefore: Map<Long, Boolean>? = null
+
     var keyTarget by mutableStateOf<KeyTarget?>(null)
+    var textAxis by mutableStateOf<KeyTarget?>(null)
 
     val keyScope: KeyScope?
         get() = keyTarget?.let { KeyScope(it.ref) } ?: if (panel == EditorPanel.Effects && effectIndex >= 0) KeyScope(effectIndex = effectIndex) else null
@@ -474,6 +555,9 @@ class EditorState(
     var beatMarkersOpen by mutableStateOf(false)
 
     var beatLinkOpen by mutableStateOf(false)
+    var reframeOpen by mutableStateOf(false)
+    var midiMarkersOpen by mutableStateOf(false)
+    var soundTrackPick by mutableStateOf<SoundTrackPick?>(null)
 
     var easingHint by mutableStateOf(false)
     var easingBetween by mutableStateOf(false)
@@ -490,6 +574,7 @@ class EditorState(
 
     init {
         if (!lookOnly) engine.setScene(scene)
+        if (!lookOnly) app.absentmotion.export.ExportMarks.clearAll()
     }
 
     private fun normalizeEdit(before: Scene, direct: Scene, flags: Int): Scene {
@@ -500,6 +585,7 @@ class EditorState(
     }
 
     fun edit(key: Any? = null, pivot: Long? = null, change: (Scene) -> Scene) {
+        if (liveLocked && !applyingRemote) return hint(R.string.live_locked_hint)
         val step = key ?: batchKey
         Glide.interrupt()
         val previous = liveRecording
@@ -581,6 +667,7 @@ class EditorState(
             val now = root
             if (pending) show(now)
             if (ended) saver.commit(now) else saver.draft(now)
+            if (ended && !applyingRemote) liveOut?.invoke(now, true)
         }
         saver.flush()
     }
@@ -608,9 +695,29 @@ class EditorState(
 
     val gestureOpen: Boolean get() = history.gesturing
 
-    fun amend(next: Scene) = history.amend(root.withFocused(groupPath, next.withMattesFollowing(scene).withOutlinesFollowing(scene)))
+    fun amend(next: Scene) {
+        if (liveLocked && !applyingRemote) return
+        history.amend(root.withFocused(groupPath, next.withMattesFollowing(scene).withOutlinesFollowing(scene)))
+    }
 
-    internal fun forgetEdit(after: Scene?): Boolean = after != null && scene.node === after.node && history.forget(root)
+    fun applyRemoteScene(next: Scene, gestureId: Long, commit: Boolean) {
+        Glide.interrupt()
+        if (liveRecording != null) finishRecording()
+        val key = if (gestureId == 0L) Any() else remoteGestureKeys.getOrPut(gestureId) { Any() }
+        val normalized = next.withMattesFollowing(root).withOutlinesFollowing(root)
+        applyingRemote = true
+        try {
+            if (normalized != root) history.edit(key, normalized)
+            if (commit) {
+                remoteGestureKeys.remove(gestureId)
+                endGesture()
+            }
+        } finally {
+            applyingRemote = false
+        }
+    }
+
+    internal fun forgetEdit(after: Scene?): Boolean = !liveLocked && after != null && scene.node === after.node && history.forget(root)
 
     private var liveRecording: LiveRecording? = null
     private fun normalizedPoint(effect: String, name: String): Boolean = engine.effects.value.find(effect)?.params?.firstOrNull { it.id == name }?.pixels == false
@@ -666,6 +773,7 @@ class EditorState(
     }
 
     fun undo() {
+        if (liveLocked && !applyingRemote) return hint(R.string.live_locked_hint)
         Glide.interrupt()
         if (liveRecording != null) endGesture()
         val before = root
@@ -673,6 +781,7 @@ class EditorState(
     }
 
     fun redo() {
+        if (liveLocked && !applyingRemote) return hint(R.string.live_locked_hint)
         Glide.interrupt()
         if (liveRecording != null) endGesture()
         val before = root
@@ -685,6 +794,7 @@ class EditorState(
         val oldPath = groupPath
         root = next
         groupPath = next.openablePath(groupPath)
+        app.absentmotion.export.ExportMarks.group = groupPath
         if (groupPath.size < oldPath.size) {
             enteredMs = enteredMs.take(groupPath.size)
             shownChange = null
@@ -707,6 +817,7 @@ class EditorState(
             frameState = kept
             atEnd = false
         }
+        if (!applyingRemote) liveOut?.invoke(next, save)
         if (!save) {
             if (drafted == null) Choreographer.getInstance().postFrameCallback(sendDraft)
             drafted = next

@@ -30,10 +30,11 @@ struct Cut {
 struct Flat {
     double plane[3] = {0, 0, 0};
     std::array<SkPoint, 8> corners;
+    std::array<SkV3, 8> eye;
     int count = 0;
     SkPoint at = {0, 0};
     double q = 0;
-    float focal = 1;
+    float focal = 1, reach = 0, size = 0;
     int cost = 1;
     bool orthographic = false, valid = false;
 

@@ -175,10 +175,124 @@
     "terminal": "Terminal"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "Réactif à l’audio",
+    "Secousse des basses",
+    "Réaction au son"
+   ],
+   "description": "Anime le calque avec le son du projet : plus le son est fort, plus il grandit, tourne, bouge, tremble ou s’estompe. Suivez tout le son, seulement les basses, les voix au milieu ou les aigus. Aucun repère de rythme nécessaire.",
+   "name": "Réaction audio",
+   "params": {
+    "attack": {
+     "label": "Montée"
+    },
+    "audioSource": {
+     "label": "Son"
+    },
+    "band": {
+     "label": "Suivre",
+     "options": [
+      "Volume",
+      "Graves",
+      "Médiums",
+      "Aigus"
+     ]
+    },
+    "fade": {
+     "label": "Estompé au silence"
+    },
+    "move": {
+     "label": "Déplacement"
+    },
+    "release": {
+     "label": "Chute"
+    },
+    "rotation": {
+     "label": "Rotation"
+    },
+    "scale": {
+     "label": "Taille"
+    },
+    "shake": {
+     "label": "Secousse"
+    },
+    "threshold": {
+     "label": "Ignorer en dessous"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Visualiseur",
+    "Visualiseur audio",
+    "Barres d’égaliseur",
+    "Barres musicales"
+   ],
+   "description": "Dessine des barres, une ligne ou un anneau qui bougent avec le son du projet, des graves à gauche aux aigus à droite. Choisissez le son suivi, le nombre de barres et leur vitesse de chute. Sans son, les barres restent au repos.",
+   "name": "Spectre audio",
+   "params": {
+    "across": {
+     "label": "Couleurs en largeur"
+    },
+    "audioSource": {
+     "label": "Son"
+    },
+    "color1": {
+     "label": "Couleur"
+    },
+    "color2": {
+     "label": "Teinte 2"
+    },
+    "count": {
+     "label": "Barres"
+    },
+    "gap": {
+     "label": "Écart"
+    },
+    "height": {
+     "label": "Hauteur"
+    },
+    "keep": {
+     "label": "Afficher calque"
+    },
+    "radius": {
+     "label": "Taille d’anneau"
+    },
+    "rest": {
+     "label": "Hauteur au repos"
+    },
+    "roundness": {
+     "label": "Arrondi"
+    },
+    "sensitivity": {
+     "label": "Sensibilité"
+    },
+    "smoothing": {
+     "label": "Lissage"
+    },
+    "style": {
+     "label": "Style",
+     "options": [
+      "Barres",
+      "Barres en miroir",
+      "Ligne",
+      "Anneau"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "Déplace le calque aléatoirement dans le temps, dans les limites définies.",
    "name": "Secousse automatique",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "angle": {
      "label": "Angle"
     },
@@ -673,6 +787,155 @@
     }
    }
   },
+  "bones": {
+   "aliases": [
+    "Os",
+    "Rig",
+    "Squelette",
+    "Rig de personnage",
+    "Os de marionnette"
+   ],
+   "description": "Place un squelette dans une image, un dessin ou un groupe : dessinez des os dessus, puis tournez-les et l’image se plie avec eux. Les os suivent celui auquel ils sont attachés, une main peut tirer tout le bras, et les cheveux, oreilles ou queues peuvent se balancer seuls.",
+   "name": "Os 2D",
+   "params": {
+    "damping": {
+     "label": "Amortissement"
+    },
+    "detail": {
+     "label": "Détail"
+    },
+    "drag": {
+     "label": "Résistance de l’air"
+    },
+    "gravity": {
+     "label": "Gravité"
+    },
+    "limit": {
+     "label": "Balancement maximal"
+    },
+    "physics": {
+     "label": "Balancement",
+     "options": [
+      "Désactivé",
+      "Os choisis",
+      "Tous les os"
+     ]
+    },
+    "reach": {
+     "label": "Portée"
+    },
+    "softness": {
+     "label": "Douceur"
+    },
+    "stiffness": {
+     "label": "Raideur"
+    },
+    "wind": {
+     "label": "Vent"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "Album photo",
+    "Magazine",
+    "Page qui tourne",
+    "Folioscope"
+   ],
+   "description": "Un livre avec des pages à tourner. Appliquez-le à un groupe : chaque calque du groupe devient une page, le plus bas est la couverture. Animez Page pour ouvrir le livre et tourner les pages une à une. Sur un seul calque, toutes les pages affichent la même image.",
+   "name": "Livre 3D",
+   "params": {
+    "bend": {
+     "label": "Courbure"
+    },
+    "closes": {
+     "label": "Fermer à la fin"
+    },
+    "color": {
+     "label": "Couleur couverture"
+    },
+    "cover": {
+     "label": "Image sur la couverture"
+    },
+    "fit": {
+     "label": "Image",
+     "options": [
+      "Remplir",
+      "Ajuster",
+      "Étirer"
+     ]
+    },
+    "light": {
+     "label": "Angle lumière"
+    },
+    "margin": {
+     "label": "Marge"
+    },
+    "order": {
+     "label": "Première page",
+     "options": [
+      "Calque du bas",
+      "Calque du haut"
+     ]
+    },
+    "page": {
+     "label": "Page"
+    },
+    "paper": {
+     "label": "Teinte papier"
+    },
+    "perspective": {
+     "label": "Perspective"
+    },
+    "position": {
+     "label": "Position"
+    },
+    "ratio": {
+     "label": "Format"
+    },
+    "rotX": {
+     "label": "Rotation X"
+    },
+    "rotY": {
+     "label": "Rotation Y"
+    },
+    "rotZ": {
+     "label": "Rotation Z"
+    },
+    "scale": {
+     "label": "Échelle"
+    },
+    "shading": {
+     "label": "Ombrage"
+    },
+    "shadow": {
+     "label": "Ombre"
+    },
+    "shape": {
+     "label": "Forme de page",
+     "options": [
+      "Comme l’image",
+      "Format personnalisé"
+     ]
+    },
+    "shine": {
+     "label": "Brillance"
+    },
+    "softness": {
+     "label": "Douceur de l’ombre"
+    },
+    "spread": {
+     "label": "Sur les deux pages"
+    },
+    "thickness": {
+     "label": "Épaisseur"
+    }
+   },
+   "presets": {
+    "flip-through": "Feuilleter",
+    "open": "Ouvrir"
+   }
+  },
   "box": {
    "description": "Enveloppe le calque autour d’une boîte dont vous choisissez la largeur, la hauteur et la profondeur.",
    "name": "Boîte",
@@ -798,6 +1061,25 @@
     },
     "width": {
      "label": "Largeur"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -1240,6 +1522,7 @@
      "label": "Style",
      "options": [
       "Classique",
+      "Standard",
       "Standard"
      ]
     },
@@ -1448,9 +1731,12 @@
     "Mur",
     "Zone de contact"
    ],
-   "description": "Un mur invisible pour le contrôleur de sprite et la physique du texte. Ajoutez-le à n'importe quel calque, un calque nul convient bien, et choisissez un carré, un triangle ou un cercle avec sa propre largeur et hauteur ; il se déplace, pivote et change d'échelle avec le calque. Le contour n'apparaît que lorsque le calque est sélectionné ou que le contrôleur est ouvert, et la collision ne change jamais l'aspect ni l'export du calque.",
+   "description": "Un mur invisible pour le contrôleur de sprite et la physique du texte. Ajoutez-le à n’importe quel calque, un calque nul convient bien, et choisissez un carré, un triangle ou un cercle avec sa propre largeur et hauteur ; faites glisser les points de son contour pour le dimensionner, ou activez Adapter au calque pour suivre la forme du calque ou la partie pleine de son image. Il se déplace, pivote et change aussi d’échelle avec le calque. Le contour n’apparaît que lorsque le calque est sélectionné ou que le contrôleur est ouvert, et la collision ne change jamais l’aspect ni l’export du calque.",
    "name": "Collision 2D",
    "params": {
+    "fit": {
+     "label": "Adapter au calque"
+    },
     "height": {
      "label": "Hauteur"
     },
@@ -1895,6 +2181,25 @@
     },
     "thickness": {
      "label": "Épaisseur"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -2033,6 +2338,16 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     }
    }
   },
@@ -2180,6 +2495,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -2360,6 +2694,38 @@
     }
    }
   },
+  "directionalecho": {
+   "aliases": [
+    "Traînée",
+    "Écho filé"
+   ],
+   "description": "Dessine des copies du calque qui s’estompent en traînée dans une direction. Disparition règle la vitesse à laquelle elles disparaissent, Pas d’échelle agrandit ou rétrécit chacune. Les copies sont derrière le calque ou devant.",
+   "name": "Écho directionnel",
+   "params": {
+    "angle": {
+     "label": "Angle"
+    },
+    "count": {
+     "label": "Nombre"
+    },
+    "fade": {
+     "label": "Disparition"
+    },
+    "place": {
+     "label": "Copies",
+     "options": [
+      "Derrière",
+      "Devant"
+     ]
+    },
+    "scaleStep": {
+     "label": "Pas d’échelle"
+    },
+    "spacing": {
+     "label": "Distance"
+    }
+   }
+  },
   "displacementmap": {
    "description": "Utilise les couleurs du calque pour déplacer les calques situés derrière lui, puis se masque ; si la carte est réglée sur Calque inférieur, déplace ce calque selon celui qui se trouve dessous.",
    "name": "Carte de déplacement",
@@ -2475,6 +2841,13 @@
     },
     "slack": {
      "label": "Relâchement"
+    },
+    "style": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     },
     "zoom": {
      "label": "Échelle"
@@ -2665,6 +3038,13 @@
    "description": "Dessine un contour lumineux et crépitant autour du calque. Épaisseur l’élargit en une bande lumineuse, chaque valeur de Graine produit un motif différent et son animation crée un crépitement à chaque image, tandis qu’Évolution le fait onduler. Des lignes de contour intérieures sont facultatives.",
    "name": "Contours électriques",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -2845,6 +3225,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -3096,6 +3495,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "Barillet",
+    "Grand angle"
+   ],
+   "description": "Un seul curseur, du pincement (négatif) au bombement (positif), sur tout le calque. Zoom pour remplir garde les bords pleins lors du pincement.",
+   "name": "Fisheye",
+   "params": {
+    "amount": {
+     "label": "Intensité"
+    },
+    "center": {
+     "label": "Centre"
+    },
+    "zoom": {
+     "label": "Zoom pour remplir"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "Tissu",
+    "Drapeau qui flotte"
+   ],
+   "description": "Fait onduler le calque comme un tissu au vent, avec une lumière et une ombre douces sur les plis. Angle règle la direction du drapeau, Côté fixé retient le bord auquel il est accroché.",
+   "name": "Drapeau au vent",
+   "params": {
+    "amount": {
+     "label": "Intensité"
+    },
+    "angle": {
+     "label": "Angle"
+    },
+    "pin": {
+     "label": "Côté fixé"
+    },
+    "shading": {
+     "label": "Ombrage"
+    },
+    "speed": {
+     "label": "Vitesse"
+    },
+    "waves": {
+     "label": "Vagues"
+    }
+   }
+  },
   "flicker": {
    "description": "Fait varier l’opacité du calque de façon aléatoire.",
    "name": "Scintillement",
@@ -3241,6 +3687,16 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     }
    }
   },
@@ -3545,6 +4001,7 @@
      "label": "Style",
      "options": [
       "Classique",
+      "Standard",
       "Standard"
      ]
     },
@@ -4188,6 +4645,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -4256,6 +4732,13 @@
    "description": "Répète le centre du calque en tuiles hexagonales qui remplissent l’écran.",
    "name": "Pavage hexagonal",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "angle": {
      "label": "Angle"
     },
@@ -4299,6 +4782,9 @@
     },
     "stretch": {
      "label": "Étirement"
+    },
+    "twirl": {
+     "label": "Rotation"
     }
    }
   },
@@ -4479,6 +4965,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -4505,7 +5010,7 @@
    }
   },
   "hollowbox": {
-   "description": "Une boîte ouverte en haut et en bas : le calque recouvre l’extérieur et l’intérieur prend la couleur choisie.",
+   "description": "Une boîte dont vous pouvez ouvrir, percer ou écarter les faces : le calque recouvre l’extérieur et l’intérieur prend la couleur intérieure.",
    "name": "Boîte creuse",
    "params": {
     "alElev": {
@@ -4628,6 +5133,137 @@
     },
     "width": {
      "label": "Largeur"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
+    },
+    "outset": {
+     "label": "Décalage"
+    },
+    "frontSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "frontAmount": {
+     "label": "Taille"
+    },
+    "frontOutset": {
+     "label": "Décalage"
+    },
+    "topSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "topAmount": {
+     "label": "Taille"
+    },
+    "topOutset": {
+     "label": "Décalage"
+    },
+    "leftSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "leftAmount": {
+     "label": "Taille"
+    },
+    "leftOutset": {
+     "label": "Décalage"
+    },
+    "rightSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "rightAmount": {
+     "label": "Taille"
+    },
+    "rightOutset": {
+     "label": "Décalage"
+    },
+    "backSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "backAmount": {
+     "label": "Taille"
+    },
+    "backOutset": {
+     "label": "Décalage"
+    },
+    "bottomSide": {
+     "label": "Forme",
+     "options": [
+      "Complète",
+      "Masquée",
+      "Trou carré",
+      "Trou rond",
+      "Carré",
+      "Cercle"
+     ]
+    },
+    "bottomAmount": {
+     "label": "Taille"
+    },
+    "bottomOutset": {
+     "label": "Décalage"
+    },
+    "sideStyle": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     }
    }
   },
@@ -5119,6 +5755,94 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "Lampe",
+    "Rééclairage",
+    "Ombre portée"
+   ],
+   "description": "Ajoute une lampe que vous pouvez déplacer autour de l’image. Le sujet détouré reçoit une lueur douce, de la lumière sur ses bords et une ombre au sol ou au mur qui part à l’opposé de la lampe et s’allonge quand la lampe est basse.",
+   "name": "Lumière et ombre",
+   "params": {
+    "behind": {
+     "label": "Derrière le sujet"
+    },
+    "brightness": {
+     "label": "Luminosité"
+    },
+    "color": {
+     "label": "Couleur"
+    },
+    "distance": {
+     "label": "Distance lumière"
+    },
+    "fade": {
+     "label": "Fondu de l’ombre"
+    },
+    "flicker": {
+     "label": "Vacillement",
+     "options": [
+      "Désactivé",
+      "Feu",
+      "Ampoule",
+      "Néon"
+     ]
+    },
+    "flickerAmount": {
+     "label": "Force vacillement"
+    },
+    "flickerSpeed": {
+     "label": "Vitesse vacillement"
+    },
+    "floor": {
+     "label": "Sol",
+     "options": [
+      "Auto",
+      "Manuel"
+     ]
+    },
+    "floorAt": {
+     "label": "Position du sol"
+    },
+    "glow": {
+     "label": "Taille de la lueur"
+    },
+    "light": {
+     "label": "Lumière"
+    },
+    "opacity": {
+     "label": "Force de l’ombre"
+    },
+    "seed": {
+     "label": "Graine"
+    },
+    "shadow": {
+     "label": "Ombre",
+     "options": [
+      "Sol",
+      "Mur",
+      "Aucune"
+     ]
+    },
+    "softness": {
+     "label": "Douceur de l’ombre"
+    },
+    "subject": {
+     "label": "Lumière sur sujet"
+    },
+    "tilt": {
+     "label": "Inclinaison du sol"
+    },
+    "wall": {
+     "label": "Distance du mur"
+    }
+   },
+   "presets": {
+    "neon": "Néon",
+    "sunset": "Coucher de soleil",
+    "warm-lamp": "Lampe chaude"
+   }
+  },
   "lightsweep": {
    "description": "Sweeps a soft band of light across the layer.",
    "name": "Light Sweep",
@@ -5127,19 +5851,19 @@
      "label": "Angle"
     },
     "intensity": {
-     "label": "Intensity"
+     "label": "Force"
     },
     "position": {
-     "label": "Position"
+     "label": "Pos."
     },
     "softness": {
-     "label": "Softness"
+     "label": "Douceur"
     },
     "speed": {
-     "label": "Speed"
+     "label": "Vit."
     },
     "width": {
-     "label": "Width"
+     "label": "Larg."
     }
    }
   },
@@ -5324,6 +6048,13 @@
    "description": "Supprime les parties sombres du calque ou les parties claires.",
    "name": "Incrustation par luminance",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "high": {
      "label": "Seuil haut"
     },
@@ -5437,6 +6168,41 @@
     }
    }
   },
+  "metaballs": {
+   "aliases": [
+    "Bulles",
+    "Lampe à lave",
+    "Gluant"
+   ],
+   "description": "Des bulles douces flottent et se fondent les unes dans les autres. Elles utilisent deux couleurs avec une lumière douce, ou montrent le calque lui-même à l’intérieur. Tout ce qui est hors des bulles est transparent.",
+   "name": "Metaballs",
+   "params": {
+    "color1": {
+     "label": "Teinte 1"
+    },
+    "color2": {
+     "label": "Teinte 2"
+    },
+    "count": {
+     "label": "Nombre"
+    },
+    "goo": {
+     "label": "Fluidité"
+    },
+    "light": {
+     "label": "Lumière"
+    },
+    "radius": {
+     "label": "Taille"
+    },
+    "speed": {
+     "label": "Vitesse"
+    },
+    "useLayer": {
+     "label": "Calque comme couleur"
+    }
+   }
+  },
   "mirror": {
    "description": "Reflète une moitié de l’image sur un axe défini par un angle et un point central.",
    "name": "Miroir",
@@ -5458,6 +6224,14 @@
     "center": {
      "label": "Centre"
     },
+    "cover": {
+     "label": "Copie",
+     "options": [
+      "Dessus",
+      "Remplacer",
+      "Dessous"
+     ]
+    },
     "offset": {
      "label": "Décalage"
     },
@@ -5467,6 +6241,91 @@
       "Plier",
       "Retourner"
      ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "Ordinateur",
+    "Écran",
+    "Télé"
+   ],
+   "description": "Affiche le calque avec ses vraies couleurs sur l’écran d’un moniteur 3D. Tournez-le à la main ou avec des images clés. Fonctionne avec les images, les vidéos, le texte et les groupes.",
+   "name": "Moniteur 3D",
+   "params": {
+    "border": {
+     "label": "Bordure"
+    },
+    "brightness": {
+     "label": "Luminosité du cadre"
+    },
+    "color": {
+     "label": "Couleur du cadre"
+    },
+    "direction": {
+     "label": "Orientation",
+     "options": [
+      "Auto",
+      "Vertical",
+      "Horizontal"
+     ]
+    },
+    "fit": {
+     "label": "Image",
+     "options": [
+      "Remplir",
+      "Ajuster",
+      "Étirer"
+     ]
+    },
+    "lean": {
+     "label": "Inclinaison arrière"
+    },
+    "light": {
+     "label": "Angle lumière"
+    },
+    "perspective": {
+     "label": "Perspective"
+    },
+    "position": {
+     "label": "Position"
+    },
+    "ratio": {
+     "label": "Format"
+    },
+    "reflection": {
+     "label": "Reflet"
+    },
+    "rotX": {
+     "label": "Rotation X"
+    },
+    "rotY": {
+     "label": "Rotation Y"
+    },
+    "rotZ": {
+     "label": "Rotation Z"
+    },
+    "scale": {
+     "label": "Échelle"
+    },
+    "screenColor": {
+     "label": "Couleur de l’écran"
+    },
+    "shadow": {
+     "label": "Ombre"
+    },
+    "shape": {
+     "label": "Forme de l’écran",
+     "options": [
+      "Comme l’image",
+      "Format personnalisé"
+     ]
+    },
+    "softness": {
+     "label": "Douceur de l’ombre"
+    },
+    "stand": {
+     "label": "Pied"
     }
    }
   },
@@ -5541,6 +6400,41 @@
       "Classique",
       "Standard"
      ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "Journal",
+    "Vieil imprimé"
+   ],
+   "description": "Imprime l’image comme un vieux journal : des points d’encre sur du papier, plus gros dans les zones sombres. Passez en CMYK pour l’impression en quatre couleurs. Bavure rend les bords de l’encre irréguliers, Grain ajoute les fibres du papier.",
+   "name": "Papier journal",
+   "params": {
+    "angle": {
+     "label": "Angle"
+    },
+    "bleed": {
+     "label": "Bavure d’encre"
+    },
+    "cell": {
+     "label": "Taille des points"
+    },
+    "contrast": {
+     "label": "Contraste"
+    },
+    "grain": {
+     "label": "Grain du papier"
+    },
+    "mode": {
+     "label": "Encre",
+     "options": [
+      "Noir et blanc",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "Teinte papier"
     }
    }
   },
@@ -5706,6 +6600,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -5883,6 +6796,13 @@
    "description": "Déplace le calque en va-et-vient selon un angle, en profondeur ou en orbite.",
    "name": "Oscillation",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "angle": {
      "label": "Angle"
     },
@@ -5902,6 +6822,13 @@
     },
     "phase": {
      "label": "Phase"
+    },
+    "style": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     },
     "wave": {
      "label": "Onde",
@@ -6310,6 +7237,91 @@
     "twinkle": "Scintillement"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "Smartphone",
+    "Portable",
+    "Maquette"
+   ],
+   "description": "Affiche le calque avec ses vraies couleurs sur l’écran d’un téléphone 3D. Tournez-le à la main ou avec des images clés. Fonctionne avec les images, les vidéos, le texte et les groupes.",
+   "name": "Téléphone 3D",
+   "params": {
+    "border": {
+     "label": "Bordure"
+    },
+    "brightness": {
+     "label": "Luminosité du cadre"
+    },
+    "camera": {
+     "label": "Caméra avant"
+    },
+    "color": {
+     "label": "Couleur du cadre"
+    },
+    "direction": {
+     "label": "Orientation",
+     "options": [
+      "Auto",
+      "Vertical",
+      "Horizontal"
+     ]
+    },
+    "fit": {
+     "label": "Image",
+     "options": [
+      "Remplir",
+      "Ajuster",
+      "Étirer"
+     ]
+    },
+    "lean": {
+     "label": "Inclinaison arrière"
+    },
+    "light": {
+     "label": "Angle lumière"
+    },
+    "perspective": {
+     "label": "Perspective"
+    },
+    "position": {
+     "label": "Position"
+    },
+    "ratio": {
+     "label": "Format"
+    },
+    "reflection": {
+     "label": "Reflet"
+    },
+    "rotX": {
+     "label": "Rotation X"
+    },
+    "rotY": {
+     "label": "Rotation Y"
+    },
+    "rotZ": {
+     "label": "Rotation Z"
+    },
+    "scale": {
+     "label": "Échelle"
+    },
+    "screenColor": {
+     "label": "Couleur de l’écran"
+    },
+    "shadow": {
+     "label": "Ombre"
+    },
+    "shape": {
+     "label": "Forme de l’écran",
+     "options": [
+      "Comme l’image",
+      "Format personnalisé"
+     ]
+    },
+    "softness": {
+     "label": "Douceur de l’ombre"
+    }
+   }
+  },
   "pixelate": {
    "description": "Transforme le calque en blocs de couleur prélevée au centre de chacun, sur une grille centrée sur le calque ou sur l’image avec Espace écran. Étirement, Décalage et Angle modifient la grille, tandis que Vignettage assombrit les bords de chaque bloc.",
    "name": "Pixellisation",
@@ -6607,6 +7619,49 @@
     }
    }
   },
+  "popcorn": {
+   "aliases": [
+    "Surgissement",
+    "Stickers surprise"
+   ],
+   "description": "Des copies du calque surgissent l’une après l’autre à des endroits aléatoires, en grandissant avec un rebond et une légère inclinaison, jusqu’à remplir la zone ; puis tout recommence. Appliquez-le à un mot, un sticker ou une image.",
+   "name": "Popcorn",
+   "params": {
+    "area": {
+     "label": "Zone"
+    },
+    "bounce": {
+     "label": "Rebond"
+    },
+    "count": {
+     "label": "Nombre"
+    },
+    "hold": {
+     "label": "Pause avant la boucle"
+    },
+    "interval": {
+     "label": "Temps entre les pops"
+    },
+    "loop": {
+     "label": "Boucle"
+    },
+    "popTime": {
+     "label": "Durée du pop"
+    },
+    "seed": {
+     "label": "Graine"
+    },
+    "sizeVariance": {
+     "label": "Variation de taille"
+    },
+    "spin": {
+     "label": "Tourner en apparaissant"
+    },
+    "tilt": {
+     "label": "Penché"
+    }
+   }
+  },
   "posterize": {
    "description": "Réduit chaque couche de couleur à un nombre de niveaux unis, transformant les dégradés lisses en bandes. Décalage modifie la position des limites des bandes.",
    "name": "Postérisation",
@@ -6830,6 +7885,41 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "Secousse de caméra",
+    "Caméra à la main"
+   ],
+   "description": "Secoue le calque comme une caméra à la main, avec une légère rotation. Les bords sont remplis en reflétant l’image, donc aucun arrière-plan n’apparaît.",
+   "name": "Secousse rapide",
+   "params": {
+    "intensity": {
+     "label": "Intensité"
+    },
+    "speed": {
+     "label": "Vitesse"
     }
    }
   },
@@ -7178,6 +8268,28 @@
       "Classique",
       "Standard"
      ]
+    },
+    "widthRatio": {
+     "label": "Largeur"
+    },
+    "heightRatio": {
+     "label": "Hauteur"
+    },
+    "fade": {
+     "label": "Dégradé"
+    },
+    "mixStyle": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "interiorMix": {
+     "label": "Intérieur"
+    },
+    "fadeColor": {
+     "label": "Couleur du dégradé"
     }
    },
    "shortcuts": {
@@ -7237,6 +8349,9 @@
     },
     "color": {
      "label": "Couleur"
+    },
+    "grown": {
+     "label": "Échelle"
     },
     "intensity": {
      "label": "Intensité"
@@ -7411,6 +8526,13 @@
    "description": "Remplace une couleur par une autre. Alpha règle l’intensité du remplacement ; Verrouiller la luminance conserve les ombres et les lumières d’origine.",
    "name": "Remplacement de couleur",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -8057,7 +9179,8 @@
      "label": "Style",
      "options": [
       "Classique",
-      "Blocs"
+      "Blocs",
+      "Rondes"
      ]
     }
    }
@@ -8386,6 +9509,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -8915,6 +10057,16 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
     }
    }
   },
@@ -9046,6 +10198,25 @@
     },
     "texRepeatY": {
      "label": "Répétition Y"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -9094,6 +10265,9 @@
     },
     "shift": {
      "label": "Décalage"
+    },
+    "soften": {
+     "label": "Fluidité"
     },
     "span": {
      "label": "Étirement"
@@ -9229,6 +10403,89 @@
       "Sinusoïde",
       "Triangle"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "Tablette"
+   ],
+   "description": "Affiche le calque avec ses vraies couleurs sur l’écran d’une tablette 3D. Tournez-la à la main ou avec des images clés. Fonctionne avec les images, les vidéos, le texte et les groupes.",
+   "name": "Tablette 3D",
+   "params": {
+    "border": {
+     "label": "Bordure"
+    },
+    "brightness": {
+     "label": "Luminosité du cadre"
+    },
+    "camera": {
+     "label": "Caméra avant"
+    },
+    "color": {
+     "label": "Couleur du cadre"
+    },
+    "direction": {
+     "label": "Orientation",
+     "options": [
+      "Auto",
+      "Vertical",
+      "Horizontal"
+     ]
+    },
+    "fit": {
+     "label": "Image",
+     "options": [
+      "Remplir",
+      "Ajuster",
+      "Étirer"
+     ]
+    },
+    "lean": {
+     "label": "Inclinaison arrière"
+    },
+    "light": {
+     "label": "Angle lumière"
+    },
+    "perspective": {
+     "label": "Perspective"
+    },
+    "position": {
+     "label": "Position"
+    },
+    "ratio": {
+     "label": "Format"
+    },
+    "reflection": {
+     "label": "Reflet"
+    },
+    "rotX": {
+     "label": "Rotation X"
+    },
+    "rotY": {
+     "label": "Rotation Y"
+    },
+    "rotZ": {
+     "label": "Rotation Z"
+    },
+    "scale": {
+     "label": "Échelle"
+    },
+    "screenColor": {
+     "label": "Couleur de l’écran"
+    },
+    "shadow": {
+     "label": "Ombre"
+    },
+    "shape": {
+     "label": "Forme de l’écran",
+     "options": [
+      "Comme l’image",
+      "Format personnalisé"
+     ]
+    },
+    "softness": {
+     "label": "Douceur de l’ombre"
     }
    }
   },
@@ -9641,6 +10898,13 @@
     "end": {
      "label": "Fin"
     },
+    "fade": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "offset": {
      "label": "Phase"
     },
@@ -9808,6 +11072,9 @@
     "angle": {
      "label": "Angle"
     },
+    "growth": {
+     "label": "Retrait d’échantillonnage"
+    },
     "mirror": {
      "label": "Miroir"
     },
@@ -9936,9 +11203,12 @@
     "Slit-scan",
     "Décalage temporel"
    ],
-   "description": "Découpe l’image en bandes ou en anneaux et affiche le calque à un moment différent dans chacun, de sorte que le mouvement se décale et se traîne d’une tranche à l’autre. Fonctionne avec les vidéos, les images, le texte et les formes.",
+   "description": "Découpe l’image en bandes ou en anneaux et affiche le calque à un moment différent dans chacun, de sorte que le mouvement se décale et se traîne d’une tranche à l’autre. Angle tourne les bandes, Décalage d’images décale toutes les tranches dans le temps et Fondu mélange les tranches voisines. Fonctionne avec les vidéos, les images, le texte et les formes.",
    "name": "Tranches temporelles",
    "params": {
+    "angle": {
+     "label": "Angle"
+    },
     "direction": {
      "label": "Direction",
      "options": [
@@ -9950,8 +11220,14 @@
       "Des bords vers le centre"
      ]
     },
+    "feather": {
+     "label": "Fondu"
+    },
     "frames": {
      "label": "Images par tranche"
+    },
+    "offset": {
+     "label": "Décalage d’images"
     },
     "slices": {
      "label": "Tranches"
@@ -10078,6 +11354,25 @@
     },
     "thickness": {
      "label": "Épaisseur"
+    },
+    "texTwirl": {
+     "label": "Tourbillon"
+    },
+    "texFit": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
+    "orientA": {
+     "label": "Orientation α"
+    },
+    "orientB": {
+     "label": "Orientation β"
+    },
+    "orientG": {
+     "label": "Orientation γ"
     }
    }
   },
@@ -10214,6 +11509,9 @@
    "description": "Pousse le calque avec un bruit fractal doux, pour du feu, de l'eau, un mirage de chaleur ou des bords naturels irréguliers.",
    "name": "Déplacement turbulent",
    "params": {
+    "axes": {
+     "label": "Style"
+    },
     "bias": {
      "label": "Biais"
     },
@@ -10511,6 +11809,13 @@
    "description": "Assombrit le calque vers ses bords, en dehors d'une forme arrondie : la taille définit la forme, l'arrondi sa rondeur, l'adoucissement la douceur de son bord, la force le degré d'obscurcissement et la teinte la part de la couleur appliquée. Découpe rend plutôt les bords transparents.",
    "name": "Vignettage",
    "params": {
+    "alight": {
+     "label": "Style",
+     "options": [
+      "Classique",
+      "Standard"
+     ]
+    },
     "color": {
      "label": "Couleur"
     },

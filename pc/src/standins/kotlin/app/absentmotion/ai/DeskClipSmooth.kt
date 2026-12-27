@@ -13,12 +13,28 @@ import app.absentmotion.media.FrameSinkSpec
 import app.absentmotion.media.MediaEngine
 import app.absentmotion.model.Layer
 import app.absentmotion.model.MediaDeclaration
+import app.absentmotion.model.Scene
 import app.absentmotion.model.fpsText
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
+import java.io.OutputStream
 import java.util.Locale
+
+private suspend fun EngineThread.ExportSession.writeStills(scene: Scene, fps: Int, frames: Int, width: Int, height: Int, output: OutputStream, progress: AiProgress) = coroutineScope {
+    val drawn = Channel<ByteArray>(1)
+    val writer = launch(Dispatchers.IO) { for (pixels in drawn) app.absentmotion.platform.withAutoReleasePool { output.write(pixels) } }
+    for (index in 0 until frames) {
+        ensureActive()
+        drawn.send(checkNotNull(still(frameTimeMs(scene, fps, index), width, height)) { AppText.get(R.string.ai_unable_to_process) })
+        progress(0.98f * (index + 1) / frames, AppText.get(R.string.smooth_frame, (index + 1).toString(), frames.toString()))
+    }
+    drawn.close()
+    writer.join()
+}
 
 internal suspend fun desktopClipSmooth(context: Context, layer: Layer, media: MediaDeclaration, projectFps: Int, smoothing: Smoothing,
                                        providedEngine: EngineThread? = null, progress: AiProgress): AiMedia {
@@ -41,14 +57,7 @@ internal suspend fun desktopClipSmooth(context: Context, layer: Layer, media: Me
         val sink = MediaEngine.current.frameSink(file, FrameSinkSpec(plan.width, plan.height, "rgba", "${plan.fps}", null, input, start, span, span))
         try {
             val output = sink.output.buffered(1 shl 20)
-            engine.exportSession(scene, smoothing.copy(blurScale = plan.blurScale), plan.fps) {
-                for (index in 0 until frames) {
-                    currentCoroutineContext().ensureActive()
-                    val pixels = checkNotNull(still(frameTimeMs(scene, plan.fps, index), plan.width, plan.height)) { AppText.get(R.string.ai_unable_to_process) }
-                    output.write(pixels)
-                    progress(0.98f * (index + 1) / frames, AppText.get(R.string.smooth_frame, (index + 1).toString(), frames.toString()))
-                }
-            }
+            engine.exportSession(scene, smoothing.copy(blurScale = plan.blurScale), plan.fps) { writeStills(scene, plan.fps, frames, plan.width, plan.height, output, progress) }
             output.flush()
             check(runInterruptible(Dispatchers.IO) { sink.finish() }) { AppText.get(R.string.ai_unable_to_process) }
         } finally { sink.close() }
@@ -88,14 +97,7 @@ internal suspend fun desktopSlowmo(
         val sink = MediaEngine.current.frameSink(file, FrameSinkSpec(plan.width, plan.height, "rgba", "${plan.fps}", null, null, null, null, null))
         try {
             val output = sink.output.buffered(1 shl 20)
-            engine.exportSession(scene, options.smoothing, plan.fps) {
-                for (index in 0 until frames) {
-                    currentCoroutineContext().ensureActive()
-                    val pixels = checkNotNull(still(frameTimeMs(scene, plan.fps, index), plan.width, plan.height)) { AppText.get(R.string.ai_unable_to_process) }
-                    output.write(pixels)
-                    progress(0.98f * (index + 1) / frames, AppText.get(R.string.smooth_frame, (index + 1).toString(), frames.toString()))
-                }
-            }
+            engine.exportSession(scene, options.smoothing, plan.fps) { writeStills(scene, plan.fps, frames, plan.width, plan.height, output, progress) }
             output.flush()
             check(runInterruptible(Dispatchers.IO) { sink.finish() }) { AppText.get(R.string.ai_unable_to_process) }
         } finally { sink.close() }

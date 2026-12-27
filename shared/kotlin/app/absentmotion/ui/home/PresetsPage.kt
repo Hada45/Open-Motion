@@ -59,6 +59,19 @@ internal object PresetPreview {
     var media by globalState { mutableStateOf<MediaDeclaration?>(null) }
 }
 
+internal suspend fun loadPresetsReported(context: Context, uri: Uri, onLoaded: () -> Unit) {
+    val count = try {
+        withContext(Dispatchers.IO) { loadPresets(context, uri) }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("AMPresets", "cannot load presets", e)
+        -1
+    }
+    Toast.makeText(context, if (count < 0) context.getString(R.string.presets_load_failed) else context.getString(R.string.presets_loaded, count.toString()), Toast.LENGTH_SHORT).show()
+    if (count > 0) { app.absentmotion.ui.export.PresetSharing.revision++; onLoaded() }
+}
+
 @Composable
 internal fun rememberPresetLoader(onLoaded: () -> Unit): () -> Unit {
     val context = LocalContext.current
@@ -68,18 +81,11 @@ internal fun rememberPresetLoader(onLoaded: () -> Unit): () -> Unit {
         if (uri == null || busy) return@rememberLauncherForActivityResult
         busy = true
         scope.launch {
-            val count = try {
-                withContext(Dispatchers.IO) { loadPresets(context, uri) }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("AMPresets", "cannot load presets", e)
-                -1
+            try {
+                loadPresetsReported(context, uri, onLoaded)
             } finally {
                 busy = false
             }
-            Toast.makeText(context, if (count < 0) context.getString(R.string.presets_load_failed) else context.getString(R.string.presets_loaded, count.toString()), Toast.LENGTH_SHORT).show()
-            if (count > 0) { app.absentmotion.ui.export.PresetSharing.revision++; onLoaded() }
         }
     }
     return { picker.launch(arrayOf("*/*")) }
@@ -95,6 +101,19 @@ private fun loadPresets(context: Context, uri: Uri): Int {
     } finally {
         file.delete()
     }
+}
+
+internal suspend fun savePresets(context: Context): String = try {
+    withContext(Dispatchers.IO) {
+        val name = "AbsentMotion-presets-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))}.${Backup.EXTENSION}"
+        MediaStoreExport(context).save(null, name, "application/octet-stream") { Backup.writePresets(context.filesDir, it) }
+        context.getString(R.string.presets_backed_up, name)
+    }
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.w("AMPresets", "cannot back up presets", e)
+    context.getString(R.string.backup_error_generic, e.message ?: e.javaClass.simpleName)
 }
 
 @Composable
@@ -114,18 +133,7 @@ internal fun PresetTools(hasPresets: Boolean, onLoaded: () -> Unit) {
     fun backUp() {
         if (!storage.ready(::backUp)) return
         scope.launch {
-            val message = try {
-                withContext(Dispatchers.IO) {
-                    val name = "AbsentMotion-presets-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))}.${Backup.EXTENSION}"
-                    MediaStoreExport(context).save(null, name, "application/octet-stream") { Backup.writePresets(context.filesDir, it) }
-                    context.getString(R.string.presets_backed_up, name)
-                }
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("AMPresets", "cannot back up presets", e)
-                context.getString(R.string.backup_error_generic, e.message ?: e.javaClass.simpleName)
-            }
+            val message = savePresets(context)
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
@@ -146,15 +154,20 @@ internal fun PresetTools(hasPresets: Boolean, onLoaded: () -> Unit) {
                 Icon(HomeIcons.Close, stringResource(R.string.presets_preview_clear), Modifier.size(20.dp), tint = Am.HomeMid)
             } else Icon(HomeIcons.ChevronRight, null, Modifier.padding(end = 14.dp).size(18.dp), tint = Am.HomeMid)
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PresetToolButton(HomeIcons.Download, stringResource(R.string.presets_back_up), Modifier.weight(1f), hasPresets, ::backUp)
-            PresetToolButton(HomeIcons.ImportFile, stringResource(R.string.presets_load), Modifier.weight(1f), true, load)
+        val save = stringResource(R.string.presets_back_up)
+        val get = stringResource(R.string.presets_load)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val size = importTextSize(listOf(save, get), (maxWidth - 8.dp) / 2 - 60.dp)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PresetToolButton(HomeIcons.Download, save, size, Modifier.weight(1f), hasPresets, ::backUp)
+                PresetToolButton(HomeIcons.ImportFile, get, size, Modifier.weight(1f), true, load)
+            }
         }
     }
 }
 
 @Composable
-private fun PresetToolButton(icon: ImageVector, label: String, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
+private fun PresetToolButton(icon: ImageVector, label: String, size: androidx.compose.ui.unit.TextUnit, modifier: Modifier, enabled: Boolean, onClick: () -> Unit) {
     Row(
         modifier.fillMaxHeight().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -162,6 +175,6 @@ private fun PresetToolButton(icon: ImageVector, label: String, modifier: Modifie
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, Modifier.size(22.dp), tint = if (enabled) Am.Navy else Am.HomeDim)
-        Text(label, Modifier.weight(1f), color = if (enabled) Am.Navy else Am.HomeDim, fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+        Text(label, Modifier.weight(1f), color = if (enabled) Am.Navy else Am.HomeDim, fontSize = size, lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2)
     }
 }

@@ -15,9 +15,9 @@ data class GoogleFamily(val family: String, val category: Int, val weights: Set<
 
 private fun closest(options: Set<Int>, weight: Int) = options.minByOrNull { kotlin.math.abs(it - weight) * 2 + if (it < weight) 1 else 0 }
 
-enum class FontSource { All, Imported, App, Device, Google }
+enum class FontSource { All, Imported, App, Device, Google, Recent }
 
-class FontResults(val local: List<FontEntry>, val google: List<GoogleFamily>)
+class FontResults(val local: List<FontEntry>, val google: List<GoogleFamily>, val open: List<FontEntry> = emptyList())
 
 private val StyleWeights = mapOf(
     "thin" to 100, "hairline" to 100, "extralight" to 200, "ultralight" to 200, "light" to 300, "regular" to 400, "normal" to 400,
@@ -82,13 +82,15 @@ object GoogleFonts {
         return fresh
     }
 
-    fun arrange(imported: List<FontEntry>, app: List<FontEntry>, device: List<FontEntry>, google: List<GoogleFamily>, query: String, source: FontSource): FontResults {
+    fun arrange(imported: List<FontEntry>, app: List<FontEntry>, device: List<FontEntry>, google: List<GoogleFamily>, query: String, source: FontSource,
+        open: List<FontEntry> = emptyList()): FontResults {
         fun pick(entries: List<FontEntry>, wanted: FontSource) = if (source == FontSource.All || source == wanted) entries.filter { matchesSearch(query, it.name.label, it.name.family) } else emptyList()
         val appKeys = app.map { key(it.name.family) }.toSet()
         val deviceShown = device.filter { key(it.name.family) !in appKeys }
         val deviceKeys = deviceShown.map { key(it.name.family) }.toSet()
         val remote = if (query.isBlank() || source != FontSource.All && source != FontSource.Google) emptyList()
             else google.filter { key(it.family) !in appKeys && key(it.family) !in deviceKeys && matchesSearch(query, it.family) }
-        return FontResults(pick(imported, FontSource.Imported) + pick(deviceShown, FontSource.Device) + pick(app, FontSource.App), remote)
+        val extra = if (source != FontSource.All) emptyList() else open.filter { key(it.name.family) !in appKeys && key(it.name.family) !in deviceKeys && matchesSearch(query, it.name.family) }
+        return FontResults(pick(imported, FontSource.Imported) + pick(deviceShown, FontSource.Device) + pick(app, FontSource.App), remote, extra)
     }
 }

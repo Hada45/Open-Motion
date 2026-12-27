@@ -32,9 +32,9 @@ import app.absentmotion.model.parseColor
 import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.theme.Am
 
-private val Intensity = EffectParam("intensity", "", "float", "1", 0f, 4f, 0.01f)
-private val Falloff = EffectParam("falloff", "", "float", "1", 0f, 100f, 0.05f)
-private val ColorRef = PropRef.shape("color")
+internal val LightIntensity = EffectParam("intensity", "", "float", "1", 0f, 4f, 0.01f)
+internal val LightFalloff = EffectParam("falloff", "", "float", "1", 0f, 100f, 0.05f)
+internal val LightColorRef = PropRef.shape("color")
 
 @Composable
 internal fun LightPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
@@ -43,7 +43,7 @@ internal fun LightPanel(state: EditorState, layer: Layer, modifier: Modifier = M
     val colour = parseColor(layer.propText("color")) ?: 0xffffffff.toInt()
     SideEffect {
         if (type != "point" && active == "falloff") active = "intensity"
-        state.keyTarget = if (active == "color") KeyTarget(ColorRef, "#ffffffff", "color") else KeyTarget(PropRef.shape(active), "1")
+        state.keyTarget = if (active == "color") KeyTarget(LightColorRef, "#ffffffff", "color") else KeyTarget(PropRef.shape(active), "1")
     }
     Column(modifier.deskVerticalScroll()) {
         Row(Modifier.fillMaxWidth().height(40.dp)) {
@@ -56,12 +56,12 @@ internal fun LightPanel(state: EditorState, layer: Layer, modifier: Modifier = M
         }
         Row(Modifier.fillMaxWidth().height(40.dp).clickable {
             active = "color"
-            state.fullColor = FullColor(colour) { value, drag -> state.setColour(ColorRef, value, if (drag) "light-color" else null) }
+            state.fullColor = FullColor(colour) { value, drag -> state.setColour(LightColorRef, value, if (drag) "light-color" else null) }
         }.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.color), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp)
             Box(Modifier.weight(1f).height(28.dp).background(Color(colour)))
         }
-        val params = if (type == "point") listOf(Intensity to R.string.light_intensity, Falloff to R.string.light_falloff) else listOf(Intensity to R.string.light_intensity)
+        val params = if (type == "point") listOf(LightIntensity to R.string.light_intensity, LightFalloff to R.string.light_falloff) else listOf(LightIntensity to R.string.light_intensity)
         for ((plain, label) in params) {
             val param = plain.copy(label = stringResource(label))
             EffectNumbers(state, param, layer.propText(param.id) ?: param.default, true, active == param.id, { active = param.id }) { text, gesture ->

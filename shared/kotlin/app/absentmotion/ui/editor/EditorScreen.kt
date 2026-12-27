@@ -1,6 +1,9 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.desk.wheel
+import app.absentmotion.ui.home.timelineBack
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import app.absentmotion.ui.AppDialog
 import kotlinx.coroutines.flow.collectLatest
 import app.absentmotion.media.videoUris
@@ -54,6 +57,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import app.absentmotion.editor.canTrack
 import app.absentmotion.editor.EditorPanel
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.MultiSelect
@@ -62,8 +66,12 @@ import app.absentmotion.editor.ungroupQuestion
 import app.absentmotion.editor.ungroupSelected
 import app.absentmotion.ui.editor.panels.FullColorPicker
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.FadeOver
 import app.absentmotion.ui.theme.Motion
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import app.absentmotion.ui.theme.Presence
 import app.absentmotion.ui.theme.Swap
 import app.absentmotion.ui.theme.enterFade
@@ -79,8 +87,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import app.absentmotion.ui.home.DialogPill
 
 internal val LocalEditorScope = staticCompositionLocalOf<CoroutineScope> { error("outside the editor") }
@@ -88,12 +98,7 @@ internal val LocalEditorScope = staticCompositionLocalOf<CoroutineScope> { error
 @Composable
 fun EditorScreen(state: EditorState, onExit: () -> Unit) {
     val scope = rememberCoroutineScope()
-    LaunchedEffect(state) {
-        androidx.compose.runtime.snapshotFlow { state.project }.collectLatest { project ->
-            app.absentmotion.media.VideoProxies.inUse(state, withContext(kotlinx.coroutines.Dispatchers.Default) { project.videoUris() })
-        }
-    }
-    DisposableEffect(state) { state.copyScope = scope; onDispose { state.copyScope = null; app.absentmotion.media.VideoProxies.inUse(state, emptySet()); app.absentmotion.editor.MultiSelect.clear(); app.absentmotion.ui.editor.DeskDrop.clear() } }
+    EditorSession(state, scope)
     CompositionLocalProvider(LocalEditorScope provides scope, LocalDeskEditor provides deskLayout) {
         Box(Modifier.fillMaxSize().pointerInput(Unit) {
             awaitPointerEventScope {
@@ -129,6 +134,34 @@ fun EditorScreen(state: EditorState, onExit: () -> Unit) {
 }
 
 @Composable
+internal fun EditorSession(state: EditorState, scope: CoroutineScope) {
+    LaunchedEffect(state.playing) { state.engine.setPlaying(state.playing) }
+    val startContext = LocalContext.current
+    LaunchedEffect(state) { StartMedia.uri?.let { StartMedia.uri = null; state.addPicked(startContext, it, alwaysCopy = true) } }
+    LaunchedEffect(state) {
+        androidx.compose.runtime.snapshotFlow { state.project }.collectLatest { project ->
+            app.absentmotion.media.VideoProxies.inUse(state, withContext(kotlinx.coroutines.Dispatchers.Default) { project.videoUris() })
+        }
+    }
+    DisposableEffect(state) { state.copyScope = scope; onDispose { state.copyScope = null; app.absentmotion.media.VideoProxies.inUse(state, emptySet()); app.absentmotion.editor.MultiSelect.clear(); app.absentmotion.ui.editor.DeskDrop.clear() } }
+}
+
+@Composable
+internal fun EditorUpkeep(state: EditorState) {
+    LaunchedEffect(state) { app.absentmotion.media.ModelDetail.budget.drop(1).collect { state.engine.refreshMedia() } }
+    LaunchedEffect(state.selectedId) {
+        state.beatMarkersOpen = false
+        state.beatLinkOpen = false
+        state.reframeOpen = false
+    }
+    LaunchedEffect(state.panel, state.selectedId) {
+        state.easingOpen = false
+        state.keypad = null
+        if (state.panel == EditorPanel.Tools && state.drawing !is app.absentmotion.editor.PointMode) state.keyTarget = null
+    }
+}
+
+@Composable
 private fun EditorBody(state: EditorState, onExit: () -> Unit) {
     val wide = LocalWide.current
     BackHandler { if (state.previewPanelOpen) state.previewPanelOpen = false else if (!state.stepBack() && !app.absentmotion.platform.PlatformFeatures.desktop && !app.absentmotion.ui.adaptive.DeskLayout.escaping) onExit() }
@@ -144,28 +177,28 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    LaunchedEffect(state.playing) { state.engine.setPlaying(state.playing) }
-    if (!deskLayout && !wide && state.panel == EditorPanel.EditText && state.selectedId?.let { state.scene.layer(it) }?.kind == "text") {
-        PhoneScreen(plain = true) { TextEditor(state) }
-        return
+    if (deskLayout) return EditorMain(state, onExit)
+    val screen = when {
+        !wide && state.panel == EditorPanel.EditText && state.selectedId?.let { state.scene.layer(it) }?.kind == "text" -> "text"
+        state.drawing != null && state.drawing !is app.absentmotion.editor.PointMode -> "drawing"
+        else -> "editor"
     }
-    if (!deskLayout && state.drawing != null && state.drawing !is app.absentmotion.editor.PointMode) {
-        PhoneScreen(fillWidth = Dp.Infinity) { DrawingEditor(state) }
-        return
+    FadeOver(screen, { app.absentmotion.platform.previewPicture(state) }) {
+        when (it) {
+            "text" -> TextEditor(state)
+            "drawing" -> DrawingEditor(state)
+            else -> EditorMain(state, onExit)
+        }
     }
+}
+
+@Composable
+private fun EditorMain(state: EditorState, onExit: () -> Unit) {
+    val wide = LocalWide.current
     PointSession(state)
     val addLibrary = rememberAddLibrary(state.settings.demoMode)
     Playback(state)
-    LaunchedEffect(state) { app.absentmotion.media.ModelDetail.budget.drop(1).collect { state.engine.refreshMedia() } }
-    LaunchedEffect(state.selectedId) {
-        state.beatMarkersOpen = false
-        state.beatLinkOpen = false
-    }
-    LaunchedEffect(state.panel, state.selectedId) {
-        state.easingOpen = false
-        state.keypad = null
-        if (state.panel == EditorPanel.Tools && state.drawing !is app.absentmotion.editor.PointMode) state.keyTarget = null
-    }
+    EditorUpkeep(state)
     if (state.easingHint) AppDialog(
         onDismissRequest = { state.easingHint = false }, title = { Text(stringResource(if (state.easingBetween) R.string.easing_between_title else R.string.add_keyframes_first)) },
         text = { Text(state.easingElsewhere?.let { stringResource(R.string.easing_keys_elsewhere, stringResource(it)) } ?: stringResource(if (state.easingBetween) R.string.easing_between_text else R.string.easing_needs_at_least_two_keyframes)) },
@@ -202,14 +235,20 @@ private fun EditorBody(state: EditorState, onExit: () -> Unit) {
             if (wide) WideEditorBody(state, onExit, addLibrary) else PhoneEditorBody(state, onExit, addLibrary)
             SlideOver(state.effectBrowserOpen) { PhoneScreen(onDismiss = { state.effectBrowserOpen = false }, fillWidth = if (!deskLayout && app.absentmotion.ui.adaptive.adaptiveWindowIsWide()) 0.dp else if (wide && LocalConfiguration.current.screenWidthDp >= 900) Dp.Infinity else 720.dp) { app.absentmotion.ui.editor.effects.EffectBrowser(state) } }
             SlideOver(state.presetsOpen) { PhoneScreen { PresetScreen(state) } }
+            SlideOver(state.mediaBrowserOpen) { MediaBrowser(state, addLibrary) }
             SlideOver(state.toolOpen != 0 || state.userTool != null) { PhoneScreen(fillWidth = 720.dp) { EditorTools(state, LocalEditorScope.current) } }
             UserToolPanel(state)
             SplitHost(state)
             SmoothSlowmoHost(state)
+            SlideOver(state.cutoutFix != null) { CutoutFixHost(state) }
             if (state.quickEffectsOpen) app.absentmotion.ui.editor.panels.NativeOverlayLayer { app.absentmotion.ui.editor.effects.QuickEffectsPalette(state) { state.quickEffectsOpen = false } }
         }
         if (state.beatMarkersOpen) state.selectedLayer?.takeIf { it.soundUri != null }?.let { BeatMarkerSheet(state, it) { state.beatMarkersOpen = false } }
+        if (state.reframeOpen) state.selectedLayer?.takeIf { it.canTrack }?.let { ReframeSheet(state, it) { state.reframeOpen = false } }
+        if (state.midiMarkersOpen) MidiMarkersDialog(state) { state.midiMarkersOpen = false }
+        state.soundTrackPick?.let { SoundTracksDialog(it) }
         if (state.beatLinkOpen) state.selectedLayer?.takeIf { it.soundUri != null }?.let { BeatLinkSheet(state, it) { state.beatLinkOpen = false } }
+        LiveEditorLink(state)
     }
 }
 
@@ -264,6 +303,13 @@ internal fun SmoothSlowmoHost(state: EditorState) {
 }
 
 @Composable
+internal fun CutoutFixHost(state: EditorState) {
+    var shown by remember { androidx.compose.runtime.mutableStateOf(state.cutoutFix) }
+    state.cutoutFix?.let { shown = it }
+    shown?.let { id -> androidx.compose.runtime.key(id) { CutoutFixScreen(state, id) { state.cutoutFix = null } } }
+}
+
+@Composable
 internal fun UserToolPanel(state: EditorState) {
     val key = state.userPanel ?: return
     val context = LocalContext.current
@@ -286,10 +332,10 @@ internal fun EditorTools(state: EditorState, scope: kotlinx.coroutines.Coroutine
     var compressFrom by remember { mutableStateOf<android.net.Uri?>(null) }
     val close = { state.toolOpen = 0 }
     BackHandler(state.toolOpen != 0) { close() }
-    val add: (android.net.Uri) -> Unit = { uri ->
+    val add: (List<android.net.Uri>) -> Unit = { uris ->
         state.toolOpen = 0
         state.addOpen = false
-        scope.launch { state.addToolResult(context, uri) }
+        scope.launch { if (uris.size == 1) state.addToolResult(context, uris[0]) else state.oneStep { uris.asReversed().forEach { state.addToolResult(context, it) } } }
     }
     val userKey = state.userTool
     val userTools = app.absentmotion.ui.home.rememberUserTools()
@@ -337,12 +383,26 @@ private fun SlideOver(open: Boolean, content: @Composable () -> Unit) {
 
 @Composable
 private fun PhoneEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: AddLibrary) {
-        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding().displayCutoutPadding().imePadding()) {
+        var below by remember { mutableStateOf(false) }
+        val lifts = liftsForKeyboard(below)
+        val density = LocalDensity.current
+        val keyboard = with(density) { (WindowInsets.ime.getBottom(density) - WindowInsets.navigationBars.getBottom(density)).coerceAtLeast(0).toDp() }
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Am.TopBar).systemBarsPadding().displayCutoutPadding().then(if (lifts) Modifier.imePadding() else Modifier)) {
             val available = maxHeight
             val shown = remember { state.bodyShown }
             SideEffect { state.bodyShown = true }
-            Column(Modifier.fillMaxSize()) {
-                EditorTopBar(state, onExit, Modifier.fillMaxWidth().height(42.dp).enterFade(skip = shown).tutorialGuard(any = true))
+            val screen = LocalConfiguration.current
+            val beside = besidePreview(maxWidth, available)
+            val wanted = if (isTablet(screen.smallestScreenWidthDp)) maxOf(280, screen.screenHeightDp * 2 / 5).dp else if (beside) maxOf(280.dp, available) else 280.dp
+            val lower = when {
+                beside -> available
+                lifts && keyboard > 0.dp -> minOf(lowerPanelHeight(available, wanted), if (state.addOpen) AddPopupHeight else (available - EditorBars - TypingPreview).coerceIn(TypingLower, PanelHeight))
+                else -> maxOf(lowerPanelHeight(available, wanted), keyboard)
+            }
+            val scroll = androidx.compose.foundation.rememberScrollState()
+            LaunchedEffect(scroll) { androidx.compose.runtime.snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
+            val top: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+                EditorTopBar(state, onExit, Modifier.fillMaxWidth().height(42.dp).stillLayer(state).enterFade(skip = shown).tutorialGuard(any = true))
                 Box(Modifier.fillMaxWidth().weight(1f).tutorialTarget("preview")) {
                     Preview(state, Modifier.fillMaxSize())
                     (state.drawing as? app.absentmotion.editor.PointMode)?.let { PointOverlay(state, it, Modifier.fillMaxSize()) }
@@ -352,32 +412,58 @@ private fun PhoneEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
                     HistoryNotes(state, Modifier.align(Alignment.BottomCenter))
                 }
                 Box(Modifier.fillMaxWidth().height(46.dp).enterFade(skip = shown).tutorialTarget("playbar")) {
-                    PlayBar(state, Modifier.fillMaxSize().tutorialGuard(any = true))
+                    PlayBar(state, Modifier.fillMaxSize().stillLayer(state).tutorialGuard(any = true))
                     LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
                 }
-                val screen = LocalConfiguration.current
-                val wanted = if (isTablet(screen.smallestScreenWidthDp)) maxOf(280, screen.screenHeightDp * 2 / 5).dp else 280.dp
-                val lower = lowerPanelHeight(available, wanted)
-                val scroll = androidx.compose.foundation.rememberScrollState()
-                LaunchedEffect(scroll) { androidx.compose.runtime.snapshotFlow { scroll.maxValue }.collect { scroll.scrollTo(it) } }
-                Box(Modifier.fillMaxWidth().height(lower).enterFade(skip = shown).background(Am.TimelineBg).tutorialTarget("timeline").verticalScroll(scroll, enabled = lower < wanted)) {
+            }
+            val bottom: @Composable (Modifier) -> Unit = { modifier ->
+                Box(modifier.onFocusChanged { below = it.hasFocus }.enterFade(skip = shown).timelineBack(state.settings).tutorialTarget("timeline").verticalScroll(scroll, enabled = lower < wanted)) {
                     Box(Modifier.fillMaxWidth().height(wanted)) {
-                        Timeline(state, Modifier.fillMaxSize())
+                        Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
                         LowerPanels(state, addLibrary)
                     }
                 }
             }
+            if (beside) androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                Column(Modifier.weight(1f).fillMaxHeight(), content = top)
+                bottom(Modifier.weight(1f).height(lower))
+            } else Column(Modifier.fillMaxSize()) {
+                top()
+                bottom(Modifier.fillMaxWidth().height(lower))
+            }
         }
 }
+
+@Composable
+internal fun liftsForKeyboard(below: Boolean): Boolean {
+    var kept by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val ime = WindowInsets.ime
+    LaunchedEffect(below) {
+        if (!below && kept) kotlinx.coroutines.withTimeoutOrNull(500) { androidx.compose.runtime.snapshotFlow { ime.getBottom(density) }.first { it == 0 } }
+        kept = below
+    }
+    return below || kept
+}
+
+internal fun besidePreview(width: Dp, height: Dp): Boolean = width >= 560.dp && height < 480.dp && width > height
 
 internal fun lowerPanelHeight(available: Dp, wanted: Dp): Dp = minOf(wanted, maxOf(available - EditorBars - MinPreview, MinLower))
 
 private val EditorBars = 88.dp
 private val MinPreview = 120.dp
 private val MinLower = 140.dp
+private val TypingPreview = 200.dp
+private val TypingLower = 110.dp
+
+private val ListPanels = setOf(EditorPanel.Camera, EditorPanel.Light, EditorPanel.Model, EditorPanel.Pose, EditorPanel.Textures, EditorPanel.AdjustText, EditorPanel.Edge)
+
+@Composable
+internal fun EditorState.showsTools() = panel == EditorPanel.Tools || panel == EditorPanel.EditText && !LocalWide.current && !deskLayout
 
 @Composable
 internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolean = false, transitionHere: Boolean = true) {
+    val tools = state.showsTools()
     Swap(
         when {
             state.sourcePick != null -> "pick"
@@ -385,14 +471,14 @@ internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolea
             state.addOpen -> "add"
             MultiSelect.active -> "multi"
             state.selectedId == null -> "button"
-            state.panel == EditorPanel.Tools -> if (state.volumeOpen) "volume" to state.easingOpen else "tools"
+            tools -> if (state.volumeOpen) "volume" to state.easingOpen else "tools"
             else -> state.panel to state.easingOpen
         },
-        Modifier.fillMaxSize(),
+        if (top) Modifier.fillMaxSize() else Modifier.fillMaxSize().stillLayer(state),
     ) {
         val rail = LocalRail.current
         val lower = Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) {}.tutorialGuard(any = true)
-        val tall = (top && (rail || !state.easingOpen) && (state.panel == EditorPanel.Blending || state.panel == EditorPanel.Effects || state.panel == EditorPanel.MoveTransform || (rail && state.panel == EditorPanel.BorderShadow))) ||
+        val tall = (top && (rail || !state.easingOpen) && (state.panel == EditorPanel.Blending || state.panel == EditorPanel.Effects || state.panel == EditorPanel.MoveTransform || (rail && (state.panel == EditorPanel.BorderShadow || state.panel in ListPanels)))) ||
             (state.panel == EditorPanel.SpriteController && !state.easingOpen)
         val nativeScale = rail && (state.panel == EditorPanel.Effects || state.panel == EditorPanel.BorderShadow || state.panel == EditorPanel.Blending)
         when {
@@ -410,8 +496,8 @@ internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolea
                 if (transitionHere && !state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.BottomEnd).padding(bottom = 58.dp).tutorialTarget("transition"), fromEnd = true)
                 AddButton(state, Modifier.align(Alignment.BottomEnd).tutorialTarget("add"))
             }
-            state.volumeOpen && state.panel == EditorPanel.Tools -> key(state.selectedId) { app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) { VolumePanel(state, Modifier.fillMaxSize()) } }
-            state.panel == EditorPanel.Tools -> LayerTools(state, (if (top) lower else lower.height(PanelHeight)).tutorialTarget("tools"), side = top)
+            state.volumeOpen && tools -> key(state.selectedId) { app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) { VolumePanel(state, Modifier.fillMaxSize()) } }
+            tools -> LayerTools(state, (if (top) lower else lower.height(PanelHeight)).tutorialTarget("tools"), side = top)
             nativeScale -> LayerPanel(state, lower.fillMaxHeight().tutorialTarget("panel"))
             else -> app.absentmotion.ui.editor.panels.PhoneFit((if (tall) lower.fillMaxHeight() else lower.height(PanelHeight)).tutorialTarget("panel")) { LayerPanel(state, Modifier.fillMaxSize()) }
         }
@@ -428,6 +514,11 @@ private fun Playback(state: EditorState) {
         view.keepScreenOn = state.playing
         onDispose { view.keepScreenOn = false }
     }
+    PlaybackLoop(state)
+}
+
+@Composable
+internal fun PlaybackLoop(state: EditorState) {
     LaunchedEffect(state.countInRemaining) {
         if (state.countInRemaining > 0) { kotlinx.coroutines.delay(1000); state.countInStep() }
     }
@@ -443,8 +534,13 @@ private fun Playback(state: EditorState) {
             var audible = audio?.play(startMs.toDouble(), speed / 4.0) == true
             var startNanos = withFrameNanos { it }
             var shown = startFrame
+            var stepped = false
+            var last = startNanos
+            var tick = 0.0
             while (state.playing) {
                 val now = withFrameNanos { it }
+                tick = steadyTick(tick, (now - last).toDouble())
+                last = now
                 if (audible && audio?.interrupted == true) { state.playing = false; break }
                 if (state.settings.playbackSpeed != speed) {
                     speed = state.settings.playbackSpeed
@@ -455,14 +551,17 @@ private fun Playback(state: EditorState) {
                     startMs = state.scene.frameStart(startFrame)
                     startNanos = now
                     audible = audio?.play(startMs.toDouble(), speed / 4.0) == true
+                    shown = startFrame
+                    stepped = false
                 }
                 val fps = state.scene.fps
-                val frame = if (audible) {
+                val position = startFrame + if (audible) {
                     val ms = audio?.positionMs() ?: startMs.toDouble()
-                    startFrame + ((ms - startMs).coerceAtLeast(0.0) * fps / 1000.0 + 0.25).toInt()
+                    (ms - startMs).coerceAtLeast(0.0) * fps / 1000.0 + 0.25
                 } else {
-                    startFrame + previewFrameOffset(now - startNanos, fps, speed)
+                    previewFrameOffset(now - startNanos, fps, speed)
                 }
+                val frame = steadyFrame(position, shown, stepped, tick * fps * speed / 4e9)
                 if (frame > state.scene.lastFrame) {
                     if (state.settings.loopingPlay && state.scene.lastFrame > 0) {
                         startFrame = 0
@@ -477,6 +576,7 @@ private fun Playback(state: EditorState) {
                 } else {
                     state.frame = maxOf(frame, startFrame)
                 }
+                stepped = state.frame > shown
                 shown = state.frame
                 audio?.frameShown(shown, state.scene.frameStart(shown))
             }
@@ -487,6 +587,19 @@ private fun Playback(state: EditorState) {
     }
 }
 
-internal fun previewFrameOffset(elapsedNanos: Long, fps: Int, speed: Int): Int =
-    ((elapsedNanos.toDouble() * fps * speed / 4.0 + 250_000_000.0) / 1_000_000_000.0).toInt()
+internal fun previewFrameOffset(elapsedNanos: Long, fps: Int, speed: Int): Double =
+    (elapsedNanos.toDouble() * fps * speed / 4.0 + 250_000_000.0) / 1_000_000_000.0
+
+private const val STEADY = 0.35
+
+internal fun steadyTick(tick: Double, nanos: Double): Double = if (tick <= 0) nanos else tick + (minOf(nanos, 2 * tick) - tick) * 0.1
+
+internal fun steadyFrame(position: Double, shown: Int, stepped: Boolean, perTick: Double): Int {
+    val frame = position.toInt()
+    return when {
+        stepped && perTick in 0.75..1.3 && position >= shown + 1 - STEADY && position < shown + 2 + STEADY -> shown + 1
+        frame == shown - 1 -> shown
+        else -> frame
+    }
+}
 

@@ -118,8 +118,6 @@ data class DeviceReport(
         return if (turned) height to width else width to height
     }
 
-    val videoCodecs: List<Codec> get() = Codec.entries.filter { encodersFor(it.mime).isNotEmpty() }
-
     fun unconfirmed(width: Int, height: Int): List<EncoderCaps> = encoders.filter { encoder ->
         val (w, h) = encoder.sizeForExport(width, height)
         encoder.video && encoder.inRange(w, h) && !encoder.fitsSize(w, h)
@@ -161,6 +159,7 @@ data class DeviceReport(
         audioFormatProblem(s.audioFormat, sdk)?.let { return it }
         val (mime, label) = when (s.audioFormat) {
             AudioFormat.Flac -> "audio/flac" to "FLAC"
+            AudioFormat.Flac24 -> "audio/flac-24" to "FLAC 24-bit"
             AudioFormat.M4a -> AudioCodec.Aac.mime to AudioCodec.Aac.label
             AudioFormat.Ogg -> AudioCodec.Opus.mime to AudioCodec.Opus.label
             else -> return null

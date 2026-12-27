@@ -25,7 +25,7 @@ struct Options {
     int search_radius = 64;
     int pyramid_levels = 4;
     int max_iterations = 20;
-    int refresh_interval = 30;
+    int refresh_interval = 10;
     double min_confidence = 0.60;
 };
 
@@ -56,7 +56,7 @@ struct Result {
 
 class Tracker {
 public:
-    Tracker(const Point* points, std::size_t count, Options options = {});
+    Tracker(const Point* points, std::size_t count, Options options = {}, const std::uint8_t* model = nullptr, std::size_t model_size = 0);
     ~Tracker();
     Tracker(Tracker&&) noexcept;
     Tracker& operator=(Tracker&&) noexcept;

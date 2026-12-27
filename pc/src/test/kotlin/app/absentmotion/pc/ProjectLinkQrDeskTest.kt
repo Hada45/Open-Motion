@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import app.absentmotion.R
 import app.absentmotion.i18n.AppText
@@ -23,6 +24,7 @@ import app.absentmotion.ui.home.ProjectLinkDialog
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import org.junit.Rule
+import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.awt.image.BufferedImage
@@ -31,6 +33,35 @@ import javax.imageio.ImageIO
 @OptIn(ExperimentalTestApi::class)
 class ProjectLinkQrDeskTest {
     @get:Rule val temp = TemporaryFolder()
+
+    @Test fun holdingTheImportButtonOpensTheMenuAndLettingGoOnAnEntryRunsIt() {
+        runSkikoComposeUiTest(size = Size(800f, 480f)) {
+            var links = 0
+            setContent { HomeImportRow(assets = false, onClick = {}, onLink = { links++ }) }
+            val button = onNodeWithText(AppText.get(R.string.home_import_link_row))
+            val from = button.fetchSemanticsNode().positionOnScreen
+            button.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(500)
+            waitForIdle()
+            val row = onNodeWithText(AppText.get(R.string.project_link_paste)).assertIsDisplayed().fetchSemanticsNode()
+            val to = row.positionOnScreen - from + androidx.compose.ui.geometry.Offset(row.size.width / 2f, row.size.height / 2f)
+            button.performTouchInput { moveTo(to) }
+            waitForIdle()
+            assertEquals(0, links)
+            button.performTouchInput { up() }
+            waitForIdle()
+            assertEquals(1, links)
+            onAllNodesWithText(AppText.get(R.string.project_link_paste)).assertCountEquals(0)
+
+            button.performTouchInput { down(center) }
+            mainClock.advanceTimeBy(500)
+            waitForIdle()
+            button.performTouchInput { up() }
+            waitForIdle()
+            assertEquals(1, links)
+            onNodeWithText(AppText.get(R.string.project_link_paste)).assertIsDisplayed()
+        }
+    }
 
     @Test fun scannedLinksStartTickedAndChangeTheImportCount() {
         val files = listOf("one.absproj", "two.xml", "three.zip")

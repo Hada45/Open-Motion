@@ -13,10 +13,10 @@ endforeach()
 set(SRC "${AM_ROOT}/shared/cpp")
 set(SKIA "${AM_ROOT}/third_party/skia" CACHE PATH "Skia source")
 set(SKIA_LIBS "" CACHE PATH "Skia libraries for this target")
-set(ENGINE audio_dsp camera depth drawing easing effects interpolation model motion particles pieces3d preview scene shapes styles text textanim warp xml)
+set(ENGINE audio_dsp bones camera depth drawing easing effects interpolation light model motion particles pieces3d preview scene scenes3d shapes styles text textanim warp xml)
 list(TRANSFORM ENGINE PREPEND "${SRC}/")
 list(TRANSFORM ENGINE APPEND ".cpp")
-add_library(AmEngine SHARED ${ENGINE} "${AM_ROOT}/pc/native/desktop_jni.cpp" "${AM_ROOT}/pc/native/priority.cpp" "${AM_ROOT}/macos/native/gpu_metal.mm" "${AM_ROOT}/pc/native/video_ffamp.cpp" "${AM_ROOT}/macos/native/video_ffamp.mm" "${AM_ROOT}/pc/native/media_ffamp.cpp" ffamp_ios.cpp jni_shim.cpp "${SRC}/audio_fx_jni.cpp" am_desktopnative.h am_ffampnative.h am_nativefxjni.h)
+add_library(AmEngine SHARED ${ENGINE} "${AM_ROOT}/pc/native/desktop_jni.cpp" "${AM_ROOT}/pc/native/drawing_watch.cpp" "${AM_ROOT}/pc/native/priority.cpp" "${AM_ROOT}/macos/native/gpu_metal.mm" "${AM_ROOT}/pc/native/video_ffamp.cpp" "${AM_ROOT}/macos/native/video_ffamp.mm" "${AM_ROOT}/pc/native/media_ffamp.cpp" ffamp_ios.cpp jni_shim.cpp "${SRC}/audio_fx_jni.cpp" am_desktopnative.h am_ffampnative.h am_nativefxjni.h)
 target_compile_definitions(AmEngine PRIVATE AM_DESKTOP AM_IOS NDEBUG SK_DISABLE_TRACING XML_STATIC U_DISABLE_RENAMING=1 U_STATIC_IMPLEMENTATION U_USING_ICU_NAMESPACE=0 AM_FREETYPE_FILES=1 SK_METAL)
 target_include_directories(AmEngine PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/jni" "${CMAKE_CURRENT_SOURCE_DIR}" "${AM_ROOT}/pc/native" "${SRC}" "${SKIA}" "${SKIA}/third_party/externals/expat/expat/lib" "${SKIA}/third_party/externals/icu/source/common")
 target_compile_options(AmEngine PRIVATE -O2 -fno-rtti -fno-exceptions -fvisibility=hidden -w)
@@ -33,7 +33,7 @@ foreach(lib skparagraph skshaper skunicode_icu skunicode_core skia pathops skcms
         target_link_libraries(AmEngine PRIVATE "${SKIA_LIBS}/lib${lib}.a")
     endif()
 endforeach()
-target_link_libraries(AmEngine PRIVATE "-framework CoreText" "-framework CoreGraphics" "-framework CoreFoundation" "-framework Foundation" "-framework Metal" "-framework CoreVideo" -lcompression
+target_link_libraries(AmEngine PRIVATE "-framework CoreText" "-framework CoreGraphics" "-framework CoreFoundation" "-framework Foundation" "-framework Metal" "-framework QuartzCore" "-framework CoreVideo" -lcompression
     "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/exports.txt")
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 foreach(option WHISPER_BUILD_TESTS WHISPER_BUILD_EXAMPLES WHISPER_BUILD_SERVER GGML_OPENMP GGML_NATIVE GGML_CCACHE)
@@ -85,7 +85,7 @@ math(EXPR RIFE_LENGTH "${RIFE_END} - ${RIFE_START}")
 string(SUBSTRING "${RIFE_TEXT}" ${RIFE_START} ${RIFE_LENGTH} RIFE_CPU)
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/rife_cpu.cpp" CONTENT "#include \"rife_cpu.h\"\n#include <algorithm>\n#include <cmath>\nusing namespace ncnn;\nWarp::Warp() { one_blob_only = false; }\n${RIFE_CPU}" @ONLY)
 
-set(AI_SOURCES "${SRC}/whisper_jni.cpp" "${SRC}/denoise_jni.cpp" "${SRC}/deepfilter/deepfilter.cpp" "${SRC}/dpdfnet_jni.cpp" "${SRC}/dpdfnet/dpdfnet.cpp" "${SRC}/tracker/tracker.cpp" "${SRC}/tracker_jni.cpp"
+set(AI_SOURCES "${SRC}/whisper_jni.cpp" "${SRC}/denoise_jni.cpp" "${SRC}/deepfilter/deepfilter.cpp" "${SRC}/dpdfnet_jni.cpp" "${SRC}/dpdfnet/dpdfnet.cpp" "${SRC}/tracker/tracker.cpp" "${SRC}/tracker/net.cpp" "${SRC}/tracker_jni.cpp"
     "${SRC}/absent_bg_jni.cpp" "${SRC}/absent_bg/absent_bg.cpp" "${SRC}/faces/yunet.cpp" "${SRC}/faces/nanotrack.cpp" "${SRC}/faces_jni.cpp"
     "${AM_ROOT}/pc/native/ai_desktop.cpp" "${SRC}/cutout.cpp" "${SRC}/inpaint.cpp" "${CMAKE_CURRENT_BINARY_DIR}/rife_cpu.cpp")
 add_library(AmAi OBJECT ${AI_SOURCES} "${AM_ROOT}/macos/native/faces.mm" "${AM_ROOT}/macos/native/subjects.mm" "${AM_ROOT}/macos/native/rife_metal.mm")
@@ -93,6 +93,7 @@ target_compile_definitions(AmAi PRIVATE AM_DESKTOP AM_IOS NDEBUG)
 target_include_directories(AmAi PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/jni" "${AM_ROOT}/pc/native" "${SRC}")
 target_compile_options(AmAi PRIVATE -O3 -fno-rtti -fvisibility=hidden -w)
 set_source_files_properties(${AI_SOURCES} PROPERTIES COMPILE_OPTIONS -fexceptions)
+set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/rife_cpu.cpp" PROPERTIES COMPILE_OPTIONS "-fexceptions;-Xpreprocessor;-fopenmp")
 set_source_files_properties("${AM_ROOT}/macos/native/faces.mm" "${AM_ROOT}/macos/native/subjects.mm" PROPERTIES COMPILE_OPTIONS -fobjc-arc)
 set_source_files_properties("${AM_ROOT}/macos/native/rife_metal.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc;-fexceptions;-fobjc-exceptions")
 target_link_libraries(AmAi PRIVATE whisper rnnoise ncnn)
@@ -103,6 +104,9 @@ set(TOOL_SOURCES "${SRC}/tool_core.c" "${SRC}/tool_wasm.c" "${QUICKJS_DIR}/quick
 target_sources(AmEngine PRIVATE ${TOOL_SOURCES})
 set_source_files_properties(${TOOL_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${QUICKJS_DIR}" COMPILE_DEFINITIONS "QUICKJS_NG_BUILD;_GNU_SOURCE" COMPILE_OPTIONS "-funsigned-char;-w")
 set_source_files_properties("${SRC}/tool_core.c" PROPERTIES COMPILE_OPTIONS "-funsigned-char;-w;-fvisibility=default")
+
+target_sources(AmEngine PRIVATE "${SRC}/py_bridge.c")
+set_source_files_properties("${SRC}/py_bridge.c" PROPERTIES COMPILE_OPTIONS "-fvisibility=default")
 
 set_target_properties(AmEngine PROPERTIES FRAMEWORK TRUE MACOSX_FRAMEWORK_IDENTIFIER app.absentmotion.engine MACOSX_FRAMEWORK_BUNDLE_VERSION 1 MACOSX_FRAMEWORK_SHORT_VERSION_STRING 1.0
     PUBLIC_HEADER "am_desktopnative.h;am_ffampnative.h;am_nativefxjni.h" INSTALL_NAME_DIR "@rpath" BUILD_WITH_INSTALL_RPATH TRUE)

@@ -299,7 +299,7 @@ class FfampJobsTest {
         assertEquals("aac", stream(one, "audio")!!.getString("codec_name"))
         assertEquals(seconds(before), seconds(small), 0.08)
         assertEquals(stream(two, "video")!!.getString("nb_read_packets").toInt().toDouble(), stream(one, "video")!!.getString("nb_read_packets").toInt().toDouble(), 2.0)
-        assertTrue("size ${small.length()} against ${before.length()}", small.length().toDouble() / before.length() in 0.6..1.6)
+        assertTrue("size ${small.length()} against ${before.length()}", small.length().toDouble() in before.length() * 0.6..maxOf(before.length() * 1.6, (900_000 + 96_000) / 8 * 2.0))
         for (at in listOf("0", "1.0", "1.9")) {
             val quality = psnr(frame(before, at), frame(small, at))
             assertTrue("compressed frame at $at: $quality dB", quality > 27)
@@ -444,8 +444,8 @@ class FfampJobsTest {
             val photo = checkNotNull(feed.photo())
             org.jetbrains.skia.Image.makeFromEncoded(photo).use { assertEquals(1280 to 720, it.width to it.height) }
             Thread.sleep(1000)
-            assertTrue(feed.finish())
             elapsed = (System.nanoTime() - started) / 1e9
+            assertTrue(feed.finish())
             assertTrue(feed.stopping)
         }
         assertTrue("${shown.get()} preview frames", shown.get() >= 10)

@@ -384,4 +384,15 @@
     <property name="columns" type="float" value="1.000000" />
     <property name="rows" type="float" value="1.000000" />
   </shape>
+  <shape name="Spiral" fillType="color" outlineShape="spiral">
+    <property name="roundCorners" type="float" value="0.000000" />
+    <property name="size" type="vec2" value="100.000000,100.000000" />
+    <property name="turns" type="float" value="3.000000" />
+    <property name="thickness" type="float" value="50.000000" />
+    <property name="offsetAngle" type="float" value="0.000000" />
+  </shape>
+  <shape name="Pill" fillType="color" s=".roundrect">
+    <property name="size" type="vec2" value="100.000000,40.000000" />
+    <property name="cornerRadius" type="float" value="1000.000000" />
+  </shape>
 </shapes>

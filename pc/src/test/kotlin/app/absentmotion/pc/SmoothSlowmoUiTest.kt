@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import app.absentmotion.R
 import app.absentmotion.ai.AiSmooth
+import app.absentmotion.ai.SlowmoModel
 import app.absentmotion.ai.SlowmoOptions
 import app.absentmotion.desk.DeskApp
 import app.absentmotion.desk.DeskAppState
@@ -31,6 +32,7 @@ import app.absentmotion.model.XmlNode
 import app.absentmotion.ui.home.SlowmoSource
 import app.absentmotion.ui.home.SmoothSlowmoScreen
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -150,6 +152,56 @@ class SmoothSlowmoUiTest {
             DeskKeys.releaseAll()
             DeskShortcuts.resetAll()
             runBlocking { app.closeEditor() }
+            app.engine.close()
+        }
+    }
+
+    @Test fun quickMakesTheClipWithoutAModel() {
+        val dir = File("build/smooth-slowmo-quick-data").also { it.deleteRecursively(); it.mkdirs() }
+        System.setProperty("am.data", dir.absolutePath)
+        val sample = File("build/smooth-slowmo-quick-clip.mp4").absoluteFile
+        val proc = ProcessBuilder(
+            app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", File("../testdata/media/test-video.mp4").path,
+            "-t", "0.3", "-vf", "scale=160:90,fps=10", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", sample.path,
+        ).start()
+        check(proc.waitFor() == 0)
+        val uri = Uri.fromFile(sample).toString()
+        val decl = MediaDeclaration(XmlNode("media", linkedMapOf("uri" to uri, "width" to "160", "height" to "90", "fps" to "10", "duration" to "300000", "orientation" to "0")))
+        val app = DeskAppState()
+        val priorFetch = AiSmooth.fetch
+        AiSmooth.fetch = { _, _, _ -> error("nothing may be downloaded") }
+        var applied: SlowmoOptions? = null
+        try {
+            runSkikoComposeUiTest(size = Size(1100f, 820f)) {
+                setContent {
+                    SmoothSlowmoScreen(
+                        start = SlowmoSource(uri, decl, 0, 300, "clip.mp4", 1L, 30), engine = app.engine,
+                        onApply = { media, options -> applied = options; assertTrue(media.file.length() > 0L); media.file.delete() }, onClose = {},
+                    )
+                }
+                waitForIdle()
+                val shots = File("build/ui-shots/slowmo").also { it.mkdirs() }
+                fun shot(name: String) = ImageIO.write(onAllNodes(isRoot()).onLast().captureToImage().toAwtImage(), "png", shots.resolve("$name.png"))
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_get_standard)).assertExists()
+                shot("slowmo-choose-quick")
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_model_quick)).performClick()
+                waitForIdle()
+                onAllNodesWithText(Strings.get(R.string.smooth_slowmo_get_title)).assertCountEquals(0)
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_model)).performClick()
+                waitForIdle()
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_model_low)).assertExists()
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_model_high)).assertExists()
+                shot("slowmo-quick-chosen")
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_start)).performClick()
+                waitUntil(timeoutMillis = 30_000) { onAllNodesWithText(Strings.get(R.string.smooth_slowmo_apply)).fetchSemanticsNodes().isNotEmpty() }
+                shot("slowmo-quick-done")
+                onNodeWithText(Strings.get(R.string.smooth_slowmo_apply)).performClick()
+                waitUntil(timeoutMillis = 5_000) { applied != null }
+            }
+            assertEquals(SlowmoModel.Quick, applied!!.model)
+        } finally {
+            AiSmooth.fetch = priorFetch
+            sample.delete()
             app.engine.close()
         }
     }

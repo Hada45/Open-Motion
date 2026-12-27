@@ -6,13 +6,14 @@ summary: Your projects, assets and templates, the tools in the Tools tab (Compre
 ---
 The home screen is the first thing you see after the first start. It lists your projects and has the buttons for creating one, searching and changing settings. On a tablet with a wide enough screen, the top bar becomes a wide header and projects and templates show as a grid, in portrait and in landscape.
 
-![The home screen: menu (1), Changelog (2), search (3), Projects and Assets (4), a project card (5), the card menu button (6) and New project (7).](img/home-screen.webp)
+![The home screen: menu (1), Changelog (2), Advanced settings (3), search (4), Projects, Assets and Presets (5), the two import buttons (6), a project card (7), the card menu button (8) and New project (9).](img/home-screen.webp)
 
 ## The top bar
 
 - **Menu button** (top left, three lines). Opens the [Settings](@settings) drawer.
 - **AbsentMotion** in the middle.
-- **Changelog** (the notes icon left of Search, or at the right on the Tools page). Opens **What's new** for the version you have. An orange dot on the icon means you have not opened these notes yet. On a tablet and on a computer the button sits left of the search too.
+- **Changelog** (the notes icon next to the menu button). Opens **What's new** for the version you have. An orange dot on the icon means you have not opened these notes yet. On a tablet and on a computer the button sits left of the search too.
+- **Advanced settings** (the gear at the right). Opens the settings page: see [Settings](@settings).
 - **Search** (the magnifier at the right). Opens a search field. While searching, the same place shows an X to close it, and the Back button closes it too.
 
 ### What's new
@@ -49,15 +50,33 @@ The three-dot button on a card (named **More**) has these entries. Tap it to ope
 - **Duplicate** (**Duplicate Asset** for an asset) makes a copy named "name Copy", with its media.
 - **Collect media into project** copies every file the project uses from outside its own folder into the project, so it no longer depends on your gallery. See [Projects, backup and import](@projects).
 - **Version history** shows earlier versions of the project and lets you go back to one.
-- **Delete** (**Delete Asset**) asks for confirmation and then deletes the project, its versions and the media copies nobody else uses. There is no trash: a deleted project cannot be brought back, so make a backup first if you are unsure.
+- **Send to another device** sends the project to another device on the same Wi-Fi.
+- **Select** starts choosing projects, see [Selecting several](#selecting-several).
+- **Pin to top** keeps the project above the others in the list, whatever the sorting. A small pin shows on its card. **Unpin** puts it back. On a computer, right-click the card to find both.
+- **Delete** (**Delete Asset**) asks for confirmation and then moves the project to **Recently deleted**, see [Recently deleted](#recently-deleted).
+- **Move to folder** puts the project into a folder, see [Folders](#folders).
 
-![The card menu button (1) opens the card menu (2): Export, Duplicate, Collect media into project, Version history and Delete.](img/home-card-menu.webp)
+![The card menu button (1) opens the card menu (2): Export, Duplicate, Collect media into project, Version history, Send to another device, Delete, Select, Pin to top and Move to folder.](img/home-card-menu.webp)
 
 A project whose file is damaged shows **Damaged — restore a version** instead of its facts. Tap it to restore an earlier version, or delete it.
 
 ### Selecting several
 
-Hold a card to select it, then tap other cards to add or remove them. The bar at the top shows how many are selected, with **Select all**, **Export**, **Duplicate**, **Send to another device** and **Delete**. **Export** and **Send to another device** work on one project at a time. The X or the back button stops selecting.
+Hold a card, or choose **Select** in its menu, to select it. Then tap other cards to add or remove them. The bar at the top shows how many are selected, with **Select all**, **Export**, **Duplicate**, **Send to another device** and **Delete**. **Export** and **Send to another device** work on one project at a time. The X or the back button stops selecting.
+
+On a computer, click a project to choose it, and Ctrl (Cmd on a Mac) or Shift click more projects to add them. Press Delete, or right-click one of the chosen projects and pick **Delete** with the number of projects, to delete all of them.
+
+### Folders
+
+Put projects that belong together into a folder. Choose **Move to folder** in a card's menu: the first time you type a name, later you pick one of your folders, **No folder** or **New folder**. The folder shows as a card near the top of the list. Tap it to open it (double-click on a computer); the arrow next to its name or the Back button leads back. New projects and copies you make in an open folder stay in it. Assets have their own folders.
+
+To move several at once, select them and tap **Move to folder** at the bottom. On a computer, right-click the chosen projects, or drag them onto the folder.
+
+The three-dot button of a folder has **Rename** and **Delete folder**. Deleting a folder never deletes what is inside: it goes back to the list. Search looks into every folder. Folders are part of a [backup](@projects), but a project you send or export does not take its folder along.
+
+### Recently deleted
+
+A deleted project or asset stays in a trash folder for 30 days. On a phone or tablet, open the **Sort by** menu and choose **Recently deleted** at its end. On a computer, use the **Recently deleted** button above the list. The same entry shows on an empty list. Each item has **Restore**, which puts it back in the list, and **Delete now**, which removes it for good. After 30 days it is removed by itself.
 
 ## Search
 
@@ -65,7 +84,7 @@ One search box serves the whole home screen. On the Projects page it looks throu
 
 ## Sorting
 
-On the Projects and Assets lists, the header shows **Sort by Date** or **Sort by Name**. Tap it to switch. Date puts the newest first, grouped under date headings. Name sorts from A to Z. The app remembers your choice.
+On the Projects and Assets lists, the header shows **Sort by Date** or **Sort by Name**. Tap it to choose the other one; the same menu has **Recently deleted** at its end. Date puts the newest first, grouped under date headings. Name sorts from A to Z. The app remembers your choice.
 
 ## Templates
 
@@ -73,9 +92,9 @@ The **Templates** page has two chips, **My Templates** and **My Presets**. They 
 
 ## Tools
 
-The **Tools** page has cards that work on files, outside any project. It starts with **Compress**, **Trim**, **Extract Audio**, **Video Downloader** and **Send between devices**; **Add more tools** at the end lists the rest (**Make a GIF**, **Merge**, **Enhance Image**, **Convert Image** and the importer for project links and QR codes), and **Add** puts one on the page. Tap a card to open it. The sliders button at the top right opens **Customize tools**, where you choose which tools show and in which order, on the Tools page and inside a project. Inside a project every tool is listed. On a tablet the cards sit side by side, and a tool opens full screen; held sideways, its settings sit in a second column next to the file.
+The **Tools** page has cards that work on files, outside any project. It starts with **Compress**, **Trim**, **Extract Audio**, **Video Downloader**, **Split into layers**, **Smooth Slowmo** and **Send between devices**; **Add more tools** at the end lists the rest (**Make a GIF**, **Merge**, **Enhance Image**, **Convert Image** and the importer for project links and QR codes), and **Add** puts one on the page. Tap a card to open it. The sliders button at the top right opens **Customize tools**, where you choose which tools show and in which order, on the Tools page and inside a project. Inside a project every tool is listed. On a tablet the cards sit side by side, and a tool opens full screen; held sideways, its settings sit in a second column next to the file.
 
-![The Tools page: Compress (1) and Video Downloader (2), and the Tools button of the bottom bar (3).](img/tools-tab.webp)
+![The Tools page: the Customize tools button (1), the tool cards (2) and the Tools button of the bottom bar (3).](img/tools-tab.webp)
 
 ### Compress
 
@@ -134,6 +153,8 @@ When every video has the same codec, picture size, frame rate and sound format (
 3. **Quality**: **Small**, **Good** or **Best**. For an M4A there is also **Original**, which copies the sound as it is, with no loss, when the video's sound allows it. The app then picks it for you.
 4. The line above the button gives the size to expect and the length. Tap **Extract**.
 
+A video with two or more sound tracks, such as a game recording with the game on one track and the microphone on another, or a film in several languages, also has **Sound track**. Pick one track, or **All tracks** to get one file per track; the file names end with the number of the track. A track that starts later than the picture gets silence in front, so the files line up.
+
 To take the sound out of a video inside a project instead, use **Extract Audio** in the layer menu: see [Audio](@audio).
 
 ### Make a GIF
@@ -160,7 +181,7 @@ A bar shows the progress, and **Cancel** stops it. When it is done, the line abo
 
 ### Video Downloader
 
-The **Video Downloader** saves a video from a link to your phone. It needs a free add-on, a one-time download that the screen shows the size of (about 25 MB). The add-on brings the open source tools Python and yt-dlp, and you can remove it again in [Settings](@settings) with **Delete Video downloader add-on**. It works on phones with a 64-bit processor.
+The **Video Downloader** saves a video from a link to your device. It works on Android phones and tablets with a 64-bit ARM processor, on iPhone and iPad, and on computers. It needs a free add-on, a one-time download that the screen shows the size of (about 25 MB on Android, less on iPhone and iPad). The add-on brings the open source tool yt-dlp, and on Android also Python. You can remove it again in [Settings](@settings) with **Delete Video downloader add-on**.
 
 ![The Video Downloader before the add-on is installed: the card that asks for it (1).](img/downloader-addon.webp)
 
@@ -178,11 +199,13 @@ Below the button, **Supported** lists the sites that work, and **Partially suppo
 
 Only download what you have the right to use: the screen repeats this under the button.
 
-The Video Downloader is not in the computer version yet, nor in the Intel or AMD files for Chromebooks.
+The Video Downloader is not in the Intel or AMD files for Chromebooks.
 
 ## Importing a project file
 
-By default the home screen has no import button. You can open a project file from another app (a file manager, a message) with Share or Open with, and the app takes it. If you prefer a button, turn on **Show the import card in the project list** in Settings; a card with **Choose file** then appears at the top of the Projects list. See [Projects, backup and import](@projects).
+Besides the project files described in [Projects, backup and import](@projects), the importer opens Photoshop files (`.psd`, `.psb`), Lottie animations (`.json`, `.lottie`) and editing timelines (`.fcpxml`, `.edl`, `.otio`). The same page says what each one brings.
+
+The row **Import project (XML, .absproj)** at the top of the Projects list opens a file picker. If you do not need it, turn off **Show the import card in the project list** in Settings. You can also open a project file from another app (a file manager, a message) with Share or Open with. See [Projects, backup and import](@projects).
 
 ## When something is wrong
 

@@ -75,7 +75,7 @@ internal suspend fun EditorState.replaceMissing(context: Context, olds: Set<Stri
     edit { it.replaceAllMedia(olds, kept) }
 }
 
-private fun relinkPermissions(scene: Scene, missing: Set<String>): Array<String> {
+internal fun relinkPermissions(scene: Scene, missing: Set<String>): Array<String> {
     val kinds = missing.flatMap { uri -> scene.media(uri)?.let(MediaRelink::findKinds).orEmpty() }.toSet()
     if (kinds.isEmpty()) return emptyArray()
     if (Build.VERSION.SDK_INT < 33) return arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -158,6 +158,11 @@ internal fun MissingMediaCheck(state: EditorState) {
                             else -> visual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
                         }
                     }
+                }
+                val pictures = groups.filter { it.type.startsWith("image/") }
+                if (pictures.size > 1) DialogPill(stringResource(R.string.editor_missing_one_picture), primary = false, editor = true) {
+                    picking = MissingGroup("", pictures.flatMapTo(HashSet()) { it.uris }, "image/", pictures.sumOf { it.layers })
+                    visual.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
             }
         },

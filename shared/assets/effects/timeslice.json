@@ -8,7 +8,7 @@
  "category": "other",
  "since": "5.6.5",
  "native": true,
- "description": "Cuts the frame into strips or rings and shows the layer at a different moment in each one, so movement staggers and smears across the slices. Works on videos, pictures, text and shapes.",
+ "description": "Cuts the frame into strips or rings and shows the layer at a different moment in each one, so movement staggers and smears across the slices. Angle turns the strips, Frame Offset moves every slice in time, and Feather blends neighbouring slices. Works on videos, pictures, text and shapes.",
  "params": [
   {
    "id": "direction",
@@ -41,6 +41,34 @@
    "min": -30,
    "max": 30,
    "step": 0.1
+  },
+  {
+   "id": "angle",
+   "label": "Angle",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 1
+  },
+  {
+   "id": "offset",
+   "label": "Frame Offset",
+   "type": "float",
+   "default": 0,
+   "min": -300,
+   "max": 300,
+   "step": 0.1
+  },
+  {
+   "id": "feather",
+   "label": "Feather",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true
   }
  ]
 }

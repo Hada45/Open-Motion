@@ -1,0 +1,756 @@
+{
+  "screens": {
+    "desk/DeskMenu.kt": {
+      "swift": ["Core/DeskMenu.swift"],
+      "hash": "8ecc82f9f016"
+    },
+    "platform/SceneLoadingOverlay.kt": {
+      "swift": ["Core/Root.swift"],
+      "hash": "d070df5747f6"
+    },
+    "ui/AppDialog.kt": {
+      "swift": ["Core/Layers.swift"],
+      "hash": "e50ec4f5c7c8"
+    },
+    "ui/HoldName.kt": {
+      "swift": ["Core/Press.swift"],
+      "hash": "64e3d763f4e2"
+    },
+    "ui/RiskDialog.kt": {
+      "swift": ["Effects/AiSetupDialogs.swift", "Tools/EnhanceImageScreen.swift"],
+      "hash": "ab864f7697ee"
+    },
+    "ui/adaptive/Adaptive.kt": {
+      "swift": [],
+      "reason": "window-size layout helpers for Android and computers; SwiftUI sizes its own layout; the app logo is redrawn in Home/About.swift",
+      "hash": "2734ec14fbfd"
+    },
+    "ui/editor/AddPopup.kt": {
+      "swift": ["Editor/AddPopup.swift"],
+      "hash": "ad2b7292b6fb"
+    },
+    "ui/editor/AudioEffectsPanel.kt": {
+      "swift": ["Panels/AudioEffectsPanel.swift"],
+      "hash": "c0ccac214755"
+    },
+    "ui/editor/AudioTab.kt": {
+      "swift": ["Editor/AudioTab.swift"],
+      "hash": "97cb4f8f6772"
+    },
+    "ui/editor/AudioTimeline.kt": {
+      "swift": ["Editor/AudioTab.swift"],
+      "hash": "d1861e42c35f"
+    },
+    "ui/editor/BeatLinkSheet.kt": {
+      "swift": ["Editor/BeatLinkSheet.swift"],
+      "hash": "b888a067177e"
+    },
+    "ui/editor/BeatMarkerSheet.kt": {
+      "swift": ["Editor/BeatMarkerSheet.swift"],
+      "hash": "f5063f97a821"
+    },
+    "ui/editor/BrushBrowser.kt": {
+      "swift": ["Editor/BrushBrowser.swift"],
+      "hash": "5ae80eea96ac"
+    },
+    "ui/editor/CameraUi.kt": {
+      "swift": ["Editor/MotionSheets.swift", "Editor/Preview.swift"],
+      "hash": "c00aa4b2995d"
+    },
+    "ui/editor/CaptionsSheet.kt": {
+      "swift": ["Editor/CaptionsSheet.swift"],
+      "hash": "29fd7245ca50"
+    },
+    "ui/editor/ChromeIcons.kt": {
+      "swift": ["Core/Icon.swift"],
+      "hash": "e0577ec92285"
+    },
+    "ui/editor/CropOverlay.kt": {
+      "swift": ["Editor/Preview.swift", "Panels/CropPanel.swift"],
+      "hash": "8834e784f57e"
+    },
+    "ui/editor/CutoutFixScreen.kt": {
+      "swift": ["Editor/CutoutFix.swift"],
+      "hash": "3a528ed811f7"
+    },
+    "ui/editor/DrawingEditor.kt": {
+      "swift": ["Editor/DrawingEditor.swift"],
+      "hash": "35bcc58bb2cf"
+    },
+    "ui/editor/EditorMenus.kt": {
+      "swift": ["Editor/EditorMenus.swift", "Editor/ProjectSettings.swift", "Editor/TimelineMenu.swift"],
+      "hash": "91d52b20e9fe"
+    },
+    "ui/editor/EditorScreen.kt": {
+      "swift": ["Editor/EditorScreen.swift"],
+      "hash": "eafd4381db1c"
+    },
+    "ui/editor/EditorTopBar.kt": {
+      "swift": ["Editor/EditorTopBar.swift"],
+      "hash": "117b6f43d85b"
+    },
+    "ui/editor/ElementUi.kt": {
+      "swift": ["Editor/ElementUi.swift"],
+      "hash": "e9d694c10ab4"
+    },
+    "ui/editor/FaceEditor.kt": {
+      "swift": ["Editor/FaceEditor.swift"],
+      "hash": "2f5dfb3afb34"
+    },
+    "ui/editor/FavouriteStar.kt": {
+      "swift": ["Effects/EffectBrowser.swift"],
+      "hash": "35e1d782f2ca"
+    },
+    "ui/editor/FontBrowser.kt": {
+      "swift": ["Editor/FontBrowser.swift"],
+      "hash": "0bbdbcf0300c"
+    },
+    "ui/editor/GradientHandles.kt": {
+      "swift": ["Editor/Preview.swift"],
+      "hash": "aea93d49b3ac"
+    },
+    "ui/editor/HistoryNotes.kt": {
+      "swift": ["Editor/HistoryNotes.swift"],
+      "hash": "eda2324ed48b"
+    },
+    "ui/editor/LayerTools.kt": {
+      "swift": ["Panels/LayerTools.swift", "Panels/LayerPanel.swift"],
+      "hash": "b4eb28b2b364"
+    },
+    "ui/editor/LevelMeter.kt": {
+      "swift": ["Editor/PlayBar.swift"],
+      "hash": "e26a05686739"
+    },
+    "ui/editor/LiveLinkUi.kt": {
+      "swift": ["Sharing/LiveEditorLink.swift"],
+      "hash": "72d0b9157d20"
+    },
+    "ui/editor/LoopSheet.kt": {
+      "swift": ["Editor/LoopSheet.swift"],
+      "hash": "a59e3ed0cd41"
+    },
+    "ui/editor/MediaBrowser.kt": {
+      "swift": ["Editor/MediaBrowser.swift"],
+      "hash": "aeff880240ad"
+    },
+    "ui/editor/MediaIcons.kt": {
+      "swift": ["Editor/MediaParts.swift"],
+      "hash": "c71c3016fdb5"
+    },
+    "ui/editor/MediaInfoDialog.kt": {
+      "swift": ["Editor/MediaInfo.swift"],
+      "hash": "9e5c8b764d85"
+    },
+    "ui/editor/MediaTab.kt": {
+      "swift": ["Editor/MediaTab.swift"],
+      "hash": "6b087ed523c9"
+    },
+    "ui/editor/Meters.kt": {
+      "swift": ["Editor/WideEditor.swift"],
+      "hash": "197ecf9b136e"
+    },
+    "ui/editor/MidiMarkersDialog.kt": {
+      "swift": ["Editor/MidiMarkersDialog.swift"],
+      "hash": "d1e8a179b693"
+    },
+    "ui/editor/MissingMedia.kt": {
+      "swift": ["Editor/MissingMedia.swift"],
+      "hash": "5afa9f97f441"
+    },
+    "ui/editor/MotionSheets.kt": {
+      "swift": ["Editor/MotionSheets.swift"],
+      "hash": "0de6a235ca91"
+    },
+    "ui/editor/PasteStylePanel.kt": {
+      "swift": ["Editor/PasteStylePanel.swift"],
+      "hash": "ad1849801abb"
+    },
+    "ui/editor/PlayBar.kt": {
+      "swift": ["Editor/PlayBar.swift"],
+      "hash": "c3903d08b080"
+    },
+    "ui/editor/PlaybackControl.kt": {
+      "swift": ["Editor/PlayBar.swift"],
+      "hash": "ac8f400e6bf3"
+    },
+    "ui/editor/PointEditor.kt": {
+      "swift": ["Editor/PointEditor.swift"],
+      "hash": "fbb5f07dbee8"
+    },
+    "ui/editor/PresetScreen.kt": {
+      "swift": ["Editor/PresetScreen.swift"],
+      "hash": "93b108ec182b"
+    },
+    "ui/editor/Preview.kt": {
+      "swift": ["Editor/Preview.swift"],
+      "hash": "f95e59b2e736"
+    },
+    "ui/editor/PreviewMode.kt": {
+      "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
+      "hash": "a70cac09f6d8"
+    },
+    "ui/editor/RecordSheet.kt": {
+      "swift": ["Editor/RecordSheet.swift"],
+      "hash": "e3614a2629b8"
+    },
+    "ui/editor/RecordingKeyframeButton.kt": {
+      "swift": ["Panels/LayerPanel.swift"],
+      "hash": "d34a2d44c402"
+    },
+    "ui/editor/ReframeSheet.kt": {
+      "swift": ["Editor/ReframeSheet.swift"],
+      "hash": "69276772ba4a"
+    },
+    "ui/editor/RenderPreview.kt": {
+      "swift": ["Editor/PlayBar.swift"],
+      "hash": "1942af9e0329"
+    },
+    "ui/editor/SafeZones.kt": {
+      "swift": ["Editor/Preview.swift"],
+      "hash": "b50b23bedde3"
+    },
+    "ui/editor/SearchField.kt": {
+      "swift": ["Core/Controls.swift"],
+      "hash": "fe404ed0dfba"
+    },
+    "ui/editor/ShapeThumbnail.kt": {
+      "swift": ["Editor/AddPopup.swift", "Panels/EditShapePanel.swift"],
+      "hash": "8f488e34fd3b"
+    },
+    "ui/editor/SoundShelfGrid.kt": {
+      "swift": ["Editor/AudioTab.swift"],
+      "hash": "b03d9b68ed10"
+    },
+    "ui/editor/SoundTracksDialog.kt": {
+      "swift": ["Editor/SoundTracksDialog.swift"],
+      "hash": "41ba34764ce9"
+    },
+    "ui/editor/StretchSheet.kt": {
+      "swift": ["Panels/StretchSheet.swift"],
+      "hash": "01be0324f25c"
+    },
+    "ui/editor/StructureUi.kt": {
+      "swift": ["Editor/StructureUi.swift"],
+      "hash": "bcc4e5c42e09"
+    },
+    "ui/editor/TextEditor.kt": {
+      "swift": ["Editor/TextEditor.swift"],
+      "hash": "d7c2d15c5fb2"
+    },
+    "ui/editor/Timeline.kt": {
+      "swift": ["Editor/Timeline.swift", "Editor/TimelineMenu.swift"],
+      "hash": "a4f80c204766"
+    },
+    "ui/editor/ToolEditor.kt": {
+      "swift": ["Editor/ToolBadges.swift"],
+      "hash": "86bd3002ee08"
+    },
+    "ui/editor/TrackEditor.kt": {
+      "swift": ["Editor/TrackEditor.swift"],
+      "hash": "1e3f1ad4ee63"
+    },
+    "ui/editor/VoiceSheet.kt": {
+      "swift": ["Editor/VoiceSheet.swift"],
+      "hash": "873f8daaddc7"
+    },
+    "ui/editor/VolumePanel.kt": {
+      "swift": ["Panels/VolumePanel.swift"],
+      "hash": "0621c317ddb0"
+    },
+    "ui/editor/WideEditor.kt": {
+      "swift": ["Editor/WideEditor.swift"],
+      "hash": "7b91c7fbbc20"
+    },
+    "ui/editor/desk/DeskChrome.kt": {
+      "swift": [],
+      "reason": "computer-only: the title bar, menus and mouse pointers of the computer window; the iPad computer layout uses Core/Layers.swift",
+      "hash": "2316e562840f"
+    },
+    "ui/editor/desk/DeskEmbed.kt": {
+      "swift": ["Sharing/TemplateEditor.swift"],
+      "hash": "16e0ad103f0a"
+    },
+    "ui/editor/desk/DeskFolders.kt": {
+      "swift": [],
+      "reason": "computer-only: folders of the disk in the Media library; iPhone and iPad open the Photos and Files pickers",
+      "hash": "23f31afa2742"
+    },
+    "ui/editor/desk/DeskLibrary.kt": {
+      "swift": ["Editor/DeskEditor.swift"],
+      "hash": "9a8b1f42f622"
+    },
+    "ui/editor/desk/DeskMedia.kt": {
+      "swift": ["Editor/MediaTab.swift", "Editor/AudioTab.swift"],
+      "hash": "ec1764c10b56"
+    },
+    "ui/editor/desk/DeskMulti.kt": {
+      "swift": ["Editor/StructureUi.swift"],
+      "hash": "e9936939469d"
+    },
+    "ui/editor/desk/DeskProject.kt": {
+      "swift": ["Editor/DeskEditor.swift", "Editor/ProjectSettings.swift"],
+      "hash": "a1bf7ed34faa"
+    },
+    "ui/editor/desk/DeskSoundBrowser.kt": {
+      "swift": [],
+      "reason": "computer-only: a browser for the sounds of the disk; iPhone and iPad open the Files picker",
+      "hash": "8f49fc7091bc"
+    },
+    "ui/editor/desk/DeskWorkspace.kt": {
+      "swift": ["Editor/DeskEditor.swift"],
+      "hash": "004876a38bc8"
+    },
+    "ui/editor/desk/ShortcutMenu.kt": {
+      "swift": ["Core/DeskMenu.swift"],
+      "hash": "22f701f9136b"
+    },
+    "ui/editor/effects/AddedEffectDialogs.kt": {
+      "swift": ["Effects/AddedEffects.swift"],
+      "hash": "8442063cd6f8"
+    },
+    "ui/editor/effects/AiBrowser.kt": {
+      "swift": ["Effects/AiBrowser.swift", "Effects/AiSetupDialogs.swift"],
+      "hash": "3c351a5b3d16"
+    },
+    "ui/editor/effects/AiMarkRow.kt": {
+      "swift": ["Panels/EffectsPanel.swift"],
+      "hash": "cb9e1f560760"
+    },
+    "ui/editor/effects/AudioBrowser.kt": {
+      "swift": ["Effects/AudioEffectBrowser.swift"],
+      "hash": "839228f2ecbd"
+    },
+    "ui/editor/effects/EffectPage.kt": {
+      "swift": ["Effects/EffectDetail.swift"],
+      "hash": "885dd0b46af0"
+    },
+    "ui/editor/effects/EffectBrowser.kt": {
+      "swift": ["Effects/EffectBrowser.swift", "Effects/EffectCards.swift", "Effects/EffectDetail.swift", "Effects/EffectResults.swift"],
+      "hash": "c633a8455700"
+    },
+    "ui/editor/effects/EffectPages.kt": {
+      "swift": ["Effects/EffectCards.swift"],
+      "hash": "6395a432ce91"
+    },
+    "ui/editor/effects/EnhanceCompare.kt": {
+      "swift": ["Effects/EnhanceCompare.swift"],
+      "hash": "384cf9520e27"
+    },
+    "ui/editor/effects/QuickEffectsPalette.kt": {
+      "swift": ["Effects/QuickEffects.swift"],
+      "hash": "93e58c073a54"
+    },
+    "ui/editor/effects/RemoveDialog.kt": {
+      "swift": ["Panels/RemoveDialog.swift"],
+      "hash": "b7da4c675b79"
+    },
+    "ui/editor/panels/AdjustTextPanel.kt": {
+      "swift": ["Panels/SmallPanels.swift"],
+      "hash": "da3d136a56d9"
+    },
+    "ui/editor/panels/BlendingPanel.kt": {
+      "swift": ["Panels/BlendingPanel.swift"],
+      "hash": "7540c5a72e38"
+    },
+    "ui/editor/panels/BoneDynamicsSheet.kt": {
+      "swift": ["Panels/Bones.swift"],
+      "hash": "440bc2142457"
+    },
+    "ui/editor/panels/BonesSection.kt": {
+      "swift": ["Panels/Bones.swift"],
+      "hash": "119d0141cf27"
+    },
+    "ui/editor/panels/BorderShadowPanel.kt": {
+      "swift": ["Panels/BorderShadowPanel.swift"],
+      "hash": "60aac24ac919"
+    },
+    "ui/editor/panels/CameraPanel.kt": {
+      "swift": ["Panels/CameraPanel.swift"],
+      "hash": "bdc8664b9b61"
+    },
+    "ui/editor/panels/CardSwap.kt": {
+      "swift": ["Panels/AudioEffectsPanel.swift"],
+      "hash": "9840978115a8"
+    },
+    "ui/editor/panels/ColorFillPanel.kt": {
+      "swift": ["Panels/ColorFillPanel.swift", "Panels/ColorKit.swift"],
+      "hash": "3839e524dde3"
+    },
+    "ui/editor/panels/CropPanel.kt": {
+      "swift": ["Panels/CropPanel.swift"],
+      "hash": "43019283052c"
+    },
+    "ui/editor/panels/EasingIcons.kt": {
+      "swift": ["Panels/EasingPanel.swift"],
+      "hash": "a5b2e2628e2e"
+    },
+    "ui/editor/panels/EasingPanel.kt": {
+      "swift": ["Panels/EasingPanel.swift"],
+      "hash": "d9bc81005f85"
+    },
+    "ui/editor/panels/EdgePanel.kt": {
+      "swift": ["Panels/SmallPanels.swift"],
+      "hash": "b1ec39a82bda"
+    },
+    "ui/editor/panels/EditShapePanel.kt": {
+      "swift": ["Panels/EditShapePanel.swift"],
+      "hash": "c679ee8466a5"
+    },
+    "ui/editor/panels/EffectSettings.kt": {
+      "swift": ["Panels/EffectSettings.swift", "Panels/StyleKit.swift"],
+      "hash": "7cfdaf900b06"
+    },
+    "ui/editor/panels/EffectsPanel.kt": {
+      "swift": ["Panels/EffectsPanel.swift"],
+      "hash": "0ecda8c3c31f"
+    },
+    "ui/editor/panels/FramePanel.kt": {
+      "swift": ["Panels/FramePanel.swift"],
+      "hash": "92b20d0986d8"
+    },
+    "ui/editor/panels/FullColorPicker.kt": {
+      "swift": ["Panels/FullColorPicker.swift"],
+      "hash": "0950ef3235a6"
+    },
+    "ui/editor/panels/GradientPanel.kt": {
+      "swift": ["Panels/GradientPanel.swift"],
+      "hash": "e95604e16781"
+    },
+    "ui/editor/panels/InlineValue.kt": {
+      "swift": ["Core/Keypad.swift"],
+      "hash": "f6612edf70aa"
+    },
+    "ui/editor/panels/LightPanel.kt": {
+      "swift": ["Panels/SmallPanels.swift"],
+      "hash": "4f41c6dd0ad3"
+    },
+    "ui/editor/panels/ModelPanel.kt": {
+      "swift": ["Panels/ModelPanels.swift"],
+      "hash": "b41784d43ea6"
+    },
+    "ui/editor/panels/ModelPosePanel.kt": {
+      "swift": ["Panels/ModelPanels.swift", "Editor/PointEditor.swift"],
+      "hash": "e993d30599e8"
+    },
+    "ui/editor/panels/ModelTexturesPanel.kt": {
+      "swift": ["Panels/ModelPanels.swift"],
+      "hash": "c21babffc8cd"
+    },
+    "ui/editor/panels/MoveTransformPanel.kt": {
+      "swift": ["Panels/MovePanel.swift"],
+      "hash": "a262897f7c1f"
+    },
+    "ui/editor/panels/PaletteSheet.kt": {
+      "swift": ["Panels/ColorKit.swift"],
+      "hash": "2d85c3c3fe93"
+    },
+    "ui/editor/panels/PanelParts.kt": {
+      "swift": ["Panels/PanelKit.swift"],
+      "hash": "b19df78ccff7"
+    },
+    "ui/editor/panels/PathPins.kt": {
+      "swift": ["Panels/PathPins.swift"],
+      "hash": "d5f1ae4d8a79"
+    },
+    "ui/editor/panels/SpeedCurvePanel.kt": {
+      "swift": ["Panels/SpeedCurve.swift"],
+      "hash": "945021d17e21"
+    },
+    "ui/editor/panels/SpeedPanel.kt": {
+      "swift": ["Panels/SpeedPanel.swift"],
+      "hash": "b90cbe80fdbf"
+    },
+    "ui/editor/panels/SpriteControllerPanel.kt": {
+      "swift": ["Panels/SpritePanel.swift"],
+      "hash": "18fd2ade3aa8"
+    },
+    "ui/editor/panels/StyleParts.kt": {
+      "swift": ["Panels/StyleKit.swift"],
+      "hash": "f6639cd3dab2"
+    },
+    "ui/editor/panels/Turning.kt": {
+      "swift": ["Panels/MovePanel.swift"],
+      "hash": "a3cd5868189c"
+    },
+    "ui/export/ExportDone.kt": {
+      "swift": ["Export/ExportScreen.swift"],
+      "hash": "8c137d9f2088"
+    },
+    "ui/export/ExportPreview.kt": {
+      "swift": ["Export/ResultPreview.swift"],
+      "hash": "79ffdc382f06"
+    },
+    "ui/export/ExportScreen.kt": {
+      "swift": ["Export/ExportScreen.swift"],
+      "hash": "f452596b7c46"
+    },
+    "ui/export/SmoothingHelp.kt": {
+      "swift": ["Export/ExportScreen.swift"],
+      "hash": "d46fa0f4988e"
+    },
+    "ui/home/AboutScreen.kt": {
+      "swift": ["Home/About.swift"],
+      "hash": "04ca63f42b5f"
+    },
+    "ui/home/BackupUi.kt": {
+      "swift": ["Home/Backup.swift"],
+      "hash": "326dd79175c5"
+    },
+    "ui/home/CommunityGuidelines.kt": {
+      "swift": ["Export/ExportScreen.swift"],
+      "hash": "b565fd663108"
+    },
+    "ui/home/CommunityTab.kt": {
+      "swift": ["Sharing/CommunityTab.swift", "Sharing/CommunitySheets.swift", "Sharing/CommunityKit.swift"],
+      "hash": "3c1c3043d4ff"
+    },
+    "ui/home/CompatibleNotes.kt": {
+      "swift": [],
+      "reason": "Android notice for low-memory phones, shown by the Android activity only; the iPhone does not read its memory",
+      "hash": "d6f1fe76628b"
+    },
+    "ui/home/CompressScreen.kt": {
+      "swift": ["Tools/CompressScreen.swift"],
+      "hash": "0c346797f7b8"
+    },
+    "ui/home/ConvertImageScreen.kt": {
+      "swift": ["Tools/ConvertImageScreen.swift"],
+      "hash": "f7d9c465f472"
+    },
+    "ui/home/CrashLogsUi.kt": {
+      "swift": ["Home/CrashLogs.swift"],
+      "hash": "ed12f9baf4be"
+    },
+    "ui/home/DeskHome.kt": {
+      "swift": ["Home/DeskHome.swift", "Home/HomeScreen.swift"],
+      "hash": "a11d24740cbc"
+    },
+    "ui/home/DeskKit.kt": {
+      "swift": [],
+      "reason": "computer-only: dialog and menu widgets of the computer app",
+      "hash": "6f2519756e76"
+    },
+    "ui/home/DeskNewProject.kt": {
+      "swift": [],
+      "reason": "computer-only: the computer New project dialog; the iPhone sheet is Home/NewProjectSheet.swift",
+      "hash": "33751b388b6e"
+    },
+    "ui/home/DeviceSend.kt": {
+      "swift": ["Sharing/DeviceSending.swift"],
+      "hash": "db6acfe3e6b7"
+    },
+    "ui/home/EmptyProjectsArt.kt": {
+      "swift": ["Home/HomeScreen.swift"],
+      "hash": "6d7c686c73ff"
+    },
+    "ui/home/EnhanceImageScreen.kt": {
+      "swift": ["Tools/EnhanceImageScreen.swift"],
+      "hash": "deda8d9d0735"
+    },
+    "ui/home/ExtractAudioScreen.kt": {
+      "swift": ["Tools/ExtractAudioScreen.swift"],
+      "hash": "30c5c771203c"
+    },
+    "ui/home/FoldersUi.kt": {
+      "swift": ["Home/Folders.swift", "Home/HomeScreen.swift"],
+      "hash": "08adc5ba4022"
+    },
+    "ui/home/FrameGrabScreen.kt": {
+      "swift": ["Tools/FrameGrabScreen.swift"],
+      "hash": "9714af798174"
+    },
+    "ui/home/GifScreen.kt": {
+      "swift": ["Tools/GifScreen.swift"],
+      "hash": "9daced9d5345"
+    },
+    "ui/home/HomeImport.kt": {
+      "swift": ["Home/HomeScreen.swift"],
+      "hash": "d03df0e6b3ba"
+    },
+    "ui/home/HomeTitle.kt": {
+      "swift": ["Home/HomeTitle.swift"],
+      "hash": "74d0dbd73feb"
+    },
+    "ui/home/HomeScreen.kt": {
+      "swift": ["Home/HomeScreen.swift", "Home/HomeBar.swift"],
+      "hash": "3eece0a84099"
+    },
+    "ui/home/MergeScreen.kt": {
+      "swift": ["Tools/MergeScreen.swift"],
+      "hash": "c3aa9b836631"
+    },
+    "ui/home/MobileDataDialog.kt": {
+      "swift": ["Core/Root.swift"],
+      "hash": "6a358b2796a5"
+    },
+    "ui/home/NewProjectSheet.kt": {
+      "swift": ["Home/NewProjectSheet.swift"],
+      "hash": "c0f4004992bb"
+    },
+    "ui/home/PackUpdateAlert.kt": {
+      "swift": ["Core/Root.swift"],
+      "hash": "51ccb3996182"
+    },
+    "ui/home/PresetsPage.kt": {
+      "swift": ["Home/Templates.swift"],
+      "hash": "cd023586e74f"
+    },
+    "ui/home/ProjectLinkDialog.kt": {
+      "swift": ["Sharing/ProjectLinkDialog.swift"],
+      "hash": "d73f412a87d1"
+    },
+    "ui/home/ProjectSafetyUi.kt": {
+      "swift": ["Core/Root.swift", "Home/VersionHistory.swift"],
+      "hash": "5e85ea83986b"
+    },
+    "ui/home/RecentlyDeleted.kt": {
+      "swift": ["Home/HomeScreen.swift"],
+      "hash": "7d8408dd8dc1"
+    },
+    "ui/home/ReportSheet.kt": {
+      "swift": ["Home/Report.swift"],
+      "hash": "75eb4bb2d446"
+    },
+    "ui/home/SettingsDrawer.kt": {
+      "swift": ["Home/SettingsDrawer.swift", "Home/SettingsRows.swift"],
+      "hash": "a8389c158896"
+    },
+    "ui/home/SettingsPage.kt": {
+      "swift": ["Home/SettingsPage.swift"],
+      "hash": "24a5bb4f4673"
+    },
+    "ui/home/SmoothSlowmoScreen.kt": {
+      "swift": ["Tools/SmoothSlowmo.swift"],
+      "hash": "85636209d241"
+    },
+    "ui/home/SplitLayersScreen.kt": {
+      "swift": ["Tools/SplitLayers.swift"],
+      "hash": "857befd71695"
+    },
+    "ui/home/TemplateEditor.kt": {
+      "swift": ["Sharing/TemplateEditor.swift"],
+      "hash": "6e51911bdef0"
+    },
+    "ui/home/TemplatesTab.kt": {
+      "swift": ["Home/Templates.swift"],
+      "hash": "cf390455ffb7"
+    },
+    "ui/home/ThemeMaker.kt": {
+      "swift": ["Home/ThemeMaker.swift"],
+      "hash": "4ffd7dc617fd"
+    },
+    "ui/home/ThemesPage.kt": {
+      "swift": ["Home/ThemesPage.swift"],
+      "hash": "557f6ccb98cc"
+    },
+    "ui/home/ToolKit.kt": {
+      "swift": ["Tools/ToolKit.swift"],
+      "hash": "eb967672764c"
+    },
+    "ui/home/ToolRange.kt": {
+      "swift": ["Tools/ToolKit.swift"],
+      "hash": "37be1d6378a8"
+    },
+    "ui/home/ToolsCustomize.kt": {
+      "swift": ["Tools/ToolsCustomize.swift"],
+      "hash": "14441db88518"
+    },
+    "ui/home/ToolsTab.kt": {
+      "swift": ["Tools/ToolsTab.swift"],
+      "hash": "441451cb8556"
+    },
+    "ui/home/TrimScreen.kt": {
+      "swift": ["Tools/TrimScreen.swift"],
+      "hash": "8f9cb357c0cc"
+    },
+    "ui/home/UpdateCheck.kt": {
+      "swift": [],
+      "reason": "an iPhone app cannot install itself; it says that a newer version is out and opens the website",
+      "hash": "ce727e13e54d"
+    },
+    "ui/home/UserTools.kt": {
+      "swift": ["Tools/UserTools.swift"],
+      "hash": "25db3864707f"
+    },
+    "ui/home/WhatsNew.kt": {
+      "swift": ["Home/WhatsNew.swift"],
+      "hash": "ac942f35761a"
+    },
+    "ui/home/WideHome.kt": {
+      "swift": ["Home/HomeScreen.swift"],
+      "hash": "53ce121b10a0"
+    },
+    "ui/onboarding/Onboarding.kt": {
+      "swift": ["Home/Onboarding.swift"],
+      "hash": "df5d3bab3fe9"
+    },
+    "ui/theme/Motion.kt": {
+      "swift": ["Core/Motion.swift"],
+      "hash": "8d9bc2874079"
+    },
+    "ui/theme/UiFont.kt": {
+      "swift": ["Core/Type.swift"],
+      "hash": "9cfcbb24057a"
+    },
+    "ui/tutorial/Gate.kt": {
+      "swift": ["Home/TourRunner.swift"],
+      "hash": "e83350d3bd66"
+    },
+    "ui/tutorial/TutorialHost.kt": {
+      "swift": ["Home/Tutorial.swift", "Home/TourCard.swift", "Home/TourRunner.swift"],
+      "hash": "322bfadd96be"
+    }
+  },
+  "strings": {
+    "VoiceOver says this in its own words, or the list fades instead of showing an arrow": ["a11y_select_layer", "export_more_below"],
+    "only shown when a finished export waits for a separate save; the iPhone saves to Photos by itself": ["export_saving"],
+    "Android notice for low-memory phones, not on iPhone": ["low_memory_body", "low_memory_title"],
+    "behind PlatformFeatures.dragPastEdge, false on iPhone (feature set.drag_past_edge)": ["settings_drag_past_edge"],
+    "behind PlatformFeatures.graphicsChoice, false on iPhone (feature set.graphics)": ["settings_graphics", "settings_graphics_auto", "settings_graphics_hint", "settings_graphics_note", "settings_graphics_opengl"],
+    "behind PlatformFeatures.ffamp, false on iPhone (feature set.media_reader)": ["settings_media", "settings_media_ffamp", "settings_media_hint", "settings_media_standard"],
+    "an iPhone app cannot install itself; it says that a newer version is out and opens the website": ["update_download", "update_download_update", "update_external", "update_installed", "update_metered", "update_size"],
+    "Python is part of the iPhone app, so its add-on texts name yt-dlp only; downloads need no notification": ["downloader_engine_about", "downloader_engine_unavailable", "downloader_notify_title", "tools_downloader_intro"],
+    "the iPhone always offers the version history here, so it uses the text that mentions it": ["the_project_file_is_missing_or"],
+    "the graphics-chip interpolation switch, behind PlatformFeatures.opticalFlow, is for computers only": ["export_hardware_interpolation", "export_hardware_interpolation_hint"],
+    "an iPhone app cannot read the name of the Wi-Fi without asking for the location, and cannot open the Wi-Fi settings": ["send_wifi", "send_wifi_settings"],
+    "texts of the computer app that Android never shows either: they sit behind PlatformFeatures.desktop, userFiles or a computer-only dialog": ["desk_export_hide", "desk_export_hide_note", "desk_folder_back", "desk_pin_folder", "desk_remove_media", "desk_remove_media_note", "desk_remove_media_used", "desk_reveal_file", "desk_unlink_folder_plain", "desk_unpin_folder", "live_active", "live_or_type", "live_pair_time", "live_paired_with", "live_scan_with", "live_turn_off", "project_link_import_from_phone", "project_link_scan_image", "send_help", "send_receive_from_phone", "send_to_phone", "settings_discord_status", "settings_lighter_preview"],
+    "iPad has the editable list in Menu > Help > Keyboard shortcuts instead of a right click on one tool": ["desk_shortcut_change", "desk_shortcut_reset"],
+    "the iPad computer layout uses the same new-project sheet as the phone, with the same choices": ["desk_aspect_ratio", "desk_create_asset", "desk_create_project", "desk_custom", "desk_new_asset"],
+    "the unsupported-phone screen checks the Android graphics driver; every iPhone that runs iOS 17 has Metal": ["unsupported_copied", "unsupported_copy", "unsupported_driver_features", "unsupported_fact_android", "unsupported_fact_gpu", "unsupported_fact_none", "unsupported_fact_unknown", "unsupported_fact_vulkan", "unsupported_no_opengl", "unsupported_no_vulkan", "unsupported_old_vulkan", "unsupported_requirements", "unsupported_skia", "unsupported_still_usable", "unsupported_title", "unsupported_unknown"],
+    "installing an update from inside the app and its notification: an iPhone app cannot install itself": ["update_background_hint", "update_channel", "update_checking_download", "update_downloading", "update_foreground_hint", "update_hide", "update_not_installed", "update_notification_downloading", "update_notification_install", "update_notification_ready", "update_notify_channel", "update_notify_done", "update_open_failed", "update_permission_body", "update_permission_denied", "update_permission_first", "update_permission_title", "update_ready_to_install", "update_reconnecting", "update_stopped", "update_waiting"],
+    "notification of an Android background service; iOS has none": ["downloader_notify_done", "downloader_notify_failed", "export_notify_channel", "import_notify_done", "import_notify_failed", "import_notify_title"],
+    "Android permissions that iOS does not have (nearby devices, storage, one camera notice)": ["send_camera", "send_nearby", "send_nearby_blocked", "storage_permission_explain"],
+    "Android reads, checks and writes media with its own codec classes; the iPhone and computer classes have their own messages": ["export_error_audio_encoder", "export_error_cannot_encode", "export_error_mp3", "export_error_mp3_settings", "export_note_software", "media_error_decode_frame", "media_error_import_frame", "media_error_interp_import", "media_error_interp_render", "media_error_interp_source", "media_error_interp_wrong_frame"],
+    "backup_saved": "the iPhone says where the backup is in the Files app (backup_saved_in_app)",
+    "engine_error_gpu_capture": "message of the Android graphics check at start",
+    "help_unavailable": "Android opens the help in a browser it may not have; the iPhone always has Safari",
+    "Android folder picker for cloud storage; iPhone links folders through the Files picker, which has cloud folders itself": ["media_drive_add_folder", "media_drive_cannot_open"],
+    "Android text-to-speech engines; the iPhone lists its own voices by name": ["platform_error_tts_unavailable", "platform_error_voice", "platform_voice_name"],
+    "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
+    "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"]
+  },
+  "empty": {
+    "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
+    "loadAiLibrary": "the libraries are linked into the iPhone app",
+    "loadCaptionLibrary": "the libraries are linked into the iPhone app",
+    "loadNoiseLibrary": "the libraries are linked into the iPhone app",
+    "stagedExportDir": "keeps an export until it is saved by hand; the iPhone saves to Photos by itself",
+    "textFieldFocused": "asks Compose for the focus; SwiftUI drops it with Focus.drop",
+    "weakComputer": "measures weak Android graphics chips; every iPhone with iOS 17 is above that line"
+  },
+  "unread": {
+    "acknowledged": "read by the shared export state",
+    "cursor": "the brush ring, drawn by the shared drawing code",
+    "eyedropperDone": "called by the shared colour picker when the finger lifts",
+    "fieldFocused": "focus of the Android text field; Focus in Swift does this",
+    "ghost": "the pen preview line, drawn by the shared drawing code",
+    "handHover": "shape of the mouse pointer; iPadOS draws its own pointer",
+    "resizeHover": "shape of the mouse pointer; iPadOS draws its own pointer",
+    "lastPage": "keeps the last export page while the Android page animation runs",
+    "listening": "a computer hosts Edit from phone; the iPhone joins it",
+    "pairedName": "a computer hosts Edit from phone; the iPhone joins it",
+    "offerDismissed": "read by the shared tour state",
+    "pointAdjust": "read by the shared preview gestures",
+    "snapGuides": "drawn by the shared preview"
+  }
+}

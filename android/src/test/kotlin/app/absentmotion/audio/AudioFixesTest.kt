@@ -34,4 +34,19 @@ class AudioFixesTest {
         assertTrue("expected smooth ramp at block start, got $startGain after $endGain", abs(startGain - endGain) < 0.05f)
         assertEquals(1.0f, lateGain, 1e-3f)
     }
+
+    @Test fun aKeyedVolumeRampsFromTheLastBlockToo() {
+        val voice = Voice()
+        val count = 256
+        val out = List(3) { FloatArray(count * 2) }
+        val points = (count + AudioClip.GAIN_STEP - 1) / AudioClip.GAIN_STEP + 1
+        for ((n, gains) in listOf(null, FloatArray(points) { 1f - 0.1f * it / (points - 1) }, null).withIndex()) {
+            voice.begin(100.0 + n * count, 1.0, count)
+            voice.win.fill(1f)
+            voice.render(out[n], 0, count, 100.0 + n * count, 1.0, if (n == 0) 0.2f else 0.9f, 0.9f.takeIf { n > 0 } ?: 0.2f, Resampler.LOW, 50.0 + n * count, 1.0, 5000.0, gains)
+        }
+        assertTrue(abs(out[1][0] - out[0][(count - 1) * 2]) < 0.05f)
+        assertEquals(0.9f, out[1][(count - 1) * 2], 0.01f)
+        assertEquals(0.9f, out[2][0], 0.01f)
+    }
 }

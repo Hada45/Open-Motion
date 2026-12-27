@@ -4,6 +4,7 @@ import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.effects.EffectParam
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
+import app.absentmotion.model.effectProperty
 import app.absentmotion.model.keyframes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -134,6 +135,13 @@ class SettingsParityTest {
         assertEquals(listOf("H", "S", "V", "A", "Y", "0", "1"), param("channelremaphsv", "h").options)
     }
 
+    @Test fun theBookTurnsAsManyPagesAsItsGroupHas() {
+        val book = catalog.definitions.single { it.key == "book3d" }
+        val flip = book.presets.single { it.name == "Flip Through" }
+        fun last(pages: Int) = book.instance(flip, 20_000, pages).effectProperty("page")!!.keyframes.last().v.toFloat()
+        assertEquals(listOf(10f, 1f, 1f, 2f, 3f, 10f), listOf(1, 2, 3, 4, 6, 40).map(::last))
+    }
+
     @Test fun textTransformShowsAlightsRowsAndNumbers() {
         val labels = catalog.find("absent.texttransform")!!.params.associate { it.id to it.label }
         assertEquals(listOf("Phase", "Component", "Offset", "Angle", "Scale", "Stretch", "Alpha"),
@@ -190,7 +198,9 @@ class SettingsParityTest {
         assertEquals(0.2f, dots.number("dotRadius"), 1e-6f)
         assertEquals(13f, param("dots", "zoom").missingDefault.toFloat(), 0f)
         assertEquals(0.1f, param("dots", "dotRadius").missingDefault.toFloat(), 0f)
-        assertEquals(3.7f, alight("effects.dots2", "scale" to "3.7", "radius" to "0.2").number("zoom"), 1e-5f)
+        assertEquals(14.4f / 3.7f, alight("effects.dots2", "scale" to "3.7", "radius" to "0.2").number("zoom"), 1e-5f)
+        assertEquals(14.4f, alight("effects.dots2").number("zoom"), 1e-5f)
+        assertEquals(listOf(16f, 12f, 1f), alight("effects.dots").let { old -> listOf("zoom", "density", "style").map { old.number(it) } })
         assertEquals(0f, param("stripes", "phase").min, 0f)
     }
 

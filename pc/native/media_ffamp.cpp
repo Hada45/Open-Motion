@@ -18,6 +18,9 @@
 #include <string>
 #include <thread>
 #include <vector>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 namespace absent {
 FILE* openFile(const std::string& path, const char* mode);
@@ -537,13 +540,18 @@ JNIEXPORT void JNICALL JNI(exportStop)(JNIEnv*, jobject, jlong h) {
     if (x.encoder) x.encoder->stop();
 }
 
-JNIEXPORT void JNICALL JNI(exportClose)(JNIEnv*, jobject, jlong h) { delete reinterpret_cast<Export*>(h); }
+JNIEXPORT void JNICALL JNI(exportClose)(JNIEnv*, jobject, jlong h) {
+    delete reinterpret_cast<Export*>(h);
+#ifdef __GLIBC__
+    malloc_trim(0);
+#endif
+}
 
 JNIEXPORT jlong JNICALL JNI(soundOpen)(JNIEnv* e, jobject, jstring path, jint format, jint rate, jint channels, jint bitrate) {
     const std::string file = DesktopString(e, path);
     return Guarded<jlong>(0, [&]() -> jlong {
-        static const absent::AudioFormat formats[] = {absent::AudioFormat::Wav16, absent::AudioFormat::Wav24, absent::AudioFormat::Flac, absent::AudioFormat::Aac, absent::AudioFormat::Opus, absent::AudioFormat::Mp3};
-        if (format < 0 || format > 5) return 0;
+        static const absent::AudioFormat formats[] = {absent::AudioFormat::Wav16, absent::AudioFormat::Wav24, absent::AudioFormat::Flac, absent::AudioFormat::Aac, absent::AudioFormat::Opus, absent::AudioFormat::Mp3, absent::AudioFormat::Flac24};
+        if (format < 0 || format > 6) return 0;
         auto made = std::make_unique<Sound>();
         made->channels = channels == 1 ? 1 : 2;
         made->writer = absent::AudioFileWriter::open(file, formats[format], rate, made->channels, bitrate);
@@ -639,6 +647,7 @@ JNIEXPORT jstring JNICALL JNI(compress)(JNIEnv* e, jobject, jstring input, jstri
     if (proxy == JNI_TRUE) {
         job.keySeconds = 0.25;
         job.reorder = false;
+        job.quiet = true;
     }
     Stepper stepper(e, progress);
     std::string error;
@@ -652,12 +661,12 @@ JNIEXPORT jstring JNICALL JNI(trim)(JNIEnv* e, jobject, jstring input, jstring o
     return Told(e, Guarded(false, [&] { return absent::trimCopy(in, out, startUs, endUs, stepper.progress(), &error); }), error);
 }
 
-JNIEXPORT jstring JNICALL JNI(extractAudio)(JNIEnv* e, jobject, jstring input, jstring output, jint how, jint bitrate, jobject progress) {
+JNIEXPORT jstring JNICALL JNI(extractAudio)(JNIEnv* e, jobject, jstring input, jstring output, jint how, jint bitrate, jint track, jlong startUs, jobject progress) {
     const std::string in = DesktopString(e, input), out = DesktopString(e, output);
     const absent::SoundChoice choice = how == 1 ? absent::SoundChoice::Copy : how == 3 ? absent::SoundChoice::Mp3 : absent::SoundChoice::Aac;
     Stepper stepper(e, progress);
     std::string error;
-    return Told(e, Guarded(false, [&] { return absent::extractAudio(in, out, choice, bitrate, stepper.progress(), &error); }), error);
+    return Told(e, Guarded(false, [&] { return absent::extractAudio(in, out, choice, bitrate, stepper.progress(), &error, track, startUs); }), error);
 }
 
 JNIEXPORT jdoubleArray JNICALL JNI(reverse)(JNIEnv* e, jobject, jstring input, jstring output, jlong startUs, jlong endUs, jobject progress) {

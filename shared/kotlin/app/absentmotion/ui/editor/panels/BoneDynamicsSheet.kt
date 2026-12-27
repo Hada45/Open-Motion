@@ -109,7 +109,7 @@ internal fun BoneDynamicsSheet(state: EditorState, layer: Layer, ref: PropRef, b
                             }
                             state.edit {
                                 it.update(layer.id) { current ->
-                                    bakeRefs.fold(current) { acc, target -> acc.withBoneDynamics(target, chosen) ?: acc }
+                                    bakeRefs.fold(current) { acc, target -> acc.withBoneDynamics(target, chosen) ?: acc }.withoutLiveBoneDynamics()
                                 }
                             }
                             onClose()

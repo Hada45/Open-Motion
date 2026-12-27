@@ -8,7 +8,7 @@ import java.net.URLEncoder
 import java.util.Base64
 
 internal object WebDav {
-    fun upload(folder: String, user: String, password: String, file: File, name: String): String {
+    fun upload(folder: String, user: String, password: String, file: File, name: String, step: () -> Unit = {}): String {
         val base = folder.trim()
         if (!base.startsWith("http://") && !base.startsWith("https://")) throw IOException("the server address must start with http:// or https://")
         val target = URL(base.trimEnd('/') + "/" + URLEncoder.encode(name, "UTF-8").replace("+", "%20"))
@@ -24,7 +24,15 @@ internal object WebDav {
                 connection.setRequestProperty("Authorization", "Basic $token")
             }
             connection.setFixedLengthStreamingMode(file.length())
-            file.inputStream().use { input -> connection.outputStream.use { output -> input.copyTo(output) } }
+            file.inputStream().use { input -> connection.outputStream.use { output ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    step()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    output.write(buffer, 0, n)
+                }
+            } }
             val code = connection.responseCode
             if (code !in 200..299) {
                 val message = connection.errorStream?.bufferedReader()?.use { it.readText().take(300) }.orEmpty()

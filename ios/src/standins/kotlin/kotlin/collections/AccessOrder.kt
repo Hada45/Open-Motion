@@ -1,3 +1,5 @@
 package kotlin.collections
 
-fun <K, V> LinkedHashMap(initialCapacity: Int, loadFactor: Float, accessOrder: Boolean): LinkedHashMap<K, V> = LinkedHashMap(initialCapacity, loadFactor)
+import app.absentmotion.ios.AccessMap
+
+fun <K, V> LinkedHashMap(initialCapacity: Int, loadFactor: Float, accessOrder: Boolean): AccessMap<K, V> = AccessMap(initialCapacity, loadFactor, accessOrder)

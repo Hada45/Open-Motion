@@ -10,15 +10,16 @@ import app.absentmotion.model.mediaUris
 import app.absentmotion.model.replaceMedia
 import app.absentmotion.model.withLegacyExifOrientation
 import app.absentmotion.media.exifTag
+import app.absentmotion.media.mediaDeclaration
 
 internal data class GalleryLink(val kind: String?, val column: String, val value: String)
 
 internal data class GalleryRow(val uri: String, val name: String, val size: Long, val type: String)
 
 object MediaRelink {
-    private val videoExtensions = setOf("mp4", "mov", "m4v", "webm", "mkv", "avi", "wmv", "asf", "3gp", "3g2", "mts", "m2ts")
+    private val videoExtensions = MediaFiles.videos.keys
     private val imageExtensions = setOf("png", "jpg", "jpeg", "webp", "gif", "bmp", "heic", "heif", "svg")
-    private val audioExtensions = setOf("mp3", "wav", "m4a", "m4b", "aac", "ogg", "oga", "opus", "flac", "wma", "aif", "aiff", "aifc", "caf", "amr", "mka", "weba")
+    private val audioExtensions = MediaFiles.sounds.keys
     private val kinds = listOf("image", "video", "audio")
     private val galleryKinds = mapOf("images" to "image", "video" to "video", "audio" to "audio")
     private val pickers = setOf("picker", "picker_get_content")
@@ -152,11 +153,22 @@ object MediaRelink {
         located(context, m)?.takeIf { it.uri != m.uri }?.let { m.uri to MediaDeclaration(it.node.with("missing", null)) }
     }
 
+    private fun measured(context: Context, media: MediaDeclaration): MediaDeclaration {
+        val kind = lookupKind(media)
+        if (media.width > 0 && media.height > 0 || kind != "image" && kind != "video") return media
+        val probe = kotlinx.coroutines.runBlocking { mediaDeclaration(context, Uri.parse(media.uri), "$kind/*") } ?: return media
+        return MediaDeclaration(listOf("width", "height", "duration", "fps").fold(media.node) { node, key -> probe.node[key]?.let { node.with(key, it) } ?: node })
+    }
+
     fun relink(context: Context, scene: Scene): Scene = candidates(scene).fold(scene) { s, m ->
-        val found = located(context, m)
+        val found = located(context, m)?.let { measured(context, it) }
         if (found == null) s else {
             val uri = found.uri
-            val linked = if (uri == m.uri && !s.isMissing(uri)) s else s.replaceMedia(m.uri, MediaDeclaration(found.node.with("missing", null)))
+            val linked = when {
+                found.uri != m.uri || s.isMissing(uri) -> s.replaceMedia(m.uri, MediaDeclaration(found.node.with("missing", null)))
+                found == m -> s
+                else -> Scene(s.node.copy(children = s.node.children.map { if (it.name == "media" && it["uri"] == uri) found.node else it }))
+            }
             if ((found.type.startsWith("image/") || lookupKind(found) == "image") && m.orientation == 0) linked.withLegacyExifOrientation(uri, exifTag(context.contentResolver, Uri.parse(uri))) else linked
         }
     }

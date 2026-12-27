@@ -21,7 +21,7 @@ Open **Settings**, tap **Select your theme** and choose **Create theme…**. The
 - **Export** saves the theme as a `.json` file you can share or keep.
 - Closing the page without saving puts your old theme back.
 
-Only one Custom theme is kept at a time. Saving or importing a new one replaces it.
+Every theme you save or import is kept. **Select your theme > More** shows all of them and deletes the ones you no longer want.
 
 ## Make a theme file
 
@@ -112,6 +112,7 @@ These are the layer bars and marks in the timeline.
 | `Gold` | Retime marks on the timeline, the unselected points in the preview, the search text and the progress ring in the font browser, the fine-adjust line in sliders, and the numbers on the keypad that are outside the range. |
 | `SelectionBorder` | The border around the selected clip on the timeline on a computer. If you leave it out, it follows `Accent`. |
 | `SelectionHandle` | The trim handles at both ends of the selected clip on the timeline on a computer. If you leave it out, it follows `OnDark`. |
+| `KeyDiamond` | The keyframe diamonds on the timeline. If you leave it out, they are white. The diamond at the playhead keeps the `Accent` color. |
 
 ### Keypad and menus
 

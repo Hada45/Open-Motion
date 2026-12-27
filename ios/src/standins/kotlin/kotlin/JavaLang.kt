@@ -408,7 +408,7 @@ object Integer {
     fun sum(a: Int, b: Int): Int = a + b
 }
 
-object Character {
+@kotlin.native.ObjCName("JavaCharacter") object Character {
     const val MIN_RADIX: Int = 2
     const val MAX_RADIX: Int = 36
     const val LINE_SEPARATOR: Byte = 13

@@ -21,10 +21,12 @@ import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.DataInputStream
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketTimeoutException
 import java.net.URI
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -119,6 +121,25 @@ class DeviceLinkTest {
             val serverSide = thread(isDaemon = true) { runCatching { runBlocking { greet(host, computer.copySends(true), client = false) } } }
             assertEquals(LinkProblem.SameMode, problemOf { greet(client, phone, client = true) })
             serverSide.join(5_000)
+        }
+    }
+
+    @Test fun aStrangerWhoSendsByteAfterByteIsLetGoAfterOneDeadline() {
+        ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { server ->
+            Socket(server.inetAddress, server.localPort).use { stranger ->
+                val drip = thread { runCatching { while (true) { stranger.getOutputStream().write(1); Thread.sleep(20) } } }
+                server.accept().use { client ->
+                    val from = System.nanoTime()
+                    try {
+                        DataInputStream(Greeting(client, 400)).readFully(ByteArray(100))
+                        fail()
+                    } catch (_: SocketTimeoutException) {
+                    }
+                    assertTrue((System.nanoTime() - from) / 1_000_000 in 300..5_000)
+                }
+                stranger.close()
+                drip.join(5_000)
+            }
         }
     }
 

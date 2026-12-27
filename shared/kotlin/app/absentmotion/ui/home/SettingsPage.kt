@@ -94,7 +94,7 @@ private val iconPaths = mapOf(
 
 private val icons = HashMap<String, ImageVector>()
 
-private fun icon(name: String): ImageVector = icons.getOrPut(name) {
+internal fun icon(name: String): ImageVector = icons.getOrPut(name) {
     ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f, autoMirror = name == "chev" || name == "back").addPath(
         pathData = addPathNodes(iconPaths.getValue(name)), fill = null, stroke = SolidColor(Color.White),
         strokeLineWidth = 1.9f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
@@ -379,6 +379,7 @@ private fun Page(
                 SettingsSection.Editor -> {
                     Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 4.dp)) { EditorBehaviorRows(settings) } } }
                     Appear(2) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { EditorEmojiRow(settings) } } }
+                    Appear(3) { SettingsBubble { Column(Modifier.padding(vertical = 4.dp)) { EditorNewRows(settings) } } }
                 }
                 SettingsSection.Playback -> {
                     Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { PreviewRows(settings) } } }
@@ -392,6 +393,7 @@ private fun Page(
                     if (!app.absentmotion.ui.adaptive.deskLayout) {
                         Appear(3) { SettingsBubble { Column(Modifier.padding(vertical = 4.dp)) { MobileDataRow(settings) } } }
                     }
+                    Appear(4) { SettingsBubble { Column(Modifier.padding(vertical = 4.dp)) { ProjectNewRows(settings) } } }
                 }
                 SettingsSection.Ai -> Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { AiRows() } } }
                 SettingsSection.Backup -> Appear(1) { SettingsBubble { Column(Modifier.padding(vertical = 6.dp)) { BackupRows(settings, onRestored) } } }

@@ -1,5 +1,6 @@
 package app.absentmotion.platform
 
+import android.content.Context
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.content.pm.PackageInfo
@@ -7,9 +8,15 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.Process
+import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.pm.PackageInfoCompat
+import app.absentmotion.BuildConfig
+import app.absentmotion.media.KeyTimes
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import kotlin.concurrent.thread
 
 internal fun InputStream.readAtMost(limit: Int): ByteArray {
     val out = ByteArrayOutputStream(minOf(limit, 8192))
@@ -57,11 +64,38 @@ internal val MediaCodecInfo.alias: Boolean
 
 internal val PackageInfo.versionCodeLong: Long get() = PackageInfoCompat.getLongVersionCode(this)
 
+internal fun compileForNextStart(context: Context) {
+    if (BuildConfig.DEBUG || Build.VERSION.SDK_INT > 32 || SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime() < PROFILE_WRITTEN_MS) return
+    val app = context.applicationContext
+    thread(isDaemon = true, name = "am-compile", priority = Thread.MIN_PRIORITY) {
+        runCatching {
+            val installed = app.packageManager.getPackageInfo(app.packageName, 0).lastUpdateTime
+            val seen = app.getSharedPreferences("compiled", Context.MODE_PRIVATE)
+            if (seen.getLong("installed", 0) == installed) return@thread
+            seen.edit().putLong("installed", installed).commit()
+            val run = ProcessBuilder("/system/bin/cmd", "package", "compile", "-m", "speed-profile", app.packageName).redirectErrorStream(true).start()
+            val said = run.inputStream.bufferedReader().readText().trim().substringBefore('\n')
+            Log.i("AMStart", "compiled for the next start: ${run.waitFor()} $said")
+        }.onFailure { Log.i("AMStart", "not compiled for the next start: $it") }
+    }
+}
+
+private const val PROFILE_WRITTEN_MS = 12_000
+
 internal fun MediaMetadataRetriever.scaledFrame(timeUs: Long, option: Int, width: Int, height: Int): Bitmap? =
     grab(timeUs, option, width, height)
         ?: if (option == MediaMetadataRetriever.OPTION_CLOSEST) grab(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, width, height) else null
 
-internal fun MediaMetadataRetriever.tileFrame(timeUs: Long, nearUs: Long, width: Int, height: Int): Bitmap? = scaledFrame(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, width, height)
+internal fun MediaMetadataRetriever.tileFrame(timeUs: Long, nearUs: Long, width: Int, height: Int, keys: KeyTimes): Bitmap? {
+    if (keys.exact && !keys.within(timeUs, nearUs)) {
+        val began = SystemClock.elapsedRealtime()
+        grab(timeUs, MediaMetadataRetriever.OPTION_CLOSEST, width, height)?.let { return it }
+        keys.exact = SystemClock.elapsedRealtime() - began < SLOW_GRAB_MS
+    }
+    return grab(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, width, height)
+}
+
+private const val SLOW_GRAB_MS = 400
 
 private fun MediaMetadataRetriever.grab(timeUs: Long, option: Int, width: Int, height: Int): Bitmap? =
     if (Build.VERSION.SDK_INT >= 27) getScaledFrameAtTime(timeUs, option, width, height)

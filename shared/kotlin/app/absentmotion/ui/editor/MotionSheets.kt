@@ -1,5 +1,7 @@
 package app.absentmotion.ui.editor
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.layout.heightIn
 import android.widget.Toast
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -174,7 +176,7 @@ internal fun TransitionButton(state: EditorState, modifier: Modifier, compact: B
 @Composable
 internal fun AnimateButton(state: EditorState, modifier: Modifier) {
     var open by remember { mutableStateOf<Long?>(null) }
-    val shown = state.selectedId?.let { state.scene.layer(it) }?.canAnimate == true && state.panel == EditorPanel.Tools && !state.addOpen && !state.volumeOpen && !MultiSelect.active
+    val shown = state.selectedId?.let { state.scene.layer(it) }?.canAnimate == true && state.showsTools() && !state.addOpen && !state.volumeOpen && !MultiSelect.active
     val clear = animateDpAsState(if (state.previewPanelOpen) PreviewPanelWidth else 0.dp, ThemeMotion.enter(), label = "animate-clear")
     Presence(shown) {
         val press = remember { MutableInteractionSource() }
@@ -212,7 +214,8 @@ internal fun TransitionSheet(state: EditorState, aId: Long, bId: Long, onClose: 
 @Composable
 internal fun TransitionSheet(state: EditorState, cuts: List<Pair<Long, Long>>, onClose: () -> Unit) {
     val (aId, bId) = cuts.first()
-    val record = state.scene.layer(bId)?.motion(MotionSlot.In)?.takeIf { it.transition && it.partner == aId }
+    fun recordOf(cut: Pair<Long, Long>) = state.scene.layer(cut.second)?.motion(MotionSlot.In)?.takeIf { it.transition && it.partner == cut.first }
+    val record = recordOf(aId to bId)
     val current = TransitionKind.of(record?.id)
     var ms by remember { mutableIntStateOf(record?.ms ?: 500) }
     var note by remember { mutableStateOf<UiText?>(null) }
@@ -256,8 +259,15 @@ internal fun TransitionSheet(state: EditorState, cuts: List<Pair<Long, Long>>, o
             else Tile(stringResource(kind.label), kind == current, modifier, { apply(kind) }) { drawTransition(kind, clock.value, pairs[kind.category].orEmpty()) }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Am.Line))
-        DurationLine(ms, MOTION_MIN_MS, MOTION_MAX_MS, { ms = it; if (current != null) apply(current, "transition-duration") }, state::endGesture)
-        Text(note?.text().orEmpty(), Modifier.fillMaxWidth().height(36.dp), color = Warning, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 2)
+        DurationLine(ms, MOTION_MIN_MS, MOTION_MAX_MS, { length ->
+            ms = length
+            if (cuts.size == 1) { if (current != null) apply(current, "transition-duration") }
+            else {
+                val kinds = cuts.mapNotNull { cut -> TransitionKind.of(recordOf(cut)?.id)?.let { cut to it } }
+                state.edit("transition-duration") { s -> kinds.fold(s) { all, (cut, kind) -> all.transitionCuts(listOf(cut), kind, length) } }
+            }
+        }, state::endGesture)
+        Text(note?.text().orEmpty(), Modifier.fillMaxWidth().heightIn(min = 36.dp * textScale), color = Warning, fontSize = 12.5.sp, lineHeight = 16.sp)
     }
 }
 
@@ -347,7 +357,7 @@ internal fun AnimationChoices(state: EditorState, ids: Set<Long>, onPick: (() ->
         state::endGesture,
     )
     val note = if (record?.transition == true) stringResource(R.string.animation_replaces_transition) else ""
-    Text(note, Modifier.fillMaxWidth().height(36.dp), color = Am.OnDarkDim, fontSize = 12.5.sp, lineHeight = 16.sp, maxLines = 2)
+    Text(note, Modifier.fillMaxWidth().heightIn(min = 36.dp * textScale), color = Am.OnDarkDim, fontSize = 12.5.sp, lineHeight = 16.sp)
 }
 
 @Composable
@@ -486,7 +496,7 @@ internal fun Tile(label: String, chosen: Boolean, modifier: Modifier, onClick: (
             lineHeight = 14.sp,
             maxLines = 1,
             textAlign = TextAlign.Center,
-            autoSize = TextAutoSize.StepBased(8.5.sp, 12.sp),
+            autoSize = TextAutoSize.StepBased(6.5.sp, 12.sp),
         )
     }
 }

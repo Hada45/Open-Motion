@@ -24,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.editor.EditorState
@@ -47,6 +49,17 @@ import app.absentmotion.editor.KeypadRequest
 import app.absentmotion.model.Layer
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.XmlNode
+import app.absentmotion.editor.lookTarget
+import app.absentmotion.editor.lookTargets
+import app.absentmotion.editor.withOrbitFromHere
+import app.absentmotion.editor.withOrbitTurning
+import app.absentmotion.model.CameraOrbit
+import app.absentmotion.model.formatFloats
+import app.absentmotion.model.orbitPlace
+import app.absentmotion.model.orbitTurns
+import app.absentmotion.model.orbits
+import app.absentmotion.model.withOrbit
+import app.absentmotion.model.withSpot
 import app.absentmotion.model.cameraFov
 import app.absentmotion.model.cameraFovOf
 import app.absentmotion.model.cameraFovScaled
@@ -67,54 +80,66 @@ import kotlin.math.tan
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 
-private class Field(@StringRes val label: Int, val path: String, val default: Float, val perDp: Float, val min: Float, val max: Float, val decimals: Int, val unit: String = "") {
+internal class CameraField(@StringRes val label: Int, val path: String, val default: Float, val perDp: Float, val min: Float, val max: Float, val decimals: Int, val unit: String = "") {
     val ref = PropRef(PropRef.Kind.Child, path)
 }
 
-private val Angle = Field(R.string.camerapanel_view_angle, "fov", 60f, 0.2f, 0.1f, 179.9f, 1, "º")
-private val Zoom = Field(R.string.camerapanel_zoom, "fov", 60f, 0f, 0f, 0f, 0)
-private val FocusDistance = Field(R.string.camerapanel_focus_distance, "focus-blur/distance", 500f, 5f, 0f, 100000f, 0)
-private val DepthOfField = Field(R.string.camerapanel_depth_of_field, "focus-blur/depth-of-field", 100f, 2f, 0f, 100000f, 0)
-private val BlurStrength = Field(R.string.camerapanel_blur_strength, "focus-blur/strength", 0.5f, 0.01f, 0f, 10f, 2)
-private val FogColor = PropRef(PropRef.Kind.Child, "fog/color")
-private val FogNear = Field(R.string.camerapanel_near, "fog/near-z", 0f, 5f, 0f, 100000f, 0)
-private val FogFar = Field(R.string.camerapanel_far, "fog/far-z", 500f, 5f, 0f, 100000f, 0)
+internal val CameraAngle = CameraField(R.string.camerapanel_view_angle, "fov", 60f, 0.2f, 0.1f, 179.9f, 1, "º")
+internal val CameraZoom = CameraField(R.string.camerapanel_zoom, "fov", 60f, 0f, 0f, 0f, 0)
+internal val CameraFocusDistance = CameraField(R.string.camerapanel_focus_distance, "focus-blur/distance", 500f, 5f, 0f, 100000f, 0)
+internal val CameraDepthOfField = CameraField(R.string.camerapanel_depth_of_field, "focus-blur/depth-of-field", 100f, 2f, 0f, 100000f, 0)
+internal val CameraBlurStrength = CameraField(R.string.camerapanel_blur_strength, "focus-blur/strength", 0.5f, 0.01f, 0f, 10f, 2)
+internal val CameraFogColor = PropRef(PropRef.Kind.Child, "fog/color")
+internal val CameraFogNear = CameraField(R.string.camerapanel_near, "fog/near-z", 0f, 5f, 0f, 100000f, 0)
+internal val CameraFogFar = CameraField(R.string.camerapanel_far, "fog/far-z", 500f, 5f, 0f, 100000f, 0)
 
-private val Tabs = listOf(R.string.camerapanel_tab_camera_view, R.string.camerapanel_focus_blur, R.string.camerapanel_fog)
-private val FogSwatches = listOf(0xFFFFFFFF, 0xFFC8CCD8, 0xFF8D90A0, 0xFF000000, 0xFF1E2239, 0xFFF5A623, 0xFFE2574C, 0xFF48C3F5)
+internal val CameraTabs = listOf(R.string.camerapanel_tab_camera_view, R.string.camerapanel_focus_blur, R.string.camerapanel_fog)
+internal val CameraFogSwatches = listOf(0xFFFFFFFF, 0xFFC8CCD8, 0xFF8D90A0, 0xFF000000, 0xFF1E2239, 0xFFF5A623, 0xFFE2574C, 0xFF48C3F5)
 private val RowHeight = 40.dp
 private val BoxWidth = 76.dp
 
-private fun Layer.number(f: Field): Float = element(f.ref)?.valueAt(t)?.finiteFloat() ?: f.default
+internal fun Layer.number(f: CameraField): Float = element(f.ref)?.valueAt(t)?.finiteFloat() ?: f.default
 
-private fun Layer.blockOn(name: String): Boolean = node.child(name)?.let { it["enabled"] != "false" } == true
+internal fun Layer.blockOn(name: String): Boolean = node.child(name)?.let { it["enabled"] != "false" } == true
 
-private fun Layer.withBlock(name: String, on: Boolean): Layer =
+internal fun Layer.withBlock(name: String, on: Boolean): Layer =
     copy(node = node.withChild(name, (node.child(name) ?: XmlNode(name)).with("enabled", if (on) null else "false")))
+
+internal fun cameraRows(tab: Int): List<CameraField> = when (tab) { 0 -> listOf(CameraAngle, CameraZoom); 1 -> listOf(CameraFocusDistance, CameraDepthOfField, CameraBlurStrength); else -> listOf(CameraFogNear, CameraFogFar) }
+
+internal fun cameraTarget(layer: Layer, tab: Int, active: Int, orbiting: Boolean): KeyTarget? {
+    val rows = cameraRows(tab)
+    val target = rows.getOrNull(active.coerceAtMost(rows.lastIndex))
+    return if (tab == 0 && orbiting && layer.orbits) KeyTarget(CameraOrbit, formatFloats(layer.orbitPlace)) else target?.let { KeyTarget(it.ref, formatNumber(it.default)) }
+}
+
+internal fun cameraWrite(state: EditorState, f: CameraField, gesture: Boolean, value: (Float) -> Float) {
+    state.editSelected(if (gesture) "camera-${f.path}" else null) { l -> l.withValue(f.ref, formatNumber(value(l.number(f)).coerceIn(f.min, f.max))) }
+}
+
+internal fun cameraWriteZoom(state: EditorState, size: Int, gesture: Boolean, zoom: (Float) -> Float) {
+    val lo = cameraZoomOf(CameraAngle.max, size)
+    val hi = cameraZoomOf(CameraAngle.min, size)
+    cameraWrite(state, CameraAngle, gesture) { fov -> cameraFovOf(zoom(cameraZoomOf(fov, size)).coerceIn(lo, hi), size) }
+}
 
 @Composable
 internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
     var tab by remember { mutableIntStateOf(0) }
     var active by remember { mutableIntStateOf(0) }
+    var orbiting by remember { mutableStateOf(false) }
     val size = max(state.scene.width, state.scene.height)
     val perspective = layer.node["type"] != "orthographic"
 
-    val rows = when (tab) { 0 -> listOf(Angle, Zoom); 1 -> listOf(FocusDistance, DepthOfField, BlurStrength); else -> listOf(FogNear, FogFar) }
-    val target = rows.getOrNull(active.coerceAtMost(rows.lastIndex))
-    SideEffect { state.keyTarget = target?.let { KeyTarget(it.ref, formatNumber(it.default)) } }
+    val rows = cameraRows(tab)
+    SideEffect { state.keyTarget = cameraTarget(layer, tab, active, orbiting) }
 
-    fun write(f: Field, gesture: Boolean, value: (Float) -> Float) {
-        state.editSelected(if (gesture) "camera-${f.path}" else null) { l -> l.withValue(f.ref, formatNumber(value(l.number(f)).coerceIn(f.min, f.max))) }
-    }
-    fun writeZoom(gesture: Boolean, zoom: (Float) -> Float) {
-        val lo = cameraZoomOf(Angle.max, size)
-        val hi = cameraZoomOf(Angle.min, size)
-        write(Angle, gesture) { fov -> cameraFovOf(zoom(cameraZoomOf(fov, size)).coerceIn(lo, hi), size) }
-    }
+    fun write(f: CameraField, gesture: Boolean, value: (Float) -> Float) = cameraWrite(state, f, gesture, value)
+    fun writeZoom(gesture: Boolean, zoom: (Float) -> Float) = cameraWriteZoom(state, size, gesture, zoom)
 
     Column(modifier) {
         Row(Modifier.fillMaxWidth().height(34.dp)) {
-            Tabs.forEachIndexed { i, name ->
+            CameraTabs.forEachIndexed { i, name ->
                 Box(
                     Modifier.weight(1f).fillMaxHeight().clickable { tab = i; active = 0 }.fadeBackground(tab == i, PanelDark),
                     contentAlignment = Alignment.Center,
@@ -136,7 +161,7 @@ internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = 
                             }
                         }
                         if (!desk) SortRow()
-                        val angle = layer.number(Angle)
+                        val angle = layer.number(CameraAngle)
                         Row(Modifier.fillMaxWidth().height(RowHeight * 2).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             ViewCone(angle, perspective, Modifier.weight(1f).fillMaxHeight().padding(start = 8.dp, end = 12.dp, top = 6.dp, bottom = 6.dp))
                             Column(Modifier.width(150.dp)) {
@@ -145,32 +170,34 @@ internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = 
                                 Choice(stringResource(R.string.camerapanel_orthographic), !perspective, Modifier.fillMaxWidth()) { state.editSelected { it.copy(node = it.node.with("type", "orthographic")) } }
                             }
                         }
-                        val angleLabel = stringResource(Angle.label)
-                        val zoomLabel = stringResource(Zoom.label)
-                        NumberRow(angleLabel, formatFixed(angle, 1) + "º", active == 0, perspective, { d -> active = 0; write(Angle, true) { it + d * Angle.perDp } }, { state.endGesture() }, { active = 0 },
-                            { active = 0; state.askNumber(angleLabel, angle, Angle.unit, Angle.min, Angle.max) { v -> write(Angle, false) { v } } })
+                        val angleLabel = stringResource(CameraAngle.label)
+                        val zoomLabel = stringResource(CameraZoom.label)
+                        NumberRow(angleLabel, formatFixed(angle, 1) + "º", active == 0 && !orbiting, perspective, { d -> active = 0; orbiting = false; write(CameraAngle, true) { it + d * CameraAngle.perDp } }, { state.endGesture() }, { active = 0; orbiting = false },
+                            { active = 0; orbiting = false; state.askNumber(angleLabel, angle, CameraAngle.unit, CameraAngle.min, CameraAngle.max) { v -> write(CameraAngle, false) { v } } })
                         val zoom = cameraZoomOf(angle, size)
-                        NumberRow(zoomLabel, "${zoom.toInt()}", active == 1, true, { d -> active = 1; writeZoom(true) { it + d * size / 200f } }, { state.endGesture() }, { active = 1 },
-                            { active = 1; state.askNumber(zoomLabel, zoom, "", cameraZoomOf(Angle.max, size), cameraZoomOf(Angle.min, size)) { v -> if (v != zoom) writeZoom(false) { v } } })
+                        NumberRow(zoomLabel, "${zoom.toInt()}", active == 1 && !orbiting, true, { d -> active = 1; orbiting = false; writeZoom(true) { it + d * size / 200f } }, { state.endGesture() }, { active = 1; orbiting = false },
+                            { active = 1; orbiting = false; state.askNumber(zoomLabel, zoom, "", cameraZoomOf(CameraAngle.max, size), cameraZoomOf(CameraAngle.min, size)) { v -> if (v != zoom) writeZoom(false) { v } } })
                         if (desk) SortRow()
+                        LookAtRows(state, layer, orbiting) { orbiting = it }
+                        SwitchRow(stringResource(R.string.preview_3d_space), state.spaceView != null) { state.toggleSpaceView() }
                     }
                     1 -> {
                         SwitchRow(stringResource(R.string.camerapanel_focus_blur), layer.blockOn("focus-blur")) { on -> state.editSelected { it.withBlock("focus-blur", on) } }
-                        val plane = state.scene.place(layer, state.sampleMs).z + layer.number(FocusDistance)
+                        val plane = state.scene.place(layer, state.sampleMs).z + layer.number(CameraFocusDistance)
                         FieldRows(state, layer, rows, active, layer.blockOn("focus-blur"), { active = it }, ::write,
-                            note = { f -> if (f === FocusDistance) stringResource(R.string.camerapanel_focus_plane, formatFixed(plane, 0)) else null })
+                            note = { f -> if (f === CameraFocusDistance) stringResource(R.string.camerapanel_focus_plane, formatFixed(plane, 0)) else null })
                     }
                     else -> {
                         SwitchRow(stringResource(R.string.camerapanel_fog), layer.blockOn("fog")) { on -> state.editSelected { it.withBlock("fog", on) } }
                         val on = layer.blockOn("fog")
-                        val colour = parseColor(layer.element(FogColor)?.valueAt(layer.t)) ?: 0xFFFFFFFF.toInt()
+                        val colour = parseColor(layer.element(CameraFogColor)?.valueAt(layer.t)) ?: 0xFFFFFFFF.toInt()
                         Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 8.dp).alpha(if (on) 1f else 0.35f), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.color), Modifier.width(96.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
-                            FogSwatches.forEach { argb ->
+                            CameraFogSwatches.forEach { argb ->
                                 val c = argb.toInt()
                                 Box(
                                     Modifier.padding(end = 4.dp).size(22.dp).clip(PanelShape).background(Color(c)).buttonLabel(colourText(c))
-                                        .clickable(enabled = on) { state.setColour(FogColor, c) },
+                                        .clickable(enabled = on) { state.setColour(CameraFogColor, c) },
                                 ) { if (c == colour) Box(Modifier.align(Alignment.Center).size(8.dp).clip(PanelShape).background(textOn(c))) }
                             }
                         }
@@ -183,38 +210,77 @@ internal fun CameraPanel(state: EditorState, layer: Layer, modifier: Modifier = 
 }
 
 @Composable
+private fun LookAtRows(state: EditorState, layer: Layer, active: Boolean, choose: (Boolean) -> Unit) {
+    val target = state.scene.lookTarget(layer)
+    var open by remember(layer.id) { mutableStateOf(false) }
+    val none = stringResource(R.string.none)
+    Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(R.string.camera_look_at), Modifier.width(96.dp), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
+        Choice(target?.label ?: none, target != null, Modifier.weight(1f)) { open = !open }
+    }
+    if (open) (listOf(null) + state.scene.lookTargets(layer)).forEach { choice ->
+        Row(
+            Modifier.fillMaxWidth().height(36.dp).clickable {
+                open = false
+                state.edit { scene -> scene.update(layer.id) { it.copy(node = it.node.with("lookAt", choice?.id?.toString())) } }
+            }.padding(start = 112.dp, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Text(choice?.label ?: none, color = if (choice?.id == target?.id) Am.Accent else Am.OnDark, fontSize = 14.sp, maxLines = 1) }
+    }
+    if (target == null) return
+    SwitchRow(stringResource(R.string.camera_orbit), layer.orbits) { on ->
+        choose(on)
+        state.edit { scene -> if (on) scene.withOrbitFromHere(layer.id, state.sampleMs) else scene.update(layer.id) { it.withOrbit(false) } }
+    }
+    if (!layer.orbits) return
+    val at = layer.orbitPlace
+    fun write(gesture: Boolean, part: Int, change: (Float) -> Float) = state.editSelected(if (gesture) "camera-orbit" else null) { l ->
+        l.orbitPlace.also { it[part] = change(it[part]) }.let { l.withSpot(it[0], it[1], it[2]) }
+    }
+    listOf(R.string.camera_orbit_angle to "º", R.string.camera_orbit_height to "º", R.string.camera_orbit_distance to "").forEachIndexed { part, (label, unit) ->
+        val name = stringResource(label)
+        NumberRow(name, formatFixed(at[part], if (part == 2) 0 else 1) + unit, active, true,
+            { d -> choose(true); write(true, part) { if (part == 2) (it * kotlin.math.exp(d * 0.004f)).coerceIn(1f, 100000f) else it + d * 0.5f } }, { state.endGesture() }, { choose(true) },
+            { choose(true); state.askNumber(name, at[part], unit, if (part == 2) 1f else -36000f, if (part == 2) 100000f else 36000f) { v -> write(false, part) { v } } })
+    }
+    SwitchRow(stringResource(R.string.camera_orbit_turn), layer.orbitTurns) { on -> state.edit { scene -> scene.withOrbitTurning(layer.id, on, state.sampleMs) } }
+}
+
+@Composable
 private fun ViewCone(angle: Float, perspective: Boolean, modifier: Modifier) {
+    Canvas(modifier) { drawViewCone(angle, perspective) }
+}
+
+internal fun DrawScope.drawViewCone(angle: Float, perspective: Boolean) {
     val line = Am.OnDark
     val accent = Am.Accent
-    Canvas(modifier) {
-        val h = size.height
-        val mid = h / 2
-        val body = Size(h * 0.42f, h * 0.3f)
-        val bodyTop = mid - body.height / 2
-        drawRoundRect(line, Offset(0f, bodyTop), body, CornerRadius(body.height * 0.2f))
-        val tip = body.width + body.height * 0.55f
-        drawPath(Path().apply {
-            moveTo(body.width - 1f, mid)
-            lineTo(tip, bodyTop)
-            lineTo(tip, bodyTop + body.height)
-            close()
-        }, line)
-        val room = size.width - tip
-        val stroke = 1.4.dp.toPx()
-        if (perspective) {
-            val slope = tan(Math.toRadians(min(angle, 179f) / 2.0)).toFloat()
-            val length = min(room, (mid - stroke) / slope)
-            val spread = length * slope
-            val end = tip + length
-            drawLine(accent, Offset(tip, mid), Offset(end, mid - spread), stroke, StrokeCap.Round)
-            drawLine(accent, Offset(tip, mid), Offset(end, mid + spread), stroke, StrokeCap.Round)
-            drawLine(line.copy(alpha = 0.6f), Offset(end, mid - spread), Offset(end, mid + spread), stroke, StrokeCap.Round)
-        } else {
-            val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
-            val spread = body.height / 2
-            drawLine(accent, Offset(tip, mid - spread), Offset(size.width, mid - spread), stroke, StrokeCap.Round, dash)
-            drawLine(accent, Offset(tip, mid + spread), Offset(size.width, mid + spread), stroke, StrokeCap.Round, dash)
-        }
+    val h = size.height
+    val mid = h / 2
+    val body = Size(h * 0.42f, h * 0.3f)
+    val bodyTop = mid - body.height / 2
+    drawRoundRect(line, Offset(0f, bodyTop), body, CornerRadius(body.height * 0.2f))
+    val tip = body.width + body.height * 0.55f
+    drawPath(Path().apply {
+        moveTo(body.width - 1f, mid)
+        lineTo(tip, bodyTop)
+        lineTo(tip, bodyTop + body.height)
+        close()
+    }, line)
+    val room = size.width - tip
+    val stroke = 1.4.dp.toPx()
+    if (perspective) {
+        val slope = tan(Math.toRadians(min(angle, 179f) / 2.0)).toFloat()
+        val length = min(room, (mid - stroke) / slope)
+        val spread = length * slope
+        val end = tip + length
+        drawLine(accent, Offset(tip, mid), Offset(end, mid - spread), stroke, StrokeCap.Round)
+        drawLine(accent, Offset(tip, mid), Offset(end, mid + spread), stroke, StrokeCap.Round)
+        drawLine(line.copy(alpha = 0.6f), Offset(end, mid - spread), Offset(end, mid + spread), stroke, StrokeCap.Round)
+    } else {
+        val dash = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))
+        val spread = body.height / 2
+        drawLine(accent, Offset(tip, mid - spread), Offset(size.width, mid - spread), stroke, StrokeCap.Round, dash)
+        drawLine(accent, Offset(tip, mid + spread), Offset(size.width, mid + spread), stroke, StrokeCap.Round, dash)
     }
 }
 
@@ -268,8 +334,8 @@ internal fun CameraSizeTab(state: EditorState, layer: Layer) {
 
 @Composable
 private fun FieldRows(
-    state: EditorState, layer: Layer, rows: List<Field>, active: Int, on: Boolean, select: (Int) -> Unit, write: (Field, Boolean, (Float) -> Float) -> Unit,
-    note: @Composable (Field) -> String? = { null },
+    state: EditorState, layer: Layer, rows: List<CameraField>, active: Int, on: Boolean, select: (Int) -> Unit, write: (CameraField, Boolean, (Float) -> Float) -> Unit,
+    note: @Composable (CameraField) -> String? = { null },
 ) {
     rows.forEachIndexed { i, f ->
         val v = layer.number(f)
@@ -296,7 +362,7 @@ private fun NumberRow(
 }
 
 @Composable
-private fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, on: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().height(RowHeight).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
         PanelSwitch(on, onChange = onChange)

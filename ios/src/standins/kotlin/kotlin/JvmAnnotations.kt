@@ -45,11 +45,3 @@ val kotlinx.coroutines.Dispatchers.IO: kotlinx.coroutines.CoroutineDispatcher
 typealias Class<T> = JavaClass<T>
 
 val <T : Any> KClass<T>.java: JavaClass<T> get() = JavaClass(this)
-
-inline fun <T : org.jetbrains.skia.impl.Managed, R> T.use(block: (T) -> R): R {
-    try {
-        return block(this)
-    } finally {
-        close()
-    }
-}

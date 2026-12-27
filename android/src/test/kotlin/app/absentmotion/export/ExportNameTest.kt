@@ -21,6 +21,11 @@ class ExportNameTest {
         assertTrue(values.all { it.matches(Regex("[1-9][0-9]{15}")) && it.toLong() > 100_000_000L })
     }
 
+    @Test fun aMarkedStartKeepsItsFrame() {
+        val name = ExportName("My project").apply { rangeOn = true; rangeStart = "8.033"; rangeEnd = "9" }
+        assertEquals(8033 to 9000, name.range(10_000))
+    }
+
     @Test fun randomNamesApplyOnlyToImagesAndVideos() {
         val name = ExportName("My project").apply { random = true }
         for (kind in listOf(ExportKind.Frame, ExportKind.FrameAs, ExportKind.Gif, ExportKind.Sequence)) {

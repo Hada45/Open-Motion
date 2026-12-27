@@ -19,12 +19,12 @@ fun <T> MutableList<T>.replaceAll(transform: (T) -> T) {
     for (i in indices) this[i] = transform(this[i])
 }
 
-fun <T : Comparable<T>> sortedSetOf(vararg elements: T): MutableSet<T> = elements.sorted().toCollection(LinkedHashSet())
+fun <T : Comparable<T>> sortedSetOf(vararg elements: T): MutableSet<T> = elements.toCollection(java.util.Collections.newSetFromMap(java.util.TreeMap<T, Boolean>()))
 fun <K : Comparable<K>, V> sortedMapOf(vararg pairs: Pair<K, V>): java.util.TreeMap<K, V> = java.util.TreeMap<K, V>().apply { pairs.forEach { put(it.first, it.second) } }
 fun <K : Comparable<K>, V> Map<out K, V>.toSortedMap(): java.util.TreeMap<K, V> = java.util.TreeMap<K, V>().also { m -> forEach { (k, v) -> m[k] = v } }
 fun <K, V> Map<out K, V>.toSortedMap(comparator: Comparator<in K>): java.util.TreeMap<K, V> = java.util.TreeMap<K, V>(comparator).also { m -> forEach { (k, v) -> m[k] = v } }
 
-fun <T : Comparable<T>> Iterable<T>.toSortedSet(): MutableSet<T> = sorted().toCollection(LinkedHashSet())
+fun <T : Comparable<T>> Iterable<T>.toSortedSet(): MutableSet<T> = toCollection(java.util.Collections.newSetFromMap(java.util.TreeMap<T, Boolean>()))
 
 private inline fun search(size: Int, from: Int, to: Int, compare: (Int) -> Int): Int {
     var low = from

@@ -3,18 +3,32 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 60;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A10000000000000000000001 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* App.swift */; };
-		A10000000000000000000008 /* Native.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000008 /* Native.swift */; };
 		A10000000000000000000003 /* AmApp.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* AmApp.framework */; };
 		A10000000000000000000004 /* AmEngine.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AmEngine.framework */; };
 		A10000000000000000000005 /* AmApp.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* AmApp.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000006 /* AmEngine.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = A20000000000000000000004 /* AmEngine.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
-		A10000000000000000000007 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000006 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B10000000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = AbsentMotion;
+		};
+		B20000000000000000000007 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A60000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A50000000000000000000001;
+			remoteInfo = AbsentMotion;
+		};
+/* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
 		A30000000000000000000001 /* Embed Frameworks */ = {
@@ -32,14 +46,44 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A20000000000000000000001 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
-		A20000000000000000000008 /* Native.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Native.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* AmApp.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = AmApp.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000004 /* AmEngine.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = AmEngine.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000005 /* AbsentMotion.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AbsentMotion.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A20000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A20000000000000000000009 /* AbsentMotion.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = AbsentMotion.xcconfig; sourceTree = "<group>"; };
+		B10000000000000000000006 /* AbsentMotionTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AbsentMotionTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B20000000000000000000006 /* AbsentMotionUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AbsentMotionUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		A90000000000000000000001 /* Exceptions for "AbsentMotion" folder in "AbsentMotion" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = A50000000000000000000001 /* AbsentMotion */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		A40000000000000000000002 /* AbsentMotion */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				A90000000000000000000001 /* Exceptions for "AbsentMotion" folder in "AbsentMotion" target */,
+			);
+			path = AbsentMotion;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000005 /* Tests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		B20000000000000000000005 /* UITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = UITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		A30000000000000000000002 /* Frameworks */ = {
@@ -59,19 +103,11 @@
 			children = (
 				A20000000000000000000009 /* AbsentMotion.xcconfig */,
 				A40000000000000000000002 /* AbsentMotion */,
+				B10000000000000000000005 /* Tests */,
+				B20000000000000000000005 /* UITests */,
 				A40000000000000000000003 /* Frameworks */,
 				A40000000000000000000004 /* Products */,
 			);
-			sourceTree = "<group>";
-		};
-		A40000000000000000000002 /* AbsentMotion */ = {
-			isa = PBXGroup;
-			children = (
-				A20000000000000000000001 /* App.swift */,
-				A20000000000000000000008 /* Native.swift */,
-				A20000000000000000000006 /* Assets.xcassets */,
-			);
-			path = AbsentMotion;
 			sourceTree = "<group>";
 		};
 		A40000000000000000000003 /* Frameworks */ = {
@@ -87,6 +123,8 @@
 			isa = PBXGroup;
 			children = (
 				A20000000000000000000005 /* AbsentMotion.app */,
+				B10000000000000000000006 /* AbsentMotionTests.xctest */,
+				B20000000000000000000006 /* AbsentMotionUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -108,10 +146,51 @@
 			);
 			dependencies = (
 			);
+			fileSystemSynchronizedGroups = (
+				A40000000000000000000002 /* AbsentMotion */,
+			);
 			name = AbsentMotion;
 			productName = AbsentMotion;
 			productReference = A20000000000000000000005 /* AbsentMotion.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B10000000000000000000001 /* AbsentMotionTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10000000000000000000002 /* Build configuration list for PBXNativeTarget "AbsentMotionTests" */;
+			buildPhases = (
+				B10000000000000000000003 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B10000000000000000000004 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B10000000000000000000005 /* Tests */,
+			);
+			name = AbsentMotionTests;
+			productName = AbsentMotionTests;
+			productReference = B10000000000000000000006 /* AbsentMotionTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		B20000000000000000000001 /* AbsentMotionUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B20000000000000000000002 /* Build configuration list for PBXNativeTarget "AbsentMotionUITests" */;
+			buildPhases = (
+				B20000000000000000000003 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				B20000000000000000000004 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				B20000000000000000000005 /* UITests */,
+			);
+			name = AbsentMotionUITests;
+			productName = AbsentMotionUITests;
+			productReference = B20000000000000000000006 /* AbsentMotionUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
 
@@ -122,6 +201,14 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 2700;
 				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					B10000000000000000000001 = {
+						TestTargetID = A50000000000000000000001;
+					};
+					B20000000000000000000001 = {
+						TestTargetID = A50000000000000000000001;
+					};
+				};
 			};
 			buildConfigurationList = A70000000000000000000001 /* Build configuration list for PBXProject "AbsentMotion" */;
 			developmentRegion = en;
@@ -136,6 +223,8 @@
 			projectRoot = "";
 			targets = (
 				A50000000000000000000001 /* AbsentMotion */,
+				B10000000000000000000001 /* AbsentMotionTests */,
+				B20000000000000000000001 /* AbsentMotionUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -145,7 +234,6 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000007 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -165,7 +253,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\nKOTLIN_TARGET=iosSimulatorArm64\n[ \"$PLATFORM_NAME\" = iphoneos ] && KOTLIN_TARGET=iosArm64\nKOTLIN_CONFIG=debug\n[ \"$CONFIGURATION\" = Release ] && KOTLIN_CONFIG=release\nditto \"${AM_NATIVE_OUT:-$SRCROOT/../build/native}/$PLATFORM_NAME/AmEngine.framework\" \"$BUILT_PRODUCTS_DIR/AmEngine.framework\"\nditto \"$SRCROOT/../build/bin/$KOTLIN_TARGET/${KOTLIN_CONFIG}Framework/AmApp.framework\" \"$BUILT_PRODUCTS_DIR/AmApp.framework\"\nRES=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nrm -rf \"$RES/samples\"\nrsync -a --delete \"$SRCROOT/../../shared/assets/\" \"$RES/assets/\"\nrsync -a \"$SRCROOT/../../android/src/foss/assets/absent_bg.abg\" \"$RES/assets/\"\nif [ -n \"${AM_TEST_MODELS:-}\" ]; then mkdir -p \"$RES/assets/ai-bundled/mobilesam-1\"; rsync -a --include='*.param' --include='*.bin' --exclude='*' \"$AM_TEST_MODELS/\" \"$RES/assets/ai-bundled/mobilesam-1/\"; fi\nrsync -a --include='values*/' --include='strings.xml' --exclude='*' \"$SRCROOT/../../shared/res/\" \"$RES/res/\"\nif [ \"$CONFIGURATION\" != Release ]; then mkdir -p \"$RES/samples/scenes\" \"$RES/samples/media\"; rsync -a \"$SRCROOT/../../testdata/scenes/\"*.xml \"$RES/samples/scenes/\"; rsync -a \"$SRCROOT/../../testdata/media/\" \"$RES/samples/media/\"; fi\n";
+			shellScript = "set -eu\nKOTLIN_TARGET=iosSimulatorArm64\n[ \"$PLATFORM_NAME\" = iphoneos ] && KOTLIN_TARGET=iosArm64\nKOTLIN_CONFIG=debug\n[ \"$CONFIGURATION\" = Release ] && KOTLIN_CONFIG=release\nditto \"${AM_NATIVE_OUT:-$SRCROOT/../build/native}/$PLATFORM_NAME/AmEngine.framework\" \"$BUILT_PRODUCTS_DIR/AmEngine.framework\"\nditto \"$SRCROOT/../build/bin/$KOTLIN_TARGET/${KOTLIN_CONFIG}Framework/AmApp.framework\" \"$BUILT_PRODUCTS_DIR/AmApp.framework\"\nRES=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\nsh \"$SRCROOT/../python.sh\" \"$PLATFORM_NAME\" \"$RES\"\nrm -rf \"$RES/samples\"\nrsync -a --delete \"$SRCROOT/../../shared/assets/\" \"$RES/assets/\"\nrsync -a \"$SRCROOT/../../android/src/foss/assets/absent_bg.abg\" \"$RES/assets/\"\nif [ -n \"${AM_TEST_MODELS:-}\" ]; then mkdir -p \"$RES/assets/ai-bundled/mobilesam-1\"; rsync -a --include='*.param' --include='*.bin' --exclude='*' \"$AM_TEST_MODELS/\" \"$RES/assets/ai-bundled/mobilesam-1/\"; fi\nrsync -a --include='values*/' --include='strings.xml' --exclude='*' \"$SRCROOT/../../shared/res/\" \"$RES/res/\"\nif [ \"$CONFIGURATION\" != Release ]; then mkdir -p \"$RES/samples/scenes\" \"$RES/samples/media\"; rsync -a \"$SRCROOT/../../testdata/scenes/\"*.xml \"$RES/samples/scenes/\"; rsync -a \"$SRCROOT/../../testdata/media/\" \"$RES/samples/media/\"; fi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -174,12 +262,37 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A10000000000000000000001 /* App.swift in Sources */,
-				A10000000000000000000008 /* Native.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B10000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B20000000000000000000003 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B10000000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001 /* AbsentMotion */;
+			targetProxy = B10000000000000000000007 /* PBXContainerItemProxy */;
+		};
+		B20000000000000000000004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A50000000000000000000001 /* AbsentMotion */;
+			targetProxy = B20000000000000000000007 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		A80000000000000000000001 /* Debug */ = {
@@ -225,7 +338,6 @@
 				INFOPLIST_FILE = AbsentMotion/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AbsentMotion;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
@@ -251,13 +363,82 @@
 				INFOPLIST_FILE = AbsentMotion/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = AbsentMotion;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = NO;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
 				MARKETING_VERSION = 5.6.0;
 				PRODUCT_BUNDLE_IDENTIFIER = app.absentmotion.ios;
 				PRODUCT_NAME = AbsentMotion;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B10000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A20000000000000000000009 /* AbsentMotion.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AbsentMotion.app/AbsentMotion";
+				CURRENT_PROJECT_VERSION = 1;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.absentmotion.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B10000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A20000000000000000000009 /* AbsentMotion.xcconfig */;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AbsentMotion.app/AbsentMotion";
+				CURRENT_PROJECT_VERSION = 1;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.absentmotion.ios.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B20000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A20000000000000000000009 /* AbsentMotion.xcconfig */;
+			buildSettings = {
+				TEST_TARGET_NAME = AbsentMotion;
+				CURRENT_PROJECT_VERSION = 1;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.absentmotion.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B20000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = A20000000000000000000009 /* AbsentMotion.xcconfig */;
+			buildSettings = {
+				TEST_TARGET_NAME = AbsentMotion;
+				CURRENT_PROJECT_VERSION = 1;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				FRAMEWORK_SEARCH_PATHS = "$(inherited) $(BUILT_PRODUCTS_DIR)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = app.absentmotion.ios.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -281,6 +462,24 @@
 			buildConfigurations = (
 				A80000000000000000000003 /* Debug */,
 				A80000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10000000000000000000002 /* Build configuration list for PBXNativeTarget "AbsentMotionTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000000000000000000008 /* Debug */,
+				B10000000000000000000009 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B20000000000000000000002 /* Build configuration list for PBXNativeTarget "AbsentMotionUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000000000000000000008 /* Debug */,
+				B20000000000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

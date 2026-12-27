@@ -9,7 +9,7 @@ import java.io.File
 import java.net.URI
 import java.net.URLDecoder
 
-internal fun sweepStorage(files: File, shared: List<File>, now: Long = System.currentTimeMillis()): Int {
+internal fun sweepStorage(files: File, shared: List<File>, now: Long = System.currentTimeMillis(), keepMedia: Boolean = false): Int {
     fun old(f: File) = f.walkTopDown().all { now - it.lastModified() > StaleTempMs }
     val projects = File(files, "projects")
     val versionsRoot = File(projects, "versions")
@@ -17,12 +17,12 @@ internal fun sweepStorage(files: File, shared: List<File>, now: Long = System.cu
     var removed = 0
     for (dir in versionsRoot.listFiles { f -> f.isDirectory && safeSegment(f.name) }.orEmpty()) {
         if (File(projects, "${dir.name}.xml").exists()) versions.prune(dir.name)
-        else if (old(dir) && dir.deleteRecursively()) removed++
+        else if (!keepMedia && old(dir) && dir.deleteRecursively()) removed++
     }
     for (dir in File(files, "templates").listFiles { f -> f.isDirectory }.orEmpty()) {
         if (!File(dir, "scene.xml").exists() && old(dir) && dir.deleteRecursively()) removed++
     }
-    val owners = File(files, "media").listFiles { f -> f.isDirectory && !File(f, ImportMarker).exists() }.orEmpty().toList() +
+    val owners = if (keepMedia) emptyList() else File(files, "media").listFiles { f -> f.isDirectory && !File(f, ImportMarker).exists() }.orEmpty().toList() +
         File(files, "templates").listFiles { f -> f.isDirectory }.orEmpty().map { File(it, "media") }.filter { it.isDirectory }
     val candidates = (owners.flatMap { it.listFiles().orEmpty().toList() } + shared.flatMap { it.listFiles { f -> f.isFile }.orEmpty().toList() })
         .filter(::old).toMutableList()
@@ -37,6 +37,7 @@ internal fun sweepStorage(files: File, shared: List<File>, now: Long = System.cu
     app.absentmotion.editor.clipboardUris().forEach(::keep)
     val texts = projects.listFiles { f -> f.extension == "xml" }.orEmpty().asSequence() +
         versionsRoot.listFiles { f -> f.isDirectory }.orEmpty().asSequence().flatMap { it.listFiles { f -> f.extension == "xml" || f.extension == "damaged" }.orEmpty().asSequence() } +
+        File(files, "trash").listFiles { f -> f.isDirectory }.orEmpty().asSequence().flatMap { File(it, "projects").walk().filter { f -> f.isFile && (f.extension == "xml" || f.extension == "damaged") } } +
         File(files, "recovery").listFiles { f -> f.extension == "xml" }.orEmpty().asSequence() +
         File(files, "templates").listFiles { f -> f.isDirectory }.orEmpty().asSequence().map { File(it, "scene.xml") }.filter { it.isFile } +
         File(files, "presets").listFiles { f -> f.extension == "xml" }.orEmpty().asSequence()
@@ -60,14 +61,14 @@ internal fun sweepStorage(files: File, shared: List<File>, now: Long = System.cu
     return removed
 }
 
-suspend fun sweepStorageDaily(context: Context) = withContext(Dispatchers.IO) {
+suspend fun sweepStorageDaily(context: Context, keepMedia: Boolean = false) = withContext(Dispatchers.IO) {
     val stamp = File(context.noBackupFilesDir, "storage-sweep")
     val now = System.currentTimeMillis()
     if (now - stamp.lastModified() in 0 until StaleTempMs) return@withContext
     runCatching { stamp.writeText("") }
     val external = context.getExternalFilesDir(null)
     runCatching { external?.resolve("compress")?.listFiles()?.filter { now - it.lastModified() > StaleTempMs }?.forEach { it.deleteRecursively() } }
-    runCatching { sweepStorage(context.filesDir, listOfNotNull(external?.resolve("ai"), external?.resolve("gif")), now) }
+    runCatching { sweepStorage(context.filesDir, listOfNotNull(external?.resolve("ai"), external?.resolve("gif")), now, keepMedia) }
         .onSuccess { Log.i("AMStore", "storage clean-up removed $it unused files") }
         .onFailure { Log.w("AMStore", "storage clean-up failed", it) }
 }

@@ -65,7 +65,7 @@ class DeskModelEffectTest {
                     </shape></scene>""")
                 engine.setScene(s)
                 engine.awaitMedia()
-                val preview = checkNotNull(engine.capturePreviewFrame(s, 0, s.width, s.height, false) { true })
+                val preview = kotlinx.coroutines.withTimeout(30_000) { var frame: ByteArray? = null; while (frame == null) { frame = engine.capturePreviewFrame(s, 0, s.width, s.height, false) { true }; if (frame == null) kotlinx.coroutines.delay(50) }; frame }
                 val export = checkNotNull(engine.exportSession(s.toXml()) { still(0, s.width, s.height) })
                 for ((view, pixels) in listOf("preview" to preview, "export" to export)) {
                     fun grey(x: Int, y: Int) = pixels[(y * s.width + x) * 4].toInt() and 255

@@ -73,6 +73,65 @@ class DeskEngineFeaturesTest {
         } finally { engine.close() }
     }
 
+    private fun movingBox(name: String, frames: Int, box: (Int) -> Int?): String {
+        val folder = out.resolve(name).also { it.deleteRecursively(); it.mkdirs() }
+        for (k in 0 until frames) {
+            val image = BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until 180) for (x in 0 until 320) image.setRGB(x, y, if (box(k) == null) 0xe0c040 + (x / 20 + y / 20) % 2 * 0x100030 else 0x102030 + (x / 9 * 7 + y / 11 * 13) % 5 * 0x060606)
+            box(k)?.let { left -> for (y in 70 until 110) for (x in left until left + 40) image.setRGB(x, y, if ((x - left) / 8 % 2 == 0) 0xffffff else 0xd0d0d0) }
+            ImageIO.write(image, "png", folder.resolve("%02d.png".format(k)))
+        }
+        val video = out.resolve("$name.mp4")
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-framerate", "10", "-i", folder.resolve("%02d.png").path,
+            "-c:v", "libx264", "-crf", "6", "-pix_fmt", "yuv420p", video.path).start()
+        assertEquals(0, process.waitFor())
+        val uri = Uri.fromFile(video).toString()
+        val length = frames * 100
+        return """<scene title="x" width="320" height="180" totalTime="${length * 4}" fps="40" bgcolor="#ff000000"><media uri="$uri" type="video/mp4" width="320" height="180" duration="${length * 1000}" fps="10"/><shape id="1" startTime="0" endTime="${length * 4}" fillType="media" fillVideo="$uri" outTime="$length" speed="0.25" mediaFillMode="stretch" s=".rect"><transform><location value="160,90,0"/></transform><property name="size" type="vec2" value="160,90"/></shape></scene>"""
+    }
+
+    private val slow = Smoothing(FrameInterpolation.Flow, slow = true)
+
+    @Test fun quickSlowMotionMovesTheBoxInsteadOfMixingTwoPictures() = runBlocking {
+        val xml = movingBox("box", 5) { 60 + it * 32 }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            for (step in listOf(5, 6, 7, 9, 10, 11)) {
+                val pixels = engine.exportSession(xml, slow, 40) { still(step * 100, 320, 180) }!!
+                fun light(x: Int) = pixels[(90 * 320 + x) * 4 + 1].toInt() and 255
+                val left = 60 + step * 8
+                assertTrue("step $step: the box is drawn at $left", (left + 4 until left + 36).all { light(it) > 180 })
+                assertTrue("step $step: nothing is left beside it", ((0 until left - 4) + (left + 44 until 320)).count { light(it) >= 90 } <= 3)
+            }
+        } finally { engine.close() }
+    }
+
+    @Test fun quickSlowMotionShowsNoPictureBetweenTwoShots() = runBlocking {
+        val xml = movingBox("cut", 4) { if (it < 2) 60 + it * 32 else null }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            val (before, first, second, third, after) = engine.exportSession(xml, slow, 40) { listOf(400, 500, 600, 700, 800).map { still(it, 320, 180)!! } }
+            assertTrue("the first quarter still shows the old shot", first.contentEquals(before))
+            assertTrue("from the middle on the new shot is shown", second.contentEquals(after) && third.contentEquals(after))
+            assertTrue(!before.contentEquals(after))
+        } finally { engine.close() }
+    }
+
+    @Test fun picturesOfOnePairAreTheSameInAnyOrder() = runBlocking {
+        val xml = movingBox("order", 4) { 40 + it * 24 }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            for (setting in listOf(slow, Smoothing(FrameInterpolation.Flow), slow.copy(blur = MotionBlur.High))) {
+                val times = listOf(100, 200, 300, 500, 600)
+                val together = engine.exportSession(xml, setting, 40) { times.map { still(it, 320, 180)!! } }
+                for ((k, time) in times.withIndex()) {
+                    val alone = engine.exportSession(xml, setting, 40) { still(time, 320, 180) }!!
+                    assertTrue("$setting at $time", alone.contentEquals(together[k]))
+                }
+            }
+        } finally { engine.close() }
+    }
+
     @Test fun fastMotionBlurIsOneSmoothStreak() = runBlocking {
         val xml = """<scene title="mb" width="640" height="120" totalTime="1000" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" mediaFillMode="fill" s=".rect"><transform><location><kf t="0" v="-300,60,0"/><kf t="1" v="7000,60,0"/></location></transform><fillColor value="#ffffffff"/><property name="size" type="vec2" value="20,40"/><effect id="absent.motionblur" hidden="false"/></shape></scene>"""
         val engine = EngineThread(0xff000000.toInt(), context)
@@ -210,7 +269,7 @@ class DeskEngineFeaturesTest {
             "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", video.path).start()
         assertEquals(0, process.waitFor())
         FrameReader(context, Uri.fromFile(video).toString()).use { reader ->
-            MotionTracker(listOf(Pt(48f, 48f))).use { tracker ->
+            MotionTracker(listOf(Pt(48f, 48f)), MotionTracker.model(context)).use { tracker ->
                 var end: TrackResult? = null
                 assertEquals(5, reader.read(reader.timestamps.toList()) { _, frame -> end = tracker.track(frame.luma(1)) })
                 assertTrue(end != null && !end!!.lost)

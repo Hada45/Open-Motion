@@ -4,7 +4,7 @@ import java.io.File
 
 class FontStyle(val weight: Int = 400, val slant: Int = 0)
 
-class Font private constructor(val file: File?, val ttcIndex: Int, val style: FontStyle) {
+@kotlin.native.ObjCName("DroidFont") class Font private constructor(val file: File?, val ttcIndex: Int, val style: FontStyle) {
     val localeList: android.os.LocaleList get() = android.os.LocaleList.getEmptyLocaleList()
     class Builder(private val file: File) {
         private var index = 0

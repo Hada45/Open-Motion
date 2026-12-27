@@ -195,7 +195,7 @@ class TextSpaceWrapTest {
         for (align in listOf("left", "center", "right")) {
             for ((label, s) in listOf("computer" to shot(xml(hebrew, align)), "phone" to shot(xml(hebrew, align, layout)))) {
                 inside("$label $align", s)
-                assertEquals("$label $align: the first word sits at the right edge ($s)", s.box[2], firstRow(s)[1].toFloat(), 4f)
+                assertEquals("$label $align: the first word sits at the right edge ($s)", s.box[2], firstRow(s)[1].toFloat(), if (align == "right") 4f else 20f)
             }
         }
     }

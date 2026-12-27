@@ -34,8 +34,10 @@ class AiModelsTest {
         }
         val rife = listOf(AiModel.SmoothLow, AiModel.SmoothMedium, AiModel.SmoothHigh)
         assertTrue(rife.all { m -> m.files.all { "/13338e38debe2e400b3eeecf6792312d01a692f9/models/${m.folder}/" in it.url } })
-        assertTrue((AiModel.entries - rife.toSet() - setOf(AiModel.Cutout, AiModel.CutoutSmall, AiModel.DetailMax, AiModel.CartoonMax, AiModel.Noise, AiModel.RemoveLight, AiModel.RemoveStrong, AiModel.SplitParts)).all { m -> m.files.all { it.url == MODEL_RELEASE + it.name } })
+        assertTrue((AiModel.entries - rife.toSet() - setOf(AiModel.Cutout, AiModel.CutoutSmall, AiModel.DetailMax, AiModel.CartoonMax, AiModel.Noise, AiModel.RemoveLight, AiModel.RemoveStrong, AiModel.SplitParts, AiModel.SoundSplit, AiModel.Depth)).all { m -> m.files.all { it.url == MODEL_RELEASE + it.name } })
         assertTrue(AiModel.SplitParts.files.all { it.url == MODEL_RELEASE_8 + it.name })
+        assertTrue(listOf(AiModel.SoundSplit, AiModel.Depth).all { model -> model.files.all { it.url == MODEL_RELEASE_10 + it.name } })
+        assertTrue(MODEL_RELEASE_10.endsWith("/releases/download/ai-models-10/"))
         assertTrue(MODEL_RELEASE_8.endsWith("/releases/download/ai-models-8/"))
         assertEquals(24_606_397L, AiModel.SplitParts.bytes)
         assertTrue(listOf(AiModel.DetailMax, AiModel.CartoonMax).all { model -> model.files.all { it.url == MODEL_RELEASE_5 + it.name } })

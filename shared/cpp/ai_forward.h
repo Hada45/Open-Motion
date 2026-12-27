@@ -2,15 +2,17 @@
 
 #include <jni.h>
 
+#include <cstdint>
 #include <cstring>
 #include <vector>
 
+#include "ai_fit.h"
 #include "net.h"
 
 namespace aiforward {
 
 inline ncnn::Mat make(int w, int h, int c) {
-    if (c > 1) return ncnn::Mat(w, h, c);
+    if (c > 1 || c == -1) return ncnn::Mat(w, h, c == -1 ? 1 : c);
     if (h > 1) return ncnn::Mat(w, h);
     return ncnn::Mat(w);
 }
@@ -29,11 +31,11 @@ jint run(JNIEnv *env, Model *m, jfloatArray input, jintArray shapes, jfloatArray
     size_t at = 0;
     const size_t available = static_cast<size_t>(env->GetArrayLength(input));
     for (jsize i = 0; i < count; i++) {
-        const int w = dims[i * 3], h = dims[i * 3 + 1], c = dims[i * 3 + 2];
+        const int w = dims[i * 3], h = dims[i * 3 + 1], shape = dims[i * 3 + 2], c = shape == -1 ? 1 : shape;
         if (w <= 0 || h <= 0 || c <= 0) return -1;
         const size_t plane = static_cast<size_t>(w) * h;
         if (at + plane * c > available) return -1;
-        ncnn::Mat mat = make(w, h, c);
+        ncnn::Mat mat = make(w, h, shape);
         if (mat.empty()) return -2;
         for (int k = 0; k < c; k++) env->GetFloatArrayRegion(input, static_cast<jsize>(at + plane * k), static_cast<jsize>(plane), mat.channel(k));
         at += plane * c;
@@ -44,11 +46,22 @@ jint run(JNIEnv *env, Model *m, jfloatArray input, jintArray shapes, jfloatArray
     {
         ncnn::Extractor ex = m->extractor();
         for (jsize i = 0; i < count && code == 0; i++) code = ex.input(inNames[static_cast<size_t>(i)], mats[static_cast<size_t>(i)]);
+        if (code == 0 && m->checked) code = walk(m->net, ex, m->cancel);
         for (size_t o = 0; o < outNames.size() && code == 0; o++) code = ex.extract(outNames[o], outs[o]);
     }
     if (m->cancel) return 1;
     if (code != 0) return -1;
     const size_t room = static_cast<size_t>(env->GetArrayLength(output));
+    size_t need = 0;
+    for (const ncnn::Mat &x : outs) {
+        if (x.empty() || x.w <= 0) return -1;
+        need += static_cast<size_t>(x.w) * (x.dims >= 2 ? x.h : 1) * (x.dims == 4 ? x.d : 1) * (x.dims >= 3 ? x.c : 1);
+    }
+    if (need > room) {
+        const jint wanted = need > INT32_MAX ? INT32_MAX : static_cast<jint>(need);
+        env->SetIntArrayRegion(outShapes, 0, 1, &wanted);
+        return -2;
+    }
     std::vector<jint> shape(outs.size() * 3);
     size_t put = 0;
     for (size_t o = 0; o < outs.size(); o++) {

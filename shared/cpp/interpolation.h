@@ -1,5 +1,8 @@
 #pragma once
 
+#include <functional>
+#include <vector>
+
 #include "engine.h"
 #include "include/core/SkImage.h"
 
@@ -36,5 +39,16 @@ sk_sp<SkImage> SynthesizeFrame(const GpuContext& context, const sk_sp<SkImage>& 
 
 sk_sp<SkImage> MotionBlur(const GpuContext& context, const sk_sp<SkImage>& image,
                           const sk_sp<SkImage>& flow, float t, float length, int divisor);
+
+struct Motion {
+    sk_sp<SkImage> flow, look, cut, cells, cover;
+    int divisor = 1;
+};
+
+bool FindMotion(const GpuContext& context, const sk_sp<SkImage>& a, const sk_sp<SkImage>& b, Motion* motion, FlowStats* stats);
+
+sk_sp<SkImage> MoveFrame(const GpuContext& context, const sk_sp<SkImage>& a, const sk_sp<SkImage>& b, const Motion& motion, float t, double* ms);
+
+int MotionWorks(const GpuContext& context, const std::function<bool(const sk_sp<SkImage>&, std::vector<uint8_t>*)>& read);
 
 }

@@ -90,7 +90,7 @@ struct WasmInstance {
     uint8_t* ltypes;
     uint32_t nlocals;
     uint64_t code_bytes, total_locals;
-    uint32_t n_loop, n_call, n_call_indirect, n_grow, n_bulk;
+    uint32_t n_loop, n_call, n_call_indirect, n_grow, n_bulk, toil;
     ToolWasmLimits limits;
     int64_t* fuel;
     int64_t own_fuel;
@@ -574,7 +574,14 @@ static void emit(M* m, uint32_t w) {
 
 static Ctrl* top(M* m) { return &m->ctrls[m->nctrls - 1]; }
 
+static void toil(M* m, uint32_t n) {
+    if ((m->toil += n) < 1u << 20) return;
+    m->toil = 0;
+    if (m->limits.stopped && m->limits.stopped(m->limits.opaque)) fail(m, "stopped");
+}
+
 static void push(M* m, uint8_t t) {
+    toil(m, 1);
     RESERVE(m, m->vals, m->capvals, (uint64_t)m->nvals + 1, MAX_CODE, "function too large");
     m->vals[m->nvals++] = t;
     if (m->nvals > m->maxh) m->maxh = m->nvals;
@@ -582,6 +589,7 @@ static void push(M* m, uint8_t t) {
 
 static uint8_t pop(M* m) {
     Ctrl* c = top(m);
+    toil(m, 1);
     if (m->nvals == c->height) {
         if (c->unreachable) return 0;
         fail(m, "type mismatch");
@@ -864,6 +872,7 @@ static void op(M* m, Rd* r, const Type* ft) {
         for (k = 0; k <= n; k++) {
             uint32_t ln;
             c = label(m, rd_u32(m, r), &lt, &ln);
+            toil(m, ln);
             if (arity == NONE) arity = ln;
             else if (ln != arity) fail(m, "type mismatch");
             for (i = 0; i < ln; i++) {

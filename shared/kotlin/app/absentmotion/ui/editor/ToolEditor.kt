@@ -119,12 +119,19 @@ internal fun ToolTicks(state: EditorState) {
 }
 
 @Composable
-internal fun ToolBadges() {
+internal fun rememberToolBadges(): List<String> {
     val badges = ToolEffects.badges
-    if (badges.isEmpty()) return
+    if (badges.isEmpty()) return emptyList()
     val tools = app.absentmotion.ui.home.rememberUserTools().filter { it.usable && it.manifest.badge }.map { it.key }.toSet()
+    return badges.filterKeys { it in tools }.values.take(2)
+}
+
+@Composable
+internal fun ToolBadges() {
+    val badges = rememberToolBadges()
+    if (badges.isEmpty()) return
     Row(Modifier.padding(horizontal = 4.dp)) {
-        badges.filterKeys { it in tools }.values.take(2).forEach { text ->
+        badges.forEach { text ->
             Text(text, Modifier.padding(horizontal = 2.dp).clip(RoundedCornerShape(6.dp)).background(Am.Field).padding(horizontal = 6.dp, vertical = 3.dp),
                 color = Am.OnDark, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }

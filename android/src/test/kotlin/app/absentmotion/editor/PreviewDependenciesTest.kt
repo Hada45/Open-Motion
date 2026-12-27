@@ -70,6 +70,18 @@ class PreviewDependenciesTest {
         assertTrue(previewDirtyRanges(along(a), along(bent)).any { 150 in it })
     }
 
+    @Test fun textThatBouncesOffAShapeFollowsItsEdits() {
+        fun fall(shape: String, text: String) = Scene(XmlNode.parse("<scene width=\"100\" height=\"100\" fps=\"30\" totalTime=\"5999\">" +
+            "<shape id=\"1\" startTime=\"0\" endTime=\"1999\">$shape</shape>" +
+            "<text id=\"2\" startTime=\"0\" endTime=\"5999\"><effect id=\"absent.textphysics\">$text</effect></text></scene>"))
+        val moved = "<transform><location value=\"50,50,0\"/></transform>"
+        val aimed = "<property name=\"colliderLayer\" type=\"layer\" value=\"1\"/>"
+        val collider = "<effect id=\"absent.collider2d\"/>"
+        assertFalse(previewDirtyRanges(fall("", ""), fall(moved, "")).any { 150 in it })
+        assertTrue(previewDirtyRanges(fall("", aimed), fall(moved, aimed)).any { 150 in it })
+        assertTrue(previewDirtyRanges(fall(collider, ""), fall(moved + collider, "")).any { 150 in it })
+    }
+
     @Test fun anEffectOnlyDirtiesItsOwnLayerButLinksParentsAndPathsReachTheirUsers() {
         val temporal = scene(first = "<effect id=\"absent.echo\"/>")
         val echoed = previewDirtyRanges(temporal, scene(first = "<effect id=\"absent.echo\"/>", second = "<fillColor value=\"#ff00ff00\"/>"))

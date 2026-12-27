@@ -105,6 +105,7 @@ import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -114,7 +115,7 @@ import kotlinx.coroutines.withContext
 import java.net.URI
 import kotlin.math.roundToInt
 
-private enum class LinkDialogStep { Input, Running, Done, Failed }
+internal enum class LinkDialogStep { Input, Running, Done, Failed }
 
 private fun qrPictureName(context: Context, uri: Uri): String =
     runCatching { context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
@@ -130,98 +131,175 @@ internal fun linkSceneDetails(scene: Scene, fileSize: Long = 0L, author: String?
     ).joinToString("  ·  ").ifEmpty { null }
 }
 
-@Suppress("DEPRECATION")
-@Composable
-internal fun ProjectLinkDialog(
-    onDismiss: () -> Unit,
-    initialValue: String = "",
-    onOpen: (String, Boolean) -> Unit = { _, _ -> },
-    httpFor: (URI) -> TrustedHttp = ::projectFileHttp,
-    parseLink: (String) -> URI? = ::projectFileLink,
-    onImport: suspend (Uri, Boolean) -> String?,
+internal class ProjectLinkFlow(
+    private val context: Context,
+    private val scope: CoroutineScope,
+    initialValue: String,
+    private val httpFor: (URI) -> TrustedHttp,
+    private val parseLink: (String) -> URI?,
+    private val onImport: suspend (Uri, Boolean) -> String?,
 ) {
-    val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
-    val scope = rememberCoroutineScope()
-    var step by remember { mutableStateOf(LinkDialogStep.Input) }
-    var value by remember(initialValue) { mutableStateOf(initialValue) }
-    var failure by remember { mutableStateOf<String?>(null) }
-    var active by remember { mutableStateOf<TrustedHttp?>(null) }
-    var importJob by remember { mutableStateOf<Job?>(null) }
-    var scanning by remember { mutableStateOf(false) }
-    var qrLinks by remember { mutableStateOf(emptyList<URI>()) }
-    var ticked by remember { mutableStateOf(emptySet<URI>()) }
-    var failures by remember { mutableStateOf(emptyList<Pair<URI, String>>()) }
+    var step by mutableStateOf(LinkDialogStep.Input)
+    var value by mutableStateOf(initialValue)
+        private set
+    var failure by mutableStateOf<String?>(null)
+    var scanning by mutableStateOf(false)
+        private set
+    var qrLinks by mutableStateOf(emptyList<URI>())
+        private set
+    var ticked by mutableStateOf(emptySet<URI>())
+        private set
+    var failures by mutableStateOf(emptyList<Pair<URI, String>>())
+        private set
+    var progress by mutableFloatStateOf(0f)
+        private set
+    var finishing by mutableStateOf(false)
+        private set
+    var downloadDone by mutableLongStateOf(0L)
+        private set
+    var downloadTotal by mutableLongStateOf(-1L)
+        private set
+    var activeTitle by mutableStateOf("")
+        private set
+    var activeDetail by mutableStateOf<String?>(null)
+        private set
+    var activePicture by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var batchIndex by mutableIntStateOf(0)
+        private set
+    var batchCount by mutableIntStateOf(1)
+        private set
+    var importedId by mutableStateOf<String?>(null)
+        private set
+    var importedIsTemplate by mutableStateOf(false)
+        private set
+    var importedCount by mutableIntStateOf(0)
+        private set
+    var lastImportedTitle by mutableStateOf("")
+        private set
+    var reports by mutableStateOf(emptyList<app.absentmotion.library.ImportReport>())
+        private set
+    var link by mutableStateOf(parseLink(initialValue))
+        private set
+    var preview by mutableStateOf<AlightLinkPreview?>(null)
+        private set
+    var picture by mutableStateOf<ImageBitmap?>(null)
+        private set
+    var lookingUp by mutableStateOf(false)
+        private set
+    val qrPreviews = mutableStateMapOf<URI, Pair<AlightLinkPreview, ImageBitmap?>>()
+    private var importJob by mutableStateOf<Job?>(null)
+    private var active: TrustedHttp? = null
+    private var previewHttp: TrustedHttp? = null
+    private var lookup: Job? = null
+    private var qrHttp: TrustedHttp? = null
+    private var qrLookup: Job? = null
+    private var looked: URI? = null
 
-    var progress by remember { mutableFloatStateOf(0f) }
-    var finishing by remember { mutableStateOf(false) }
-    var downloadDone by remember { mutableLongStateOf(0L) }
-    var downloadTotal by remember { mutableLongStateOf(-1L) }
-    var activeTitle by remember { mutableStateOf("") }
-    var activeDetail by remember { mutableStateOf<String?>(null) }
-    var activePicture by remember { mutableStateOf<ImageBitmap?>(null) }
-    var batchIndex by remember { mutableIntStateOf(0) }
-    var batchCount by remember { mutableIntStateOf(1) }
-    var importedId by remember { mutableStateOf<String?>(null) }
-    var importedIsTemplate by remember { mutableStateOf(false) }
-    var importedCount by remember { mutableIntStateOf(0) }
-    var lastImportedTitle by remember { mutableStateOf("") }
+    val busy: Boolean get() = scanning || importJob != null
+    val share: URI? get() = link?.takeIf { isAlightShare(it) && alightPage(alightHttps(it)) }
+    val chosen: List<URI> get() = if (qrLinks.isEmpty()) listOfNotNull(link) else qrLinks.filter { it in ticked }
 
-    val busy = scanning || importJob != null
-    val bodyScroll = rememberScrollState()
-    val link = remember(value) { parseLink(value) }
-    val share = link?.takeIf { isAlightShare(it) && alightPage(alightHttps(it)) }
-    var preview by remember(share) { mutableStateOf<AlightLinkPreview?>(null) }
-    var picture by remember(share) { mutableStateOf<ImageBitmap?>(null) }
-    var lookingUp by remember(share) { mutableStateOf(share != null) }
-    val previewHttp = remember(share) { share?.let { alightPreviewHttp() } }
-    LaunchedEffect(previewHttp) {
-        if (share == null || previewHttp == null) return@LaunchedEffect
-        try {
-            delay(450)
-            val result = runInterruptible(Dispatchers.IO) {
-                val card = alightLinkPreview(share, previewHttp)
-                card to decodeCommunityThumb(card?.thumbnail)
-            }
-            preview = result.first
-            picture = result.second
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-        } finally {
-            lookingUp = false
-        }
-    }
-    DisposableEffect(previewHttp) { onDispose { previewHttp?.abort() } }
-    DisposableEffect(Unit) { onDispose { active?.abort() } }
+    init { look() }
 
-    val qrPreviews = remember(qrLinks) { mutableStateMapOf<URI, Pair<AlightLinkPreview, ImageBitmap?>>() }
-    val qrPreviewHttp = remember(qrLinks) { if (qrLinks.any(::isAlightShare)) alightPreviewHttp() else null }
-    LaunchedEffect(qrPreviewHttp) {
-        if (qrPreviewHttp == null) return@LaunchedEffect
-        for (candidate in qrLinks.filter(::isAlightShare)) {
+    private fun look() {
+        val now = share
+        if (now == looked) return
+        looked = now
+        previewHttp?.abort()
+        lookup?.cancel()
+        preview = null
+        picture = null
+        lookingUp = now != null
+        previewHttp = null
+        lookup = null
+        if (now == null) return
+        val http = alightPreviewHttp()
+        previewHttp = http
+        lookup = scope.launch {
+            val me = coroutineContext[Job]
             try {
+                delay(450)
                 val result = runInterruptible(Dispatchers.IO) {
-                    val card = alightLinkPreview(candidate, qrPreviewHttp) ?: return@runInterruptible null
-                    card to decodeCommunityThumb(card.thumbnail)
+                    val card = alightLinkPreview(now, http)
+                    card to decodeCommunityThumb(card?.thumbnail)
                 }
-                if (result != null) qrPreviews[candidate] = result
+                preview = result.first
+                picture = result.second
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
+            } finally {
+                if (lookup === me) lookingUp = false
             }
         }
     }
-    DisposableEffect(qrPreviewHttp) { onDispose { qrPreviewHttp?.abort() } }
 
-    val edit: (String) -> Unit = {
-        value = it.take(8193)
+    private fun showQr(links: List<URI>) {
+        qrHttp?.abort()
+        qrLookup?.cancel()
+        qrPreviews.clear()
+        qrHttp = null
+        qrLookup = null
+        qrLinks = links
+        if (links.none(::isAlightShare)) return
+        val http = alightPreviewHttp()
+        qrHttp = http
+        qrLookup = scope.launch {
+            for (candidate in links.filter(::isAlightShare)) {
+                try {
+                    val result = runInterruptible(Dispatchers.IO) {
+                        val card = alightLinkPreview(candidate, http) ?: return@runInterruptible null
+                        card to decodeCommunityThumb(card.thumbnail)
+                    }
+                    if (result != null) qrPreviews[candidate] = result
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+    }
+
+    fun dispose() {
+        previewHttp?.abort()
+        qrHttp?.abort()
+        active?.abort()
+    }
+
+    fun edit(text: String) {
+        value = text.take(8193)
+        link = parseLink(value)
         failure = null
-        qrLinks = emptyList()
+        showQr(emptyList())
         ticked = emptySet()
         failures = emptyList()
+        look()
     }
-    val scan: (List<Uri>) -> Unit = { uris ->
+
+    fun paste(clipboardText: String) {
+        val picture = app.absentmotion.platform.clipboardPicture(context)
+        if (picture != null) scan(listOf(picture)) else alightLinkIn(clipboardText)?.let(::edit)
+    }
+
+    fun begin() {
+        ProjectLinkStart.takeText()?.takeIf { it.isNotBlank() }?.let(::edit)
+        ProjectLinkStart.takePictures().takeIf { it.isNotEmpty() }?.let(::scan)
+    }
+
+    fun tick(candidate: URI, checked: Boolean) { ticked = if (checked) ticked + candidate else ticked - candidate }
+
+    fun retry() {
+        failure = null
+        step = LinkDialogStep.Input
+    }
+
+    fun cancel() {
+        active?.abort()
+        importJob?.cancel()
+    }
+
+    fun scan(uris: List<Uri>) {
         if (!scanning && importJob == null && uris.isNotEmpty()) {
             scanning = true
             failure = null
@@ -246,7 +324,7 @@ internal fun ProjectLinkDialog(
                     1 -> edit(candidates.first().toString())
                     else -> {
                         edit("")
-                        qrLinks = candidates
+                        showQr(candidates)
                         ticked = candidates.toSet()
                     }
                 }
@@ -258,17 +336,8 @@ internal fun ProjectLinkDialog(
             }
         }
     }
-    val close: () -> Unit = {
-        active?.abort()
-        importJob?.cancel()
-        onDismiss()
-    }
-    LaunchedEffect(Unit) {
-        ProjectLinkStart.takeText()?.takeIf { it.isNotBlank() }?.let(edit)
-        ProjectLinkStart.takePictures().takeIf { it.isNotEmpty() }?.let(scan)
-    }
-    val chosen = if (qrLinks.isEmpty()) listOfNotNull(link) else qrLinks.filter { it in ticked }
-    val startImport = {
+
+    fun startImport() {
         if (chosen.isNotEmpty() && importJob == null && !scanning) {
             val batch = qrLinks.isNotEmpty()
             val list = chosen
@@ -282,6 +351,7 @@ internal fun ProjectLinkDialog(
             importedIsTemplate = false
             importedCount = 0
             lastImportedTitle = ""
+            reports = emptyList()
             batchCount = list.size
             batchIndex = 0
             step = LinkDialogStep.Running
@@ -309,6 +379,7 @@ internal fun ProjectLinkDialog(
                         val itemOpen = java.util.concurrent.atomic.AtomicBoolean(true)
                         val titleRef = java.util.concurrent.atomic.AtomicReference<String?>(null)
                         val templateRef = java.util.concurrent.atomic.AtomicReference<Boolean?>(null)
+                        val reportRef = java.util.concurrent.atomic.AtomicReference<app.absentmotion.library.ImportReport?>(null)
                         try {
                             val client = httpFor(candidate)
                             http = client
@@ -339,6 +410,7 @@ internal fun ProjectLinkDialog(
                                         if (!itemOpen.get()) return@LinkProgressReporter
                                         update.title?.takeIf { it.isNotBlank() }?.let { titleRef.set(it) }
                                         update.template?.let { templateRef.set(it) }
+                                        update.report?.let { reportRef.set(it) }
                                         scope.launch {
                                             if (!itemOpen.get()) return@launch
                                             update.fraction?.let { bump(0.65f + 0.34f * it.coerceIn(0f, 1f)) }
@@ -362,6 +434,7 @@ internal fun ProjectLinkDialog(
                                     importedCount++
                                     lastImportedTitle = latestTitle
                                     activeTitle = latestTitle
+                                    reportRef.get()?.takeIf { it.sections.isNotEmpty() }?.let { reports = reports + it.copy(community = null) }
                                     if (activePicture == null) {
                                         val thumbFile = withContext(Dispatchers.IO) {
                                             ProjectStore(context).thumbnailFile(resultId).takeIf { it.exists() }
@@ -415,10 +488,32 @@ internal fun ProjectLinkDialog(
             }
         }
     }
+}
 
+@Suppress("DEPRECATION")
+@Composable
+internal fun ProjectLinkDialog(
+    onDismiss: () -> Unit,
+    initialValue: String = "",
+    onOpen: (String, Boolean) -> Unit = { _, _ -> },
+    httpFor: (URI) -> TrustedHttp = ::projectFileHttp,
+    parseLink: (String) -> URI? = ::projectFileLink,
+    onImport: suspend (Uri, Boolean) -> String?,
+) {
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
+    val flow = remember(initialValue) { ProjectLinkFlow(context, scope, initialValue, httpFor, parseLink, onImport) }
+    DisposableEffect(flow) { onDispose { flow.dispose() } }
+    LaunchedEffect(flow) { flow.begin() }
+    val close: () -> Unit = {
+        flow.cancel()
+        onDismiss()
+    }
+    val bodyScroll = rememberScrollState()
     val shape = RoundedCornerShape(16.dp)
     val animatedProgress by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
+        targetValue = flow.progress.coerceIn(0f, 1f),
         animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
         label = "linkImportProgress",
     )
@@ -426,10 +521,10 @@ internal fun ProjectLinkDialog(
 
     AppDialog(
         onDismissRequest = close,
-        modifier = projectQrDropTarget(!busy && step == LinkDialogStep.Input, scan),
-        properties = DialogProperties(dismissOnClickOutside = step != LinkDialogStep.Running),
+        modifier = projectQrDropTarget(!flow.busy && flow.step == LinkDialogStep.Input, flow::scan),
+        properties = DialogProperties(dismissOnClickOutside = flow.step != LinkDialogStep.Running),
         title = {
-            when (step) {
+            when (flow.step) {
                 LinkDialogStep.Done -> Row(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -438,8 +533,8 @@ internal fun ProjectLinkDialog(
                         Icon(PanelIcons.Check, null, Modifier.size(18.dp), tint = Am.OnAccent)
                     }
                     Text(
-                        if (importedCount <= 1) stringResource(R.string.project_link_imported, lastImportedTitle.ifBlank { activeTitle })
-                        else pluralStringResource(R.plurals.project_link_imported_many, importedCount, importedCount),
+                        if (flow.importedCount <= 1) stringResource(R.string.project_link_imported, flow.lastImportedTitle.ifBlank { flow.activeTitle })
+                        else pluralStringResource(R.plurals.project_link_imported_many, flow.importedCount, flow.importedCount),
                         color = Am.Navy, fontWeight = FontWeight.SemiBold, fontSize = 19.sp, textAlign = TextAlign.Start,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
@@ -456,7 +551,7 @@ internal fun ProjectLinkDialog(
         },
         text = {
             AnimatedContent(
-                step,
+                flow.step,
                 transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) },
                 label = "linkDialogStep",
             ) { current ->
@@ -467,22 +562,19 @@ internal fun ProjectLinkDialog(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         OutlinedTextField(
-                            value, edit,
+                            flow.value, flow::edit,
                             Modifier.fillMaxWidth().onPreviewKeyEvent { key ->
-                                if (busy || key.type != KeyEventType.KeyDown || key.key != Key.V || !(key.isCtrlPressed || key.isMetaPressed)) return@onPreviewKeyEvent false
+                                if (flow.busy || key.type != KeyEventType.KeyDown || key.key != Key.V || !(key.isCtrlPressed || key.isMetaPressed)) return@onPreviewKeyEvent false
                                 val picture = app.absentmotion.platform.clipboardPicture(context) ?: return@onPreviewKeyEvent false
-                                scan(listOf(picture))
+                                flow.scan(listOf(picture))
                                 true
                             },
                             shape = shape,
                             label = { Text(stringResource(R.string.project_link_url), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             trailingIcon = {
                                 IconButton(
-                                    onClick = {
-                                        val picture = app.absentmotion.platform.clipboardPicture(context)
-                                        if (picture != null) scan(listOf(picture)) else alightLinkIn(clipboard.getText()?.text.orEmpty())?.let(edit)
-                                    },
-                                    enabled = !busy,
+                                    onClick = { flow.paste(clipboard.getText()?.text.orEmpty()) },
+                                    enabled = !flow.busy,
                                 ) {
                                     Icon(
                                         ChromeIcons.Paste,
@@ -494,8 +586,8 @@ internal fun ProjectLinkDialog(
                             },
                             textStyle = TextStyle(fontSize = 15.sp, textDirection = TextDirection.Ltr).withUiFont(),
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                            singleLine = true, enabled = !busy,
-                            isError = failure != null || value.isNotBlank() && link == null,
+                            singleLine = true, enabled = !flow.busy,
+                            isError = flow.failure != null || flow.value.isNotBlank() && flow.link == null,
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedTextColor = Am.HomeInk, unfocusedTextColor = Am.HomeInk,
                                 errorTextColor = Am.HomeInk, disabledTextColor = Am.HomeMid,
@@ -507,27 +599,25 @@ internal fun ProjectLinkDialog(
                                 disabledContainerColor = Am.HomeBg, errorContainerColor = Am.HomeBg,
                             ),
                         )
-                        preview?.let { LinkPreviewCard(it, picture) }
-                        failure?.let { Text(it, color = Am.HomeInk) }
-                        if (scanning || lookingUp) {
+                        flow.preview?.let { LinkPreviewCard(it, flow.picture) }
+                        flow.failure?.let { Text(it, color = Am.HomeInk) }
+                        if (flow.scanning || flow.lookingUp) {
                             LinearProgressIndicator(Modifier.fillMaxWidth(), color = Am.Accent, trackColor = Am.HomeLine)
                         }
-                        if (failures.isNotEmpty()) {
+                        if (flow.failures.isNotEmpty()) {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(stringResource(R.string.project_link_qr_failed), color = Am.Navy, fontWeight = FontWeight.SemiBold)
-                                for ((candidate, reason) in failures) {
+                                for ((candidate, reason) in flow.failures) {
                                     Text(candidate.toString(), color = Am.HomeInk, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     Text(reason, color = Am.HomeMid, fontSize = 12.sp)
                                 }
                             }
                         }
-                        if (qrLinks.isNotEmpty()) {
-                            Text(stringResource(R.string.project_link_qr_found, qrLinks.size), color = Am.Navy, fontWeight = FontWeight.SemiBold)
-                            for (candidate in qrLinks) {
-                                val card = qrPreviews[candidate]
-                                ProjectQrRow(card?.first?.title ?: projectQrLabel(candidate), card?.second, candidate in ticked, !busy) { checked ->
-                                    ticked = if (checked) ticked + candidate else ticked - candidate
-                                }
+                        if (flow.qrLinks.isNotEmpty()) {
+                            Text(stringResource(R.string.project_link_qr_found, flow.qrLinks.size), color = Am.Navy, fontWeight = FontWeight.SemiBold)
+                            for (candidate in flow.qrLinks) {
+                                val card = flow.qrPreviews[candidate]
+                                ProjectQrRow(card?.first?.title ?: projectQrLabel(candidate), card?.second, candidate in flow.ticked, !flow.busy) { checked -> flow.tick(candidate, checked) }
                             }
                         }
                     }
@@ -536,7 +626,7 @@ internal fun ProjectLinkDialog(
                         Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
-                        LinkProjectCard(activeTitle.ifBlank { "…" }, activeDetail, activePicture)
+                        LinkProjectCard(flow.activeTitle.ifBlank { "…" }, flow.activeDetail, flow.activePicture)
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             LinearProgressIndicator(
                                 progress = { animatedProgress },
@@ -549,8 +639,8 @@ internal fun ProjectLinkDialog(
                             )
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 val left = when {
-                                    batchCount > 1 -> "${batchIndex + 1} / $batchCount"
-                                    downloadTotal > 0L && progress < 0.65f -> stringResource(R.string.update_progress, formatBytes(downloadDone), formatBytes(downloadTotal))
+                                    flow.batchCount > 1 -> "${flow.batchIndex + 1} / ${flow.batchCount}"
+                                    flow.downloadTotal > 0L && flow.progress < 0.65f -> stringResource(R.string.update_progress, formatBytes(flow.downloadDone), formatBytes(flow.downloadTotal))
                                     else -> ""
                                 }
                                 Text(left, Modifier.weight(1f), color = Am.HomeMid, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -567,61 +657,59 @@ internal fun ProjectLinkDialog(
                         Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        LinkProjectCard(lastImportedTitle.ifBlank { activeTitle.ifBlank { "…" } }, activeDetail, activePicture)
+                        LinkProjectCard(flow.lastImportedTitle.ifBlank { flow.activeTitle.ifBlank { "…" } }, flow.activeDetail, flow.activePicture)
+                        if (flow.reports.isNotEmpty()) Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) { ImportReports(flow.reports) }
                     }
 
                     LinkDialogStep.Failed -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        if (failures.isNotEmpty()) {
-                            for ((candidate, reason) in failures) {
+                        if (flow.failures.isNotEmpty()) {
+                            for ((candidate, reason) in flow.failures) {
                                 Text(candidate.toString(), color = Am.HomeInk, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(reason, color = Am.HomeMid, fontSize = 13.sp)
                             }
                         } else {
-                            failure?.let { Text(it, color = Am.HomeInk) }
+                            flow.failure?.let { Text(it, color = Am.HomeInk) }
                         }
                     }
                 }
             }
         },
-        dismissButton = when (step) {
+        dismissButton = when (flow.step) {
             LinkDialogStep.Input -> { { DialogPill(stringResource(R.string.cancel), primary = false, onClick = close) } }
             LinkDialogStep.Running -> null
-            LinkDialogStep.Done -> if (importedId != null) { { DialogPill(stringResource(R.string.action_close), primary = false, onClick = onDismiss) } } else null
+            LinkDialogStep.Done -> if (flow.importedId != null) { { DialogPill(stringResource(R.string.action_close), primary = false, onClick = onDismiss) } } else null
             LinkDialogStep.Failed -> { { DialogPill(stringResource(R.string.action_close), primary = false, onClick = close) } }
         },
         confirmButton = {
-            when (step) {
+            when (flow.step) {
                 LinkDialogStep.Input -> DialogPill(
-                    if (qrLinks.isEmpty()) stringResource(R.string.desk_import) else stringResource(R.string.project_link_qr_import_count, chosen.size),
-                    enabled = chosen.isNotEmpty() && !busy,
-                    onClick = startImport,
+                    if (flow.qrLinks.isEmpty()) stringResource(R.string.desk_import) else stringResource(R.string.project_link_qr_import_count, flow.chosen.size),
+                    enabled = flow.chosen.isNotEmpty() && !flow.busy,
+                    onClick = flow::startImport,
                 )
-                LinkDialogStep.Running -> DialogPill(stringResource(R.string.cancel), primary = false, enabled = !finishing, onClick = close)
+                LinkDialogStep.Running -> DialogPill(stringResource(R.string.cancel), primary = false, enabled = !flow.finishing, onClick = close)
                 LinkDialogStep.Done -> {
-                    val target = importedId
+                    val target = flow.importedId
                     if (target != null) {
                         DialogPill(stringResource(R.string.open)) {
                             onDismiss()
-                            onOpen(target, importedIsTemplate)
+                            onOpen(target, flow.importedIsTemplate)
                         }
                     } else {
                         DialogPill(stringResource(R.string.action_close), primary = false, onClick = onDismiss)
                     }
                 }
-                LinkDialogStep.Failed -> DialogPill(stringResource(R.string.community_try_again)) {
-                    failure = null
-                    step = LinkDialogStep.Input
-                }
+                LinkDialogStep.Failed -> DialogPill(stringResource(R.string.community_try_again), onClick = flow::retry)
             }
         },
         containerColor = Am.Card,
     )
 }
 
-private fun projectQrLabel(link: URI): String =
+internal fun projectQrLabel(link: URI): String =
     if (isAlightShare(link)) link.host.orEmpty()
     else link.path.orEmpty().substringAfterLast('/').ifBlank { link.host.orEmpty() }
 

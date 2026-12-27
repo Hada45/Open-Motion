@@ -8,10 +8,12 @@ import android.util.Log
 import androidx.lifecycle.lifecycleScope
 import app.absentmotion.ai.AiMedia
 import app.absentmotion.ai.BackgroundRemoval
+import app.absentmotion.editor.askExtractAudio
 import app.absentmotion.export.ExportKind
 import app.absentmotion.export.ExportSettings
 import app.absentmotion.export.Exporter
 import app.absentmotion.export.FolderExport
+import app.absentmotion.export.exportRange
 import app.absentmotion.export.FrameInterpolation
 import app.absentmotion.export.defaultSettings
 import app.absentmotion.export.fixedFormat
@@ -47,7 +49,7 @@ internal object TestHooks {
 
     fun newIntent(activity: MainActivity, intent: Intent) {
         keepShared(activity, intent)
-        if (intent.hasExtra("xml") || intent.hasExtra("aaccheck") || intent.hasExtra("devicecheck") || intent.hasExtra("capcheck") || intent.hasExtra("aicheck") || intent.hasExtra("enhancecheck") || intent.hasExtra("aismoothcheck") || intent.hasExtra("aismoothtrim") || intent.hasExtra("aidownload") || intent.hasExtra("hqinstall") || intent.hasExtra("hqremove") || intent.hasExtra("dlcheck") || intent.hasExtra("dlget")) {
+        if (intent.hasExtra("xml") || intent.hasExtra("aaccheck") || intent.hasExtra("devicecheck") || intent.hasExtra("capcheck") || intent.hasExtra("aicheck") || intent.hasExtra("enhancecheck") || intent.hasExtra("aismoothcheck") || intent.hasExtra("aismoothtrim") || intent.hasExtra("slowmo") || intent.hasExtra("soundtracks") || intent.hasExtra("aidownload") || intent.hasExtra("hqinstall") || intent.hasExtra("hqremove") || intent.hasExtra("dlcheck") || intent.hasExtra("dlget")) {
             activity.setIntent(intent)
             start(activity)
             return
@@ -80,6 +82,98 @@ internal object TestHooks {
                 Log.i("AMTest", "decoder released")
             }
         }
+    }
+
+    private suspend fun slowmo(activity: MainActivity, intent: Intent, path: String) {
+        val model = when (intent.getStringExtra("slowmodel")) {
+            "standard" -> app.absentmotion.ai.SlowmoModel.Fast
+            "pro" -> app.absentmotion.ai.SlowmoModel.Best
+            else -> app.absentmotion.ai.SlowmoModel.Quick
+        }
+        try {
+            check(model.installed(activity)) { "the model of $model is not downloaded" }
+            val retriever = android.media.MediaMetadataRetriever()
+            val (width, height, turn, length) = try {
+                retriever.setDataSource(path)
+                listOf(
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH, android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT,
+                    android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION, android.media.MediaMetadataRetriever.METADATA_KEY_DURATION,
+                ).map { retriever.extractMetadata(it)?.toIntOrNull() ?: 0 }
+            } finally { retriever.release() }
+            val uri = Uri.fromFile(File(path)).toString()
+            val media = app.absentmotion.model.MediaDeclaration(app.absentmotion.model.XmlNode("media", linkedMapOf(
+                "uri" to uri, "width" to "$width", "height" to "$height", "orientation" to "$turn", "duration" to "${length * 1000L}")))
+            val options = app.absentmotion.ai.SlowmoOptions(intent.getFloatExtra("slowspeed", 0.25f), intent.getIntExtra("slowfps", 60), model)
+            val span = intent.getIntExtra("slowms", 2000).coerceAtMost(length)
+            activity.engine.exportSession(Scene.create("ready", 16, 16, 30, 0xFF000000.toInt())) { }
+            repeat(intent.getIntExtra("slowruns", 1)) {
+                Log.i("AMSlowmo", "$model starts")
+                val done = ArrayList<Long>()
+                val begun = SystemClock.elapsedRealtime()
+                val made = withContext(Dispatchers.IO) {
+                    app.absentmotion.ai.ClipSmooth.slowmo(activity.applicationContext, activity.engine, uri, media, intent.getIntExtra("slowfrom", 0), span, options, true) { fraction, _ ->
+                        if (fraction > 0f) done += SystemClock.elapsedRealtime()
+                    }
+                }
+                val total = SystemClock.elapsedRealtime() - begun
+                val pictures = done.size - 1
+                Log.i("AMSlowmo", "$model ${made.declaration.width}x${made.declaration.height} speed=${options.speed} fps=${options.fps} pictures=$pictures total=${total}ms " +
+                    "start=${done.first() - begun}ms picture=${"%.1f".format(java.util.Locale.US, (done[pictures - 1] - done.first()) / (pictures - 1).coerceAtLeast(1).toDouble())}ms file=${made.file}")
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("AMSlowmo", "$model failed", e)
+        }
+    }
+
+    private suspend fun soundTracks(activity: MainActivity, path: String) {
+        val context = activity.applicationContext
+        val out = File(activity.getExternalFilesDir(null), "soundtracks").apply { mkdirs() }
+        for (file in File(path).let { if (it.isDirectory) it.listFiles().orEmpty().sortedBy(File::getName) else listOf(it) }) try {
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            val asked = SystemClock.elapsedRealtime()
+            val tracks = app.absentmotion.tools.soundTracks(context, uri.toString())
+            Log.i("AMTracks", "${file.name}: ${tracks.size} tracks, listed in ${SystemClock.elapsedRealtime() - asked} ms")
+            val picked = checkNotNull(app.absentmotion.tools.readPicked(context, uri)) { "not a video" }
+            for (track in tracks) {
+                Log.i("AMTracks", "${file.name}: ${track.details(context)}, copies=${track.aac} kbps=${track.kbps} played=${track.played}")
+                for ((mp3, kbps) in listOf(false to 0, false to 192, true to 128)) {
+                    val job = app.absentmotion.tools.planTracks(picked.source, app.absentmotion.tools.ExtractChoice(mp3, kbps), if (tracks.size > 1) listOf(track) else emptyList()).single()
+                    val begun = SystemClock.elapsedRealtime()
+                    val made = runCatching { app.absentmotion.tools.extractAudio(context, picked, job) {} }
+                    val name = "${file.name}-track${track.index + 1}-${if (mp3) "mp3" else if (kbps == 0) "copy" else "aac"}.${job.extension}"
+                    Log.i("AMTracks", "$name copy=${job.copy} ${made.exceptionOrNull() ?: "${made.getOrThrow().file.length()} bytes"} in ${SystemClock.elapsedRealtime() - begun} ms")
+                    made.getOrNull()?.file?.let { it.copyTo(File(out, name), overwrite = true); it.delete() }
+                }
+            }
+            if (tracks.size > 1) withContext(Dispatchers.Main) { soundTrackLayers(activity, file.name, uri, out) }
+            else app.absentmotion.tools.trimVideo(context, picked, app.absentmotion.tools.TrimJob(app.absentmotion.tools.TrimRange(0, 3_000_000), true)) {}.file.let { it.copyTo(File(out, "${file.name}-trim.mp4"), overwrite = true); it.delete() }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("AMTracks", "${file.name} failed", e)
+        }
+        Log.i("AMTracks", "all done")
+    }
+
+    private suspend fun soundTrackLayers(activity: MainActivity, name: String, uri: Uri, out: File) {
+        val media = checkNotNull(app.absentmotion.media.videoDeclaration(activity, uri))
+        val video = app.absentmotion.model.Layer(app.absentmotion.model.XmlNode("shape", linkedMapOf("id" to "1", "label" to name, "startTime" to "0", "endTime" to "${media.duration / 1000}",
+            "fillType" to "media", "fillVideo" to uri.toString(), "inTime" to "0", "outTime" to "${media.duration / 1000}", "mediaFillMode" to "fill", "s" to ".rect")))
+        val state = app.absentmotion.ui.export.thumbnailState(activity, Scene.create("tracks", 320, 240, 30, 0xFF000000.toInt()).add(video, listOf(media)), activity.engine, 0)
+        state.selectedId = 1L
+        state.askExtractAudio(activity)
+        state.soundTrackPick?.start(activity, activity.lifecycleScope)
+        while (state.soundTrackPick != null) kotlinx.coroutines.delay(20)
+        for (layer in state.scene.layers.filter { it.kind == "audio" }.reversed()) {
+            val made = state.scene.media(layer.node["src"].orEmpty())?.takeIf { it.uri != uri.toString() }
+            Log.i("AMTracks", "$name layer '${layer.label}' ${if (made == null) "plays the video" else "${made.duration / 1000} ms"}")
+            val track = Regex("\\d+").find(layer.label.substringAfterLast(" - "))?.value
+            if (made != null) File(activity.getExternalFilesDir(null), "ai/${made.node["filename"]}").let { it.copyTo(File(out, "$name-track$track-editor.m4a"), overwrite = true); it.delete() }
+        }
+        state.undo()
+        Log.i("AMTracks", "$name after undo ${state.scene.layers.size} layer")
     }
 
     private suspend fun checkClipSmooth(activity: MainActivity, state: app.absentmotion.editor.EditorState, method: String, level: String?, blur: String?) {
@@ -157,6 +251,8 @@ internal object TestHooks {
         DebugFrameInterpolation.warps = intent.getIntExtra("interpWarps", 1)
         DebugFrameInterpolation.alpha = intent.getFloatExtra("interpAlpha", 0.15f)
         DebugFrameInterpolation.fuse = intent.getIntExtra("interpFuse", 4)
+        intent.getStringExtra("slowmo")?.let { path -> scope.launch { slowmo(activity, intent, path) } }
+        intent.getStringExtra("soundtracks")?.let { path -> scope.launch(Dispatchers.IO) { soundTracks(activity, path) } }
         intent.getStringExtra("fakeversion")?.let { Updates.installedOverride = it }
         intent.getStringExtra("updatefixture")?.let { Updates.source = UpdateFixture(it) }
         intent.getStringExtra("communityfixture")?.let { app.absentmotion.library.CommunityFeed.source = CommunityFixture(it) }
@@ -207,6 +303,7 @@ internal object TestHooks {
             } catch (e: kotlinx.coroutines.CancellationException) { throw e }
             catch (e: Exception) { Log.e("AMCaps", "failed", e) }
         }
+        if (android.os.Build.VERSION.SDK_INT >= 27 && intent.getBooleanExtra("benchlive", false)) { activity.setShowWhenLocked(true); activity.setTurnScreenOn(true) }
         intent.getStringExtra("mediabench")?.let { folder -> scope.launch(Dispatchers.IO) { runMediaBench(activity, folder) } }
         if (intent.hasExtra("yuvpoison")) app.absentmotion.engine.NativeEngine.frameDebug(intent.getIntExtra("yuvpoison", 0))
         if (intent.getBooleanExtra("framecheck", false)) Thread(FrameChecks::run, "am-frame-check").start()
@@ -341,7 +438,7 @@ internal object TestHooks {
                 }
             }
             val stillName = intent.getStringExtra("still")
-            intent.getStringExtra("export")?.let { exportForTest(activity, it, scene, state.frame) }
+            intent.getStringExtra("export")?.let { exportForTest(activity, it, if (intent.hasExtra("to")) scene.exportRange(intent.getIntExtra("from", 0), intent.getIntExtra("to", 0)) else scene, state.frame) }
             intent.getStringExtra("verify")?.let { file ->
                 launch {
                     val kind = if (file.endsWith(".mp4") || file.endsWith(".mkv")) ExportKind.Video else ExportKind.Audio

@@ -30,6 +30,8 @@ struct Shape {
     double a = 0, b = 0, c = 0, q = 0;
     SkPoint at = {0, 0};
     SkRect bounds = SkRect::MakeEmpty();
+    SkV3 eye = {0, 0, 0};
+    float reach = 0, size = 0;
     int first = 0, count = 0, cost = 1;
     bool plane = false, splitter = false;
 
@@ -84,6 +86,35 @@ bool Within(const State& st, const Shape& p, SkPoint x) {
     return true;
 }
 
+bool Near(const State& st, const Shape& p, SkPoint x, double reach) {
+    if (Within(st, p, x)) return true;
+    for (int i = 0; reach > 0 && i < p.count; i++) {
+        const SkPoint a = st.vertices[p.first + i].s, b = st.vertices[p.first + (i + 1) % p.count].s;
+        const double dx = (double)b.fX - a.fX, dy = (double)b.fY - a.fY, ex = (double)x.fX - a.fX, ey = (double)x.fY - a.fY, along = dx * dx + dy * dy;
+        const double u = along > 0 ? std::clamp((ex * dx + ey * dy) / along, 0.0, 1.0) : 0;
+        if (std::hypot(ex - dx * u, ey - dy * u) <= reach) return true;
+    }
+    return false;
+}
+
+bool Decides(const State& st, const Shape& p, const Shape& x) {
+    if (Within(st, p, x.at)) return true;
+    if (!Near(st, p, x.at, x.reach)) return false;
+    if (p.a == 0 && p.b == 0) return true;
+    const auto at = [&](int i) { return st.vertices[p.first + i % p.count].w; };
+    SkV3 normal = {0, 0, 0};
+    for (int i = 1; i + 1 < p.count; i++) normal += (at(i) - at(0)).cross(at(i + 1) - at(0));
+    if (!(normal.length() > 0)) return false;
+    normal = normal.normalize();
+    const float off = normal.dot(x.eye - at(0));
+    if (std::fabs(off) >= x.size) return true;
+    const SkV3 foot = x.eye - normal * off;
+    for (int i = 0; i < p.count; i++) {
+        if (normal.dot((at(i + 1) - at(i)).cross(foot - at(i))) < 0) return false;
+    }
+    return true;
+}
+
 bool Overlap(State& st, const Shape& x, const Shape& p, double* lo, double* hi, double* scale) {
     st.ring.clear();
     for (int i = 0; i < x.count; i++) st.ring.push_back(st.vertices[x.first + i].s);
@@ -123,11 +154,11 @@ bool Mark(State& st) {
         for (int x = 0; x < (int)st.shapes.size() && !st.shapes[p].splitter; x++) {
             const Shape& P = st.shapes[p];
             const Shape& X = st.shapes[x];
-            if (x == p || !Touch(P.bounds, X.bounds)) continue;
+            if (x == p || !(X.reach > 0 || Touch(P.bounds, X.bounds))) continue;
             if (++pairs > kMaxPairs) return false;
             double lo, hi, scale;
             if (X.count == 0) {
-                if (!Within(st, P, X.at)) continue;
+                if (!Decides(st, P, X)) continue;
                 lo = hi = X.q - P.height(X.at);
                 scale = std::max(std::fabs(X.q), std::fabs(P.height(X.at)));
             } else if (!Overlap(st, X, P, &lo, &hi, &scale)) {
@@ -382,18 +413,24 @@ void AddPoint(SkPoint at, double q) {
 }
 
 void AddPlane(const Flat& flat) {
-    if (!flat.valid || flat.count < 3) return AddPoint(flat.at, flat.q);
     Shape s;
+    s.at = flat.at;
+    s.q = flat.q;
+    if (!flat.valid || flat.count < 3) {
+        s.eye = flat.eye[0];
+        s.reach = flat.reach;
+        s.size = flat.size;
+        return Add(gState, s, nullptr, nullptr, 0);
+    }
     s.a = flat.plane[0];
     s.b = flat.plane[1];
     s.c = flat.plane[2];
     s.plane = true;
     s.cost = std::max(flat.cost, 1);
-    s.at = flat.at;
-    s.q = flat.q;
     double q[8];
     for (int i = 0; i < flat.count; i++) q[i] = s.height(flat.corners[i]);
     Add(gState, s, flat.corners.data(), q, flat.count);
+    for (int i = 0; i < flat.count; i++) gState.vertices[gState.vertices.size() - flat.count + i].w = flat.eye[i];
 }
 
 void AddTriangle(const SkPoint p[3], const double q[3]) {

@@ -50,9 +50,9 @@ class LivePlaybackTest {
     }
 
     @Test fun speedChangesPreviewTimeStep() {
-        assertEquals(30, previewFrameOffset(1_000_000_000L, 30, 4))
-        assertEquals(15, previewFrameOffset(1_000_000_000L, 30, 2))
-        assertEquals(7, previewFrameOffset(1_000_000_000L, 30, 1))
+        assertEquals(30, previewFrameOffset(1_000_000_000L, 30, 4).toInt())
+        assertEquals(15, previewFrameOffset(1_000_000_000L, 30, 2).toInt())
+        assertEquals(7, previewFrameOffset(1_000_000_000L, 30, 1).toInt())
     }
 
     @Test fun dragRecordingUsesOneUndoAndReplacesOnlyItsSpan() {
@@ -267,5 +267,39 @@ class LivePlaybackTest {
         state.playing = false
         assertEquals(3, state.undoSteps())
         assertEquals(2, state.scene.layer(1L)!!.keyframes(PropRef.Pivot).size)
+    }
+
+    @Test fun aScreenAsFastAsTheProjectShowsEveryPictureOnceWhereverPlayWasPressed() {
+        fun play(screen: Double, fps: Int, phase: Double, jitterMs: Double, seconds: Int = 20): List<Int> {
+            val random = java.util.Random(7)
+            var shown = 0
+            var stepped = false
+            var length = 0.0
+            var last = 0.0
+            return (1..(screen * seconds).toInt()).map { tick ->
+                val ms = tick * 1000.0 / screen + (random.nextDouble() * 2 - 1) * jitterMs
+                val position = maxOf(0.0, ms * fps / 1000.0 + phase)
+                length = app.absentmotion.ui.editor.steadyTick(length, (ms - last) * 1e6)
+                last = ms
+                val frame = app.absentmotion.ui.editor.steadyFrame(position, shown, stepped, length * fps / 1e9)
+                assertTrue(frame >= shown)
+                assertTrue(kotlin.math.abs(position - 0.5 - frame) <= 0.86)
+                stepped = frame > shown
+                shown = frame
+                frame
+            }
+        }
+        for (phase in 0 until 20) {
+            val even = play(60.0, 60, phase / 20.0, 2.5)
+            assertTrue(even.zipWithNext().count { (a, b) -> b - a != 1 } <= 3)
+            val drifting = play(59.94, 60, phase / 20.0, 2.5, 60)
+            assertTrue(drifting.zipWithNext().count { (a, b) -> b - a != 1 } <= 8)
+            for ((screen, fps) in listOf(144.0 to 60, 60.0 to 30, 60.0 to 24, 120.0 to 60, 120.0 to 24, 90.0 to 60)) {
+                val slower = play(screen, fps, (phase + 0.5) / 20.0, 0.0)
+                assertTrue(slower.zipWithNext().all { (a, b) -> b - a in 0..1 })
+                val held = slower.drop(10).groupingBy { it }.eachCount().values.drop(1).dropLast(1)
+                assertTrue("$fps on $screen: $held", held.max() - held.min() <= 1)
+            }
+        }
     }
 }

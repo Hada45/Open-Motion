@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <exception>
 #include <new>
+#include <vector>
 #include "tracker/tracker.h"
 
 namespace {
@@ -20,7 +21,7 @@ Handle* handleOf(jlong value) { return reinterpret_cast<Handle*>(static_cast<int
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_app_absentmotion_media_MotionTracker_nativeCreate(JNIEnv* env, jclass, jdoubleArray points, jint patchRadius, jint searchRadius) {
+Java_app_absentmotion_media_MotionTracker_nativeCreate(JNIEnv* env, jclass, jdoubleArray points, jint patchRadius, jint searchRadius, jbyteArray model) {
     const jsize length = points ? env->GetArrayLength(points) : 0;
     if (length < 2 || length > 8 || length % 2 != 0) {
         throwJava(env, "java/lang/IllegalArgumentException", "The tracker needs one to four points");
@@ -31,11 +32,15 @@ Java_app_absentmotion_media_MotionTracker_nativeCreate(JNIEnv* env, jclass, jdou
     if (env->ExceptionCheck()) return 0;
     motion::Point start[4];
     for (jsize i = 0; i < length / 2; i++) start[i] = {xy[2 * i], xy[2 * i + 1]};
+    const jsize modelSize = model ? env->GetArrayLength(model) : 0;
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(modelSize));
+    if (modelSize > 0) env->GetByteArrayRegion(model, 0, modelSize, reinterpret_cast<jbyte*>(bytes.data()));
+    if (env->ExceptionCheck()) return 0;
     motion::Options options;
     options.patch_radius = patchRadius;
     options.search_radius = searchRadius;
     try {
-        return reinterpret_cast<intptr_t>(new Handle{motion::Tracker(start, static_cast<std::size_t>(length / 2), options), static_cast<std::size_t>(length / 2)});
+        return reinterpret_cast<intptr_t>(new Handle{motion::Tracker(start, static_cast<std::size_t>(length / 2), options, bytes.empty() ? nullptr : bytes.data(), bytes.size()), static_cast<std::size_t>(length / 2)});
     } catch (const std::bad_alloc&) {
         throwJava(env, "java/lang/OutOfMemoryError", "Not enough memory to start tracking");
     } catch (const std::exception& e) {

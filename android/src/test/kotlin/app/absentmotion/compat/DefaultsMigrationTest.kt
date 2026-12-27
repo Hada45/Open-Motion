@@ -50,6 +50,27 @@ class DefaultsMigrationTest {
         assertEquals("#FF3366CC", fx("voronoi", "lineColor" to "#FF3366CC").value("lineColor"))
     }
 
+    @Test fun settingsLeftOutByIphoneProjectsComeOutAsIfTheyWereWritten() {
+        val written = mapOf(
+            "lightglow" to arrayOf("strength" to "0.25", "threshold" to "0.7", "intensity" to "1", "color" to "#ffff5566", "blend" to "0.25", "halo" to "0", "alpha" to "0.75"),
+            "fractalwarp4" to arrayOf("mag" to "0.2", "octaves" to "6", "intensity" to "0.5"),
+            "hextile" to arrayOf("size" to "30", "lineWidth" to "0.05"),
+            "pulsate2" to arrayOf("freq" to "2"),
+            "rgbsep" to arrayOf("mode" to "2"),
+        )
+        for ((id, settings) in written) {
+            val left = fx(id)
+            val full = fx(id, *settings)
+            for (name in full.children.filter { it.name == "property" }.map { it["name"]!! }) {
+                val wanted = full.value(name)!!
+                val found = left.value(name) ?: catalog.definitions.single { it.id == left["id"] }.params.single { it.id == name }.missingDefault
+                assertEquals("$id $name", wanted.toFloatOrNull() ?: wanted, found.toFloatOrNull() ?: found)
+            }
+        }
+        assertEquals("Exposure with only its Gamma written does not brighten", 0f, fx("exposure", "gamma" to "0.7").number("stops"), 0f)
+        assertEquals("a setting that is written stays", 0.4f, fx("lightglow", "alpha" to "0.4").number("opacity"), 1e-5f)
+    }
+
     @Test fun roughenEdgesTakesAlightsRangeAndFinerDetail() {
         val d = fx("roughenedges")
         assertEquals(0.2f, d.number("strength"), 1e-6f)
@@ -171,8 +192,8 @@ class DefaultsMigrationTest {
         assertEquals(27.5f, glass.number("refraction"), 1e-4f)
         assertEquals(0.625f, glass.number("tint"), 1e-5f)
         assertEquals(0.5f, glass.number("highlight"), 1e-5f)
-        assertEquals(1f, glass.number("style"), 0f)
-        assertEquals(0.16f, glass.number("fill"), 1e-5f)
+        assertEquals(2f, glass.number("style"), 0f)
+        assertEquals(0.25f, glass.number("fill"), 1e-5f)
         assertEquals("#FF3366CC", glass.value("color"))
         val older = migrate("com.alightcreative.effect.glass", "angle_s" to "123.75", "intensity_d" to "0.325", "intensity_s" to "0.925", "fill" to "0.25")
         assertEquals("absent.glass", older["id"])
@@ -180,8 +201,11 @@ class DefaultsMigrationTest {
         assertEquals(56.25f, older.number("angle"), 1e-4f)
         assertEquals(0.499525f, older.number("tint"), 1e-5f)
         assertEquals(0.591075f, older.number("highlight"), 1e-5f)
-        assertEquals(1f, older.number("style"), 0f)
-        assertEquals(0.16f, older.number("fill"), 1e-5f)
+        assertEquals(2f, older.number("style"), 0f)
+        assertEquals(0.25f, older.number("fill"), 1e-5f)
+        val plain = migrate("com.alightcreative.effect.glass2")
+        assertEquals(listOf(50f, 10f, 0.5f, 0.4f), listOf("blur", "refraction", "tint", "highlight").map { plain.number(it) })
+        assertEquals("#ffffffff", plain.value("color"))
         val scan = fx("glowscan", "threshold" to "0.625", "radius" to "0.325", "strength" to "0.5375", "fillColor" to "#FF3366CC")
         assertEquals("absent.glowscan", scan["id"])
         assertEquals(0.625f, scan.number("threshold"), 1e-5f)

@@ -25,6 +25,21 @@ kotlin {
 
 val runtimeStandins: SourceSet = sourceSets.create("runtimeStandins")
 
+val portedTextPhysics = tasks.register("portedTextPhysics") {
+    val source = file("../shared/kotlin/app/absentmotion/physics/TextPhysics.kt")
+    val out = layout.buildDirectory.dir("generated/portedPhysics")
+    inputs.file(source)
+    outputs.dir(out)
+    doLast {
+        val body = source.readText().substringAfter("private class DeterministicRng").replace("<Body, BodyFixture>", "").replace("World<Body>", "World")
+        out.get().file("PortedTextPhysics.kt").asFile.writeText("package app.absentmotion.physics.ported\n\nimport app.absentmotion.physics.*\nimport app.absentmotion.physics.rigid.*\nimport kotlin.math.*\n\nprivate class DeterministicRng$body")
+    }
+}
+kotlin.sourceSets.test {
+    kotlin.srcDir(portedTextPhysics)
+    kotlin.srcDir("../ios/src/standins/kotlin/app/absentmotion/physics")
+}
+
 val generateStrings = tasks.register("generateStrings") {
     val source = file("../shared/res/values/strings.xml")
     val out = layout.buildDirectory.file("generated/strings/app/absentmotion/R.kt")
@@ -95,6 +110,7 @@ val jdkArch = mapOf("x64" to "x86_64", "arm64" to "aarch64")
 if (target != null && !(isMac && macArch in jdkArch)) throw GradleException("-Ptarget=$target cannot be built on this system")
 if (macArch != null && System.getProperty("os.arch") != jdkArch[macArch]) throw GradleException("-Ptarget=$target needs Gradle on a ${jdkArch[macArch]} JDK 21 (JAVA_HOME; for x64 also arch -x86_64)")
 val nativeDir = macArch?.let { "native-$it" } ?: "native"
+val macEntitlements = file("../macos/entitlements.plist").path
 val gcFlags = listOf("-XX:+UseZGC", "-XX:+ZGenerational", "-XX:MaxRAMPercentage=35", "-XX:ZUncommitDelay=30")
 val appArchive = "\$APPDIR/app-${(System.currentTimeMillis() / 1000).toString(16)}.jsa"
 val judgeTools = if (isMac) listOf("ffmpeg", "ffprobe").mapNotNull { name ->
@@ -244,7 +260,7 @@ tasks.matching { it.name == "createRuntimeImage" }.configureEach {
 if (macArch != null) tasks.matching { it.name == "createDistributable" }.configureEach {
     doLast {
         val app = layout.buildDirectory.dir("compose/binaries/main/app/$macAppName.app").get().asFile
-        check(ProcessBuilder("codesign", "--force", "--deep", "-s", "-", app.path).inheritIO().start().waitFor() == 0)
+        check(ProcessBuilder("codesign", "--force", "--deep", "--entitlements", macEntitlements, "-s", "-", app.path).inheritIO().start().waitFor() == 0)
     }
 }
 
@@ -279,6 +295,8 @@ tasks.test {
     maxHeapSize = "2g"
     testLogging.quiet.events(org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED)
     systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
+    systemProperty("user.language", "en")
+    systemProperty("user.country", "US")
     systemProperty("am.onboarding", "done")
     systemProperty("am.systemDark", "false")
     systemProperty("am.whatsNew", "off")
@@ -291,7 +309,7 @@ tasks.test {
     inputs.dir("../shared/assets").withPropertyName("sharedAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../shared/res").withPropertyName("sharedRes").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("../testdata").withPropertyName("testData").withPathSensitivity(PathSensitivity.RELATIVE)
-    listOf("ALIGHT_REPO", "ALIGHT_STILLS", "ALIGHT_TEST_IMAGE", "ALIGHT_LOOK_OUT", "ALIGHT_GLOW_CAPTURES").forEach { name ->
+    listOf("ALIGHT_REPO", "ALIGHT_STILLS", "ALIGHT_TEST_IMAGE", "ALIGHT_LOOK_OUT", "ALIGHT_GLOW_CAPTURES", "AM_REAL_DOWNLOADS").forEach { name ->
         inputs.property(name, providers.environmentVariable(name).orElse(""))
     }
     outputs.upToDateWhen { System.getenv("ALIGHT_GLOW_CAPTURES").isNullOrBlank() && (System.getenv("ALIGHT_STILLS").isNullOrBlank() || System.getenv("ALIGHT_TEST_IMAGE").isNullOrBlank()) }
@@ -335,7 +353,7 @@ tasks.register("installMac") {
             .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor()
         launch("-XX:DumpLoadedClassList=${list.path}")
         if (list.length() > 0) launch("-Xshare:dump -XX:SharedClassListFile=${list.path} -XX:SharedArchiveFile=${archive.path}")
-        run("codesign", "--force", "--deep", "-s", "-", app.path)
+        run("codesign", "--force", "--deep", "--entitlements", macEntitlements, "-s", "-", app.path)
         logger.lifecycle("installMac: ${app.path}, " + if (archive.isFile) "start-up archive ${archive.length() / 1_000_000} MB" else "no start-up archive")
     }
 }

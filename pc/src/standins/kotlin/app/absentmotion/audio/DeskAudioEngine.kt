@@ -39,6 +39,11 @@ class AudioEngine(context: Context) {
         private set
 
     @Volatile private var lastScene: Scene? = null
+    private val asked = java.util.concurrent.atomic.AtomicLong()
+    private val queued = java.util.concurrent.atomic.AtomicBoolean()
+    private val building = Any()
+    private var built = 0L
+    private val builder = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "am-audio-scene").apply { isDaemon = true } }
     private val blipsReady: () -> Unit = { main.post { lastScene?.let(::setScene) } }
 
     init {
@@ -52,8 +57,17 @@ class AudioEngine(context: Context) {
     fun setScene(scene: Scene) {
         if (closed) return
         lastScene = scene
+        asked.incrementAndGet()
+        if (queued.compareAndSet(false, true)) runCatching { builder.execute { queued.set(false); buildClips() } }
+    }
+
+    private fun buildClips() = synchronized(building) {
+        val version = asked.get()
+        val scene = lastScene
+        if (closed || scene == null || version == built) return@synchronized
         val next = AudioClip.of(scene, wait = false)
         clips = next
+        built = version
         for (clip in next) {
             sounds.putIfAbsent(clip.uri, true)
             if (checking.add(clip.uri)) probe.execute {
@@ -65,6 +79,7 @@ class AudioEngine(context: Context) {
     }
 
     fun play(startMs: Double, speed: Double = 1.0): Boolean {
+        buildClips()
         val previous = session
         previous?.halt()
         if (closed || !clips.audibleAfter(startMs, sounds::get)) { session = null; return false }
@@ -105,6 +120,7 @@ class AudioEngine(context: Context) {
     fun close() {
         closed = true
         TextBlips.listeners -= blipsReady
+        builder.shutdown()
         lastScene = null
         clips = emptyList()
         release()
@@ -138,7 +154,7 @@ class AudioEngine(context: Context) {
             previous = null
             try {
                 if (stopRequested) return
-                keepStreams(startMs)
+                keepStreams(startMs, LayerStream.FIRST_MS)
                 output.open()
                 if (stopRequested) { output.stop(); return }
                 clock.latencyNs = DeskOutput.latencyNs()
@@ -156,7 +172,7 @@ class AudioEngine(context: Context) {
                 clock.wallStart = System.nanoTime()
                 clock.observe(output.position(), System.nanoTime())
                 while (!stopRequested) {
-                    keepStreams(pace.next)
+                    keepStreams(pace.next, LayerStream.SOON_MS * max(1.0, pace.speed), if (written / BLOCK % 5 == 0L) 1 else 0)
                     val t0 = pace.block(written, rate, BLOCK)
                     mixBlock(out, t0)
                     if (stopRequested || !output.write(out, BLOCK)) break
@@ -182,9 +198,9 @@ class AudioEngine(context: Context) {
         private fun preroll() {
             val deadline = System.nanoTime() + 1_500_000_000L
             while (!stopRequested && System.nanoTime() < deadline) {
-                keepStreams(startMs)
+                keepStreams(startMs, LayerStream.FIRST_MS)
                 val ready = clips.all { clip ->
-                    if (clip.endMs <= startMs || clip.startMs >= startMs + 300) return@all true
+                    if (clip.endMs <= startMs || clip.startMs >= startMs + LayerStream.FIRST_MS) return@all true
                     stream(clip)?.let { clip.resolveDuration(it.durationUs) }
                     val pos = clip.wrap(clip.mediaAt(max(startMs, clip.startMs.toDouble())))
                     if (pos < clip.inMs || pos >= clip.outMs) return@all true
@@ -206,8 +222,8 @@ class AudioEngine(context: Context) {
 
     private fun stream(clip: AudioClip): LayerStream? = synchronized(streams) { streams[clip.id]?.takeIf { it.uri == clip.uri } }
 
-    private fun keepStreams(t0: Double) = synchronized(streams) {
-        streams.keepFor(clips, t0, { sounds[it] == false }) { PcmDecoder(context, it.uri) }
+    private fun keepStreams(t0: Double, soonMs: Double, later: Int = 0) = synchronized(streams) {
+        streams.keepFor(clips, t0, { sounds[it] == false }, soonMs, later) { PcmDecoder(context, it.uri) }
     }
 
     private companion object {

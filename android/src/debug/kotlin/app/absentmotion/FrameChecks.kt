@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import app.absentmotion.engine.NativeEngine
+import app.absentmotion.engine.VideoPicture
 import kotlin.math.abs
 
 internal object FrameChecks {
@@ -66,6 +67,7 @@ internal object FrameChecks {
                 }
             }
         }
+        playing(reader, writer, NativeEngine.Backend.GL)
     }
 
     @androidx.annotation.RequiresApi(29)
@@ -90,6 +92,38 @@ internal object FrameChecks {
             }
             report("vulkan reuse hits=${seen[2]} layout=${seen[3]} queue=${seen[4]}", problem)
         }
+        playing(reader, writer, NativeEngine.Backend.GRAPHITE)
+    }
+
+    @androidx.annotation.RequiresApi(29)
+    private fun playing(reader: ImageReader, writer: ImageWriter, backend: NativeEngine.Backend) {
+        val engine = NativeEngine(backend)
+        val name = backend.name.lowercase()
+        engine.setScene(SCENE)
+        NativeEngine.frameDebug(0)
+        var waits = 0
+        var last: (() -> Unit)? = null
+        for (i in 0 until 60) {
+            val quads = rotated(i)
+            val halvings = i / 3 % 3
+            NativeEngine.frameDebug(halvings shl 5)
+            frame(reader, writer, quads).use { image ->
+                val made = engine.setVideoPicture(URI, image.hardwareBuffer!!, 0, 1, 2, android.graphics.Rect(), halvings > 0) { last = it; waits++ }
+                val wanted = if (halvings > 0) VideoPicture.Small else VideoPicture.Whole
+                if (i == 59) engine.close()
+                else if (i % 3 == 0) report("$name playing frame=$i halvings=$halvings", if (made == wanted) colours(engine.previewStill(0.0, SIZE, SIZE, false), quads) else "picture $made")
+                last?.invoke()
+                last = null
+            }
+        }
+        val seen = NativeEngine.frameDebug(0)
+        report("$name playing waits=$waits hits=${seen[2]} layout=${seen[3]} queue=${seen[4]}", when {
+            waits != 60 -> "only $waits of 60 pictures were copied while drawing went on"
+            backend == NativeEngine.Backend.GL -> null
+            seen[2] == 0 -> "no cached frame was reused"
+            seen[3] == UNDEFINED || seen[4] != FOREIGN -> "a reused frame was not handed back to the decoder"
+            else -> null
+        })
     }
 
     private fun report(name: String, problem: String?) {

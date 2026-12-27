@@ -3,7 +3,7 @@
  "name": "Hollow Box",
  "category": "3d",
  "since": "3.0.0",
- "description": "A box with open top and bottom: the layer covers the outside and the inside takes the interior color.",
+ "description": "A box whose sides you can open, cut holes into or move outwards: the layer covers the outside and the inside takes the interior color.",
  "params": [
   {
    "id": "rotX",
@@ -243,6 +243,11 @@
      2
     ]
    },
+   "orWhen": {
+    "texFit": [
+     1
+    ]
+   },
    "section": "texture"
   },
   {
@@ -259,6 +264,11 @@
      2
     ]
    },
+   "orWhen": {
+    "texFit": [
+     1
+    ]
+   },
    "section": "texture"
   },
   {
@@ -270,6 +280,11 @@
     "texMode": [
      1,
      2
+    ]
+   },
+   "orWhen": {
+    "texFit": [
+     1
     ]
    },
    "section": "texture"
@@ -286,6 +301,11 @@
     "texMode": [
      1,
      2
+    ]
+   },
+   "orWhen": {
+    "texFit": [
+     1
     ]
    },
    "section": "texture"
@@ -307,6 +327,11 @@
      2
     ]
    },
+   "orWhen": {
+    "texFit": [
+     1
+    ]
+   },
    "section": "texture"
   },
   {
@@ -321,6 +346,11 @@
     "texMode": [
      1,
      2
+    ]
+   },
+   "orWhen": {
+    "texFit": [
+     1
     ]
    },
    "section": "texture"
@@ -341,6 +371,362 @@
     ]
    },
    "section": "texture"
+  },
+  {
+   "id": "texTwirl",
+   "label": "Twirl",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "when": {
+    "texMode": [
+     1,
+     2
+    ]
+   },
+   "orWhen": {
+    "texFit": [
+     1
+    ]
+   },
+   "section": "texture"
+  },
+  {
+   "id": "texFit",
+   "label": "Style",
+   "type": "choice",
+   "default": 1,
+   "legacyDefault": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "texFit": [
+     2
+    ]
+   },
+   "section": "texture"
+  },
+  {
+   "id": "orientA",
+   "label": "Orientation α",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "transform"
+  },
+  {
+   "id": "orientB",
+   "label": "Orientation β",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "transform"
+  },
+  {
+   "id": "orientG",
+   "label": "Orientation γ",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "transform"
+  },
+  {
+   "id": "outset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01
+  },
+  {
+   "id": "frontSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sidefront"
+  },
+  {
+   "id": "frontAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "frontSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sidefront"
+  },
+  {
+   "id": "frontOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sidefront"
+  },
+  {
+   "id": "topSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 1,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sidetop"
+  },
+  {
+   "id": "topAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "topSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sidetop"
+  },
+  {
+   "id": "topOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sidetop"
+  },
+  {
+   "id": "leftSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sideleft"
+  },
+  {
+   "id": "leftAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "leftSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sideleft"
+  },
+  {
+   "id": "leftOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sideleft"
+  },
+  {
+   "id": "rightSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sideright"
+  },
+  {
+   "id": "rightAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "rightSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sideright"
+  },
+  {
+   "id": "rightOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sideright"
+  },
+  {
+   "id": "backSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sideback"
+  },
+  {
+   "id": "backAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "backSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sideback"
+  },
+  {
+   "id": "backOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sideback"
+  },
+  {
+   "id": "bottomSide",
+   "label": "Shape",
+   "type": "choice",
+   "default": 1,
+   "options": [
+    "Full",
+    "Hidden",
+    "Square Hole",
+    "Round Hole",
+    "Square",
+    "Circle"
+   ],
+   "section": "sidebottom"
+  },
+  {
+   "id": "bottomAmount",
+   "label": "Size",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "percent": true,
+   "when": {
+    "bottomSide": [
+     2,
+     3,
+     4,
+     5
+    ]
+   },
+   "section": "sidebottom"
+  },
+  {
+   "id": "bottomOutset",
+   "label": "Outset",
+   "type": "float",
+   "default": 0,
+   "min": -10,
+   "max": 10,
+   "step": 0.01,
+   "section": "sidebottom"
+  },
+  {
+   "id": "sideStyle",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "sideStyle": [
+     2
+    ]
+   }
   },
   {
    "id": "style",
@@ -418,5 +804,6 @@
    }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\nuniform float time;\nuniform float alight;\nuniform float alZ;\nuniform float2 alLight;\nuniform float alElev;\nuniform float3x3 orient;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float width;\nuniform float height;\nuniform float depth;\nuniform float thickness;\nuniform float smoothing;\nlayout(color) uniform half4 interior;\nuniform float2 position;\nuniform float scale;\nuniform float style;\nuniform float perspective;\nuniform float shading;\nuniform float light;\nuniform float shine;\nuniform float lighting;\nuniform float ambient;\nuniform float lightHeight;\nlayout(color) uniform half4 lightColor;\nuniform float glossiness;\nuniform float texMode;\nuniform float texRepeatX;\nuniform float texRepeatY;\nuniform float texMirror;\nuniform float texAngle;\nuniform float2 texOffset;\nuniform float texCrop;\nuniform float texAnchor;\nfloat unitPx() { return sqrt(abs(fromLayer[0][0] * fromLayer[1][1] - fromLayer[1][0] * fromLayer[0][1])); }\nfloat2 frame() { return layer * unitPx(); }\nhalf4 look(float2 p) { return image.eval((fromLayer * float3(p / unitPx(), 1.0)).xy); }\n\nconst float PI = 3.14159265;\n\nfloat3x3 turn() {\n    float3 a = radians(float3(rotX, rotY, rotZ));\n    float cx = cos(a.x), sx = sin(a.x), cy = cos(a.y), sy = sin(a.y), cz = cos(a.z), sz = sin(a.z);\n    return float3x3(cz, -sz, 0.0, sz, cz, 0.0, 0.0, 0.0, 1.0) * float3x3(cy, 0.0, sy, 0.0, 1.0, 0.0, -sy, 0.0, cy) *\n        float3x3(1.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, sx, cx);\n}\n\nfloat4 pic(float2 uv) {\n    float2 at = clamp(uv * frame(), float2(0.5), max(frame() - 0.5, float2(0.5)));\n    float f = frame().x / max(alight > 0.5 ? 2.0 * width * frame().y * scale / max(alZ / 100.0 + 1.0 - depth, 0.1) : 2.0 * width * min(frame().x, frame().y) * 0.5 * scale, 1.0);\n    if (style < 0.5 || f < 1.5) return float4(look(at));\n    float4 sum = float4(0.0);\n    for (int i = 0; i < 4; i++) {\n        for (int j = 0; j < 4; j++) sum += float4(look(clamp(at + (float2(float(i), float(j)) - 1.5) * 0.25 * f, float2(0.5), max(frame() - 0.5, float2(0.5)))));\n    }\n    return sum / 16.0;\n}\n\nfloat2 cover(float2 uv, float2 face) {\n    float r = (face.x / max(face.y, 0.0001)) / (frame().x / max(frame().y, 0.0001));\n    return (uv - 0.5) * (r > 1.0 ? float2(1.0, 1.0 / r) : float2(r, 1.0)) + 0.5;\n}\n\nfloat4 shade(float4 c, float3 n, float3 v) {\n    float a = radians(light);\n    if (lighting > 0.5) {\n        float d = max(dot(n, normalize(float3(cos(a), -sin(a), -lightHeight))), 0.0);\n        float3 lit = c.rgb * ((lighting > 1.5 ? 0.0 : 0.38) + (ambient + shading * d) * float3(lightColor.rgb));\n        float g = shine * pow(d, glossiness);\n        return float4(min(lit + g * (c.a - lit), float3(c.a)), c.a);\n    }\n    float3 l = normalize(float3(cos(a), -sin(a), -1.2));\n    float k = 1.0 - shading + shading * (0.3 + 0.85 * max(dot(n, l), 0.0));\n    float s = shine * pow(max(dot(n, normalize(l + v)), 0.0), 40.0);\n    return float4(min(c.rgb * k + s * c.a, float3(c.a)), c.a);\n}\n\nfloat4 tiled(float2 uv, float2 face) {\n    float2 q = uv - 0.5;\n    if (texMode < 1.5) q *= face / max(min(face.x, face.y), 0.0001);\n    float t = radians(texAngle);\n    q = float2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) * float2(texRepeatX, texRepeatY) + 0.5 - texOffset - texAnchor * (0.5 * float2(texRepeatX, texRepeatY) + 0.5);\n    float2 f = fract(q);\n    if (texAnchor > 0.5) {\n        if (texRepeatX <= 0.0 && texOffset.x == 0.0) f.x = 1.0;\n        if (texRepeatY <= 0.0 && texOffset.y == 0.0) f.y = 1.0;\n    }\n    if (texMirror > 0.5) f = mix(f, 1.0 - f, mod(floor(q), 2.0));\n    f = (f - 0.5) * texCrop + 0.5;\n    if (f.x < 0.0 || f.y < 0.0 || f.x > 1.0 || f.y > 1.0) return float4(0.0);\n    return pic(f);\n}\n\nfloat4 tex(float2 uv, float2 face) { return texMode < 0.5 ? pic(cover(uv, face)) : tiled(uv, face); }\n\nfloat4 wrap(float2 uv) { return texMode < 0.5 ? pic(uv) : tiled(uv, float2(1.0)); }\n\nfloat sdBox(float3 p, float3 h) {\n    float3 q = abs(p) - h;\n    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);\n}\n\nfloat sdRoundBox(float3 p, float3 h, float r) {\n    return sdBox(p, h - r) - r;\n}\n\nfloat extrude(float d, float z, float h, float r) {\n    float2 w = float2(d + r, abs(z) - h + r);\n    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - r;\n}\n\nfloat4 boxFace(float3 p, float3 n, float3 h) {\n    float3 a = abs(n);\n    float2 uv;\n    float2 face;\n    if (a.z >= a.x && a.z >= a.y) {\n        uv = float2(n.z < 0.0 ? p.x : -p.x, p.y) / h.xy;\n        face = h.xy;\n    } else if (a.x >= a.y) {\n        uv = float2(n.x > 0.0 ? p.z : -p.z, p.y) / h.zy;\n        face = h.zy;\n    } else {\n        uv = float2(p.x, n.y < 0.0 ? -p.z : p.z) / h.xz;\n        face = h.xz;\n    }\n    return tex(uv * 0.5 + 0.5, face);\n}\n\nfloat4 front(float3 p, float3 n, float r) {\n    return tex(float2(n.z > 0.0 ? -p.x : p.x, p.y) / r * 0.5 + 0.5, float2(1.0));\n}\n\nfloat4 facet(float3 p, float3 n, float r) {\n    float3 f = normalize(sign(n));\n    float3 w = float3(-f.z, 0.0, f.x);\n    float3 u = dot(w, w) > 0.0 ? normalize(w) : float3(1.0, 0.0, 0.0);\n    return tex(float2(dot(p, u), dot(p, cross(u, f))) / r * 0.5 + 0.5, float2(1.0));\n}\nfloat4 inside() { return float4(interior.rgb * interior.a, interior.a); }\nfloat3 dims() { if (alight > 0.5) return float3(width, height, depth); float side = min(frame().x, frame().y); return float3(width * frame().x / side, height * frame().y / side, depth); }\n\nfloat bound() { return length(dims()); }\nfloat hole(float3 p) { if (alight > 0.5) return 1e9; float3 h = dims(); float w = min(thickness, min(h.x, h.z) * 0.9); return sdBox(p, float3(h.x - w, h.y + 1.0, h.z - w)); }\nfloat map(float3 p) { float3 h = dims(); return max(sdRoundBox(p, h, smoothing * min(thickness, min(h.x, min(h.y, h.z))) * 0.5), -hole(p)); }\nfloat4 surface(float3 p, float3 n) {\n    float3 h = dims();\n    if (alight < 0.5 && (abs(n.y) > 0.7 || abs(hole(p)) < abs(sdBox(p, h)))) return inside();\n    return boxFace(p, n, h);\n}\n\nfloat3 normal(float3 p, float e) {\n    float2 k = float2(1.0, -1.0);\n    return normalize(k.xyy * map(p + k.xyy * e) + k.yyx * map(p + k.yyx * e) + k.yxy * map(p + k.yxy * e) + k.xxx * map(p + k.xxx * e));\n}\n\nfloat4 paint(float3 p, float3 n, float3x3 m, float3 rw) {\n    return shade(surface(p, n), normalize(m * n), -rw);\n}\n\n\nfloat4 alShade(float4 c, float3 n) {\n    float3 l = normalize(float3(alLight, -4.1 * alElev));\n    float d = max(dot(n, l), 0.0);\n    float g = shine * pow(d, max(glossiness, 0.0001));\n    float3 lc = float3(lightColor.rgb);\n    return float4(c.rgb * (shading * mix(d, 1.0, ambient) * (1.0 - 0.1 * shine) * (1.0 - g)) * lc + g * lc * c.a, c.a);\n}\n\nhalf4 alMain(float2 coord) {\n    float f = frame().y;\n    float3 rw = normalize(float3((coord - frame() * 0.5) / (f * max(scale, 0.0001)), 1.0));\n    float3 c = float3(position.x, 100.0 - position.y, alZ + 100.0) / 100.0;\n    float rb = bound() * 1.02 + 0.02;\n    float b = -dot(c, rw);\n    float disc = b * b - dot(c, c) + rb * rb;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = -c * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = f * scale / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 128; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.05) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 0.5) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.00005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 col = alShade(surface(p, n), normalize(m * n));\n    return half4(hit ? col : col * (0.5 - best));\n}\n\nhalf4 main(float2 xy) {\n    float2 coord = (toLayer * float3(xy, 1.0)).xy * unitPx();\n    if (alight > 0.5) return alMain(coord);\n    float unit = max(min(frame().x, frame().y) * 0.5 * scale, 0.5);\n    float rb = bound();\n    float dist = max(2.0 + 40.0 * pow(1.0 - clamp(perspective, 0.0, 1.0), 3.0), rb + 0.5);\n    float3 rw = normalize(float3((coord - frame() * 0.5 - position) / unit, dist));\n    float3 ow = float3(0.0, 0.0, -dist);\n    float reach = rb + 2.0 * dist / (unit * max(dist - rb, 0.1));\n    float b = dot(ow, rw);\n    float disc = b * b - dot(ow, ow) + reach * reach;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = ow * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = unit * dist / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 96; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.2) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 1.0) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.0005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 c = paint(p, n, m, rw);\n    if (hit && c.a < 0.996 && lighting < 0.5) {\n        float s = far;\n        bool back = false;\n        for (int i = 0; i < 64; i++) {\n            float h = map(ro + rd * s);\n            if (h * px / max(s, 0.0001) < 0.2) { back = true; break; }\n            s -= h * 0.9;\n            if (s < t) break;\n        }\n        if (back) {\n            float3 q = ro + rd * s;\n            c += paint(q, -normal(q, e), m, rw) * (1.0 - c.a);\n        }\n    }\n    return half4(hit ? c : c * (1.0 - best));\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\nuniform float time;\nuniform float alight;\nuniform float alZ;\nuniform float2 alLight;\nuniform float alElev;\nuniform float3x3 orient;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float width;\nuniform float height;\nuniform float depth;\nuniform float thickness;\nuniform float smoothing;\nlayout(color) uniform half4 interior;\nuniform float2 position;\nuniform float scale;\nuniform float style;\nuniform float perspective;\nuniform float shading;\nuniform float light;\nuniform float shine;\nuniform float lighting;\nuniform float ambient;\nuniform float lightHeight;\nlayout(color) uniform half4 lightColor;\nuniform float glossiness;\nuniform float texMode;\nuniform float texRepeatX;\nuniform float texRepeatY;\nuniform float texMirror;\nuniform float texAngle;\nuniform float2 texOffset;\nuniform float texCrop;\nuniform float texAnchor;\nuniform float texTwirl;\nuniform float texFit;\nuniform float orientA;\nuniform float orientB;\nuniform float orientG;\nuniform float outset;\nuniform float frontSide;\nuniform float frontAmount;\nuniform float frontOutset;\nuniform float topSide;\nuniform float topAmount;\nuniform float topOutset;\nuniform float leftSide;\nuniform float leftAmount;\nuniform float leftOutset;\nuniform float rightSide;\nuniform float rightAmount;\nuniform float rightOutset;\nuniform float backSide;\nuniform float backAmount;\nuniform float backOutset;\nuniform float bottomSide;\nuniform float bottomAmount;\nuniform float bottomOutset;\nuniform float sideStyle;\nfloat unitPx() { return sqrt(abs(fromLayer[0][0] * fromLayer[1][1] - fromLayer[1][0] * fromLayer[0][1])); }\nfloat2 frame() { return layer * unitPx(); }\nhalf4 look(float2 p) { return image.eval((fromLayer * float3(p / unitPx(), 1.0)).xy); }\n\nconst float PI = 3.14159265;\n\nfloat3x3 euler(float3 d) {\n    float3 a = radians(d);\n    float cx = cos(a.x), sx = sin(a.x), cy = cos(a.y), sy = sin(a.y), cz = cos(a.z), sz = sin(a.z);\n    return float3x3(cz, -sz, 0.0, sz, cz, 0.0, 0.0, 0.0, 1.0) * float3x3(cy, 0.0, sy, 0.0, 1.0, 0.0, -sy, 0.0, cy) *\n        float3x3(1.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, sx, cx);\n}\n\nfloat3x3 turn() { return euler(float3(orientA, orientB, orientG)) * euler(float3(rotX, rotY, rotZ)); }\n\nfloat4 pic(float2 uv) {\n    float2 at = clamp(uv * frame(), float2(0.5), max(frame() - 0.5, float2(0.5)));\n    float f = frame().x / max(alight > 0.5 ? 2.0 * width * frame().y * scale / max(alZ / 100.0 + 1.0 - depth, 0.1) : 2.0 * width * min(frame().x, frame().y) * 0.5 * scale, 1.0);\n    if (style < 0.5 || f < 1.5) return float4(look(at));\n    float4 sum = float4(0.0);\n    for (int i = 0; i < 4; i++) {\n        for (int j = 0; j < 4; j++) sum += float4(look(clamp(at + (float2(float(i), float(j)) - 1.5) * 0.25 * f, float2(0.5), max(frame() - 0.5, float2(0.5)))));\n    }\n    return sum / 16.0;\n}\n\nfloat2 cover(float2 uv, float2 face) {\n    float r = (face.x / max(face.y, 0.0001)) / (frame().x / max(frame().y, 0.0001));\n    return (uv - 0.5) * (r > 1.0 ? float2(1.0, 1.0 / r) : float2(r, 1.0)) + 0.5;\n}\n\nfloat4 shade(float4 c, float3 n, float3 v) {\n    float a = radians(light);\n    if (lighting > 0.5) {\n        float d = max(dot(n, normalize(float3(cos(a), -sin(a), -lightHeight))), 0.0);\n        float3 lit = c.rgb * ((lighting > 1.5 ? 0.0 : 0.38) + (ambient + shading * d) * float3(lightColor.rgb));\n        float g = shine * (d > 0.0 ? pow(d, glossiness) : 0.0);\n        return float4(min(lit + g * (c.a - lit), float3(c.a)), c.a);\n    }\n    float3 l = normalize(float3(cos(a), -sin(a), -1.2));\n    float k = 1.0 - shading + shading * (0.3 + 0.85 * max(dot(n, l), 0.0));\n    float s = shine * pow(max(dot(n, normalize(l + v)), 1e-5), 40.0);\n    return float4(min(c.rgb * k + s * c.a, float3(c.a)), c.a);\n}\n\nfloat4 fitted(float2 uv) {\n    if (texFit < 0.5 || (texRepeatX == 1.0 && texRepeatY == 1.0 && texMirror < 0.5 && texAngle == 0.0 && texTwirl == 0.0 && texCrop == 1.0 && texOffset.x == 0.0 && texOffset.y == 0.0)) return pic(uv);\n    float2 a = frame() / max(min(frame().x, frame().y), 0.0001);\n    float2 q = (uv - 0.5) * a;\n    float t = radians(texAngle + texTwirl * length(q));\n    q = float2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) / a * float2(texRepeatX, texRepeatY) + 0.5 - texOffset;\n    float2 g = fract(q);\n    if (texMirror > 0.5) g = mix(g, 1.0 - g, mod(floor(q), 2.0));\n    g = 0.5 + (g - 0.5) * texCrop;\n    if (g.x < 0.0 || g.y < 0.0 || g.x > 1.0 || g.y > 1.0) return float4(0.0);\n    return pic(g);\n}\n\nfloat4 tiled(float2 uv, float2 face) {\n    float2 q = uv - 0.5;\n    if (texMode < 1.5) q *= face / max(min(face.x, face.y), 0.0001);\n    float t = radians(texAngle + texTwirl * (alight > 0.5 ? 1.0 : length(q)));\n    q = float2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) * float2(texRepeatX, texRepeatY) + 0.5 - texOffset - texAnchor * (0.5 * float2(texRepeatX, texRepeatY) + 0.5);\n    float2 f = fract(q);\n    if (texAnchor > 0.5) {\n        if (texRepeatX <= 0.0 && texOffset.x == 0.0) f.x = 1.0;\n        if (texRepeatY <= 0.0 && texOffset.y == 0.0) f.y = 1.0;\n    }\n    if (texMirror > 0.5) f = mix(f, 1.0 - f, mod(floor(q), 2.0));\n    f = (f - 0.5) * texCrop + 0.5;\n    if (f.x < 0.0 || f.y < 0.0 || f.x > 1.0 || f.y > 1.0) return float4(0.0);\n    return pic(f);\n}\n\nfloat4 tex(float2 uv, float2 face) { return texMode < 0.5 ? fitted(cover(uv, face)) : tiled(uv, face); }\n\nfloat4 wrap(float2 uv) { return texMode < 0.5 ? fitted(uv) : tiled(uv, float2(1.0)); }\n\nfloat sdBox(float3 p, float3 h) {\n    float3 q = abs(p) - h;\n    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);\n}\n\nfloat sdRoundBox(float3 p, float3 h, float r) {\n    return sdBox(p, h - r) - r;\n}\n\nfloat extrude(float d, float z, float h, float r) {\n    float2 w = float2(d + r, abs(z) - h + r);\n    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - r;\n}\n\nfloat4 boxFace(float3 p, float3 n, float3 h) {\n    float3 a = abs(n);\n    float2 uv;\n    float2 face;\n    if (a.z >= a.x && a.z >= a.y) {\n        uv = float2(n.z < 0.0 ? p.x : -p.x, p.y) / h.xy;\n        face = h.xy;\n    } else if (a.x >= a.y) {\n        uv = float2(n.x > 0.0 ? p.z : -p.z, p.y) / h.zy;\n        face = h.zy;\n    } else {\n        uv = float2(p.x, n.y < 0.0 ? -p.z : p.z) / h.xz;\n        face = h.xz;\n    }\n    return tex(uv * 0.5 + 0.5, face);\n}\n\nfloat4 front(float3 p, float3 n, float r) {\n    return tex(float2(n.z > 0.01 ? -p.x : p.x, p.y) / r * 0.5 + 0.5, float2(1.0));\n}\n\nfloat4 facet(float3 p, float3 n, float r) {\n    float3 f = normalize(sign(n));\n    float3 w = float3(-f.z, 0.0, f.x);\n    float3 u = dot(w, w) > 0.0 ? normalize(w) : float3(1.0, 0.0, 0.0);\n    return tex(float2(dot(p, u), dot(p, cross(u, f))) / r * 0.5 + 0.5, float2(1.0));\n}\nfloat4 inside() { return float4(interior.rgb * interior.a, interior.a); }\nfloat3 dims() { if (alight > 0.5) return float3(width, height, depth); float side = min(frame().x, frame().y); return float3(width * frame().x / side, height * frame().y / side, depth); }\n\nfloat bound() { return length(dims()); }\nfloat hole(float3 p) { if (alight > 0.5) return 1e9; float3 h = dims(); float w = min(thickness, min(h.x, h.z) * 0.9); return sdBox(p, float3(h.x - w, h.y + 1.0, h.z - w)); }\nfloat map(float3 p) { float3 h = dims(); return max(sdRoundBox(p, h, smoothing * min(thickness, min(h.x, min(h.y, h.z))) * 0.5), -hole(p)); }\nfloat4 surface(float3 p, float3 n) {\n    float3 h = dims();\n    if (alight < 0.5 && (abs(n.y) > 0.7 || abs(hole(p)) < abs(sdBox(p, h)))) return inside();\n    return boxFace(p, n, h);\n}\n\nfloat3 normal(float3 p, float e) {\n    float2 k = float2(1.0, -1.0);\n    return normalize(k.xyy * map(p + k.xyy * e) + k.yyx * map(p + k.yyx * e) + k.yxy * map(p + k.yxy * e) + k.xxx * map(p + k.xxx * e));\n}\n\nfloat4 paint(float3 p, float3 n, float3x3 m, float3 rw) {\n    return shade(surface(p, n), normalize(m * n), -rw);\n}\n\n\nfloat4 alShade(float4 c, float3 n) {\n    float3 l = normalize(float3(alLight, -4.1 * alElev));\n    float d = max(dot(n, l), 0.0);\n    float g = shine * (d > 0.0 ? pow(d, max(glossiness, 0.0001)) : 0.0);\n    float3 lc = float3(lightColor.rgb);\n    return float4(c.rgb * (shading * mix(d, 1.0, ambient) * (1.0 - 0.1 * shine) * (1.0 - g)) * lc + g * lc * c.a, c.a);\n}\n\nhalf4 alMain(float2 coord) {\n    float f = frame().y;\n    float3 rw = normalize(float3((coord - frame() * 0.5) / (f * max(scale, 0.0001)), 1.0));\n    float3 c = float3(position.x, 100.0 - position.y, alZ + 100.0) / 100.0;\n    float rb = bound() * 1.02 + 0.02;\n    float b = -dot(c, rw);\n    float disc = b * b - dot(c, c) + rb * rb;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = -c * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = f * scale / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 128; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.05) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 0.5) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.00005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 col = alShade(surface(p, n), normalize(m * n));\n    return half4(hit ? col : col * (0.5 - best));\n}\n\nhalf4 main(float2 xy) {\n    float2 coord = (toLayer * float3(xy, 1.0)).xy * unitPx();\n    if (alight > 0.5) return alMain(coord);\n    float unit = max(min(frame().x, frame().y) * 0.5 * scale, 0.5);\n    float rb = bound();\n    float dist = max(2.0 + 40.0 * pow(1.0 - clamp(perspective, 0.0, 1.0), 3.0), rb + 0.5);\n    float3 rw = normalize(float3((coord - frame() * 0.5 - position) / unit, dist));\n    float3 ow = float3(0.0, 0.0, -dist);\n    float reach = rb + 2.0 * dist / (unit * max(dist - rb, 0.1));\n    float b = dot(ow, rw);\n    float disc = b * b - dot(ow, ow) + reach * reach;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = ow * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = unit * dist / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 96; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.2) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 1.0) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.0005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 c = paint(p, n, m, rw);\n    if (hit && c.a < 0.996 && lighting < 0.5) {\n        float s = far;\n        bool back = false;\n        for (int i = 0; i < 64; i++) {\n            float h = map(ro + rd * s);\n            if (h * px / max(s, 0.0001) < 0.2) { back = true; break; }\n            s -= h * 0.9;\n            if (s < t) break;\n        }\n        if (back) {\n            float3 q = ro + rd * s;\n            c += paint(q, -normal(q, e), m, rw) * (1.0 - c.a);\n        }\n    }\n    return half4(hit ? c : c * (1.0 - best));\n}\n",
+ "sides": "uniform shader image;\nuniform float2 size;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\nuniform float time;\nuniform float alight;\nuniform float alZ;\nuniform float2 alLight;\nuniform float alElev;\nuniform float3x3 orient;\nuniform float rotX;\nuniform float rotY;\nuniform float rotZ;\nuniform float width;\nuniform float height;\nuniform float depth;\nuniform float thickness;\nuniform float smoothing;\nlayout(color) uniform half4 interior;\nuniform float2 position;\nuniform float scale;\nuniform float style;\nuniform float perspective;\nuniform float shading;\nuniform float light;\nuniform float shine;\nuniform float lighting;\nuniform float ambient;\nuniform float lightHeight;\nlayout(color) uniform half4 lightColor;\nuniform float glossiness;\nuniform float texMode;\nuniform float texRepeatX;\nuniform float texRepeatY;\nuniform float texMirror;\nuniform float texAngle;\nuniform float2 texOffset;\nuniform float texCrop;\nuniform float texAnchor;\nuniform float texTwirl;\nuniform float texFit;\nuniform float orientA;\nuniform float orientB;\nuniform float orientG;\nuniform float outset;\nuniform float frontSide;\nuniform float frontAmount;\nuniform float frontOutset;\nuniform float topSide;\nuniform float topAmount;\nuniform float topOutset;\nuniform float leftSide;\nuniform float leftAmount;\nuniform float leftOutset;\nuniform float rightSide;\nuniform float rightAmount;\nuniform float rightOutset;\nuniform float backSide;\nuniform float backAmount;\nuniform float backOutset;\nuniform float bottomSide;\nuniform float bottomAmount;\nuniform float bottomOutset;\nuniform float sideStyle;\nfloat unitPx() { return sqrt(abs(fromLayer[0][0] * fromLayer[1][1] - fromLayer[1][0] * fromLayer[0][1])); }\nfloat2 frame() { return layer * unitPx(); }\nhalf4 look(float2 p) { return image.eval((fromLayer * float3(p / unitPx(), 1.0)).xy); }\n\nconst float PI = 3.14159265;\n\nfloat3x3 euler(float3 d) {\n    float3 a = radians(d);\n    float cx = cos(a.x), sx = sin(a.x), cy = cos(a.y), sy = sin(a.y), cz = cos(a.z), sz = sin(a.z);\n    return float3x3(cz, -sz, 0.0, sz, cz, 0.0, 0.0, 0.0, 1.0) * float3x3(cy, 0.0, sy, 0.0, 1.0, 0.0, -sy, 0.0, cy) *\n        float3x3(1.0, 0.0, 0.0, 0.0, cx, -sx, 0.0, sx, cx);\n}\n\nfloat3x3 turn() { return euler(float3(orientA, orientB, orientG)) * euler(float3(rotX, rotY, rotZ)); }\n\nfloat4 pic(float2 uv) {\n    float2 at = clamp(uv * frame(), float2(0.5), max(frame() - 0.5, float2(0.5)));\n    float f = frame().x / max(alight > 0.5 ? 2.0 * width * frame().y * scale / max(alZ / 100.0 + 1.0 - depth, 0.1) : 2.0 * width * min(frame().x, frame().y) * 0.5 * scale, 1.0);\n    if (style < 0.5 || f < 1.5) return float4(look(at));\n    float4 sum = float4(0.0);\n    for (int i = 0; i < 4; i++) {\n        for (int j = 0; j < 4; j++) sum += float4(look(clamp(at + (float2(float(i), float(j)) - 1.5) * 0.25 * f, float2(0.5), max(frame() - 0.5, float2(0.5)))));\n    }\n    return sum / 16.0;\n}\n\nfloat2 cover(float2 uv, float2 face) {\n    float r = (face.x / max(face.y, 0.0001)) / (frame().x / max(frame().y, 0.0001));\n    return (uv - 0.5) * (r > 1.0 ? float2(1.0, 1.0 / r) : float2(r, 1.0)) + 0.5;\n}\n\nfloat4 shade(float4 c, float3 n, float3 v) {\n    float a = radians(light);\n    if (lighting > 0.5) {\n        float d = max(dot(n, normalize(float3(cos(a), -sin(a), -lightHeight))), 0.0);\n        float3 lit = c.rgb * ((lighting > 1.5 ? 0.0 : 0.38) + (ambient + shading * d) * float3(lightColor.rgb));\n        float g = shine * (d > 0.0 ? pow(d, glossiness) : 0.0);\n        return float4(min(lit + g * (c.a - lit), float3(c.a)), c.a);\n    }\n    float3 l = normalize(float3(cos(a), -sin(a), -1.2));\n    float k = 1.0 - shading + shading * (0.3 + 0.85 * max(dot(n, l), 0.0));\n    float s = shine * pow(max(dot(n, normalize(l + v)), 1e-5), 40.0);\n    return float4(min(c.rgb * k + s * c.a, float3(c.a)), c.a);\n}\n\nfloat4 fitted(float2 uv) {\n    if (texFit < 0.5 || (texRepeatX == 1.0 && texRepeatY == 1.0 && texMirror < 0.5 && texAngle == 0.0 && texTwirl == 0.0 && texCrop == 1.0 && texOffset.x == 0.0 && texOffset.y == 0.0)) return pic(uv);\n    float2 a = frame() / max(min(frame().x, frame().y), 0.0001);\n    float2 q = (uv - 0.5) * a;\n    float t = radians(texAngle + texTwirl * length(q));\n    q = float2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) / a * float2(texRepeatX, texRepeatY) + 0.5 - texOffset;\n    float2 g = fract(q);\n    if (texMirror > 0.5) g = mix(g, 1.0 - g, mod(floor(q), 2.0));\n    g = 0.5 + (g - 0.5) * texCrop;\n    if (g.x < 0.0 || g.y < 0.0 || g.x > 1.0 || g.y > 1.0) return float4(0.0);\n    return pic(g);\n}\n\nfloat4 tiled(float2 uv, float2 face) {\n    float2 q = uv - 0.5;\n    if (texMode < 1.5) q *= face / max(min(face.x, face.y), 0.0001);\n    float t = radians(texAngle + texTwirl * (alight > 0.5 ? 1.0 : length(q)));\n    q = float2(cos(t) * q.x + sin(t) * q.y, cos(t) * q.y - sin(t) * q.x) * float2(texRepeatX, texRepeatY) + 0.5 - texOffset - texAnchor * (0.5 * float2(texRepeatX, texRepeatY) + 0.5);\n    float2 f = fract(q);\n    if (texAnchor > 0.5) {\n        if (texRepeatX <= 0.0 && texOffset.x == 0.0) f.x = 1.0;\n        if (texRepeatY <= 0.0 && texOffset.y == 0.0) f.y = 1.0;\n    }\n    if (texMirror > 0.5) f = mix(f, 1.0 - f, mod(floor(q), 2.0));\n    f = (f - 0.5) * texCrop + 0.5;\n    if (f.x < 0.0 || f.y < 0.0 || f.x > 1.0 || f.y > 1.0) return float4(0.0);\n    return pic(f);\n}\n\nfloat4 tex(float2 uv, float2 face) { return texMode < 0.5 ? fitted(cover(uv, face)) : tiled(uv, face); }\n\nfloat4 wrap(float2 uv) { return texMode < 0.5 ? fitted(uv) : tiled(uv, float2(1.0)); }\n\nfloat sdBox(float3 p, float3 h) {\n    float3 q = abs(p) - h;\n    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);\n}\n\nfloat sdRoundBox(float3 p, float3 h, float r) {\n    return sdBox(p, h - r) - r;\n}\n\nfloat extrude(float d, float z, float h, float r) {\n    float2 w = float2(d + r, abs(z) - h + r);\n    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - r;\n}\n\nfloat4 boxFace(float3 p, float3 n, float3 h) {\n    float3 a = abs(n);\n    float2 uv;\n    float2 face;\n    if (a.z >= a.x && a.z >= a.y) {\n        uv = float2(n.z < 0.0 ? p.x : -p.x, p.y) / h.xy;\n        face = h.xy;\n    } else if (a.x >= a.y) {\n        uv = float2(n.x > 0.0 ? p.z : -p.z, p.y) / h.zy;\n        face = h.zy;\n    } else {\n        uv = float2(p.x, n.y < 0.0 ? -p.z : p.z) / h.xz;\n        face = h.xz;\n    }\n    return tex(uv * 0.5 + 0.5, face);\n}\n\nfloat4 front(float3 p, float3 n, float r) {\n    return tex(float2(n.z > 0.01 ? -p.x : p.x, p.y) / r * 0.5 + 0.5, float2(1.0));\n}\n\nfloat4 facet(float3 p, float3 n, float r) {\n    float3 f = normalize(sign(n));\n    float3 w = float3(-f.z, 0.0, f.x);\n    float3 u = dot(w, w) > 0.0 ? normalize(w) : float3(1.0, 0.0, 0.0);\n    return tex(float2(dot(p, u), dot(p, cross(u, f))) / r * 0.5 + 0.5, float2(1.0));\n}\nfloat4 inside() { return float4(interior.rgb * interior.a, interior.a); }\nfloat3 dims() { if (alight > 0.5) return float3(width, height, depth); float side = min(frame().x, frame().y); return float3(width * frame().x / side, height * frame().y / side, depth); }\n\nfloat3 moves(float outside) { return outside > 0.5 ? float3(rightOutset, bottomOutset, backOutset) + outset : float3(leftOutset, topOutset, frontOutset) + outset; }\nfloat plate(float2 q, float z, float2 h, float w, float shape, float amount, float r) {\n    if (shape > 0.5 && shape < 1.5) return 1e9;\n    float d = sdBox(float3(q, z), float3(h, w) - r) - r;\n    if (shape < 0.5) return d;\n    bool round = (shape > 2.5 && shape < 3.5) || shape > 4.5;\n    float2 e = abs(q) - h * amount;\n    float cut = round ? length(q) - length(h) * amount : length(max(e, 0.0)) + min(max(e.x, e.y), 0.0);\n    return max(d, shape < 3.5 ? -cut : cut);\n}\nfloat4 plates(float3 p, float3 h) {\n    float w = min(thickness, min(h.x, min(h.y, h.z))) * 0.5;\n    float r = smoothing * w;\n    float3 a = moves(0.0);\n    float3 b = moves(1.0);\n    float3 lo = p + h - w + a;\n    float3 hi = p - h + w - b;\n    float4 best = float4(plate(p.xy, lo.z, h.xy, w, frontSide, frontAmount, r), 0.0, 0.0, -a.z);\n    float d = plate(p.xy, hi.z, h.xy, w, backSide, backAmount, r);\n    if (d < best.x) best = float4(d, 0.0, 0.0, b.z);\n    d = plate(p.zy, lo.x, h.zy, w, leftSide, leftAmount, r);\n    if (d < best.x) best = float4(d, -a.x, 0.0, 0.0);\n    d = plate(p.zy, hi.x, h.zy, w, rightSide, rightAmount, r);\n    if (d < best.x) best = float4(d, b.x, 0.0, 0.0);\n    d = plate(p.xz, lo.y, h.xz, w, topSide, topAmount, r);\n    if (d < best.x) best = float4(d, 0.0, -a.y, 0.0);\n    d = plate(p.xz, hi.y, h.xz, w, bottomSide, bottomAmount, r);\n    if (d < best.x) best = float4(d, 0.0, b.y, 0.0);\n    return best;\n}\nbool outer(float3 p, float3 n, float3 h) {\n    float3 a = abs(n);\n    float3 e = n.x + n.y + n.z > 0.0 ? p - h - moves(1.0) : -p - h - moves(0.0);\n    float at = a.z > 0.7 ? e.z : a.x > 0.7 ? e.x : a.y > 0.7 ? e.y : 1.0;\n    return abs(at) < 0.004 + 0.1 * thickness;\n}\n\nfloat bound() { return length(dims() + max(max(moves(0.0), moves(1.0)), float3(0.0))); }\nfloat hole(float3 p) { if (alight > 0.5) return 1e9; float3 h = dims(); float w = min(thickness, min(h.x, h.z) * 0.9); return sdBox(p, float3(h.x - w, h.y + 1.0, h.z - w)); }\nfloat map(float3 p) { float3 h = dims(); return plates(p, h).x;}\nfloat4 surface(float3 p, float3 n) {\n    float3 h = dims();\n    return outer(p, n, h) ? boxFace(p, n, h) : alight > 0.5 ? boxFace(p - plates(p, h).yzw, n, h) : inside();}\n\nfloat3 normal(float3 p, float e) {\n    float2 k = float2(1.0, -1.0);\n    return normalize(k.xyy * map(p + k.xyy * e) + k.yyx * map(p + k.yyx * e) + k.yxy * map(p + k.yxy * e) + k.xxx * map(p + k.xxx * e));\n}\n\nfloat4 paint(float3 p, float3 n, float3x3 m, float3 rw) {\n    return shade(surface(p, n), normalize(m * n), -rw);\n}\n\n\nfloat4 alShade(float4 c, float3 n) {\n    float3 l = normalize(float3(alLight, -4.1 * alElev));\n    float d = max(dot(n, l), 0.0);\n    float g = shine * (d > 0.0 ? pow(d, max(glossiness, 0.0001)) : 0.0);\n    float3 lc = float3(lightColor.rgb);\n    return float4(c.rgb * (shading * mix(d, 1.0, ambient) * (1.0 - 0.1 * shine) * (1.0 - g)) * lc + g * lc * c.a, c.a);\n}\n\nhalf4 alMain(float2 coord) {\n    float f = frame().y;\n    float3 rw = normalize(float3((coord - frame() * 0.5) / (f * max(scale, 0.0001)), 1.0));\n    float3 c = float3(position.x, 100.0 - position.y, alZ + 100.0) / 100.0;\n    float rb = bound() * 1.02 + 0.02;\n    float b = -dot(c, rw);\n    float disc = b * b - dot(c, c) + rb * rb;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = -c * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = f * scale / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 128; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.05) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 0.5) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.00005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 col = alShade(surface(p, n), normalize(m * n));\n    return half4(hit ? col : col * (0.5 - best));\n}\n\nhalf4 main(float2 xy) {\n    float2 coord = (toLayer * float3(xy, 1.0)).xy * unitPx();\n    if (alight > 0.5) return alMain(coord);\n    float unit = max(min(frame().x, frame().y) * 0.5 * scale, 0.5);\n    float rb = bound();\n    float dist = max(2.0 + 40.0 * pow(1.0 - clamp(perspective, 0.0, 1.0), 3.0), rb + 0.5);\n    float3 rw = normalize(float3((coord - frame() * 0.5 - position) / unit, dist));\n    float3 ow = float3(0.0, 0.0, -dist);\n    float reach = rb + 2.0 * dist / (unit * max(dist - rb, 0.1));\n    float b = dot(ow, rw);\n    float disc = b * b - dot(ow, ow) + reach * reach;\n    if (disc <= 0.0) return half4(0.0);\n    float3x3 m = orient * turn();\n    float3 ro = ow * m;\n    float3 rd = rw * m;\n    float far = -b + sqrt(disc);\n    float t = max(-b - sqrt(disc), 0.0);\n    float px = unit * dist / rw.z;\n    float best = 1e9;\n    float tb = t;\n    bool hit = false;\n    for (int i = 0; i < 96; i++) {\n        float h = map(ro + rd * t);\n        float g = h * px / max(t, 0.0001);\n        if (g < best) { best = g; tb = t; }\n        if (g < 0.2) { hit = true; break; }\n        t += h * 0.9;\n        if (t > far) break;\n    }\n    if (!hit && best >= 1.0) return half4(0.0);\n    if (!hit) t = tb;\n    float e = max(0.5 * t / px, 0.0005);\n    float3 p = ro + rd * t;\n    float3 n = normal(p, e);\n    if (!hit) p -= n * map(p);\n    float4 c = paint(p, n, m, rw);\n    if (hit && c.a < 0.996 && lighting < 0.5) {\n        float s = far;\n        bool back = false;\n        for (int i = 0; i < 64; i++) {\n            float h = map(ro + rd * s);\n            if (h * px / max(s, 0.0001) < 0.2) { back = true; break; }\n            s -= h * 0.9;\n            if (s < t) break;\n        }\n        if (back) {\n            float3 q = ro + rd * s;\n            c += paint(q, -normal(q, e), m, rw) * (1.0 - c.a);\n        }\n    }\n    return half4(hit ? c : c * (1.0 - best));\n}\n"
 }

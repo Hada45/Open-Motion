@@ -2,6 +2,7 @@ package app.absentmotion.pc
 
 import android.content.Desk
 import android.media.MediaMetadataRetriever
+import android.net.Uri
 import android.view.Choreographer
 import androidx.compose.ui.graphics.asSkiaBitmap
 import app.absentmotion.audio.Resampler
@@ -14,6 +15,8 @@ import app.absentmotion.engine.NativeEngine
 import app.absentmotion.engine.PreviewView
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.PreviewQuality
+import app.absentmotion.media.KeyTimes
+import app.absentmotion.media.openDemuxer
 import app.absentmotion.model.Scene
 import app.absentmotion.pc.engine.DesktopNative
 import app.absentmotion.ui.editor.tileReach
@@ -131,6 +134,19 @@ class LowEndPcTest {
         } finally {
             engine.close()
         }
+    }
+
+    @Test fun aTileTakesAKeyFrameOnlyWithinItsReach() {
+        val clip = Uri.fromFile(File("../testdata/media/test-video.mp4").canonicalFile)
+        val keys = KeyTimes("$clip") { openDemuxer(Desk.context, clip, "video/") }
+        try {
+            assertTrue(keys.within(0, 0))
+            assertTrue(keys.within(200_000, 500_000))
+            assertFalse(keys.within(200_000, 100_000))
+        } finally { keys.release() }
+        val unreadable = KeyTimes("unreadable") { error("no video") }
+        assertFalse(unreadable.within(0, 1_000_000))
+        unreadable.release()
     }
 
     @Test fun timelineTilesComeFromTheNearestKeyFrameWithinHalfATile() {
