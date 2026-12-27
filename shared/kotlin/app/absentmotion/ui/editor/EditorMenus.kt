@@ -135,6 +135,7 @@ import app.absentmotion.library.PresetStore
 import app.absentmotion.library.SavedPreset
 import app.absentmotion.editor.changeSettings
 import app.absentmotion.editor.chosenLayers
+import app.absentmotion.editor.moveClipEdges
 import app.absentmotion.editor.duplicateChosen
 import app.absentmotion.editor.pasteCount
 import app.absentmotion.editor.copySelected
