@@ -166,13 +166,18 @@ object MediaRelink {
     internal data class StoreRow(val id: Long, val relativePath: String)
 
     internal fun preferByPath(given: String, rows: List<StoreRow>): Long? {
-        val dir = given.substringBeforeLast('/').trim('/', '\\').lowercase()
-        if (dir.isEmpty() || rows.isEmpty()) return null
-        val matched = rows.filter { r ->
-            val rel = r.relativePath.trim('/', '\\').lowercase()
-            rel.isNotEmpty() && (rel == dir || dir.endsWith("/$rel") || rel.endsWith("/$dir"))
+        val dirSeg = given.substringBeforeLast('/').split('/', '\\').filter { it.isNotEmpty() }.map { it.lowercase() }
+        if (dirSeg.isEmpty() || rows.isEmpty()) return null
+        val scored = rows.mapNotNull { r ->
+            val relSeg = r.relativePath.trim('/', '\\').lowercase().split('/').filter { it.isNotEmpty() }
+            if (relSeg.isEmpty() || dirSeg.size < relSeg.size) return@mapNotNull null
+            val fits = dirSeg.subList(dirSeg.size - relSeg.size, dirSeg.size) == relSeg
+            if (fits) r.id to relSeg.size else null
         }
-        return matched.singleOrNull()?.id
+        if (scored.isEmpty()) return null
+        val best = scored.maxByOrNull { it.second }!!
+        val winners = scored.filter { it.second == best.second }
+        return winners.singleOrNull()?.first
     }
 
     private fun disambiguated(context: Context, collection: android.net.Uri, media: MediaDeclaration, name: String): String? {
