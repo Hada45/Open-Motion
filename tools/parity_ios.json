@@ -79,7 +79,7 @@
     },
     "ui/editor/EditorMenus.kt": {
       "swift": ["Editor/EditorMenus.swift", "Editor/ProjectSettings.swift", "Editor/TimelineMenu.swift"],
-      "hash": "2e3e071f5816"
+      "hash": "95feea539dc6"
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
