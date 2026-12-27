@@ -76,5 +76,4 @@
     <string name="export_customize">Customise export menu</string>
     <string name="style_color_fill">Colour &amp; Fill</string>
     <string name="depth_heat_hint">The same, in colours you can change</string>
-  <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
 </resources>
