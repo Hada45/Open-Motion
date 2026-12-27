@@ -1448,6 +1448,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Disattivata</string>
     <string name="menu_remove_all_bookmarks">Rimuovi tutti i segnalibri</string>
+    <string name="menu_extend_end_to_playhead">Estendi la fine fino al cursore</string>
     <string name="menu_no_new_beats">Nessun nuovo battito trovato</string>
     <string name="menu_beats_not_found">Impossibile trovare i battiti</string>
     <plurals name="menu_beats_marked">

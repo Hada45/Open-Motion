@@ -1416,6 +1416,7 @@
     <string name="loop_live">Langsung</string>
     <string name="loop_live_off">Nonaktif</string>
     <string name="menu_remove_all_bookmarks">Hapus semua markah</string>
+    <string name="menu_extend_end_to_playhead">Perpanjang akhir ke playhead</string>
     <string name="menu_no_new_beats">Tidak ada ketukan baru</string>
     <string name="menu_beats_not_found">Ketukan tidak ditemukan</string>
     <plurals name="menu_beats_marked">

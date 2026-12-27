@@ -1416,6 +1416,7 @@
     <string name="loop_live">라이브</string>
     <string name="loop_live_off">끄기</string>
     <string name="menu_remove_all_bookmarks">모든 북마크 제거</string>
+    <string name="menu_extend_end_to_playhead">재생 헤드까지 끝 연장</string>
     <string name="menu_no_new_beats">새 비트를 찾을 수 없습니다</string>
     <string name="menu_beats_not_found">비트를 찾을 수 없습니다</string>
     <plurals name="menu_beats_marked">

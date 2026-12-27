@@ -1448,6 +1448,7 @@
     <string name="loop_live">Direct</string>
     <string name="loop_live_off">Désactivée</string>
     <string name="menu_remove_all_bookmarks">Supprimer tous les repères</string>
+    <string name="menu_extend_end_to_playhead">Étendre la fin jusqu\'au curseur</string>
     <string name="menu_no_new_beats">Aucun nouveau temps détecté</string>
     <string name="menu_beats_not_found">Impossible de détecter les temps</string>
     <plurals name="menu_beats_marked">

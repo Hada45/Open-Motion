@@ -1416,6 +1416,7 @@
     <string name="loop_live">实时</string>
     <string name="loop_live_off">关闭</string>
     <string name="menu_remove_all_bookmarks">移除所有书签</string>
+    <string name="menu_extend_end_to_playhead">结束延长到播放头</string>
     <string name="menu_no_new_beats">未找到新节拍</string>
     <string name="menu_beats_not_found">无法识别节拍</string>
     <plurals name="menu_beats_marked">

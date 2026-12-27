@@ -1432,6 +1432,7 @@
     <string name="loop_live">लाइव</string>
     <string name="loop_live_off">बंद</string>
     <string name="menu_remove_all_bookmarks">सभी बुकमार्क हटाएं</string>
+    <string name="menu_extend_end_to_playhead">प्लेहेड तक अंत बढ़ाएँ</string>
     <string name="menu_no_new_beats">कोई नई बीट नहीं मिली</string>
     <string name="menu_beats_not_found">बीट्स नहीं मिलीं</string>
     <plurals name="menu_beats_marked">

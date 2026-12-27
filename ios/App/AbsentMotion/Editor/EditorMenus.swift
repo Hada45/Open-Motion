@@ -115,6 +115,7 @@ struct LayerMenu: View {
         if ExportMarks.shared.inMs != nil || ExportMarks.shared.outMs != nil { MenuRow(tr(R.range_clear)) { state.clearRange(); close() } }
         if video != nil && !multi { MenuRow(tr(R.reframe_title)) { state.playing = false; state.reframeOpen = true; close() } }
         if layer?.soundUri != nil && !multi { MenuRow(tr(R.midi_markers_title)) { state.playing = false; state.midiMarkersOpen = true; close() } }
+        if !state.chosenLayers.isEmpty && state.chosenLayers.allSatisfy({ state.sampleMs > $0.endTime }) { MenuRow(tr(R.menu_extend_end_to_playhead)) { state.moveClipEdges(end: true, extend: true); close() } }
     }
 
     private func saveElement() {

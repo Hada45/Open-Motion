@@ -1448,6 +1448,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Oprit</string>
     <string name="menu_remove_all_bookmarks">Șterge toate reperele</string>
+    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
     <string name="menu_no_new_beats">Nu am găsit bătăi noi</string>
     <string name="menu_beats_not_found">Nu am putut găsi bătăile</string>
     <plurals name="menu_beats_marked">

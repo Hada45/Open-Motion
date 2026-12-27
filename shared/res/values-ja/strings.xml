@@ -1416,6 +1416,7 @@
     <string name="loop_live">ライブ</string>
     <string name="loop_live_off">オフ</string>
     <string name="menu_remove_all_bookmarks">すべてのブックマークを削除</string>
+    <string name="menu_extend_end_to_playhead">再生位置まで終端を延長</string>
     <string name="menu_no_new_beats">新しいビートは見つかりませんでした</string>
     <string name="menu_beats_not_found">ビートを見つけられませんでした</string>
     <plurals name="menu_beats_marked">

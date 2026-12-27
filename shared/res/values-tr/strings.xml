@@ -1432,6 +1432,7 @@
     <string name="loop_live">Canlı</string>
     <string name="loop_live_off">Kapalı</string>
     <string name="menu_remove_all_bookmarks">Tüm yer imlerini kaldır</string>
+    <string name="menu_extend_end_to_playhead">Sonu oynatma imlecine uzat</string>
     <string name="menu_no_new_beats">Yeni vuruş bulunamadı</string>
     <string name="menu_beats_not_found">Vuruşlar bulunamadı</string>
     <plurals name="menu_beats_marked">

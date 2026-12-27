@@ -1448,6 +1448,7 @@
     <string name="loop_live">En vivo</string>
     <string name="loop_live_off">Desactivado</string>
     <string name="menu_remove_all_bookmarks">Quitar todos los marcadores</string>
+    <string name="menu_extend_end_to_playhead">Extender el final hasta el cursor</string>
     <string name="menu_no_new_beats">No se encontraron pulsos nuevos</string>
     <string name="menu_beats_not_found">No se pudieron encontrar los pulsos</string>
     <plurals name="menu_beats_marked">

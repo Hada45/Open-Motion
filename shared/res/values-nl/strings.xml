@@ -1432,6 +1432,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Uit</string>
     <string name="menu_remove_all_bookmarks">Alle bladwijzers verwijderen</string>
+    <string name="menu_extend_end_to_playhead">Einde verlengen tot de afspeelkop</string>
     <string name="menu_no_new_beats">Geen nieuwe beats gevonden</string>
     <string name="menu_beats_not_found">Kan geen beats vinden</string>
     <plurals name="menu_beats_marked">

@@ -1464,6 +1464,7 @@
     <string name="loop_live">Живая</string>
     <string name="loop_live_off">Выкл.</string>
     <string name="menu_remove_all_bookmarks">Удалить все закладки</string>
+    <string name="menu_extend_end_to_playhead">Продлить слой до курсора</string>
     <string name="menu_no_new_beats">Новые биты не найдены</string>
     <string name="menu_beats_not_found">Не удалось найти биты</string>
     <plurals name="menu_beats_marked">

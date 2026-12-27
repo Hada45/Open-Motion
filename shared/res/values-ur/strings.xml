@@ -1432,6 +1432,7 @@
     <string name="loop_live">لائیو</string>
     <string name="loop_live_off">بند</string>
     <string name="menu_remove_all_bookmarks">تمام بک مارک ہٹائیں</string>
+    <string name="menu_extend_end_to_playhead">پلے ہیڈ تک اختتام بڑھائیں</string>
     <string name="menu_no_new_beats">کوئی نئے بیٹس نہیں ملے</string>
     <string name="menu_beats_not_found">بیٹس نہیں مل سکے</string>
     <plurals name="menu_beats_marked">

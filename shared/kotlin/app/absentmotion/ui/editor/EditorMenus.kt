@@ -135,6 +135,7 @@ import app.absentmotion.library.PresetStore
 import app.absentmotion.library.SavedPreset
 import app.absentmotion.editor.changeSettings
 import app.absentmotion.editor.chosenLayers
+import app.absentmotion.editor.moveClipEdges
 import app.absentmotion.editor.duplicateChosen
 import app.absentmotion.editor.pasteCount
 import app.absentmotion.editor.copySelected
@@ -325,6 +326,10 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
         if (beatLayer?.soundUri != null && !MultiSelect.active) MenuRow(stringResource(R.string.midi_markers_title)) {
             state.playing = false
             state.midiMarkersOpen = true
+            onDismiss()
+        }
+        if (state.chosenLayers.isNotEmpty() && state.chosenLayers.all { state.sampleMs > it.endTime }) MenuRow(stringResource(R.string.menu_extend_end_to_playhead)) {
+            state.moveClipEdges(end = true, extend = true)
             onDismiss()
         }
     }

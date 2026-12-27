@@ -1432,6 +1432,7 @@
     <string name="loop_live">லைவ்</string>
     <string name="loop_live_off">ஆஃப்</string>
     <string name="menu_remove_all_bookmarks">எல்லா புக்மார்க்கும் நீக்கு</string>
+    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
     <string name="menu_no_new_beats">புதிய பீட் இல்லை</string>
     <string name="menu_beats_not_found">பீட் கண்டுபிடிக்க முடியவில்லை</string>
     <plurals name="menu_beats_marked">

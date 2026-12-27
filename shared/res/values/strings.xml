@@ -1455,6 +1455,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Off</string>
     <string name="menu_remove_all_bookmarks">Remove All Bookmarks</string>
+    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
     <string name="menu_no_new_beats">No new beats found</string>
     <string name="menu_beats_not_found">Beats could not be found</string>
     <plurals name="menu_beats_marked">
