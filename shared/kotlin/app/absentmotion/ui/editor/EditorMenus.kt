@@ -308,6 +308,10 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
             state.removeAllBookmarks()
             onDismiss()
         }
+        if (chosenLayers.isNotEmpty() && chosenLayers.all { state.sampleMs > it.endTime && state.sampleMs > it.startTime }) MenuRow(stringResource(R.string.menu_extend_end_to_playhead)) {
+            state.moveClipEdges(end = true, extend = true)
+            onDismiss()
+        }
         if (mediaRecord != null) MenuRow(stringResource(R.string.media_info)) { mediaInfo = true }
         LabelColours(state, onDismiss)
         if (!MultiSelect.active && state.hasEmptyGaps) MenuRow(stringResource(R.string.menu_remove_empty_gaps)) {
