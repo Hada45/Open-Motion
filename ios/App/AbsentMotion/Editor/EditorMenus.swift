@@ -107,6 +107,7 @@ struct LayerMenu: View {
             MenuRow(tr(R.beat_link)) { state.playing = false; state.beatLinkOpen = true; close() }
         }
         if !state.scene.bookmarks.isEmpty && !multi { MenuRow(tr(R.menu_remove_all_bookmarks)) { state.removeAllBookmarks(); close() } }
+        if state.sampleMs > (layer?.endTime ?? 0) && state.sampleMs > (layer?.startTime ?? 0) { MenuRow(tr(R.menu_extend_end_to_playhead)) { state.moveClipEdges(end: true, extend: true); close() } }
         if record != nil { MenuRow(tr(R.media_info)) { info = true } }
         LabelColours(state: state, close: close)
         if !multi && state.hasEmptyGaps { MenuRow(tr(R.menu_remove_empty_gaps)) { _ = state.removeEmptyGaps(); close() } }
