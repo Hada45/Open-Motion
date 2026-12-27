@@ -22,6 +22,27 @@ class MediaRelinkTest {
         assertNull(MediaRelink.pick(known, generateSequence(1L) { it + 1 }))
     }
 
+    @Test fun preferByPathPicksTheRowInsideTheOriginalFolder() {
+        val rows = listOf(
+            MediaRelink.StoreRow(7, "Pictures/"),
+            MediaRelink.StoreRow(8, "Pictures/asset/"),
+            MediaRelink.StoreRow(9, "DCIM/Camera/"),
+        )
+        assertEquals(8L, MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/img.png", rows))
+        assertEquals(9L, MediaRelink.preferByPath("/storage/emulated/0/DCIM/Camera/clip.mp4", rows))
+    }
+
+    @Test fun preferByPathIsSafeWhenAmbiguousOrEmpty() {
+        val rows = listOf(
+            MediaRelink.StoreRow(7, "Pictures/asset/"),
+            MediaRelink.StoreRow(8, "Pictures/asset/other/"),
+        )
+        assertNull(MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/img.png", rows))
+        assertNull(MediaRelink.preferByPath("img.png", listOf(MediaRelink.StoreRow(7, "Pictures/"))))
+        assertNull(MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/img.png", emptyList()))
+        assertNull(MediaRelink.preferByPath("/storage/emulated/0/Download/clip.mp4", listOf(MediaRelink.StoreRow(7, "Pictures/"))))
+    }
+
     @Test fun noMatchOrNoKnownSizeOrNameLeavesTheMediaMissing() {
         assertNull(MediaRelink.pick(known, emptySequence()))
         assertNull(MediaRelink.pick(media("filename" to "IMG_0001.jpg"), sequenceOf(7L)))

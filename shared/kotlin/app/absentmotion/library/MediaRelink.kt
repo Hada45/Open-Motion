@@ -110,7 +110,7 @@ object MediaRelink {
 
     private fun galleryRow(context: Context, kind: String, link: GalleryLink): GalleryRow? {
         val collection = collection(kind) ?: return null
-        return runCatching {
+        val direct = runCatching {
             context.contentResolver.query(
                 collection, arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.MIME_TYPE),
                 "${link.column} = ?", arrayOf(link.value), null,
@@ -118,6 +118,35 @@ object MediaRelink {
                 if (c.moveToFirst()) GalleryRow(android.content.ContentUris.withAppendedId(collection, c.getLong(0)).toString(), c.getString(1).orEmpty(), c.getLong(2), c.getString(3).orEmpty()) else null
             }
         }.getOrNull()
+        if (direct != null) return direct
+        return runCatching { dataFallback(context, collection, kind, link) }.getOrNull()
+    }
+
+    private fun dataFallback(context: Context, collection: android.net.Uri, kind: String, link: GalleryLink): GalleryRow? {
+        if (android.os.Build.VERSION.SDK_INT < 29 || link.column != MediaStore.MediaColumns.DATA) return null
+        val name = link.value.substringAfterLast('/')
+        if (name.isEmpty()) return null
+        val rows = mutableListOf<StoreRow>()
+        val types = mutableMapOf<Long, Pair<String, Long>>()
+        context.contentResolver.query(
+            collection,
+            arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE, MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.RELATIVE_PATH),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ?", arrayOf(name), null,
+        )?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val nameCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
+            val sizeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.SIZE)
+            val typeCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.MIME_TYPE)
+            val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+            while (c.moveToNext()) {
+                val id = c.getLong(idCol)
+                rows += StoreRow(id, c.getString(pathCol).orEmpty())
+                types[id] = (c.getString(typeCol).orEmpty()) to c.getLong(sizeCol)
+            }
+        } ?: return null
+        val id = preferByPath(link.value, rows) ?: return null
+        val (type, size) = types[id] ?: return null
+        return GalleryRow(android.content.ContentUris.withAppendedId(collection, id).toString(), name, size, type)
     }
 
     fun find(context: Context, media: MediaDeclaration): String? {
@@ -131,7 +160,36 @@ object MediaRelink {
                 arrayOf(name, media.size.toString()), null,
             )?.use { c -> pick(media, generateSequence { if (c.moveToNext()) c.getLong(0) else null }) }
                 ?.let { android.content.ContentUris.withAppendedId(collection, it).toString() }
-        }.getOrNull()
+        }.getOrNull() ?: runCatching { disambiguated(context, collection, media, name) }.getOrNull()
+    }
+
+    internal data class StoreRow(val id: Long, val relativePath: String)
+
+    internal fun preferByPath(given: String, rows: List<StoreRow>): Long? {
+        val dir = given.substringBeforeLast('/').trim('/', '\\').lowercase()
+        if (dir.isEmpty() || rows.isEmpty()) return null
+        val matched = rows.filter { r ->
+            val rel = r.relativePath.trim('/', '\\').lowercase()
+            rel.isNotEmpty() && (dir.endsWith(rel) || rel.endsWith(dir))
+        }
+        return matched.singleOrNull()?.id
+    }
+
+    private fun disambiguated(context: Context, collection: android.net.Uri, media: MediaDeclaration, name: String): String? {
+        if (android.os.Build.VERSION.SDK_INT < 29) return null
+        val rows = mutableListOf<StoreRow>()
+        context.contentResolver.query(
+            collection,
+            arrayOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH),
+            "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND ${MediaStore.MediaColumns.SIZE} = ?",
+            arrayOf(name, media.size.toString()), null,
+        )?.use { c ->
+            val idCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+            val pathCol = c.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+            while (c.moveToNext()) rows += StoreRow(c.getLong(idCol), c.getString(pathCol).orEmpty())
+        } ?: return null
+        val id = preferByPath(media.uri, rows) ?: return null
+        return android.content.ContentUris.withAppendedId(collection, id).toString()
     }
 
     internal fun pick(media: MediaDeclaration, candidates: Sequence<Long>): Long? =
