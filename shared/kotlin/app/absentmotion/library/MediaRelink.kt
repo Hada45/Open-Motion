@@ -170,7 +170,7 @@ object MediaRelink {
         if (dir.isEmpty() || rows.isEmpty()) return null
         val matched = rows.filter { r ->
             val rel = r.relativePath.trim('/', '\\').lowercase()
-            rel.isNotEmpty() && (dir.endsWith(rel) || rel.endsWith(dir))
+            rel.isNotEmpty() && (rel == dir || dir.endsWith("/$rel") || rel.endsWith("/$dir"))
         }
         return matched.singleOrNull()?.id
     }

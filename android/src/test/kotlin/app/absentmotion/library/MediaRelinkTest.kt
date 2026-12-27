@@ -32,15 +32,24 @@ class MediaRelinkTest {
         assertEquals(9L, MediaRelink.preferByPath("/storage/emulated/0/DCIM/Camera/clip.mp4", rows))
     }
 
+    @Test fun preferByPathPicksParentFolderWhenUnambiguous() {
+        val rows = listOf(
+            MediaRelink.StoreRow(7, "Pictures/asset/"),
+            MediaRelink.StoreRow(9, "DCIM/Camera/"),
+        )
+        assertEquals(7L, MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/sub/img.png", rows))
+    }
+
     @Test fun preferByPathIsSafeWhenAmbiguousOrEmpty() {
         val rows = listOf(
             MediaRelink.StoreRow(7, "Pictures/asset/"),
-            MediaRelink.StoreRow(8, "Pictures/asset/other/"),
+            MediaRelink.StoreRow(8, "Pictures/asset/"),
         )
         assertNull(MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/img.png", rows))
         assertNull(MediaRelink.preferByPath("img.png", listOf(MediaRelink.StoreRow(7, "Pictures/"))))
         assertNull(MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/img.png", emptyList()))
         assertNull(MediaRelink.preferByPath("/storage/emulated/0/Download/clip.mp4", listOf(MediaRelink.StoreRow(7, "Pictures/"))))
+        assertNull(MediaRelink.preferByPath("/storage/emulated/0/Pictures/asset/deep/sub/img.png", listOf(MediaRelink.StoreRow(7, "Pictures/asset/"))))
     }
 
     @Test fun noMatchOrNoKnownSizeOrNameLeavesTheMediaMissing() {
