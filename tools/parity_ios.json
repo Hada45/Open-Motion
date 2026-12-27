@@ -79,7 +79,7 @@
     },
     "ui/editor/EditorMenus.kt": {
       "swift": ["Editor/EditorMenus.swift", "Editor/ProjectSettings.swift", "Editor/TimelineMenu.swift"],
-      "hash": "91d52b20e9fe"
+      "hash": "2e3e071f5816"
     },
     "ui/editor/EditorScreen.kt": {
       "swift": ["Editor/EditorScreen.swift"],
@@ -727,8 +727,7 @@
     "Android folder picker for cloud storage; iPhone links folders through the Files picker, which has cloud folders itself": ["media_drive_add_folder", "media_drive_cannot_open"],
     "Android text-to-speech engines; the iPhone lists its own voices by name": ["platform_error_tts_unavailable", "platform_error_voice", "platform_voice_name"],
     "project_link_open_with": "lets Android choose between two installed apps for the same link; the iPhone app is not registered for that website",
-    "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"],
-    "Android-only layer menu action; the iPhone layer menu gets its own editing flow": ["menu_extend_end_to_playhead"]
+    "the iPhone camera is the system camera with its own texts, flash and switch; the self-timer is added to it in Core/Native.swift": ["camera_access", "camera_allow", "camera_auto", "camera_close", "camera_discard_text", "camera_discard_title", "camera_error_photo", "camera_error_save_photo", "camera_error_save_video", "camera_error_start_recording", "camera_flash", "camera_keep_recording", "camera_off", "camera_on", "camera_permission_explain", "camera_photo", "camera_switch", "camera_take_photo", "camera_video", "no_camera_was_found_on_this", "no_sound_microphone_access_is_off"]
   },
   "empty": {
     "captionCpuLevel": "picks an ARM instruction level for Android; iPhones use one build",
