@@ -1432,6 +1432,7 @@
     <string name="loop_live">లైవ్</string>
     <string name="loop_live_off">ఆఫ్</string>
     <string name="menu_remove_all_bookmarks">అన్ని బుక్‌మార్క్‌లు తీసేయి</string>
+  <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
     <string name="menu_no_new_beats">కొత్త బీట్‌లు లేవు</string>
     <string name="menu_beats_not_found">బీట్‌లు దొరకలేదు</string>
     <plurals name="menu_beats_marked">

@@ -1448,6 +1448,7 @@
     <string name="loop_live">Ativo</string>
     <string name="loop_live_off">Desligado</string>
     <string name="menu_remove_all_bookmarks">Remover os marcadores</string>
+  <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
     <string name="menu_no_new_beats">Não há batidas novas</string>
     <string name="menu_beats_not_found">Batidas não encontradas</string>
     <plurals name="menu_beats_marked">

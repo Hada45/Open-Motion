@@ -1432,6 +1432,7 @@
     <string name="loop_live">زنده</string>
     <string name="loop_live_off">خاموش</string>
     <string name="menu_remove_all_bookmarks">حذف همه نشانک‌ها</string>
+  <string name="menu_extend_end_to_playhead">افزایش انتها تا نشانگر</string>
     <string name="menu_no_new_beats">بیت جدیدی پیدا نشد</string>
     <string name="menu_beats_not_found">بیت‌ها پیدا نشدند</string>
     <plurals name="menu_beats_marked">

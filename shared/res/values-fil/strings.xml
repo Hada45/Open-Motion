@@ -1432,6 +1432,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Naka-off</string>
     <string name="menu_remove_all_bookmarks">Alisin ang lahat ng bookmark</string>
+  <string name="menu_extend_end_to_playhead">I-extend ang dulo hanggang playhead</string>
     <string name="menu_no_new_beats">Walang bagong beat na nakita</string>
     <string name="menu_beats_not_found">Hindi mahanap ang mga beat</string>
     <plurals name="menu_beats_marked">

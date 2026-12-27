@@ -1496,6 +1496,7 @@
     <string name="loop_live">مباشر</string>
     <string name="loop_live_off">إيقاف</string>
     <string name="menu_remove_all_bookmarks">إزالة كل الإشارات المرجعية</string>
+  <string name="menu_extend_end_to_playhead">مدّد النهاية إلى المؤشر</string>
     <string name="menu_no_new_beats">لم يتم العثور على إيقاعات جديدة</string>
     <string name="menu_beats_not_found">تعذّر العثور على الإيقاعات</string>
     <plurals name="menu_beats_marked">

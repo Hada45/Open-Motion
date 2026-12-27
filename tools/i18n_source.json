@@ -6911,6 +6911,7 @@
   "one": "Duplicate Layer",
   "other": "Duplicate %1$s Layers"
  },
+ "menu_extend_end_to_playhead": "Extend end to playhead",
  "menu_extract_audio": "Extract Audio",
  "menu_fill_the_canvas": "Fill the Canvas",
  "menu_fit_to_canvas": "Fit to Canvas",

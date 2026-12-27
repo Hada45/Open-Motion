@@ -1416,6 +1416,7 @@
     <string name="loop_live">สด</string>
     <string name="loop_live_off">ปิด</string>
     <string name="menu_remove_all_bookmarks">ลบบุ๊กมาร์กทั้งหมด</string>
+  <string name="menu_extend_end_to_playhead">ขยายส่วนท้ายถึงตำแหน่งเล่น</string>
     <string name="menu_no_new_beats">ไม่พบบีตใหม่</string>
     <string name="menu_beats_not_found">ไม่พบบีต</string>
     <plurals name="menu_beats_marked">

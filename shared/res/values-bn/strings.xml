@@ -1432,6 +1432,7 @@
     <string name="loop_live">লাইভ</string>
     <string name="loop_live_off">বন্ধ</string>
     <string name="menu_remove_all_bookmarks">সব বুকমার্ক সরান</string>
+  <string name="menu_extend_end_to_playhead">প্লেহেড পর্যন্ত প্রসারিত করুন</string>
     <string name="menu_no_new_beats">নতুন কোনো বিট পাওয়া যায়নি</string>
     <string name="menu_beats_not_found">বিট খুঁজে পাওয়া যায়নি</string>
     <plurals name="menu_beats_marked">

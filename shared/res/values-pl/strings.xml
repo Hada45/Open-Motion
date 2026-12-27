@@ -1464,6 +1464,7 @@
     <string name="loop_live">Na żywo</string>
     <string name="loop_live_off">Wył.</string>
     <string name="menu_remove_all_bookmarks">Usuń wszystkie zakładki</string>
+  <string name="menu_extend_end_to_playhead">Rozciągnij koniec do wskaźnika</string>
     <string name="menu_no_new_beats">Nie znaleziono nowych uderzeń</string>
     <string name="menu_beats_not_found">Nie udało się znaleźć uderzeń</string>
     <plurals name="menu_beats_marked">
