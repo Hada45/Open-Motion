@@ -87,8 +87,8 @@ int wmain(int argc, wchar_t** argv) {
             src.push_back({e.path(), rel, (uint64_t)e.file_size()});
         }
         std::sort(src.begin(), src.end(), [](const Source& a, const Source& b) { return _wcsicmp(a.rel.c_str(), b.rel.c_str()) < 0; });
-        if (std::find_if(src.begin(), src.end(), [](const Source& s) { return _wcsicmp(s.rel.c_str(), L"AbsentMotion.exe") == 0; }) == src.end())
-            Fail(L"the app folder has no AbsentMotion.exe");
+        if (std::find_if(src.begin(), src.end(), [](const Source& s) { return _wcsicmp(s.rel.c_str(), L"OpenMotion.exe") == 0; }) == src.end())
+            Fail(L"the app folder has no OpenMotion.exe");
         auto bundled = std::find_if(src.begin(), src.end(), [](const Source& s) { return _wcsicmp(s.rel.c_str(), kSetupName) == 0; });
         if (!setupFromApp || bundled == src.end()) {
             if (bundled != src.end()) src.erase(bundled);

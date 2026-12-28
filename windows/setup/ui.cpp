@@ -18,7 +18,7 @@ constexpr float kWidth = 560.f;
 constexpr float kHeight = 360.f;
 constexpr float kPad = 40.f;
 constexpr UINT_PTR kTimer = 1;
-constexpr wchar_t kClass[] = L"AbsentMotionSetupWindow";
+constexpr wchar_t kClass[] = L"OpenMotionSetupWindow";
 
 D2D1_COLOR_F Color(uint32_t rgb, float a = 1.f) {
     return D2D1::ColorF((float)((rgb >> 16) & 255) / 255.f, (float)((rgb >> 8) & 255) / 255.f, (float)(rgb & 255) / 255.f, a);
@@ -504,7 +504,7 @@ private:
             target_->DrawLine(D2D1::Point2F(cx + d, cy - d), D2D1::Point2F(cx - d, cy + d), brush_, 1.4f, round_);
         }
         Logo(rtl_ ? kWidth - kPad - 60.f : kPad, 40.f, 60.f);
-        Text(L"AbsentMotion", titleFont_, M(kPad + 78.f, 40.f, kWidth - 60.f, 76.f), 0xF4F4F5);
+        Text(L"Open Motion", titleFont_, M(kPad + 78.f, 40.f, kWidth - 60.f, 76.f), 0xF4F4F5);
         Text(s_.version, versionFont_, M(kPad + 79.f, 76.f, kWidth - 60.f, 100.f), 0x8B919C);
         uint32_t headColor = screen_.look == Look::Failed ? 0xFF7B7B : 0xFFFFFF;
         bool bar = screen_.progress || screen_.look == Look::Done;
