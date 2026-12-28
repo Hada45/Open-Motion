@@ -413,7 +413,7 @@ private fun PhoneEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
                 }
                 Box(Modifier.fillMaxWidth().height(46.dp).enterFade(skip = shown).tutorialTarget("playbar")) {
                     PlayBar(state, Modifier.fillMaxSize().stillLayer(state).tutorialGuard(any = true))
-                    LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
+                    LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(0.75.dp))
                 }
             }
             val bottom: @Composable (Modifier) -> Unit = { modifier ->

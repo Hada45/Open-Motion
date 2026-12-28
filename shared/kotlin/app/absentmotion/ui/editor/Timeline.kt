@@ -333,8 +333,8 @@ private val HeaderEdge get() = Am.Line
 private val BarStripe get() = Am.LayerBarStripe
 private val TextBar get() = Am.TextBar
 private val TextStripe get() = Am.TextBarStripe
-private val CameraBar = Color(0xFF1E1930)
-private val CameraStripe = Color(0xFF261F3D)
+private val CameraBar = Color(0xFF241F35)
+private val CameraStripe = Color(0xFF2C2640)
 private val BarShadow get() = Am.PreviewBg
 private val GripColor get() = Am.Inactive
 private val HandleColor get() = Am.Inactive
@@ -3331,7 +3331,7 @@ private fun DrawScope.drawClipHook(x: Float, y: Float) {
 
 private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: TextMeasurer, styles: TimelineStyles, outline: Path, onBookmark: Boolean, minLeft: Float = Float.NEGATIVE_INFINITY, note: String? = null) {
     val width = PlayheadWidth.toPx()
-    drawRect(if (onBookmark) BookmarkColor else Am.Accent, Offset(originX, 0f), Size(width, size.height))
+    drawRect(if (onBookmark) BookmarkColor else Am.OnDark, Offset(originX, 0f), Size(width, size.height))
     if (onBookmark) {
         val centre = originX + width / 2
         outline.rewind()
@@ -3349,10 +3349,6 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
         }
         outline.close()
         drawPath(outline, BookmarkColor)
-    } else {
-        val capW = 9.dp.toPx()
-        val capH = 6.dp.toPx()
-        drawRoundRect(Am.Accent, Offset(originX + (width - capW) / 2f, 0f), Size(capW, capH), CornerRadius(2.dp.toPx()))
     }
 
     val left = maxOf(minLeft, originX + (width - PillWidth.toPx()) / 2)

@@ -148,7 +148,7 @@ internal fun WideEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: 
             Box(Modifier.fillMaxWidth().height(46.dp).background(Am.TimelineBg)) {
                 PlayBar(state, Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxSize().stillLayer(state).tutorialTarget("playbar").tutorialGuard(any = true))
                 if (!state.settings.transitionInPreview) TransitionButton(state, Modifier.align(Alignment.CenterEnd).padding(end = 12.dp).tutorialTarget("transition"), compact = true)
-                LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
+                LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(0.75.dp))
             }
             Box(Modifier.onFocusChanged { below = it.hasFocus }.fillMaxWidth().height(timeline).timelineBack(state.settings).tutorialTarget("timeline")) {
                 Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
@@ -313,7 +313,7 @@ private fun RailEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: A
                                 Box(Modifier.width(18.dp).height(2.dp).clip(RoundedCornerShape(1.dp)).background(Am.OnDarkDim.copy(alpha = 0.7f)))
                             }
                         }
-                        LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.1.dp))
+                        LevelMeter(state, Modifier.align(Alignment.BottomStart).fillMaxWidth().height(0.75.dp))
                     }
                     Box(Modifier.fillMaxWidth().height(actualTimeline).timelineBack(state.settings).tutorialTarget("timeline")) {
                         Timeline(state, Modifier.fillMaxSize().stillLayer(state, movesInPlayback = true))
