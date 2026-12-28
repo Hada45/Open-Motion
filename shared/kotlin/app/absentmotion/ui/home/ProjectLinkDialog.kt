@@ -80,7 +80,6 @@ import androidx.compose.ui.window.DialogProperties
 import app.absentmotion.R
 import app.absentmotion.export.formatBytes
 import app.absentmotion.library.AlightLinkPreview
-import app.absentmotion.library.AlightResolverMode
 import app.absentmotion.library.ImportFailed
 import app.absentmotion.library.LinkProgressReporter
 import app.absentmotion.library.ProjectLinkImportFailure
@@ -145,7 +144,6 @@ internal class ProjectLinkFlow(
     var step by mutableStateOf(LinkDialogStep.Input)
     var value by mutableStateOf(initialValue)
         private set
-    var resolverMode by mutableStateOf(AlightResolverMode.Auto)
     var failure by mutableStateOf<String?>(null)
     var scanning by mutableStateOf(false)
         private set
@@ -287,7 +285,6 @@ internal class ProjectLinkFlow(
     }
 
     fun begin() {
-        resolverMode = ProjectLinkStart.takeResolverMode()
         ProjectLinkStart.takeText()?.takeIf { it.isNotBlank() }?.let(::edit)
         ProjectLinkStart.takePictures().takeIf { it.isNotEmpty() }?.let(::scan)
     }
@@ -393,7 +390,6 @@ internal class ProjectLinkFlow(
                                 candidate,
                                 context.cacheDir,
                                 http,
-                                resolverMode = resolverMode,
                                 onProgress = { done, total ->
                                     scope.launch {
                                         if (!itemOpen.get()) return@launch
@@ -493,47 +489,6 @@ internal class ProjectLinkFlow(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun ResolverModeSelector(selected: AlightResolverMode, enabled: Boolean, onSelect: (AlightResolverMode) -> Unit) {
-    val options = listOf(
-        AlightResolverMode.Auto to "Auto",
-        AlightResolverMode.Official to "Cloudflare ≤5MB",
-        AlightResolverMode.Public to "Publik ≤256MB",
-    )
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            options.forEach { (mode, label) ->
-                val active = mode == selected
-                val pillShape = RoundedCornerShape(10.dp)
-                Box(
-                    Modifier.weight(1f).heightIn(min = 34.dp).clip(pillShape)
-                        .background(if (active) Am.AccentDeep else Am.HomePanel)
-                        .border(1.dp, if (active) Am.Accent else Am.HomeLine, pillShape)
-                        .clickable(enabled = enabled, role = Role.RadioButton) { onSelect(mode) }
-                        .padding(horizontal = 6.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        label,
-                        color = if (active) Am.Accent else Am.HomeMid,
-                        fontSize = 11.sp,
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-        Text(
-            "Resolver: resolver.openmotionapp.my.id",
-            color = Am.HomeDim,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 
@@ -646,9 +601,6 @@ internal fun ProjectLinkDialog(
                                 disabledContainerColor = Am.HomeBg, errorContainerColor = Am.HomeBg,
                             ),
                         )
-                        if (flow.link?.let(::isAlightShare) == true || flow.qrLinks.any(::isAlightShare) || flow.resolverMode != AlightResolverMode.Auto) {
-                            ResolverModeSelector(flow.resolverMode, enabled = !flow.busy) { flow.resolverMode = it }
-                        }
                         flow.preview?.let { LinkPreviewCard(it, flow.picture) }
                         flow.failure?.let { Text(it, color = Am.HomeInk) }
                         if (flow.scanning || flow.lookingUp) {

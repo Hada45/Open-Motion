@@ -96,32 +96,28 @@ class ProjectLinkTest {
         assertNull(externalAlightLink("https://example.com/project.xml"))
     }
 
-    @Test fun alightPreviewsReadMetadataAndRestrictThumbnailsToTheSharedProject() {
+    @Test fun alightPreviewsReadMetadataWithoutFirebaseDownloads() {
         val fields = alightPreviewFields("""
             <META content='Cats &amp; Dogs &#x1F98B;' property='og:title'>
             <meta property="og:description" content="A project &quot;from Alight&quot;">
-            <meta name="og:image" content="https://firebasestorage.googleapis.com:443/v0/b/alight-creative.appspot.com/o/share%2Fu%2Fowner%2Fp%2Fproject%2Fthumb-small.jpg?alt=media&amp;token=c0d33023-90bd-45bf-a241-d5e2e36fec31"/>
         """.trimIndent())
         assertEquals("Cats & Dogs 🦋", fields["og:title"])
         assertEquals("A project \"from Alight\"", fields["og:description"])
-        val page = URI("https://alightcreative.com/am/share/u/owner/p/project")
-        val image = fields.getValue("og:image")
-        assertTrue(alightThumbnail(page, URI(image)))
-        for (invalid in listOf(
-            image.replace("project%2F", "other%2F"),
-            image.replace("thumb-small.jpg", "projectfiles.zip"),
-            image.replace("googleapis.com", "googleapis.com.example.com"),
-            image.replace("https://", "http://"),
-        )) assertFalse(alightThumbnail(page, URI(invalid)))
+        val share = URI("https://alight.link/ShortId")
+        val firebase = URI("https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2Fowner%2Fp%2Fproject%2Fprojectfiles.zip?alt=media")
+        assertFalse(projectFileHop(share, firebase))
+        assertTrue(projectFileHop(share, openMotionPackageUrl(share, official = true)))
+        assertTrue(projectFileHop(share, openMotionPackageUrl(share, official = false)))
     }
 
-    @Test fun alightSharesIdentifyOnlyTheirPublicProjectBundles() {
+    @Test fun alightSharesIdentifyOnlyCanonicalPathsAndRouteToResolver() {
         assertTrue(alightPage(URI("https://alight.link/ShortId")))
         assertTrue(alightPage(URI("https://alight.page.link/?link=https%3A%2F%2Falightcreative.com")))
         val canonical = URI("https://www.alightcreative.com/am/share/u/owner/p/project-123/?ref=share")
+        assertTrue(isCanonicalAlightShare(canonical))
         assertEquals(
-            "https://firebasestorage.googleapis.com/v0/b/alight-creative.appspot.com/o/share%2Fu%2Fowner%2Fp%2Fproject-123%2Fprojectfiles.zip?alt=media",
-            alightPackageUrl(canonical).toString(),
+            "https://resolver.openmotionapp.my.id/api/am/official/package?url=https%3A%2F%2Fwww.alightcreative.com%2Fam%2Fshare%2Fu%2Fowner%2Fp%2Fproject-123%2F%3Fref%3Dshare",
+            openMotionPackageUrl(canonical, official = true).toString(),
         )
         for (invalid in listOf(
             "https://alightcreative.com/am/share/u/owner/p/%2e%2e",
@@ -130,7 +126,7 @@ class ProjectLinkTest {
             "https://alightcreative.com:8443/am/share/u/owner/p/project",
             "https://alightcreative.com.example.test/am/share/u/owner/p/project",
             "https://example@alightcreative.com/am/share/u/owner/p/project",
-        )) assertNull(alightPackageUrl(URI(invalid)))
+        )) assertFalse(isCanonicalAlightShare(URI(invalid)))
     }
 
     @Test fun linkedXmlIsImportedAndItsDownloadedCopyIsRemoved() {

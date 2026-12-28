@@ -28,15 +28,8 @@ internal class LinkProgressReporter(val report: (LinkImportUpdate) -> Unit) :
 }
 
 private const val MaxProjectDownload = 256L shl 20
-internal const val AlightStorageHost = "firebasestorage.googleapis.com"
 internal const val OpenMotionResolverHost = "resolver.openmotionapp.my.id"
 internal const val OpenMotionResolverOrigin = "https://openmotionapp.my.id"
-
-internal enum class AlightResolverMode {
-    Auto,
-    Official,
-    Public,
-}
 
 internal fun openMotionResolverUrl(url: URI): Boolean =
     standardHttps(url) && url.host.equals(OpenMotionResolverHost, true) &&
@@ -47,11 +40,9 @@ internal fun openMotionPackageUrl(share: URI, official: Boolean = true): URI {
     val encoded = java.net.URLEncoder.encode(alightHttps(share).toString(), "UTF-8")
     return URI("https://$OpenMotionResolverHost$path?url=$encoded")
 }
-private const val AlightStorageRoot = "/v0/b/alight-creative.appspot.com/o/"
 private const val AlightId = "[A-Za-z0-9_-]{1,128}"
 private val AlightSharePath = Regex("/am/(share/u/$AlightId/p/$AlightId)/?")
 private val AlightShortPath = Regex("/[A-Za-z0-9_-]{1,256}/?")
-private val AlightArchivePath = Regex(Regex.escape(AlightStorageRoot) + "share%2Fu%2F$AlightId%2Fp%2F$AlightId%2Fprojectfiles[.]zip")
 
 internal fun isAlightShare(link: URI): Boolean = when (link.host?.lowercase()) {
     "alight.link", "alight.page.link" -> true
@@ -77,7 +68,7 @@ internal fun projectFileLink(text: String): URI? {
 internal fun projectFileHttp(link: URI) = linkHttp { url -> projectFileHop(link, url) }
 
 internal fun projectFileHop(link: URI, url: URI): Boolean =
-    if (isAlightShare(link)) alightPage(url) || alightArchive(url) || openMotionResolverUrl(url)
+    if (isAlightShare(link)) alightPage(url) || openMotionResolverUrl(url)
     else projectFileLink(url.toString()) != null && url.scheme.equals("https", true) && (standardHttps(url) ||
         link.host.equals(url.host, true) && (url.port.takeUnless { it == -1 } ?: 443) == (link.port.takeUnless { it == -1 } ?: 443))
 
@@ -100,14 +91,8 @@ internal fun alightPage(url: URI): Boolean {
     }
 }
 
-private fun alightArchive(url: URI) = standardHttps(url) && url.host.equals(AlightStorageHost, true) &&
-    AlightArchivePath.matches(url.rawPath.orEmpty()) && url.rawQuery == "alt=media"
-
-internal fun alightPackageUrl(share: URI): URI? {
-    if (!alightPage(share)) return null
-    val objectPath = AlightSharePath.matchEntire(share.rawPath)?.groupValues?.get(1) ?: return null
-    return URI("https://$AlightStorageHost$AlightStorageRoot${objectPath.replace("/", "%2F")}%2Fprojectfiles.zip?alt=media")
-}
+internal fun isCanonicalAlightShare(share: URI): Boolean =
+    alightPage(share) && AlightSharePath.matches(share.rawPath.orEmpty())
 
 internal fun alightHttps(link: URI): URI = if (link.scheme.equals("http", true)) URI("https:" + link.rawSchemeSpecificPart) else link
 
@@ -120,14 +105,12 @@ internal fun externalAlightLink(text: String): URI? {
 internal fun resolveAlightPage(link: URI, http: TrustedHttp): URI {
     val page = alightHttps(link)
     if (!alightPage(page)) alightUnavailable()
-    if (alightPackageUrl(page) != null) return page
+    if (isCanonicalAlightShare(page)) return page
     return http.get(page.toString()) { response ->
-        response.url.toURI().takeIf { response.responseCode == HttpURLConnection.HTTP_OK && alightPackageUrl(it) != null }
+        response.url.toURI().takeIf { response.responseCode == HttpURLConnection.HTTP_OK && isCanonicalAlightShare(it) }
             ?: alightUnavailable()
     }
 }
-
-private fun alightDownload(link: URI, http: TrustedHttp): URI = alightPackageUrl(resolveAlightPage(link, http)) ?: alightUnavailable()
 
 private fun alightUnavailable(): Nothing = throw ImportFailed(txt(R.string.project_link_alight))
 
@@ -155,7 +138,6 @@ internal suspend fun <T> withProjectLinkFile(
     cache: File,
     http: TrustedHttp,
     onProgress: (bytes: Long, totalBytes: Long) -> Unit = { _, _ -> },
-    resolverMode: AlightResolverMode = AlightResolverMode.Auto,
     use: suspend (File) -> T,
 ): T {
     val alight = isAlightShare(link)
@@ -216,56 +198,33 @@ internal suspend fun <T> withProjectLinkFile(
                 return@runInterruptible
             }
             val resolverHeaders = mapOf("Origin" to OpenMotionResolverOrigin)
-            when (resolverMode) {
-                AlightResolverMode.Official -> try {
-                    downloadUrl(openMotionPackageUrl(link, official = true), resolverHeaders, fromResolver = true)
-                } catch (e: ResolverRejected) {
-                    throw ProjectLinkImportFailure(e.detail ?: "Resolver Cloudflare menolak permintaan (HTTP ${e.status}).")
-                }
-                AlightResolverMode.Public -> try {
+            var lastResolverDetail: String? = null
+            val gotOfficial = try {
+                downloadUrl(openMotionPackageUrl(link, official = true), resolverHeaders, fromResolver = true)
+                true
+            } catch (e: InterruptedException) {
+                throw e
+            } catch (e: app.absentmotion.platform.MobileDataRefused) {
+                throw e
+            } catch (e: Exception) {
+                lastResolverDetail = (e as? ResolverRejected)?.detail
+                false
+            }
+            if (!gotOfficial) {
+                val gotPublic = try {
                     downloadUrl(openMotionPackageUrl(link, official = false), resolverHeaders, fromResolver = true)
+                    true
                 } catch (e: InterruptedException) {
                     throw e
                 } catch (e: app.absentmotion.platform.MobileDataRefused) {
                     throw e
-                } catch (_: Exception) {
-                    downloadUrl(alightDownload(link, http), emptyMap(), fromResolver = false)
+                } catch (e: Exception) {
+                    lastResolverDetail = (e as? ResolverRejected)?.detail ?: lastResolverDetail
+                    false
                 }
-                AlightResolverMode.Auto -> {
-                    var lastResolverDetail: String? = null
-                    val gotOfficial = try {
-                        downloadUrl(openMotionPackageUrl(link, official = true), resolverHeaders, fromResolver = true)
-                        true
-                    } catch (e: InterruptedException) {
-                        throw e
-                    } catch (e: app.absentmotion.platform.MobileDataRefused) {
-                        throw e
-                    } catch (e: Exception) {
-                        lastResolverDetail = (e as? ResolverRejected)?.detail
-                        false
-                    }
-                    if (!gotOfficial) {
-                        val gotPublic = try {
-                            downloadUrl(openMotionPackageUrl(link, official = false), resolverHeaders, fromResolver = true)
-                            true
-                        } catch (e: InterruptedException) {
-                            throw e
-                        } catch (e: app.absentmotion.platform.MobileDataRefused) {
-                            throw e
-                        } catch (e: Exception) {
-                            lastResolverDetail = (e as? ResolverRejected)?.detail ?: lastResolverDetail
-                            false
-                        }
-                        if (!gotPublic) {
-                            try {
-                                downloadUrl(alightDownload(link, http), emptyMap(), fromResolver = false)
-                            } catch (e: Exception) {
-                                if (e is InterruptedException || e is app.absentmotion.platform.MobileDataRefused) throw e
-                                if (lastResolverDetail != null) throw ProjectLinkImportFailure(lastResolverDetail)
-                                throw e
-                            }
-                        }
-                    }
+                if (!gotPublic) {
+                    if (lastResolverDetail != null) throw ProjectLinkImportFailure(lastResolverDetail)
+                    alightUnavailable()
                 }
             }
         }
