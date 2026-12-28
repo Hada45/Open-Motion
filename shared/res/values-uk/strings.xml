@@ -3983,4 +3983,15 @@
         <item quantity="many">Буде додано %1$s ефектів</item>
         <item quantity="other">Буде додано %1$s ефекту</item>
     </plurals>
+    <string name="effect_section_emitter">Емітер</string>
+    <string name="effect_section_velocity">Швидкість</string>
+    <string name="effect_section_physics">Фізика</string>
+    <string name="effect_section_particle">Частинка</string>
+    <string name="effect_section_shape">Форма частинки</string>
+    <string name="effect_section_render">Рендер</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

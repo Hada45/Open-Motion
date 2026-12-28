@@ -3839,4 +3839,15 @@
     <plurals name="effects_will_be_added">
         <item quantity="other">%1$s hiệu ứng sẽ được thêm</item>
     </plurals>
+    <string name="effect_section_emitter">Bộ phát</string>
+    <string name="effect_section_velocity">Vận tốc</string>
+    <string name="effect_section_physics">Vật lý</string>
+    <string name="effect_section_particle">Hạt</string>
+    <string name="effect_section_shape">Hình dạng hạt</string>
+    <string name="effect_section_render">Kết xuất</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

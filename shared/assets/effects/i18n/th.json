@@ -7288,6 +7288,205 @@
     "twinkle": "กะพริบ"
    }
   },
+  "particular": {
+   "aliases": [
+    "อนุภาค 3 มิติ",
+    "trapcode",
+    "ตัวปล่อย",
+    "ฝน",
+    "หิมะ",
+    "ไฟ",
+    "ดอกไม้ไฟ",
+    "ประกายไฟ",
+    "โบเก้"
+   ],
+   "description": "Closed-form 3D particle system with box or sphere emitter, 3D emitter rotation, directional cone and outwards spray, exponential air drag, turbulence, velocity stretch, per-particle glow, and 8 procedural particle shapes. Choose a preset to start, or adjust each group freely without frame simulation lag.",
+   "name": "Particular",
+   "params": {
+    "addMode": {
+     "label": "Add Mode"
+    },
+    "colorEnd": {
+     "label": "End Color"
+    },
+    "colorRandom": {
+     "label": "Color Random"
+    },
+    "colorStart": {
+     "label": "Start Color"
+    },
+    "dirSpin": {
+     "label": "Direction Spin"
+    },
+    "dirTilt": {
+     "label": "Direction Tilt"
+    },
+    "drag": {
+     "label": "Air Drag"
+    },
+    "emitterD": {
+     "label": "Emitter Size Z"
+    },
+    "emitterH": {
+     "label": "Emitter Size Y"
+    },
+    "emitterRotX": {
+     "label": "Emitter Rot X"
+    },
+    "emitterRotY": {
+     "label": "Emitter Rot Y"
+    },
+    "emitterRotZ": {
+     "label": "Emitter Rot Z"
+    },
+    "emitterSphere": {
+     "label": "Sphere Emitter"
+    },
+    "emitterW": {
+     "label": "Emitter Size X"
+    },
+    "fadeIn": {
+     "label": "Fade In"
+    },
+    "fadeOut": {
+     "label": "Fade Out"
+    },
+    "feather": {
+     "label": "Edge Feather"
+    },
+    "glowIntensity": {
+     "label": "Glow Intensity"
+    },
+    "glowRadius": {
+     "label": "Glow Radius"
+    },
+    "gravity": {
+     "label": "Gravity"
+    },
+    "life": {
+     "label": "Life"
+    },
+    "lifeRandom": {
+     "label": "Life Random"
+    },
+    "lineThickness": {
+     "label": "Line Thickness"
+    },
+    "opacity": {
+     "label": "Opacity"
+    },
+    "outwards": {
+     "label": "Outwards"
+    },
+    "particleRotation": {
+     "label": "Rotation"
+    },
+    "posX": {
+     "label": "Emitter Pos X"
+    },
+    "posY": {
+     "label": "Emitter Pos Y"
+    },
+    "posZ": {
+     "label": "Emitter Pos Z"
+    },
+    "preRoll": {
+     "label": "Pre-roll"
+    },
+    "rate": {
+     "label": "Particles / sec"
+    },
+    "ringThickness": {
+     "label": "Ring Thickness"
+    },
+    "rotationRandom": {
+     "label": "Rotation Random"
+    },
+    "rotationSpeed": {
+     "label": "Rotation Speed"
+    },
+    "seed": {
+     "label": "Random Seed"
+    },
+    "shape": {
+     "label": "Shape",
+     "options": [
+      "Circle",
+      "Square",
+      "Rounded Square",
+      "Triangle",
+      "Diamond",
+      "Star",
+      "Ring",
+      "Line / Streak"
+     ]
+    },
+    "shapeAspect": {
+     "label": "Aspect X"
+    },
+    "shapeRoundness": {
+     "label": "Roundness"
+    },
+    "showSource": {
+     "label": "Show Layer"
+    },
+    "size": {
+     "label": "Size"
+    },
+    "sizeEnd": {
+     "label": "End Size"
+    },
+    "sizeRandom": {
+     "label": "Size Random"
+    },
+    "spread": {
+     "label": "Spread"
+    },
+    "starInner": {
+     "label": "Star Inner Radius"
+    },
+    "starPoints": {
+     "label": "Star Points"
+    },
+    "stretch": {
+     "label": "Motion Stretch"
+    },
+    "turbSpeed": {
+     "label": "Turbulence Speed"
+    },
+    "turbulence": {
+     "label": "Turbulence"
+    },
+    "velocity": {
+     "label": "Velocity"
+    },
+    "velocityRandom": {
+     "label": "Velocity Random"
+    },
+    "windX": {
+     "label": "Wind X"
+    },
+    "windY": {
+     "label": "Wind Y"
+    },
+    "windZ": {
+     "label": "Wind Z"
+    }
+   },
+   "presets": {
+    "bokeh": "Bokeh",
+    "confetti": "Confetti",
+    "dust": "Dust",
+    "embers": "Embers",
+    "fire": "Fire",
+    "fireworks": "Fireworks",
+    "neon-rings": "Neon Rings",
+    "rain": "Rain",
+    "snow": "Snow",
+    "sparks": "Sparks",
+    "stars": "Stars"
+   }
+  },
   "phone3d": {
    "aliases": [
     "สมาร์ตโฟน",

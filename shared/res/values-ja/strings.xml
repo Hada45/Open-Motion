@@ -3839,4 +3839,15 @@
     <plurals name="effects_will_be_added">
         <item quantity="other">%1$s個のエフェクトを追加します</item>
     </plurals>
+    <string name="effect_section_emitter">エミッター</string>
+    <string name="effect_section_velocity">速度</string>
+    <string name="effect_section_physics">物理</string>
+    <string name="effect_section_particle">パーティクル</string>
+    <string name="effect_section_shape">パーティクル形状</string>
+    <string name="effect_section_render">レンダリング</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

@@ -186,20 +186,23 @@ private fun RailKeyControls(state: EditorState) {
         Icon(if (onKeyframe) PanelIcons.KeyframeRemove else PanelIcons.Keyframe, description, Modifier.size(22.dp), tint = if (onKeyframe) Am.Accent else Am.OnDark)
         HoldName(description)
     }
-    val easingEnabled = keyEnabled || state.easingOpen
+    val easingEnabled = keyEnabled || state.easingOpen || state.valueCurveOpen
     val easingDesc = stringResource(R.string.a11y_easing)
     Box(
         Modifier.fillMaxWidth().height(40.dp).alpha(if (easingEnabled) 1f else 0.35f).tutorialTarget("easing")
             .clickable(enabled = easingEnabled) {
                 val layer = state.keyLayer
                 val target = state.keyTarget
-                if (state.easingOpen) state.easingOpen = false
+                if (state.easingOpen || state.valueCurveOpen) {
+                    state.easingOpen = false
+                    state.valueCurveOpen = false
+                }
                 else if (layer != null && target != null) state.openEasing(layer, target.ref)
                 else state.hintEasing(0)
             },
         Alignment.Center,
     ) {
-        Icon(PanelIcons.Easing, easingDesc, Modifier.size(22.dp), tint = if (state.easingOpen) Am.Accent else Am.OnDark)
+        Icon(PanelIcons.Easing, easingDesc, Modifier.size(22.dp), tint = if (state.easingOpen || state.valueCurveOpen) Am.Accent else Am.OnDark)
         HoldName(easingDesc)
     }
 }
@@ -332,8 +335,9 @@ private fun RailEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: A
                     }
                 }
             }) { PanelRail(state, Modifier.fillMaxSize()) }
+            val curveOpen = state.easingOpen || state.valueCurveOpen
             AnimatedVisibility(
-                visible = state.easingOpen,
+                visible = curveOpen,
                 enter = fadeIn(tween(140)),
                 exit = fadeOut(tween(130)),
             ) {
@@ -341,11 +345,11 @@ private fun RailEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: A
                     Modifier.fillMaxSize()
                         .padding(end = if (dock == null) SideWidth + SideRailWidth else SideRailWidth)
                         .background(Color.Black.copy(alpha = 0.22f))
-                        .pointerInput(Unit) { detectTapGestures { state.easingOpen = false } },
+                        .pointerInput(Unit) { detectTapGestures { state.easingOpen = false; state.valueCurveOpen = false } },
                 )
             }
             AnimatedVisibility(
-                visible = state.easingOpen,
+                visible = curveOpen,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = LeftRailWidth + 12.dp, bottom = 16.dp),
                 enter = scaleIn(
                     animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
@@ -364,7 +368,13 @@ private fun RailEditorBody(state: EditorState, onExit: () -> Unit, addLibrary: A
                         .shadow(20.dp, bubbleShape).clip(bubbleShape).border(1.dp, Am.FieldHi, bubbleShape).background(Am.Field)
                         .pointerInput(Unit) { detectTapGestures { } },
                 ) {
-                    EasingPanel(state, Modifier.fillMaxSize())
+                    if (state.valueCurveOpen) {
+                        state.selected?.let { sel ->
+                            app.absentmotion.ui.editor.panels.ValueCurvePanel(state, sel, state.keyTarget?.ref, Modifier.fillMaxSize())
+                        }
+                    } else {
+                        EasingPanel(state, Modifier.fillMaxSize())
+                    }
                 }
             }
         }

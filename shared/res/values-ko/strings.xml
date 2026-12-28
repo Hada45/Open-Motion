@@ -3839,4 +3839,15 @@
     <plurals name="effects_will_be_added">
         <item quantity="other">이펙트 %1$s개가 추가됩니다</item>
     </plurals>
+    <string name="effect_section_emitter">이미터</string>
+    <string name="effect_section_velocity">속도</string>
+    <string name="effect_section_physics">물리</string>
+    <string name="effect_section_particle">파티클</string>
+    <string name="effect_section_shape">파티클 모양</string>
+    <string name="effect_section_render">렌더</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s Effekt wird hinzugefügt</item>
         <item quantity="other">%1$s Effekte werden hinzugefügt</item>
     </plurals>
+    <string name="effect_section_emitter">Emitter</string>
+    <string name="effect_section_velocity">Geschwindigkeit</string>
+    <string name="effect_section_physics">Physik</string>
+    <string name="effect_section_particle">Partikel</string>
+    <string name="effect_section_shape">Partikelform</string>
+    <string name="effect_section_render">Rendern</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

@@ -86,6 +86,7 @@ fun EditorState.goTo(spot: EditSpot): Boolean {
     if (spot.keyT != null) frame = here.frameAt(shown.timeOf(spot.keyT)).coerceIn(0, last)
     else if (frame !in first..here.lastShownFrame(shown.endTime)) frame = first.coerceIn(0, last)
     easingOpen = false
+    valueCurveOpen = false
     keypad = null
     keyTarget = null
     effectIndex = if (spot.area == R.string.history_effects) effect else -1

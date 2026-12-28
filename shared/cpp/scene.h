@@ -455,6 +455,7 @@ struct RepeatSpace {
 
 bool RepeatEffect(const std::string& id);
 bool ParticleEffect(const std::string& id);
+bool ParticularEffect(const std::string& id);
 bool CopiesEffect(const std::string& id);
 bool SpreadCopies(const std::vector<Layer>& layers, double timeMs, std::vector<Layer>* out);
 bool HasRepeat(const Layer& layer);
@@ -586,7 +587,21 @@ bool ModelAt(const Layer& layer, double timeMs, SkPoint at);
 size_t ModelFaces(const Layer& layer);
 bool RealisticModel(const Layer& layer);
 std::vector<float> ModelJoints(const std::vector<Layer>& layers, const Layer& layer, int width, int height, double timeMs, bool depthOrder);
+struct SeenWorld {
+    SkM44 eye = SkM44();
+    SkM44 lens = SkM44();
+    SkM44 worldRot = SkM44();
+    SkV3 origin{0, 0, 0};
+    SkPoint pivot{0, 0};
+    SkPoint scale{1, 1};
+    float focal = 1;
+    float orthoDepth = 1;
+    int width = 0, height = 0;
+    bool orthographic = false;
+};
+
 Layer Sighted(const std::vector<Layer>& layers, const Layer& layer, int width, int height, double timeMs, bool depthOrder);
+bool SeenWorldView(const Layer& layer, const std::vector<Layer>& siblings, int width, int height, double timeMs, SeenWorld* out);
 struct LayerEffects {
     std::function<bool(const Layer&)> active;
     std::function<bool(const Layer&)> lifted;

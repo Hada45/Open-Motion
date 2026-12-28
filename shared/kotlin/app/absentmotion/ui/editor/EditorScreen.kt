@@ -156,6 +156,7 @@ internal fun EditorUpkeep(state: EditorState) {
     }
     LaunchedEffect(state.panel, state.selectedId) {
         state.easingOpen = false
+        state.valueCurveOpen = false
         state.keypad = null
         if (state.panel == EditorPanel.Tools && state.drawing !is app.absentmotion.editor.PointMode) state.keyTarget = null
     }
@@ -464,25 +465,33 @@ internal fun EditorState.showsTools() = panel == EditorPanel.Tools || panel == E
 @Composable
 internal fun LowerPanels(state: EditorState, addLibrary: AddLibrary, top: Boolean = false, transitionHere: Boolean = true) {
     val tools = state.showsTools()
+    val curveOverlay = state.easingOpen || state.valueCurveOpen
     Swap(
         when {
             state.sourcePick != null -> "pick"
-            state.drawing is app.absentmotion.editor.PointMode -> "points" to state.easingOpen
+            state.drawing is app.absentmotion.editor.PointMode -> "points" to curveOverlay
             state.addOpen -> "add"
             MultiSelect.active -> "multi"
             state.selectedId == null -> "button"
-            tools -> if (state.volumeOpen) "volume" to state.easingOpen else "tools"
-            else -> state.panel to state.easingOpen
+            tools -> if (state.volumeOpen) "volume" to curveOverlay else "tools" to state.valueCurveOpen
+            else -> Triple(state.panel, state.easingOpen, state.valueCurveOpen)
         },
         if (top) Modifier.fillMaxSize() else Modifier.fillMaxSize().stillLayer(state),
     ) {
         val rail = LocalRail.current
         val lower = Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).fillMaxWidth().pointerInput(Unit) {}.tutorialGuard(any = true)
-        val tall = (top && (rail || !state.easingOpen) && (state.panel == EditorPanel.Blending || state.panel == EditorPanel.Effects || state.panel == EditorPanel.MoveTransform || (rail && (state.panel == EditorPanel.BorderShadow || state.panel in ListPanels)))) ||
-            (state.panel == EditorPanel.SpriteController && !state.easingOpen)
+        val tall = (top && (rail || !curveOverlay) && (state.panel == EditorPanel.Blending || state.panel == EditorPanel.Effects || state.panel == EditorPanel.MoveTransform || (rail && (state.panel == EditorPanel.BorderShadow || state.panel in ListPanels)))) ||
+            (state.panel == EditorPanel.SpriteController && !curveOverlay)
         val nativeScale = rail && (state.panel == EditorPanel.Effects || state.panel == EditorPanel.BorderShadow || state.panel == EditorPanel.Blending)
         when {
             state.sourcePick != null -> SourcePickBar(state, lower)
+            state.valueCurveOpen && !rail && state.selected != null -> {
+                app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) {
+                    state.selected?.let { sel ->
+                        app.absentmotion.ui.editor.panels.ValueCurvePanel(state, sel, state.keyTarget?.ref, Modifier.fillMaxSize())
+                    }
+                }
+            }
             state.drawing is app.absentmotion.editor.PointMode -> if (state.easingOpen && !rail) {
                 app.absentmotion.ui.editor.panels.PhoneFit(lower.height(PanelHeight).tutorialTarget("panel")) {
                     app.absentmotion.ui.editor.panels.EasingPanel(state, Modifier.fillMaxSize())

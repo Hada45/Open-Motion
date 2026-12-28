@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s effect komt erbij</item>
         <item quantity="other">%1$s effecten komen erbij</item>
     </plurals>
+    <string name="effect_section_emitter">Zender</string>
+    <string name="effect_section_velocity">Snelheid</string>
+    <string name="effect_section_physics">Fysica</string>
+    <string name="effect_section_particle">Deeltje</string>
+    <string name="effect_section_shape">Deeltjesvorm</string>
+    <string name="effect_section_render">Renderen</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

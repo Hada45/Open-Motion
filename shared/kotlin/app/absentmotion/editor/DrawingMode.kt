@@ -193,6 +193,7 @@ private fun EditorState.enter(layer: Layer, mode: DrawingMode, created: Boolean)
     playing = false
     addOpen = false
     easingOpen = false
+    valueCurveOpen = false
     panel = EditorPanel.Tools
     drawing = mode
     if (mode is PointMode) keyTarget = KeyTarget(app.absentmotion.model.PathRef, "", "path")
@@ -285,6 +286,7 @@ fun EditorState.leaveDrawing() {
     val mode = drawing ?: return
     drawing = null
     easingOpen = false
+    valueCurveOpen = false
     if (mode is PointMode && keyTarget?.ref == app.absentmotion.model.PathRef) keyTarget = null
     endGesture()
     if (dropsOnLeave(mode)) {

@@ -553,6 +553,8 @@ class EditorState(
 
     var easingOpen by mutableStateOf(false)
 
+    var valueCurveOpen by mutableStateOf(false)
+
     var loopOpen by mutableStateOf(false)
 
     var beatMarkersOpen by mutableStateOf(false)

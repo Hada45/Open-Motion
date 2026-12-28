@@ -105,7 +105,7 @@ bool OpaqueFullCover(const Layer& layer, float t, const SkMatrix& placed, const 
     if (std::any_of(layer.borders.begin(), layer.borders.end(), [](const Edge& e) { return e.enabled; })) return false;
     for (const LayerEffect& e : layer.effects) {
         if (e.hidden) continue;
-        if (RepeatEffect(e.id) || CopiesEffect(e.id) || e.id == "absent.crop" || ParticleEffect(e.id) || DrawingEffect(e.id)) return false;
+        if (RepeatEffect(e.id) || CopiesEffect(e.id) || e.id == "absent.crop" || ParticleEffect(e.id) || ParticularEffect(e.id) || DrawingEffect(e.id)) return false;
     }
     return true;
 }
@@ -416,7 +416,7 @@ const std::unordered_map<std::string_view, std::vector<std::string_view>>& ZoomS
         {"absent.linearstreaks", {"reach"}}, {"absent.longshadow", {"reach"}}, {"absent.lumakey", {}}, {"absent.lumastamp", {}},
         {"absent.magnifybackground", {}}, {"absent.maskblur", {"strength"}}, {"absent.mattechoker", {"blur"}}, {"absent.mirror", {}},
         {"absent.mosaic", {"offset", "cellSize"}}, {"absent.movealongpath", {}}, {"absent.objecttrack", {}}, {"absent.offset", {"offset"}}, {"absent.oscillate", {}},
-        {"absent.outline", {"radius", "rawRadius"}}, {"absent.pagecurl", {}}, {"absent.parenthelper", {}}, {"absent.particles", {}},
+        {"absent.outline", {"radius", "rawRadius"}}, {"absent.pagecurl", {}}, {"absent.parenthelper", {}}, {"absent.particles", {}}, {"absent.particular", {}},
         {"absent.pixelate", {"blockSize", "offset"}}, {"absent.polar", {}}, {"absent.popcorn", {}}, {"absent.posterize", {}}, {"absent.pulseopacity", {}},
         {"absent.pulsesize", {}}, {"absent.radialblur", {}}, {"absent.radialrays", {}}, {"absent.radialrepeat", {}}, {"absent.radialshadow", {}},
         {"absent.radialwipe", {}}, {"absent.randomdisplace", {}}, {"absent.randomjitter", {}}, {"absent.rasterextrude", {"position"}},
@@ -2354,7 +2354,7 @@ std::string EffectRuntime::load(const std::string& xml) {
     }
     const char* sksl = root->attr("sksl");
     if (!sksl || !*sksl) {
-        if (!BuiltIn(id) && !pieces3d::IsEffect(id) && !scenes3d::IsEffect(id) && id != bones::kId && !MotionEffect(id) && !RepeatEffect(id) && !CopiesEffect(id) && !TextEffect(id) && !DrawingEffect(id) && !ParticleEffect(id)) return "shader error: no shader and no built-in called " + id;
+        if (!BuiltIn(id) && !pieces3d::IsEffect(id) && !scenes3d::IsEffect(id) && id != bones::kId && !MotionEffect(id) && !RepeatEffect(id) && !CopiesEffect(id) && !TextEffect(id) && !DrawingEffect(id) && !ParticleEffect(id) && !ParticularEffect(id)) return "shader error: no shader and no built-in called " + id;
         d.backdrop = id == "absent.glow";
         d.timed = id == "absent.volumetricclouds";
         if (pieces3d::IsEffect(id) || scenes3d::IsEffect(id)) NoteOrientedEffect(id);
@@ -2910,6 +2910,7 @@ bool EffectRuntime::steady(const Layer& layer, float from, float to) const {
     const auto still = [&](const Anim& a) { return a.steady(from, to); };
     return std::all_of(layer.effects.begin(), layer.effects.end(), [&](const LayerEffect& e) {
         if (e.hidden) return true;
+        if (ParticularEffect(e.id)) return false;
         if (e.id == kPuppet) {
             const Property* sway = e.prop("sway");
             if (sway && (!still(sway->anim) || sway->anim.get(0, from, 0) >= 0.5f)) return false;

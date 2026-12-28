@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$sটি ইফেক্ট যোগ হবে</item>
         <item quantity="other">%1$sটি ইফেক্ট যোগ হবে</item>
     </plurals>
+    <string name="effect_section_emitter">এমিটার</string>
+    <string name="effect_section_velocity">বেগ</string>
+    <string name="effect_section_physics">পদার্থবিদ্যা</string>
+    <string name="effect_section_particle">কণা</string>
+    <string name="effect_section_shape">কণার আকৃতি</string>
+    <string name="effect_section_render">রেন্ডার</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

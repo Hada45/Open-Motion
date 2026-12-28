@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s எஃபெக்ட் சேரும்</item>
         <item quantity="other">%1$s எஃபெக்ட்கள் சேரும்</item>
     </plurals>
+    <string name="effect_section_emitter">உமிழி</string>
+    <string name="effect_section_velocity">வேகம்</string>
+    <string name="effect_section_physics">இயற்பியல்</string>
+    <string name="effect_section_particle">துகள்</string>
+    <string name="effect_section_shape">துகள் வடிவம்</string>
+    <string name="effect_section_render">காட்சியாக்கம்</string>
+    <string name="curve_editor_title">மதிப்பு வளைவு திருத்தி</string>
+    <string name="curve_editor_add_key">+ முக்கிய சட்டகம்</string>
+    <string name="curve_mode_value">மதிப்பு</string>
+    <string name="curve_mode_speed">வேகம்</string>
+    <string name="curve_open_easing">மென்மையாக்கம்</string>
 </resources>

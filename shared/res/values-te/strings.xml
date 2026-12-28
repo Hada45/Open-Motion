@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s ఎఫెక్ట్ చేరుతుంది</item>
         <item quantity="other">%1$s ఎఫెక్ట్‌లు చేరతాయి</item>
     </plurals>
+    <string name="effect_section_emitter">ఎమిటర్</string>
+    <string name="effect_section_velocity">వేగం</string>
+    <string name="effect_section_physics">భౌతికశాస్త్రం</string>
+    <string name="effect_section_particle">కణం</string>
+    <string name="effect_section_shape">కణ ఆకారం</string>
+    <string name="effect_section_render">రెండర్</string>
+    <string name="curve_editor_title">విలువ వక్రరేఖ ఎడిటర్</string>
+    <string name="curve_editor_add_key">+ కీఫ్రేమ్</string>
+    <string name="curve_mode_value">విలువ</string>
+    <string name="curve_mode_speed">వేగం</string>
+    <string name="curve_open_easing">ఈజింగ్</string>
 </resources>

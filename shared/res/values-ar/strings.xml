@@ -4079,4 +4079,15 @@
         <item quantity="many">سيُضاف %1$s تأثيرًا</item>
         <item quantity="other">سيُضاف %1$s تأثير</item>
     </plurals>
+    <string name="effect_section_emitter">الباعث</string>
+    <string name="effect_section_velocity">السرعة</string>
+    <string name="effect_section_physics">الفيزياء</string>
+    <string name="effect_section_particle">الجسيم</string>
+    <string name="effect_section_shape">شكل الجسيم</string>
+    <string name="effect_section_render">التصيير</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

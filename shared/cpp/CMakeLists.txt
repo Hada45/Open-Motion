@@ -49,7 +49,7 @@ add_library(deep_filter OBJECT deepfilter/deepfilter.cpp)
 set_target_properties(deep_filter PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(deep_filter PRIVATE -O3 -fvisibility=hidden)
 
-add_library(amengine SHARED ndk_images.cpp preview.cpp bones.cpp camera.cpp depth.cpp drawing.cpp effects.cpp easing.cpp encoder_copy.cpp engine.cpp gl_yuv.cpp interpolation.cpp jni.cpp light.cpp model.cpp motion.cpp particles.cpp pieces3d.cpp scene.cpp scenes3d.cpp shapes.cpp styles.cpp text.cpp textanim.cpp warp.cpp xml.cpp denoise_jni.cpp audio_dsp.cpp audio_fx_jni.cpp)
+add_library(amengine SHARED ndk_images.cpp preview.cpp bones.cpp camera.cpp depth.cpp drawing.cpp effects.cpp easing.cpp encoder_copy.cpp engine.cpp gl_yuv.cpp interpolation.cpp jni.cpp light.cpp model.cpp motion.cpp particles.cpp particular.cpp pieces3d.cpp scene.cpp scenes3d.cpp shapes.cpp styles.cpp text.cpp textanim.cpp warp.cpp xml.cpp denoise_jni.cpp audio_dsp.cpp audio_fx_jni.cpp)
 target_include_directories(amengine PRIVATE ${SKIA_DIR} ${SKIA_DIR}/third_party/externals/expat/expat/lib ${SKIA_DIR}/third_party/externals/icu/source/common)
 target_compile_definitions(amengine PRIVATE
     NDEBUG SK_GANESH SK_GRAPHITE SK_VULKAN SK_GL SK_ENABLE_PRECOMPILE SK_DISABLE_TRACING

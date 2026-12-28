@@ -349,7 +349,12 @@ private fun DeskInspector(state: EditorState, library: AddLibrary, modifier: Mod
         Row(Modifier.fillMaxWidth().height(44.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             val volume = layer != null && !MultiSelect.active && state.volumeOpen && state.panel == EditorPanel.Tools
             if (state.selectedId != null && (state.panel == EditorPanel.EditText || volume)) Box(Modifier.tutorialTarget("back")) {
-                DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back)) { if (!volume) state.stepBack() else if (state.easingOpen) state.easingOpen = false else state.volumeOpen = false }
+                DeskIcon(ChromeIcons.Back, stringResource(R.string.topbar_back)) {
+                    if (!volume) state.stepBack()
+                    else if (state.easingOpen) state.easingOpen = false
+                    else if (state.valueCurveOpen) state.valueCurveOpen = false
+                    else state.volumeOpen = false
+                }
             }
             else if (layer != null && !MultiSelect.active) Icon(deskLayerIcon(layer), null, Modifier.padding(start = 4.dp).size(20.dp), tint = Am.OnDarkDim)
             if (layer != null && !MultiSelect.active) key(layer.id) { DeskNameField(layer.shownName(), Modifier.weight(1f).padding(horizontal = 2.dp), state, clearable = layer.label.isNotBlank()) { state.renameLayer(layer.id, it) } }
@@ -380,16 +385,20 @@ private fun DeskInspector(state: EditorState, library: AddLibrary, modifier: Mod
 @Composable
 private fun DeskLayerArea(state: EditorState, modifier: Modifier) {
     Box(modifier.tutorialTarget(if (state.panel == EditorPanel.Tools) "tools" else "panel")) {
+        val curveOverlay = state.easingOpen || state.valueCurveOpen
         Swap(
             when {
-                state.drawing is PointMode -> "points" to state.easingOpen
-                state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to state.easingOpen
-                state.panel == EditorPanel.Tools -> "tools"
-                else -> state.panel to state.easingOpen
+                state.drawing is PointMode -> "points" to curveOverlay
+                state.volumeOpen && state.panel == EditorPanel.Tools -> "volume" to curveOverlay
+                state.panel == EditorPanel.Tools -> "tools" to state.valueCurveOpen
+                else -> Triple(state.panel, state.easingOpen, state.valueCurveOpen)
             },
             Modifier.fillMaxSize(),
         ) {
             when {
+                state.valueCurveOpen && state.selected != null -> state.selected?.let { sel ->
+                    app.absentmotion.ui.editor.panels.ValueCurvePanel(state, sel, state.keyTarget?.ref, Modifier.fillMaxSize())
+                }
                 state.drawing is PointMode -> (state.drawing as? PointMode)?.let { mode ->
                     Column(Modifier.fillMaxSize()) {
                         PointTopBar(state, mode, Modifier.fillMaxWidth().height(40.dp))

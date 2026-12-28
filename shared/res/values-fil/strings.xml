@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s epekto ang idadagdag</item>
         <item quantity="other">%1$s epekto ang idadagdag</item>
     </plurals>
+    <string name="effect_section_emitter">Emitter</string>
+    <string name="effect_section_velocity">Bilis</string>
+    <string name="effect_section_physics">Pisika</string>
+    <string name="effect_section_particle">Partikulo</string>
+    <string name="effect_section_shape">Hugis ng Partikulo</string>
+    <string name="effect_section_render">Render</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

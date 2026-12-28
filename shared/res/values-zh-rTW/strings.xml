@@ -3839,4 +3839,15 @@
     <plurals name="effects_will_be_added">
         <item quantity="other">將新增%1$s個特效</item>
     </plurals>
+    <string name="effect_section_emitter">發射器</string>
+    <string name="effect_section_velocity">速度</string>
+    <string name="effect_section_physics">物理</string>
+    <string name="effect_section_particle">粒子</string>
+    <string name="effect_section_shape">粒子形狀</string>
+    <string name="effect_section_render">算圖</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

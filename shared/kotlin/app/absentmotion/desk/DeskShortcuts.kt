@@ -401,6 +401,7 @@ object DeskShortcuts {
             Shortcut.EffectsPanel -> {
                 if (state.selectedLayer == null) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.volumeOpen = false
                 state.effectIndex = -1
                 state.panel = EditorPanel.Effects
@@ -417,6 +418,7 @@ object DeskShortcuts {
                 val layer = state.selectedLayer ?: return false
                 if (layer.kind in setOf("audio", "camera", "model", "light", "nullobj")) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.volumeOpen = false
                 state.panel = EditorPanel.ColorFill
                 state.revealCount++
@@ -425,6 +427,7 @@ object DeskShortcuts {
                 val layer = state.selectedLayer ?: return false
                 if (layer.kind in setOf("audio", "camera", "model", "light", "nullobj")) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.volumeOpen = false
                 state.panel = EditorPanel.BorderShadow
                 state.revealCount++
@@ -433,6 +436,7 @@ object DeskShortcuts {
                 val layer = state.selectedLayer ?: return false
                 if (layer.kind in setOf("audio", "camera", "light", "nullobj")) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.volumeOpen = false
                 state.panel = EditorPanel.Blending
                 state.revealCount++
@@ -440,6 +444,7 @@ object DeskShortcuts {
             Shortcut.SpeedPanel -> {
                 if (state.selectedLayer?.speedable != true) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.volumeOpen = false
                 state.panel = EditorPanel.Speed
                 state.revealCount++
@@ -448,12 +453,16 @@ object DeskShortcuts {
                 val layer = state.selectedLayer ?: return false
                 if (layer.kind != "audio" && layer.mediaFill?.video != true) return false
                 state.easingOpen = false
+                state.valueCurveOpen = false
                 state.panel = EditorPanel.Tools
                 state.volumeOpen = true
                 state.revealCount++
             }
             Shortcut.GraphEditor -> {
-                if (state.easingOpen) state.easingOpen = false
+                if (state.easingOpen || state.valueCurveOpen) {
+                    state.easingOpen = false
+                    state.valueCurveOpen = false
+                }
                 else {
                     val layer = state.selected ?: return false
                     val ref = state.keyTarget?.ref ?: return false

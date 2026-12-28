@@ -51,6 +51,7 @@ fun EditorState.openCrop() {
     playing = false
     keypad = null
     easingOpen = false
+    valueCurveOpen = false
     cropAspect = null
     cropPage = 0
     realCropBox = CropBox()

@@ -7288,6 +7288,205 @@
     "twinkle": "Kelip"
    }
   },
+  "particular": {
+   "aliases": [
+    "partikel 3d",
+    "trapcode",
+    "pemancar",
+    "hujan",
+    "salju",
+    "api",
+    "kembang api",
+    "percikan",
+    "bokeh"
+   ],
+   "description": "Sistem partikel 3D stateless dengan emitter kotak atau bola, rotasi emitter 3D, arah kerucut dan keluar, hambat udara eksponensial, turbulensi, peregangan gerak, glow partikel, serta 8 bentuk partikel prosedural.",
+   "name": "Particular",
+   "params": {
+    "addMode": {
+     "label": "Mode Aditif"
+    },
+    "colorEnd": {
+     "label": "Warna Akhir"
+    },
+    "colorRandom": {
+     "label": "Acak Warna"
+    },
+    "colorStart": {
+     "label": "Warna Awal"
+    },
+    "dirSpin": {
+     "label": "Putaran Arah"
+    },
+    "dirTilt": {
+     "label": "Kemiringan Arah"
+    },
+    "drag": {
+     "label": "Hambatan Udara"
+    },
+    "emitterD": {
+     "label": "Ukuran Emitter Z"
+    },
+    "emitterH": {
+     "label": "Ukuran Emitter Y"
+    },
+    "emitterRotX": {
+     "label": "Rotasi Emitter X"
+    },
+    "emitterRotY": {
+     "label": "Rotasi Emitter Y"
+    },
+    "emitterRotZ": {
+     "label": "Rotasi Emitter Z"
+    },
+    "emitterSphere": {
+     "label": "Emitter Bola"
+    },
+    "emitterW": {
+     "label": "Ukuran Emitter X"
+    },
+    "fadeIn": {
+     "label": "Fade In"
+    },
+    "fadeOut": {
+     "label": "Fade Out"
+    },
+    "feather": {
+     "label": "Kelembutan Tepi"
+    },
+    "glowIntensity": {
+     "label": "Intensitas Glow"
+    },
+    "glowRadius": {
+     "label": "Radius Glow"
+    },
+    "gravity": {
+     "label": "Gravitasi"
+    },
+    "life": {
+     "label": "Umur"
+    },
+    "lifeRandom": {
+     "label": "Acak Umur"
+    },
+    "lineThickness": {
+     "label": "Ketebalan Garis"
+    },
+    "opacity": {
+     "label": "Opasitas"
+    },
+    "outwards": {
+     "label": "Ke Luar"
+    },
+    "particleRotation": {
+     "label": "Rotasi"
+    },
+    "posX": {
+     "label": "Posisi Emitter X"
+    },
+    "posY": {
+     "label": "Posisi Emitter Y"
+    },
+    "posZ": {
+     "label": "Posisi Emitter Z"
+    },
+    "preRoll": {
+     "label": "Pre-roll"
+    },
+    "rate": {
+     "label": "Partikel / detik"
+    },
+    "ringThickness": {
+     "label": "Ketebalan Cincin"
+    },
+    "rotationRandom": {
+     "label": "Acak Rotasi"
+    },
+    "rotationSpeed": {
+     "label": "Kecepatan Rotasi"
+    },
+    "seed": {
+     "label": "Benih Acak"
+    },
+    "shape": {
+     "label": "Bentuk",
+     "options": [
+      "Lingkaran",
+      "Persegi",
+      "Persegi Membulat",
+      "Segitiga",
+      "Berlian",
+      "Bintang",
+      "Cincin",
+      "Garis / Kilatan"
+     ]
+    },
+    "shapeAspect": {
+     "label": "Aspek X"
+    },
+    "shapeRoundness": {
+     "label": "Kelengkungan"
+    },
+    "showSource": {
+     "label": "Tampilkan Layer"
+    },
+    "size": {
+     "label": "Ukuran"
+    },
+    "sizeEnd": {
+     "label": "Ukuran Akhir"
+    },
+    "sizeRandom": {
+     "label": "Acak Ukuran"
+    },
+    "spread": {
+     "label": "Sebaran"
+    },
+    "starInner": {
+     "label": "Radius Dalam Bintang"
+    },
+    "starPoints": {
+     "label": "Ujung Bintang"
+    },
+    "stretch": {
+     "label": "Peregangan Gerak"
+    },
+    "turbSpeed": {
+     "label": "Kecepatan Turbulensi"
+    },
+    "turbulence": {
+     "label": "Turbulensi"
+    },
+    "velocity": {
+     "label": "Kecepatan"
+    },
+    "velocityRandom": {
+     "label": "Acak Kecepatan"
+    },
+    "windX": {
+     "label": "Angin X"
+    },
+    "windY": {
+     "label": "Angin Y"
+    },
+    "windZ": {
+     "label": "Angin Z"
+    }
+   },
+   "presets": {
+    "bokeh": "Bokeh",
+    "confetti": "Konfeti",
+    "dust": "Debu",
+    "embers": "Bara Api",
+    "fire": "Api",
+    "fireworks": "Kembang Api",
+    "neon-rings": "Cincin Neon",
+    "rain": "Hujan",
+    "snow": "Salju",
+    "sparks": "Percikan",
+    "stars": "Bintang"
+   }
+  },
   "phone3d": {
    "aliases": [
     "Smartphone",

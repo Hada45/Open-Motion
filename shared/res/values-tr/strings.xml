@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s efekt eklenecek</item>
         <item quantity="other">%1$s efekt eklenecek</item>
     </plurals>
+    <string name="effect_section_emitter">Yayıcı</string>
+    <string name="effect_section_velocity">Hız</string>
+    <string name="effect_section_physics">Fizik</string>
+    <string name="effect_section_particle">Parçacık</string>
+    <string name="effect_section_shape">Parçacık Şekli</string>
+    <string name="effect_section_render">Oluşturma</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

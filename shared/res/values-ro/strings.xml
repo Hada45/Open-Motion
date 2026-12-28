@@ -3935,4 +3935,15 @@
         <item quantity="few">Se vor adăuga %1$s efecte</item>
         <item quantity="other">Se vor adăuga %1$s de efecte</item>
     </plurals>
+    <string name="effect_section_emitter">Emițător</string>
+    <string name="effect_section_velocity">Viteză</string>
+    <string name="effect_section_physics">Fizică</string>
+    <string name="effect_section_particle">Particulă</string>
+    <string name="effect_section_shape">Formă particulă</string>
+    <string name="effect_section_render">Randare</string>
+    <string name="curve_editor_title">Editor curbe de valoare</string>
+    <string name="curve_editor_add_key">+ Cadru cheie</string>
+    <string name="curve_mode_value">VALOARE</string>
+    <string name="curve_mode_speed">VITEZĂ</string>
+    <string name="curve_open_easing">Atenuare</string>
 </resources>

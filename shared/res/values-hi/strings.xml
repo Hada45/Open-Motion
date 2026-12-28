@@ -3887,4 +3887,15 @@
         <item quantity="one">%1$s इफ़ेक्ट जुड़ेगा</item>
         <item quantity="other">%1$s इफ़ेक्ट जुड़ेंगे</item>
     </plurals>
+    <string name="effect_section_emitter">एमिटर</string>
+    <string name="effect_section_velocity">वेग</string>
+    <string name="effect_section_physics">भौतिकी</string>
+    <string name="effect_section_particle">कण</string>
+    <string name="effect_section_shape">कण का आकार</string>
+    <string name="effect_section_render">रेंडर</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>

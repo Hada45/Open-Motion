@@ -3935,4 +3935,15 @@
         <item quantity="many">%1$s effets seront ajoutés</item>
         <item quantity="other">%1$s effets seront ajoutés</item>
     </plurals>
+    <string name="effect_section_emitter">Émetteur</string>
+    <string name="effect_section_velocity">Vélocité</string>
+    <string name="effect_section_physics">Physique</string>
+    <string name="effect_section_particle">Particule</string>
+    <string name="effect_section_shape">Forme de particule</string>
+    <string name="effect_section_render">Rendu</string>
+    <string name="curve_editor_title">Value Curve Editor</string>
+    <string name="curve_editor_add_key">+ Keyframe</string>
+    <string name="curve_mode_value">VALUE</string>
+    <string name="curve_mode_speed">SPEED</string>
+    <string name="curve_open_easing">Easing</string>
 </resources>
