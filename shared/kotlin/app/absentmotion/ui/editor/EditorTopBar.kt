@@ -121,7 +121,9 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
             copyingEffects = false
         }
     }
-    Row(modifier.animatedBackground(color), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.animatedBackground(color).drawBehind {
+        drawLine(Am.Line, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+    }, verticalAlignment = Alignment.CenterVertically) {
         val crumbs = layer == null && state.inGroup
         if (railEffects) {
             Spacer(cell)
@@ -198,12 +200,20 @@ fun EditorTopBar(state: EditorState, onExit: () -> Unit, modifier: Modifier = Mo
                 if (splitBar) {
                     val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
                     Box(wideCell.then(exportTarget).tutorialGuard().clickable(press, null, onClick = export), contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(40.dp, 28.dp).pressScale(press).background(Am.Accent, RoundedCornerShape(7.dp)), contentAlignment = Alignment.Center) {
-                            Icon(ChromeIcons.Share, exportLabel, Modifier.size(18.dp), tint = Am.OnAccent)
+                        Box(Modifier.size(40.dp, 28.dp).pressScale(press).background(Am.brandCtaBrush(), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                            Icon(ChromeIcons.Share, exportLabel, Modifier.size(18.dp), tint = Am.brandCtaInk)
                         }
                         HoldName(exportLabel)
                     }
-                } else BarButton(ChromeIcons.Share, exportLabel, cell.then(exportTarget), onClick = export)
+                } else {
+                    val press = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                    Box(cell.then(exportTarget).tutorialGuard().clickable(press, null, onClick = export), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(34.dp, 28.dp).pressScale(press).clip(RoundedCornerShape(8.dp)).background(Am.brandCtaBrush()), contentAlignment = Alignment.Center) {
+                            Icon(ChromeIcons.Share, exportLabel, Modifier.size(16.dp), tint = Am.brandCtaInk)
+                        }
+                        HoldName(exportLabel)
+                    }
+                }
             }
         } else if (!inPanel) {
             Spacer(Modifier.width(5.dp))

@@ -29,11 +29,11 @@ import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.launch
 
 internal object TitleTrick {
-    const val WORD = "Open Motion Native"
-    const val SHORT = "OMN"
+    const val WORD = "Open Motion"
+    const val SHORT = "OM"
     const val LENGTH_MS = 3700
     const val LOGO_DP = 32f
-    val Kept = listOf(0, 5, 12)
+    val Kept = listOf(0, 5)
     val Arcs = listOf(floatArrayOf(200f, 130f), floatArrayOf(114f, 60f), floatArrayOf(64f, 24f))
     const val RADIUS = 24f / 55f
     const val STROKE = 7f / 55f
@@ -81,9 +81,10 @@ internal fun HomeTitle() {
             scale(1f - 0.5f * folded) {
                 letters.forEachIndexed { i, letter ->
                     val slot = TitleTrick.Kept.indexOf(i)
-                    val goal = if (slot >= 0) near(slot) else near(if (i < TitleTrick.Kept[2]) 2 else 3) - letter.size.width / 2f
+                    val split = TitleTrick.Kept.last()
+                    val goal = if (slot >= 0) near(slot) else near(if (i < split) TitleTrick.Kept.lastIndex else TitleTrick.Kept.size) - letter.size.width / 2f
                     val from = x(i) + (goal - x(i)) * gathered
-                    val swaps = slot == 1
+                    val swaps = false
                     drawText(letter, Am.Navy, Offset(from, 0f), alpha = (if (slot >= 0 && !swaps) 1f else TitleTrick.leaving(gathered)) * (1f - folded))
                     if (swaps) drawText(short[1], Am.Navy, Offset(from, 0f), alpha = gathered * (1f - folded))
                 }

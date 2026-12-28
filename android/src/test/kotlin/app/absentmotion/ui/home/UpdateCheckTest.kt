@@ -61,10 +61,10 @@ class UpdateCheckTest {
     @Test fun downloadOpensTheApkOfTheInstalledVersion() {
         val tag = "v3.4.0"
         fun asset(name: String) = """{"name":"$name","size":1000,"browser_download_url":"$HOME_PAGE/releases/download/$tag/$name"}"""
-        val json = """{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[${asset("OpenMotionNative-3.4.0-foss.apk")},""" +
-            """${asset("OpenMotionNative-3.4.0-play.apk")},${asset("OpenMotionNative-3.4.0-compatible.apk")},${asset("SHA256SUMS.txt")}]}"""
-        assertEquals("$HOME_PAGE/releases/download/$tag/OpenMotionNative-3.4.0-foss.apk", parseRelease(json, "foss")?.download)
-        assertEquals("$HOME_PAGE/releases/download/$tag/OpenMotionNative-3.4.0-compatible.apk", parseReleases("[$json]", "compat")?.download)
+        val json = """{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[${asset("OpenMotion-3.4.0-foss.apk")},""" +
+            """${asset("OpenMotion-3.4.0-play.apk")},${asset("OpenMotion-3.4.0-compatible.apk")},${asset("SHA256SUMS.txt")}]}"""
+        assertEquals("$HOME_PAGE/releases/download/$tag/OpenMotion-3.4.0-foss.apk", parseRelease(json, "foss")?.download)
+        assertEquals("$HOME_PAGE/releases/download/$tag/OpenMotion-3.4.0-compatible.apk", parseReleases("[$json]", "compat")?.download)
         assertEquals("$HOME_PAGE/releases/tag/$tag", parseRelease(json, "foss")?.link)
     }
 
@@ -72,11 +72,11 @@ class UpdateCheckTest {
         val tag = "v3.4.0"
         fun one(name: String, url: String) =
             parseRelease("""{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[{"name":"$name","size":1000,"browser_download_url":"$url"}]}""", "foss")?.download
-        assertNull(one("OpenMotionNative-3.4.0-play.apk", "$HOME_PAGE/releases/download/$tag/OpenMotionNative-3.4.0-play.apk"))
-        assertNull(one("OpenMotionNative-3.4.0-foss.apk", "https://example.com/OpenMotionNative-3.4.0-foss.apk"))
-        assertNull(one("OpenMotionNative-3.4.0-foss.apk", "$HOME_PAGE/releases/download/v3.3.0/OpenMotionNative-3.4.0-foss.apk"))
-        assertNull(one("OpenMotionNative-3.3.0-foss.apk", "$HOME_PAGE/releases/download/$tag/OpenMotionNative-3.3.0-foss.apk"))
-        assertNull(one("OpenMotionNative-3.4.0-foss.apk", "intent://scan#Intent;end"))
+        assertNull(one("OpenMotion-3.4.0-play.apk", "$HOME_PAGE/releases/download/$tag/OpenMotion-3.4.0-play.apk"))
+        assertNull(one("OpenMotion-3.4.0-foss.apk", "https://example.com/OpenMotion-3.4.0-foss.apk"))
+        assertNull(one("OpenMotion-3.4.0-foss.apk", "$HOME_PAGE/releases/download/v3.3.0/OpenMotion-3.4.0-foss.apk"))
+        assertNull(one("OpenMotion-3.3.0-foss.apk", "$HOME_PAGE/releases/download/$tag/OpenMotion-3.3.0-foss.apk"))
+        assertNull(one("OpenMotion-3.4.0-foss.apk", "intent://scan#Intent;end"))
         assertNull(parseRelease("""{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag"}""", "foss")?.download)
     }
 
@@ -139,10 +139,10 @@ class UpdateCheckTest {
         val tag = "v4.1.4"
         val sha = "ab".repeat(32)
         fun asset(name: String, extra: String = "") = """{"name":"$name","size":104857600$extra,"browser_download_url":"$HOME_PAGE/releases/download/$tag/$name"}"""
-        val json = """{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[${asset("OpenMotionNative-4.1.4-foss.apk", ""","digest":"sha256:$sha"""")},${asset("SHA256SUMS.txt")}]}"""
+        val json = """{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[${asset("OpenMotion-4.1.4-foss.apk", ""","digest":"sha256:$sha"""")},${asset("SHA256SUMS.txt")}]}"""
         val apk = parseRelease(json, "foss")?.apk
-        assertEquals(ApkAsset("OpenMotionNative-4.1.4-foss.apk", "$HOME_PAGE/releases/download/$tag/OpenMotionNative-4.1.4-foss.apk", 104857600, sha, "$HOME_PAGE/releases/download/$tag/SHA256SUMS.txt"), apk)
-        val older = """{"tag_name":"$tag","assets":[${asset("OpenMotionNative-4.1.4-foss.apk", ""","digest":null""")},{"name":"SHA256SUMS.txt","browser_download_url":"https://example.com/SHA256SUMS.txt"}]}"""
+        assertEquals(ApkAsset("OpenMotion-4.1.4-foss.apk", "$HOME_PAGE/releases/download/$tag/OpenMotion-4.1.4-foss.apk", 104857600, sha, "$HOME_PAGE/releases/download/$tag/SHA256SUMS.txt"), apk)
+        val older = """{"tag_name":"$tag","assets":[${asset("OpenMotion-4.1.4-foss.apk", ""","digest":null""")},{"name":"SHA256SUMS.txt","browser_download_url":"https://example.com/SHA256SUMS.txt"}]}"""
         assertEquals(null, parseRelease(older, "foss")?.apk?.sha256)
         assertEquals(null, parseRelease(older, "foss")?.apk?.sums)
     }
@@ -161,31 +161,31 @@ class UpdateCheckTest {
         assertNull(apk("v4.1.4-../../x", "4.1.4-../../x", "1000"))
         assertNull(apk("v4.1.4-a/b", "4.1.4-a/b", "1000"))
         assertNull(apk("v4.1.4", "4.1.4", "1000", "debug"))
-        assertEquals("OpenMotionNative-4.1.4-compatible.apk", apk("v4.1.4", "4.1.4", "1000", "compat")?.name)
-        assertEquals("OpenMotionNative-4.1.4-compatible-32bit.apk", apk("v4.1.4", "4.1.4", "1000", "compat32")?.name)
+        assertEquals("OpenMotion-4.1.4-compatible.apk", apk("v4.1.4", "4.1.4", "1000", "compat")?.name)
+        assertEquals("OpenMotion-4.1.4-compatible-32bit.apk", apk("v4.1.4", "4.1.4", "1000", "compat32")?.name)
     }
 
     @Test fun anX86DeviceTakesTheX86Apk() {
-        assertEquals("OpenMotionNative-5.0.0-foss-x86_64.apk", apkName("5.0.0", "foss", "x86_64"))
-        assertEquals("OpenMotionNative-5.0.0-compatible-x86_64.apk", apkName("5.0.0", "compat", "x86_64"))
-        assertEquals("OpenMotionNative-5.0.0-compatible-32bit.apk", apkName("5.0.0", "compat32", "x86_64"))
-        assertEquals("OpenMotionNative-5.0.0-foss.apk", apkName("5.0.0", "foss", "arm64-v8a"))
-        assertEquals("OpenMotionNative-5.0.0-foss.apk", apkName("5.0.0", "foss"))
+        assertEquals("OpenMotion-5.0.0-foss-x86_64.apk", apkName("5.0.0", "foss", "x86_64"))
+        assertEquals("OpenMotion-5.0.0-compatible-x86_64.apk", apkName("5.0.0", "compat", "x86_64"))
+        assertEquals("OpenMotion-5.0.0-compatible-32bit.apk", apkName("5.0.0", "compat32", "x86_64"))
+        assertEquals("OpenMotion-5.0.0-foss.apk", apkName("5.0.0", "foss", "arm64-v8a"))
+        assertEquals("OpenMotion-5.0.0-foss.apk", apkName("5.0.0", "foss"))
         val tag = "v5.0.0"
         fun asset(name: String) = """{"name":"$name","size":1000,"browser_download_url":"$HOME_PAGE/releases/download/$tag/$name"}"""
         fun release(vararg names: String) = """{"tag_name":"$tag","html_url":"$HOME_PAGE/releases/tag/$tag","assets":[${names.joinToString(",") { asset(it) }}]}"""
-        val both = release("OpenMotionNative-5.0.0-foss.apk", "OpenMotionNative-5.0.0-foss-x86_64.apk", "OpenMotionNative-5.0.0-compatible.apk", "OpenMotionNative-5.0.0-compatible-x86_64.apk")
-        assertEquals("OpenMotionNative-5.0.0-foss-x86_64.apk", parseRelease(both, "foss", abi = "x86_64")?.apk?.name)
-        assertEquals("OpenMotionNative-5.0.0-compatible-x86_64.apk", parseRelease(both, "compat", abi = "x86_64")?.apk?.name)
-        assertEquals("OpenMotionNative-5.0.0-foss.apk", parseRelease(both, "foss", abi = "arm64-v8a")?.apk?.name)
-        assertEquals("OpenMotionNative-5.0.0-foss-x86_64.apk", parseReleases("[$both]", "foss", abi = "x86_64")?.apk?.name)
-        val armOnly = parseRelease(release("OpenMotionNative-5.0.0-foss.apk"), "foss", abi = "x86_64")
+        val both = release("OpenMotion-5.0.0-foss.apk", "OpenMotion-5.0.0-foss-x86_64.apk", "OpenMotion-5.0.0-compatible.apk", "OpenMotion-5.0.0-compatible-x86_64.apk")
+        assertEquals("OpenMotion-5.0.0-foss-x86_64.apk", parseRelease(both, "foss", abi = "x86_64")?.apk?.name)
+        assertEquals("OpenMotion-5.0.0-compatible-x86_64.apk", parseRelease(both, "compat", abi = "x86_64")?.apk?.name)
+        assertEquals("OpenMotion-5.0.0-foss.apk", parseRelease(both, "foss", abi = "arm64-v8a")?.apk?.name)
+        assertEquals("OpenMotion-5.0.0-foss-x86_64.apk", parseReleases("[$both]", "foss", abi = "x86_64")?.apk?.name)
+        val armOnly = parseRelease(release("OpenMotion-5.0.0-foss.apk"), "foss", abi = "x86_64")
         assertEquals("5.0.0", armOnly?.version)
         assertNull(armOnly?.apk)
     }
 
     @Test fun aMeteredConnectionIsMentionedOnlyForDownloadsInTheApp() {
-        val apk = ApkAsset("OpenMotionNative-9.9.9-foss.apk", "$HOME_PAGE/releases/download/v9.9.9/OpenMotionNative-9.9.9-foss.apk", 10, "a".repeat(64), null)
+        val apk = ApkAsset("OpenMotion-9.9.9-foss.apk", "$HOME_PAGE/releases/download/v9.9.9/OpenMotion-9.9.9-foss.apk", 10, "a".repeat(64), null)
         val release = Release("9.9.9", "$HOME_PAGE/releases/tag/v9.9.9", apk)
         assertTrue(warnMetered(UpdateAnswer.Available(release), true))
         assertFalse(warnMetered(UpdateAnswer.Available(release), false))
@@ -195,7 +195,7 @@ class UpdateCheckTest {
     }
 
     @Test fun aCopyThatCannotUpdateItselfIsOnlyToldWhereUpdatesComeFrom() {
-        val apk = ApkAsset("OpenMotionNative-9.9.9-foss.apk", "$HOME_PAGE/releases/download/v9.9.9/OpenMotionNative-9.9.9-foss.apk", 10, "a".repeat(64), null)
+        val apk = ApkAsset("OpenMotion-9.9.9-foss.apk", "$HOME_PAGE/releases/download/v9.9.9/OpenMotion-9.9.9-foss.apk", 10, "a".repeat(64), null)
         val release = Release("9.9.9", "$HOME_PAGE/releases/tag/v9.9.9", apk)
         val available = UpdateAnswer.Available(release)
         assertEquals(available, offerFor(available, inApp = true))

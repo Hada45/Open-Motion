@@ -153,7 +153,7 @@ internal fun scrubReport(text: String, home: String? = System.getProperty("user.
     MailAddress.replace(redactPaths(redactHome(text, home)), "[email]")
 
 internal fun reportDetails(context: Context, summary: String, live: Boolean = true): String =
-    fitReport(scrubReport(if (live) "Open Motion Native ${versionName(context)}\n${systemName()}\n\n$summary\n\n${runCatching { CrashLogs.snapshot() }.getOrDefault("")}".trimEnd() else summary))
+    fitReport(scrubReport(if (live) "Open Motion ${versionName(context)}\n${systemName()}\n\n$summary\n\n${runCatching { CrashLogs.snapshot() }.getOrDefault("")}".trimEnd() else summary))
 
 @Suppress("DEPRECATION")
 @Composable

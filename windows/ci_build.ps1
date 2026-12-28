@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path -Parent $PSScriptRoot
 if (-not $Work) { $Work = Join-Path $root 'build/windows' }
-if (-not $App) { $App = Join-Path $root 'pc/build/compose/binaries/main/app/OpenMotionNative' }
+if (-not $App) { $App = Join-Path $root 'pc/build/compose/binaries/main/app/OpenMotion' }
 if (-not $Out) { $Out = Join-Path $root 'pc/build/compose/binaries/main/windows' }
 New-Item -ItemType Directory -Force $Work | Out-Null
 $Work = (Resolve-Path $Work).Path
@@ -187,7 +187,7 @@ function AppFolder {
     Say 'Gradle createDistributable'
     Push-Location (Join-Path $root 'pc')
     try { Run (Join-Path $root 'pc/gradlew.bat') --no-daemon createDistributable } finally { Pop-Location }
-    $toSign = 'OpenMotionNative.exe', 'OpenMotionNativeSetup.exe', 'app\resources\amdesktop.dll', 'app\skiko-windows-x64.dll'
+    $toSign = 'OpenMotion.exe', 'OpenMotionSetup.exe', 'app\resources\amdesktop.dll', 'app\skiko-windows-x64.dll'
     $at = (Resolve-Path $App).Path.Length + 1
     $unsigned = @(Get-ChildItem -Recurse -File $App -Include *.exe, *.dll | Where-Object { (Get-AuthenticodeSignature $_.FullName).Status -eq 'NotSigned' } | ForEach-Object { $_.FullName.Substring($at) })
     $other = @($unsigned | Where-Object { $toSign -notcontains $_ })
@@ -198,13 +198,13 @@ function AppFolder {
 }
 
 function Installers {
-    if (-not (Test-Path (Join-Path $App 'OpenMotionNative.exe'))) { throw "No app folder in $App" }
+    if (-not (Test-Path (Join-Path $App 'OpenMotion.exe'))) { throw "No app folder in $App" }
     if (Test-Path $Out) { Remove-Item -Recurse -Force $Out }
     New-Item -ItemType Directory -Force $Out | Out-Null
     Say 'Setup and update package'
     & (Join-Path $PSScriptRoot 'setup/build.ps1') -App $App -Version $version -Out $Out -SetupFromApp
     if ($LASTEXITCODE -ne 0) { throw "setup/build.ps1 failed with exit code $LASTEXITCODE" }
-    Remove-Item (Join-Path $Out 'OpenMotionNativeSetup.exe')
+    Remove-Item (Join-Path $Out 'OpenMotionSetup.exe')
     Get-ChildItem $Out | ForEach-Object { Say ('{0} {1}' -f $_.Name, $_.Length) }
 }
 

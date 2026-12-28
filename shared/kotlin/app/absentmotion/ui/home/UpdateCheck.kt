@@ -159,7 +159,7 @@ private val SAFE_VERSION = Regex("^[0-9]+(\\.[0-9]+)*(-[0-9A-Za-z.]+)?$")
 internal fun deviceAbi(): String? = Build.SUPPORTED_ABIS.orEmpty().firstOrNull()
 
 internal fun apkName(version: String, flavour: String, abi: String? = null) =
-    "OpenMotionNative-$version-${when (flavour) { "compat" -> "compatible"; "compat32" -> "compatible-32bit"; else -> flavour }}${if (abi == "x86_64" && flavour != "compat32") "-x86_64" else ""}.apk"
+    "OpenMotion-$version-${when (flavour) { "compat" -> "compatible"; "compat32" -> "compatible-32bit"; else -> flavour }}${if (abi == "x86_64" && flavour != "compat32") "-x86_64" else ""}.apk"
 
 private fun apkOf(release: JSONObject, tag: String, version: String, flavour: String, source: UpdateSource, abi: String?): ApkAsset? {
     if (flavour !in setOf("foss", "compat", "compat32", "desktop") || !SAFE_VERSION.matches(version) || tag.trim() !in setOf("v$version", "V$version")) return null
@@ -202,7 +202,7 @@ internal fun installerName(names: List<String>, version: String, os: String = Sy
     val versionRegex = Regex("(?<![0-9A-Za-z.])${Regex.escape(version)}(?![0-9A-Za-z.])")
     return own.firstNotNullOfOrNull { ext ->
         val list = names.filter { n ->
-            n.startsWith("openmotionnative", ignoreCase = true) &&
+            n.startsWith("openmotion", ignoreCase = true) &&
                 n.endsWith(ext, ignoreCase = true) &&
                 versionRegex.containsMatchIn(n.dropLast(ext.length)) &&
                 others.none { n.contains(it, ignoreCase = true) }

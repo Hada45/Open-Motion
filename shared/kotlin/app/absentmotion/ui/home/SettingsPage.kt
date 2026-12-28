@@ -102,16 +102,16 @@ internal fun icon(name: String): ImageVector = icons.getOrPut(name) {
 }
 
 internal enum class SettingsSection(@StringRes val title: Int, @StringRes val summary: Int, val icon: String, val tint: Color) {
-    Customization(R.string.settings_section_customization, R.string.settings_summary_customization, "palette", Color(0xFFDB5322)),
-    Editor(R.string.settings_group_editor, R.string.settings_summary_editor, "editor", Color(0xFF3B82F6)),
-    Playback(R.string.settings_group_playback, R.string.settings_summary_playback, "play", Color(0xFF22A06B)),
-    Projects(R.string.settings_group_projects, R.string.settings_summary_projects, "folder", Color(0xFFD98A0B)),
+    Customization(R.string.settings_section_customization, R.string.settings_summary_customization, "palette", Color(0xFF00D4FF)),
+    Editor(R.string.settings_group_editor, R.string.settings_summary_editor, "editor", Color(0xFF00D4FF)),
+    Playback(R.string.settings_group_playback, R.string.settings_summary_playback, "play", Color(0xFF3B82F6)),
+    Projects(R.string.settings_group_projects, R.string.settings_summary_projects, "folder", Color(0xFF3B82F6)),
     Ai(R.string.settings_section_ai, R.string.settings_summary_ai, "ai", Color(0xFF8B5CF6)),
-    Backup(R.string.settings_group_backup, R.string.settings_summary_backup, "backup", Color(0xFF6366F1)),
-    Tools(R.string.home_tab_tools, R.string.settings_summary_tools, "tools", Color(0xFF0EA5A5)),
-    Language(R.string.settings_language, 0, "globe", Color(0xFFE0508F)),
-    Help(R.string.settings_help, R.string.settings_summary_help, "help", Color(0xFF64748B)),
-    Advanced(R.string.settings_section_advanced, R.string.settings_summary_advanced, "alert", Color(0xFFE0A100)),
+    Backup(R.string.settings_group_backup, R.string.settings_summary_backup, "backup", Color(0xFF3B82F6)),
+    Tools(R.string.home_tab_tools, R.string.settings_summary_tools, "tools", Color(0xFF00D4FF)),
+    Language(R.string.settings_language, 0, "globe", Color(0xFF8B5CF6)),
+    Help(R.string.settings_help, R.string.settings_summary_help, "help", Color(0xFF9AA3B4)),
+    Advanced(R.string.settings_section_advanced, R.string.settings_summary_advanced, "alert", Color(0xFF8B5CF6)),
 }
 
 private val Ease = tween<Float>(280, easing = FastOutSlowInEasing)
@@ -204,7 +204,8 @@ private fun Appear(index: Int, content: @Composable () -> Unit) {
 
 @Composable
 private fun Badge(name: String, tint: Color, size: Int) {
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.3f).dp)).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(Modifier.size(size.dp).clip(shape).background(tint.copy(alpha = 0.13f)).border(1.dp, tint.copy(alpha = 0.24f), shape), contentAlignment = Alignment.Center) {
         Icon(icon(name), null, Modifier.size((size * 0.52f).dp), tint = tint)
     }
 }
@@ -216,8 +217,8 @@ private fun summary(section: SettingsSection): String =
 @Composable
 private fun SettingsBubble(content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.Card)
-            .border(1.dp, Am.HomeLine.copy(alpha = 0.45f), RoundedCornerShape(22.dp)),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Am.Card)
+            .border(1.dp, Am.HomeLine.copy(alpha = 0.85f), RoundedCornerShape(16.dp)),
     ) { content() }
 }
 
@@ -260,13 +261,17 @@ private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
     val context = LocalContext.current
     val version = app.absentmotion.platform.appVersion().trim()
     val notes = remember { WhatsNewNotes.currentName(context) != null }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.Card).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Am.Card).border(1.dp, Am.HomeLine.copy(alpha = 0.9f), shape).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            AppLogo(56.dp)
+            AppLogo(54.dp)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text("Open Motion Native", color = Am.HomeInk, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeDim, fontSize = 14.sp)
+                Text("Open Motion", color = Am.HomeInk, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (version.isNotEmpty()) Text(stringResource(R.string.about_version, version.keptLeftToRight()), color = Am.HomeDim, fontSize = 13.sp)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -278,20 +283,28 @@ private fun AppCard(settings: AppSettings, onWhatsNew: () -> Unit) {
 
 @Composable
 private fun CardButton(label: String, modifier: Modifier, primary: Boolean, busy: Boolean = false, onClick: () -> Unit) {
-    Box(modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(23.dp)).background(if (primary) Am.Navy else Am.HomePanel).pressable(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center) {
-        val ink = if (primary) Am.OnNavy else Am.HomeInk
-        Text(label, Modifier.alpha(if (busy) 0f else 1f), color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    val shape = RoundedCornerShape(12.dp)
+    val styled = if (primary) Modifier.background(Am.brandCtaBrush()) else Modifier.background(Am.HomePanel).border(1.dp, Am.HomeLine, shape)
+    Box(
+        modifier.heightIn(min = 44.dp).clip(shape).then(styled).pressable(onClick).padding(horizontal = 10.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val ink = if (primary) Am.brandCtaInk else Am.HomeInk
+        Text(
+            label, Modifier.alpha(if (busy) 0f else 1f), color = ink, fontSize = 14.sp,
+            fontWeight = if (primary) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+        )
         if (busy) CircularProgressIndicator(Modifier.size(18.dp), color = ink, strokeWidth = 2.dp)
     }
 }
 
 @Composable
 private fun WideTile(section: SettingsSection, swatches: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.Card)
-            .border(1.dp, Am.HomeLine.copy(alpha = 0.45f), RoundedCornerShape(22.dp)).pressable(onClick).padding(horizontal = 16.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Am.Card)
+            .border(1.dp, Am.HomeLine.copy(alpha = 0.85f), shape).pressable(onClick).padding(horizontal = 16.dp, vertical = 15.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Badge(section.icon, section.tint, 40)
@@ -301,7 +314,8 @@ private fun WideTile(section: SettingsSection, swatches: Boolean = false, onClic
             Text(summary(section), color = Am.HomeDim, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (swatches) Row(Modifier.padding(end = 6.dp), horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
-            listOf(Am.Accent, Am.HomeAccent, Am.Navy, Am.TopBar).forEach { Box(Modifier.size(18.dp).clip(CircleShape).border(2.dp, Am.Card, CircleShape).background(it)) }
+            val paletteSwatches = if (Am.isBrandCyan) listOf(Am.BrandCyan, Am.BrandBlue, Am.BrandViolet, Am.TopBar) else listOf(Am.Accent, Am.HomeAccent, Am.Navy, Am.TopBar)
+            paletteSwatches.forEach { Box(Modifier.size(18.dp).clip(CircleShape).border(2.dp, Am.Card, CircleShape).background(it)) }
         }
         Icon(icon("chev"), null, Modifier.size(18.dp), tint = Am.HomeMid)
     }
@@ -328,10 +342,10 @@ private fun SupportCard(onCrashLogs: () -> Unit, onAbout: () -> Unit) {
     val links = LocalUriHandler.current
     val found = rememberReportLinks()
     val rows = listOf(
-        Triple("flag", R.string.settings_report_issue, Color(0xFFE5484D)) to { runCatching { links.openUri(found.form) }; Unit },
-        Triple("bulb", R.string.settings_suggest_feature, Color(0xFFE0A100)) to { runCatching { links.openUri(found.feature) }; Unit },
-        Triple("chat", R.string.join_discord, Color(0xFF5865F2)) to { runCatching { links.openUri(found.discord) }; Unit },
-        Triple("alert", R.string.crash_logs, Color(0xFF8A8F98)) to onCrashLogs,
+        Triple("flag", R.string.settings_report_issue, Color(0xFFFB7185)) to { runCatching { links.openUri(found.form) }; Unit },
+        Triple("bulb", R.string.settings_suggest_feature, Color(0xFF00D4FF)) to { runCatching { links.openUri(found.feature) }; Unit },
+        Triple("chat", R.string.join_discord, Color(0xFF8B5CF6)) to { runCatching { links.openUri(found.discord) }; Unit },
+        Triple("alert", R.string.crash_logs, Color(0xFF9AA3B4)) to onCrashLogs,
     )
     SettingsBubble {
         rows.forEachIndexed { i, (row, action) ->
@@ -346,7 +360,7 @@ private fun SupportCard(onCrashLogs: () -> Unit, onAbout: () -> Unit) {
         }
         BubbleDivider()
         Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = onAbout).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Badge("info", Color(0xFF8A8F98), 34)
+            Badge("info", Color(0xFF3B82F6), 34)
             Spacer(Modifier.width(14.dp))
             Text(stringResource(R.string.settings_about), Modifier.weight(1f), color = Am.HomeInk, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             Text(app.absentmotion.platform.appVersion().trim(), color = Am.HomeDim, fontSize = 13.sp)

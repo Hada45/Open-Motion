@@ -105,7 +105,7 @@ private fun loadPresets(context: Context, uri: Uri): Int {
 
 internal suspend fun savePresets(context: Context): String = try {
     withContext(Dispatchers.IO) {
-        val name = "OpenMotionNative-presets-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))}.${Backup.EXTENSION}"
+        val name = "OpenMotion-presets-${LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))}.${Backup.EXTENSION}"
         MediaStoreExport(context).save(null, name, "application/octet-stream") { Backup.writePresets(context.filesDir, it) }
         context.getString(R.string.presets_backed_up, name)
     }

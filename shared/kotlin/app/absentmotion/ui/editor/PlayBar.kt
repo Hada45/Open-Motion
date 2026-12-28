@@ -14,6 +14,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -30,7 +32,11 @@ import app.absentmotion.ui.tutorial.tutorialTarget
 @Composable
 fun PlayBar(state: EditorState, modifier: Modifier = Modifier, transportOnly: Boolean = false) {
     var menuOpen by remember { mutableStateOf(false) }
-    Row(modifier.background(Am.TimelineBg)) {
+    Row(modifier.background(Am.TopBar).drawBehind {
+        val stroke = 1.dp.toPx()
+        drawLine(Am.Line, Offset.Zero, Offset(size.width, 0f), stroke)
+        drawLine(Am.Line, Offset(0f, size.height), Offset(size.width, size.height), stroke)
+    }) {
         val cell = Modifier.weight(1f).fillMaxHeight()
         if (!transportOnly) {
             BarButton(ChromeIcons.Undo, stringResource(R.string.play_undo), cell.tutorialTarget("undo"), enabled = state.canUndo) { state.undo() }

@@ -1,10 +1,10 @@
-<h1 align="center">Open Motion Native</h1>
+<h1 align="center">Open Motion</h1>
 
 <p align="center">
   <img
     src="docs/logo.png"
     width="150"
-    alt="Open Motion Native Logo"
+    alt="Open Motion Logo"
   />
 </p>
 
@@ -26,14 +26,14 @@
 
 **WORK IN PROGRESS**
 
-Open Motion Native is under active development.
+Open Motion is under active development.
 Features, project formats, UI behavior, and internal systems may continue to change.
 
 ---
 
-## About Open Motion Native
+## About Open Motion
 
-**Open Motion Native** is the native edition of the Open Motion project for
+**Open Motion** is the native edition of the Open Motion project for
 Android and Windows, based on
 [AbsentMotion](https://github.com/Comett1225/AbsentMotion).
 
@@ -74,7 +74,7 @@ FCPXML, EDL, and OTIO).
 
 ### Free & Open Source
 
-Open Motion Native is released as open-source software under the Apache License 2.0.
+Open Motion is released as open-source software under the Apache License 2.0.
 
 ---
 
@@ -96,7 +96,7 @@ Issue or contribute to the repository.
 
 ## License & Attribution
 
-Open Motion Native is licensed under the [Apache License 2.0](LICENSE).
+Open Motion is licensed under the [Apache License 2.0](LICENSE).
 
 This project is based on [AbsentMotion](https://github.com/Comett1225/AbsentMotion)
 by Comett1225 and its contributors. See [LICENSE](LICENSE) and [NOTICE](NOTICE)

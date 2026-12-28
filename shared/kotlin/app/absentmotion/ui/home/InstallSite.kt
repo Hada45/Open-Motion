@@ -4,7 +4,7 @@ import java.io.File
 
 internal enum class InstallKind { Msi, Setup, MacApp, Tarball, AppImage, Deb }
 
-internal const val SETUP_EXE = "OpenMotionNativeSetup.exe"
+internal const val SETUP_EXE = "OpenMotionSetup.exe"
 
 internal data class InstallSite(val kind: InstallKind, val target: File)
 

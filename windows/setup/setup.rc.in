@@ -18,7 +18,7 @@ BEGIN
             VALUE "FileVersion", "@AM_VERSION@"
             VALUE "InternalName", "@AM_TARGET@"
             VALUE "LegalCopyright", "Copyright Open Motion / The AbsentMotion authors"
-            VALUE "ProductName", "Open Motion Native"
+            VALUE "ProductName", "Open Motion"
             VALUE "ProductVersion", "@AM_VERSION@"
             VALUE "OriginalFilename", "@AM_TARGET@.exe"
         END

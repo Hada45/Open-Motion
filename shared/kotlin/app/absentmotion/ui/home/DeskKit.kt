@@ -167,8 +167,8 @@ internal fun DeskButton(
     label: String, onClick: () -> Unit, modifier: Modifier = Modifier, primary: Boolean = false, danger: Boolean = false,
     icon: ImageVector? = null, enabled: Boolean = true, minWidth: Dp = 0.dp, height: Dp = 36.dp,
 ) {
-    val fill = when { primary -> Am.Accent; danger -> Am.Card; else -> Am.Card }
-    val ink = when { primary -> Am.OnAccent; danger -> Am.HomeAccent; else -> Am.Navy }
+    val fill = when { primary -> Am.brandCtaBrush(); else -> androidx.compose.ui.graphics.SolidColor(Am.Card) }
+    val ink = when { primary -> Am.brandCtaInk; danger -> Am.HomeAccent; else -> Am.Navy }
     val edge = when { primary -> Color.Transparent; danger -> Am.HomeAccent.copy(alpha = 0.5f); else -> Am.HomeLine }
     val shape = RoundedCornerShape(10.dp)
     Row(
@@ -180,7 +180,7 @@ internal fun DeskButton(
             Icon(icon, null, Modifier.size(18.dp), tint = ink)
             Spacer(Modifier.width(8.dp))
         }
-        Text(label, color = ink, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
+        Text(label, color = ink, fontSize = 14.sp, fontWeight = if (primary) FontWeight.Bold else FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
 

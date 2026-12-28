@@ -23,7 +23,7 @@ jobs:
       run:
         shell: powershell
     env:
-      APP: pc/build/compose/binaries/main/app/OpenMotionNative
+      APP: pc/build/compose/binaries/main/app/OpenMotion
       INSTALLERS: pc/build/compose/binaries/main/windows
     steps:
       - uses: actions/checkout@v4
@@ -67,9 +67,9 @@ jobs:
       - name: Upload Windows setup artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64-setup
+          name: OpenMotion-${{ steps.version.outputs.version }}-windows-x64-setup
           retention-days: 14
           if-no-files-found: error
           path: |
-            ${{ env.INSTALLERS }}/OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64-setup.exe
-            ${{ env.INSTALLERS }}/OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64.ampack
+            ${{ env.INSTALLERS }}/OpenMotion-${{ steps.version.outputs.version }}-windows-x64-setup.exe
+            ${{ env.INSTALLERS }}/OpenMotion-${{ steps.version.outputs.version }}-windows-x64.ampack

@@ -46,7 +46,7 @@ import java.io.File
 private val UnsafeName = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
 
 internal fun frameGrabName(projectTitle: String, atMs: Int): String {
-    val title = projectTitle.replace(UnsafeName, "").trim().take(60).ifEmpty { "Open Motion Native" }
+    val title = projectTitle.replace(UnsafeName, "").trim().take(60).ifEmpty { "Open Motion" }
     return "$title ${clock(atMs * 1000L).replace(':', '.')}.png"
 }
 

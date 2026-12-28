@@ -24,7 +24,7 @@ class AppSettings(internal val context: Context) {
     private var previewQualityState by mutableStateOf(PreviewQuality.chosen(prefs.getString("previewQuality", null), prefs.getBoolean("lowQualityPreview", false)))
     private var defaultLayerDurationState by mutableIntStateOf(prefs.getInt("defaultLayerDuration", 2))
     private var sortByState by mutableStateOf(prefs.getString("sortBy", "date")!!)
-    private var homeCardsState by mutableStateOf(prefs.getBoolean("homeCards", false))
+    private var homeCardsState by mutableStateOf(prefs.getBoolean("homeCards", true))
     private var pinnedState by mutableStateOf(prefs.getString("pinnedProjects", "")!!.split(',').filter { it.isNotEmpty() }.toSet())
     private var audioResamplingState by mutableStateOf(if (prefs.contains("audioResampling")) prefs.getInt("audioResampling", 2) else null)
     private var lighterPreviewState by mutableStateOf(if (prefs.contains(LIGHTER_PREVIEW)) prefs.getBoolean(LIGHTER_PREVIEW, false) else null)

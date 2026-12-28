@@ -332,7 +332,7 @@ private fun DeskHeader(
                 ImportMore(onImport, onImportLink)
             }
             Hint("${stringResource(R.string.home_new_project)} (${deskKey("N")})") {
-                if (iconNew) DeskIconButton(HomeIcons.Plus, stringResource(R.string.home_new_project), onNew, tooltip = null, tint = Am.OnAccent, modifier = Modifier.background(Am.Accent, RoundedCornerShape(10.dp)))
+                if (iconNew) DeskIconButton(HomeIcons.Plus, stringResource(R.string.home_new_project), onNew, tooltip = null, tint = Am.brandCtaInk, modifier = Modifier.background(Am.brandCtaBrush(), RoundedCornerShape(10.dp)))
                 else DeskButton(stringResource(R.string.home_new_project), onNew, primary = true, icon = HomeIcons.Plus)
             }
             Hint("${stringResource(R.string.settings)} (${deskKey(",")})") {
@@ -385,12 +385,14 @@ private fun ImportMore(onImport: () -> Unit, onImportLink: () -> Unit) {
 
 @Composable
 private fun DeskTab(label: String, selected: Boolean, tight: Boolean = false, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    val fill = if (selected) Am.Navy else Color.Transparent
+    val shape = RoundedCornerShape(10.dp)
     Box(
-        Modifier.height(36.dp).clip(shape).background(fill).then(if (selected) Modifier else Modifier.deskPress(18.dp)).clickable(onClick = onClick).padding(horizontal = if (tight) 8.dp else 16.dp),
+        Modifier.height(36.dp).clip(shape).then(if (selected) Modifier else Modifier.deskPress(10.dp)).clickable(onClick = onClick).padding(horizontal = if (tight) 8.dp else 14.dp),
         Alignment.Center,
-    ) { Text(label, color = if (selected) Am.OnNavy else Am.HomeMid, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+    ) {
+        Text(label, color = if (selected) Am.HomeInk else Am.HomeDim, fontSize = 14.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+        if (selected) Box(Modifier.align(Alignment.BottomCenter).width(24.dp).height(2.5.dp).clip(RoundedCornerShape(topStart = 2.dp, topEnd = 2.dp)).background(Am.brandCtaBrush()))
+    }
 }
 
 @Composable
@@ -619,12 +621,12 @@ internal fun DeskCard(
     val hovered by source.collectIsHoveredAsState()
     var menuAt by remember { mutableStateOf<IntOffset?>(null) }
     var buttonMenu by remember { mutableStateOf(false) }
-    val lift = if (hovered || selected) 8.dp else 1.dp
-    val shape = RoundedCornerShape(14.dp)
+    val lift = if (hovered || selected) 4.dp else 0.dp
+    val shape = RoundedCornerShape(12.dp)
     val modified = remember { booleanArrayOf(false) }
     val touchedAgain = remember { booleanArrayOf(false) }
     val chosen by androidx.compose.runtime.rememberUpdatedState(selected)
-    val edge = when { selected -> Am.HomeAccent; hovered -> Am.HomeFaint; else -> Am.HomeLine }
+    val edge = when { selected -> Am.HomeAccent; hovered -> Am.HomeAccent.copy(alpha = 0.5f); else -> Am.HomeLine }
     Column(
         modifier.fillMaxWidth().hoverable(source).shadow(lift, shape, ambientColor = Color(0x33000000), spotColor = Color(0x33000000)).clip(shape).background(Am.Card)
             .border(if (selected) 2.dp else 1.dp, edge, shape)

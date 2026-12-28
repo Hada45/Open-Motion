@@ -43,7 +43,7 @@ object DeskOs {
         gnome = process.inputStream.bufferedReader().use { it.readText() }.contains("dark")
         return gnome
     }
-    private val appFolder = if (app.absentmotion.BuildConfig.TESTER) "Open Motion Native Tester" else "Open Motion Native"
+    private val appFolder = if (app.absentmotion.BuildConfig.TESTER) "Open Motion Tester" else "Open Motion"
     val dataDir: File get() = when {
         mac -> home.resolve("Library/Application Support/" + appFolder)
         windows -> File(System.getenv("APPDATA") ?: home.path).resolve(appFolder)

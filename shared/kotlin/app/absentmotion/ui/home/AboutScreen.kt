@@ -99,15 +99,15 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
             val room = maxWidth
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.widthIn(max = room * 0.66f)) {
-                    Text("Open Motion Native", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("Open Motion", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version.keptLeftToRight()),
                         Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
                     if (notes != null) Box(
-                        Modifier.padding(top = 14.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Am.Navy)
+                        Modifier.padding(top = 14.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(Am.brandCtaBrush())
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onWhatsNew).padding(horizontal = 20.dp, vertical = 10.dp),
                         Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.whats_new_see, WhatsNewNotes.key(version) ?: notes), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.whats_new_see, WhatsNewNotes.key(version) ?: notes), color = Am.brandCtaInk, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 BoxWithConstraints(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.Center) {

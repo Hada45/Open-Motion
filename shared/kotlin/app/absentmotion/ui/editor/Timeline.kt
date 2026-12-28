@@ -333,8 +333,8 @@ private val HeaderEdge get() = Am.Line
 private val BarStripe get() = Am.LayerBarStripe
 private val TextBar get() = Am.TextBar
 private val TextStripe get() = Am.TextBarStripe
-private val CameraBar = Color(0xFFC32F5B)
-private val CameraStripe = Color(0xFFC83D66)
+private val CameraBar = Color(0xFF1E1930)
+private val CameraStripe = Color(0xFF261F3D)
 private val BarShadow get() = Am.PreviewBg
 private val GripColor get() = Am.Inactive
 private val HandleColor get() = Am.Inactive
@@ -3164,7 +3164,14 @@ private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Flo
                 x += 2 * stripe
             }
         }
+        val railColor = when {
+            camera -> Am.BrandViolet
+            text -> Am.Gold
+            else -> Am.Accent
+        }
+        drawRect(railColor, Offset(from, top), Size(3.dp.toPx(), bottom - top))
     }
+    drawRoundRect(Color.White.copy(alpha = 0.08f), Offset(from, top), Size(to - from, bottom - top), CornerRadius(radius), style = Stroke(0.8.dp.toPx()))
 }
 
 private fun DrawScope.drawKeyframes(frames: List<Int>, scene: Scene, selected: Boolean, frame: Int, time: TimeScale, left: Float, right: Float, centre: Float, outline: Path, appear: Float = 1f, held: Int? = null, hoverKey: Int? = null) {
@@ -3324,7 +3331,7 @@ private fun DrawScope.drawClipHook(x: Float, y: Float) {
 
 private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: TextMeasurer, styles: TimelineStyles, outline: Path, onBookmark: Boolean, minLeft: Float = Float.NEGATIVE_INFINITY, note: String? = null) {
     val width = PlayheadWidth.toPx()
-    drawRect(if (onBookmark) BookmarkColor else Am.OnDark, Offset(originX, 0f), Size(width, size.height))
+    drawRect(if (onBookmark) BookmarkColor else Am.Accent, Offset(originX, 0f), Size(width, size.height))
     if (onBookmark) {
         val centre = originX + width / 2
         outline.rewind()
@@ -3342,6 +3349,10 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
         }
         outline.close()
         drawPath(outline, BookmarkColor)
+    } else {
+        val capW = 9.dp.toPx()
+        val capH = 6.dp.toPx()
+        drawRoundRect(Am.Accent, Offset(originX + (width - capW) / 2f, 0f), Size(capW, capH), CornerRadius(2.dp.toPx()))
     }
 
     val left = maxOf(minLeft, originX + (width - PillWidth.toPx()) / 2)
@@ -3362,6 +3373,7 @@ private fun DrawScope.drawPlayhead(originX: Float, timecode: String, measurer: T
     outline.close()
     drawPath(outline, PillColor)
     if (onBookmark) clipPath(outline) { drawPath(outline, BookmarkColor, style = Stroke(2 * PillOutline.toPx())) }
+    else drawPath(outline, Am.Line, style = Stroke(1.dp.toPx()))
 
     if (note != null) {
         val text = measurer.measure(note, styles.keyNote, maxLines = 1)

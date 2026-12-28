@@ -27,10 +27,10 @@ jobs:
         shell: powershell
     env:
       SIGNPATH_ORGANIZATION_ID: 15acfaea-227a-47fa-835d-8800e034625a
-      SIGNPATH_PROJECT: OpenMotionNative
+      SIGNPATH_PROJECT: OpenMotion
       SIGNING_POLICY: ${{ inputs.signing_policy || 'test-signing' }}
       SIGNING_WAIT: ${{ inputs.signing_policy == 'release-signing' && '7200' || '900' }}
-      APP: pc/build/compose/binaries/main/app/OpenMotionNative
+      APP: pc/build/compose/binaries/main/app/OpenMotion
       INSTALLERS: pc/build/compose/binaries/main/windows
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -77,8 +77,8 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           path: |
-            ${{ env.APP }}/OpenMotionNative.exe
-            ${{ env.APP }}/OpenMotionNativeSetup.exe
+            ${{ env.APP }}/OpenMotion.exe
+            ${{ env.APP }}/OpenMotionSetup.exe
             ${{ env.APP }}/app/resources/amdesktop.dll
       - name: Sign the app's own programs
         uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
@@ -97,7 +97,7 @@ jobs:
       - name: Put the signed programs into the app folder
         run: |
           $want = if ($env:SIGNING_POLICY -eq 'release-signing') { 'Valid' } else { 'Valid', 'UnknownError', 'NotTrusted' }
-          foreach ($name in 'OpenMotionNative.exe', 'OpenMotionNativeSetup.exe', 'app/resources/amdesktop.dll') {
+          foreach ($name in 'OpenMotion.exe', 'OpenMotionSetup.exe', 'app/resources/amdesktop.dll') {
             $signed = Join-Path "$env:RUNNER_TEMP\signed-app" $name
             $status = (Get-AuthenticodeSignature $signed).Status
             if ($want -notcontains "$status") { throw "$name came back from SignPath with signature status $status" }
@@ -117,7 +117,7 @@ jobs:
           retention-days: 1
           compression-level: 0
           if-no-files-found: error
-          path: ${{ env.INSTALLERS }}/OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64-setup.exe
+          path: ${{ env.INSTALLERS }}/OpenMotion-${{ steps.version.outputs.version }}-windows-x64-setup.exe
       - name: Sign the installers
         uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
         with:

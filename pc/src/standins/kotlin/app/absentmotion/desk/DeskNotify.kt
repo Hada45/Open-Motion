@@ -6,7 +6,7 @@ object DeskNotify {
     internal fun macCommand(title: String, text: String): List<String> =
         listOf("osascript", "-e", "on run argv", "-e", "display notification (item 1 of argv) with title (item 2 of argv)", "-e", "end run", text, title)
 
-    internal fun linuxCommand(title: String, text: String): List<String> = listOf("notify-send", "--app-name=Open Motion Native", title, text)
+    internal fun linuxCommand(title: String, text: String): List<String> = listOf("notify-send", "--app-name=Open Motion", title, text)
 
     fun show(title: String, text: String) {
         Thread {
@@ -25,7 +25,7 @@ object DeskNotify {
         val tray = java.awt.SystemTray.getSystemTray()
         val size = tray.trayIconSize.width.coerceAtLeast(16)
         val image = DeskWindow.icons.filter { it.getWidth(null) >= size }.minByOrNull { it.getWidth(null) } ?: DeskWindow.icons.lastOrNull() ?: return
-        val icon = java.awt.TrayIcon(image, "Open Motion Native").apply { isImageAutoSize = true }
+        val icon = java.awt.TrayIcon(image, "Open Motion").apply { isImageAutoSize = true }
         tray.add(icon)
         icon.displayMessage(title, text, java.awt.TrayIcon.MessageType.INFO)
         Thread.sleep(8000)

@@ -66,7 +66,7 @@ internal fun engineProblemText(problem: String): Int = when {
 internal fun openGlAlsoFailed(problem: String): Boolean = problem.contains("; OpenGL: ")
 
 internal fun engineProblemDetails(version: String, facts: PhoneFacts, problem: String): String = listOf(
-    "Open Motion Native $version (${if (Tier.compatible) "Compatible" else "Latest"})",
+    "Open Motion $version (${if (Tier.compatible) "Compatible" else "Latest"})",
     "Device: ${facts.device}",
     "Android: ${facts.android}",
     "Graphics chip: ${facts.gpu ?: "unknown"}",
@@ -141,7 +141,7 @@ fun UnsupportedPhone(problem: String, onClose: () -> Unit) {
                 Action(stringResource(R.string.unsupported_requirements), filled = false) { runCatching { links.openUri(HOME_PAGE) } }
                 Action(stringResource(R.string.unsupported_copy), filled = false) {
                     val shown = facts ?: return@Action
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Open Motion Native", engineProblemDetails(version, shown, problem)))
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Open Motion", engineProblemDetails(version, shown, problem)))
                     Toast.makeText(context, context.getString(R.string.unsupported_copied), Toast.LENGTH_SHORT).show()
                 }
                 Action(stringResource(R.string.report_button), filled = false) { if (facts != null) reporting = true }

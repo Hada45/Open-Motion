@@ -464,7 +464,9 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
     }
     val fade = remember { tween<Float>(SearchAnimMs, easing = FastOutSlowInEasing) }
     val size = remember { tween<IntSize>(SearchAnimMs, easing = FastOutSlowInEasing) }
-    Box(Modifier.fillMaxWidth().height(57.dp)) {
+    Box(Modifier.fillMaxWidth().height(57.dp).drawBehind {
+        drawLine(Am.HomeLine, Offset(0f, this.size.height), Offset(this.size.width, this.size.height), 1.dp.toPx())
+    }) {
         Box(Modifier.align(Alignment.CenterStart).size(50.dp).clickable(onClick = onMenu), contentAlignment = Alignment.Center) {
             Icon(HomeIcons.Menu, stringResource(R.string.settings), Modifier.size(24.dp), tint = Am.Navy)
             HoldName(stringResource(R.string.settings))
@@ -483,7 +485,10 @@ private fun TopBar(onMenu: () -> Unit, onSettings: () -> Unit, search: String?, 
             enter = fadeIn(fade),
             exit = fadeOut(fade),
         ) {
-            HomeTitle()
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                app.absentmotion.ui.adaptive.AppLogo(26.dp)
+                HomeTitle()
+            }
         }
         AnimatedVisibility(
             !searching,
@@ -869,7 +874,9 @@ internal fun listRows(list: List<ProjectInfo>, byName: Boolean, dates: DateTimeF
 private fun Chips(tab: Int, onTab: (Int) -> Unit, crisp: Boolean, onImportLink: (() -> Unit)?) {
     val labels = listOf(R.string.home_tab_projects, R.string.home_tab_assets, R.string.presets).map { stringResource(it) }
     val gap = if (crisp) 8.dp else 12.dp
-    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp).drawBehind {
+        drawLine(Am.HomeLine, Offset(0f, size.height), Offset(size.width, size.height), 1.dp.toPx())
+    }) {
         val most = chipSize(labels, if (crisp) 15f else 18f, maxWidth - gap * 2 - 32.dp * 3)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
             labels.forEachIndexed { i, label -> Chip(label, tab == i, crisp, most) { onTab(i) } }
@@ -951,8 +958,8 @@ private fun ProjectCard(
     Box(
         modifier.padding(bottom = 12.dp).fillMaxWidth().then(if (square) Modifier.aspectRatio(1f) else Modifier.heightIn(min = 96.dp))
             .onGloballyPositioned { coords[0] = it }
-            .clip(RoundedCornerShape(12.dp)).background(Am.Card)
-            .border(2.dp, animatedColor(if (selected) Am.Accent else Color.Transparent), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp)).background(Am.Card)
+            .border(if (selected) 2.dp else 1.dp, animatedColor(if (selected) Am.Accent else Am.HomeLine), RoundedCornerShape(14.dp))
             .combinedClickable(onLongClick = onChoose, onClick = if (selecting) onChoose else onOpen),
     ) {
         if (square) SquareProject(info, version, thumbs, pinned, place)
@@ -1016,9 +1023,12 @@ private fun BoxScope.SquareProject(info: ProjectInfo, version: Int, thumbs: Muta
     rememberThumb(info, version, thumbs)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     if (!info.damaged) Text(
         duration(info.durationMs),
-        Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 48.dp).background(PictureShade, CircleShape).padding(horizontal = 8.dp, vertical = 2.dp),
-        color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-        autoSize = if (textScale > 1.3f) androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 12.sp) else null,
+        Modifier.align(Alignment.TopStart).padding(start = 8.dp, top = 8.dp, end = 48.dp)
+            .background(Color(0xCC07080B), RoundedCornerShape(6.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 7.dp, vertical = 2.dp),
+        color = Color.White, fontSize = 11.sp, lineHeight = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+        autoSize = if (textScale > 1.3f) androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 11.sp) else null,
     )
     SquareCaption(info.title, pinned) {
         if (info.damaged) Text(stringResource(R.string.damaged_restore_a_version), color = Color.White, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -1253,7 +1263,9 @@ private fun BottomBar(onNew: () -> Unit, page: Int, onPage: (Int) -> Unit, modif
     val go by androidx.compose.runtime.rememberUpdatedState(onPage)
     val buzz by androidx.compose.runtime.rememberUpdatedState(vibrate)
     Box(modifier.fillMaxWidth().height(BarHeight + PlusOverhang + navInset)) {
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(BarHeight + navInset).shadow(8.dp).background(Am.Card))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(BarHeight + navInset).background(Am.HomeDrawer).drawBehind {
+            drawLine(Am.HomeLine, Offset.Zero, Offset(size.width, 0f), 1.dp.toPx())
+        })
         Row(
             Modifier.align(Alignment.BottomCenter).then(if (wide) Modifier.widthIn(max = 600.dp) else Modifier).fillMaxWidth().height(BarHeight + navInset)
                 .pointerInput(rtl, gap, tools) {
@@ -1291,38 +1303,40 @@ private fun BottomBar(onNew: () -> Unit, page: Int, onPage: (Int) -> Unit, modif
                 }.padding(top = 12.dp),
         ) {
             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_projects), if (page == 0) HomeIcons.ProjectsTab else HomeIcons.ProjectsTabOff, held && page == 0) { onPage(0) }
+                BarItem(stringResource(R.string.home_tab_projects), if (page == 0) HomeIcons.ProjectsTab else HomeIcons.ProjectsTabOff, page == 0, held && page == 0) { onPage(0) }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_community), if (page == 3) HomeIcons.CommunityTabOn else HomeIcons.CommunityTab, held && page == 3) { onPage(3) }
+                BarItem(stringResource(R.string.home_tab_community), if (page == 3) HomeIcons.CommunityTabOn else HomeIcons.CommunityTab, page == 3, held && page == 3) { onPage(3) }
             }
             Spacer(Modifier.width(56.dp))
             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                BarItem(stringResource(R.string.home_tab_templates), if (page == 1) HomeIcons.TemplatesTabOn else HomeIcons.TemplatesTab, held && page == 1) { onPage(1) }
+                BarItem(stringResource(R.string.home_tab_templates), if (page == 1) HomeIcons.TemplatesTabOn else HomeIcons.TemplatesTab, page == 1, held && page == 1) { onPage(1) }
             }
             Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                if (tools) BarItem(stringResource(R.string.home_tab_tools), if (page == 2) HomeIcons.ToolsTabOn else HomeIcons.ToolsTab, held && page == 2) { onPage(2) }
+                if (tools) BarItem(stringResource(R.string.home_tab_tools), if (page == 2) HomeIcons.ToolsTabOn else HomeIcons.ToolsTab, page == 2, held && page == 2) { onPage(2) }
             }
         }
         val press = remember { MutableInteractionSource() }
+        val fabShape = RoundedCornerShape(16.dp)
         Box(
-            Modifier.align(Alignment.TopCenter).size(56.dp).pressScale(press)
-                .shadow(14.dp, CircleShape, ambientColor = Am.Accent, spotColor = Am.Accent)
-                .background(Am.Accent, CircleShape).clickable(interactionSource = press, indication = null, onClick = onNew),
+            Modifier.align(Alignment.TopCenter).size(54.dp).pressScale(press)
+                .clip(fabShape).background(Am.brandCtaBrush())
+                .border(1.dp, Color.White.copy(alpha = 0.18f), fabShape)
+                .clickable(interactionSource = press, indication = null, onClick = onNew),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(HomeIcons.Plus, stringResource(R.string.home_new_project), Modifier.size(24.dp), tint = Am.OnAccent)
+            Icon(HomeIcons.Plus, stringResource(R.string.home_new_project), Modifier.size(24.dp), tint = Am.brandCtaInk)
             HoldName(stringResource(R.string.home_new_project))
         }
     }
 }
 
 @Composable
-private fun BarItem(label: String, icon: ImageVector, lit: Boolean, onClick: () -> Unit) {
+private fun BarItem(label: String, icon: ImageVector, active: Boolean, lit: Boolean, onClick: () -> Unit) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val glow by androidx.compose.animation.core.animateFloatAsState(if (pressed || lit) 1f else 0f, androidx.compose.animation.core.tween(140), label = "bar")
-    val ink = Am.Navy
+    val ink = if (active) Am.HomeAccent else Am.HomeDim
     Column(
         Modifier.widthIn(min = 78.dp).heightIn(min = 48.dp).drawBehind {
             if (glow > 0f) {
@@ -1333,9 +1347,9 @@ private fun BarItem(label: String, icon: ImageVector, lit: Boolean, onClick: () 
         }.clickable(interactionSource = source, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, null, Modifier.size(24.dp).graphicsLayer { val s = 1f - 0.1f * glow; scaleX = s; scaleY = s }, tint = Am.Navy)
+        Icon(icon, null, Modifier.size(24.dp).graphicsLayer { val s = 1f - 0.1f * glow; scaleX = s; scaleY = s }, tint = ink)
         Spacer(Modifier.height(8.dp))
-        Text(label, Modifier.padding(horizontal = 2.dp), color = Am.Navy, fontWeight = FontWeight.Medium, maxLines = 1, style = androidx.compose.ui.text.TextStyle(lineHeight = 16.sp, fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily),
+        Text(label, Modifier.padding(horizontal = 2.dp), color = ink, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, style = androidx.compose.ui.text.TextStyle(lineHeight = 16.sp, fontFamily = androidx.compose.material3.LocalTextStyle.current.fontFamily),
             autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 12.sp))
     }
 }
