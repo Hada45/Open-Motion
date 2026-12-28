@@ -65,7 +65,7 @@ internal data class ReportLinks(val issues: String, val discord: String, val for
     }
 
     companion object {
-        val BuiltIn = ReportLinks("$HOME_PAGE/issues", "https://discord.gg/xXEHj8Sx8X", "https://forms.gle/6bY8KBPMKc2iUypV6", BuiltInFeature)
+        val BuiltIn = ReportLinks("$HOME_PAGE/issues", "https://discord.gg/6bDSSGKF2z", "https://forms.gle/6bY8KBPMKc2iUypV6", BuiltInFeature)
         private const val PREFS = "report_links"
         @Volatile private var fetched: ReportLinks? = null
 

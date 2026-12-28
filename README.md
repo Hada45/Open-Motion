@@ -17,6 +17,8 @@
   ·
   <a href="https://openmotionapp.my.id">Website</a>
   ·
+  <a href="https://discord.gg/6bDSSGKF2z">Discord</a>
+  ·
   <a href="https://github.com/Hada45/Open-Motion">Open Motion (Web)</a>
   ·
   <a href="LICENSE">Apache License 2.0</a>
@@ -82,6 +84,15 @@ Open Motion is released as open-source software under the Apache License 2.0.
 
 - Android
 - Windows
+
+---
+
+## Community
+
+Join the official Open Motion Discord server to share edits, get support,
+report bugs, and follow updates:
+
+- [Open Motion Official Community](https://discord.gg/6bDSSGKF2z)
 
 ---
 
