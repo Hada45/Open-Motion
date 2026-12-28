@@ -1448,7 +1448,7 @@
     <string name="loop_live">Live</string>
     <string name="loop_live_off">Oprit</string>
     <string name="menu_remove_all_bookmarks">Șterge toate reperele</string>
-    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
+    <string name="menu_extend_end_to_playhead">Extinde finalul până la cursorul de redare</string>
     <string name="menu_no_new_beats">Nu am găsit bătăi noi</string>
     <string name="menu_beats_not_found">Nu am putut găsi bătăile</string>
     <plurals name="menu_beats_marked">
@@ -1924,6 +1924,8 @@
     <string name="effects_reorder">Reordonează</string>
     <string name="speed_freeze_frame">Cadru înghețat</string>
     <string name="speed_keep_pitch">Păstrează tonul</string>
+    <string name="pitch_method_music">Muzică</string>
+    <string name="pitch_method_voice">Voce</string>
     <string name="gpu_software_fallback">Ultima pornire s-a închis din cauza driverului grafic, așa că AbsentMotion desenează acum fără placa grafică (mai lent). Actualizarea driverului poate rezolva problema.</string>
     <string name="gpu_lost_software">Placa grafică nu a mai răspuns de două ori într-un minut, așa că AbsentMotion desenează fără ea până la următoarea pornire (mai lent). Actualizarea driverului grafic poate rezolva problema.</string>
     <string name="speed_reverse">Inversează</string>
@@ -3079,6 +3081,10 @@
     <string name="light_point">Punctuală</string>
     <string name="light_intensity">Intensitate</string>
     <string name="light_falloff">Atenuare</string>
+    <string name="light_photo">Fotografie</string>
+    <string name="light_photo_hint">Modelele 3D își iau lumina și reflexiile din fotografie. Cel mai bine se potrivește o fotografie de 360°.</string>
+    <string name="light_shadows">Umbre</string>
+    <string name="light_shadows_hint">Umbrele cad pe modelele 3D și pe straturile care sunt în 3D.</string>
     <string name="three_d_layer">Strat 3D</string>
     <string name="tools_trim">Scurtare</string>
     <string name="tools_trim_about">Taie un video la partea pe care o vrei.</string>
@@ -3899,6 +3905,9 @@
     <string name="preview_3d_front">Față</string>
     <string name="preview_3d_top">Sus</string>
     <string name="preview_3d_side">Lateral</string>
+    <string name="preview_3d_from_camera">Din cameră</string>
+    <string name="preview_3d_snap">Fixare în pași</string>
+    <string name="preview_3d_floor">Așază pe podea</string>
     <string name="transform_own_axes">Mută pe propriile axe</string>
     <string name="camera_look_at">Privește la</string>
     <string name="camera_orbit">Orbitează în jur</string>

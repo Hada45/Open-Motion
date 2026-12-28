@@ -11,7 +11,7 @@ jdoubleArray Java_app_absentmotion_media_FfampNative_packets(JNIEnv* e, jobject 
 jlong Java_app_absentmotion_media_FfampNative_pcmOpen(JNIEnv* e, jobject a1, jstring path, jint rate, jint channels, jdouble seconds);
 jint Java_app_absentmotion_media_FfampNative_pcmRead(JNIEnv* e, jobject a1, jlong h, jbyteArray out, jint count, jboolean whole);
 void Java_app_absentmotion_media_FfampNative_pcmClose(JNIEnv* a0, jobject a1, jlong h);
-jlong Java_app_absentmotion_media_FfampNative_framesOpen(JNIEnv* e, jobject a1, jstring path, jint width, jint height, jint layout, jboolean rotate);
+jlong Java_app_absentmotion_media_FfampNative_framesOpen(JNIEnv* e, jobject a1, jstring path, jint width, jint height, jint layout, jboolean rotate, jboolean software);
 jdoubleArray Java_app_absentmotion_media_FfampNative_framesInfo(JNIEnv* e, jobject a1, jlong h);
 jint Java_app_absentmotion_media_FfampNative_framesIndexAt(JNIEnv* a0, jobject a1, jlong h, jdouble seconds);
 jint Java_app_absentmotion_media_FfampNative_framesKeyNear(JNIEnv* a0, jobject a1, jlong h, jint index);

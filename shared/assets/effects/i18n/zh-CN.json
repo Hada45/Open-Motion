@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "调整尾部"
+    },
+    "pivot": {
+     "label": "从锚点开始"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "在3D空间中将图层的副本左右、上下、前后排列。相机会从各自的方向看到每个副本。",
+   "name": "3D副本",
+   "params": {
+    "countX": {
+     "label": "X轴副本数"
+    },
+    "countY": {
+     "label": "Y轴副本数"
+    },
+    "countZ": {
+     "label": "Z轴副本数"
+    },
+    "distanceX": {
+     "label": "X轴距离"
+    },
+    "distanceY": {
+     "label": "Y轴距离"
+    },
+    "distanceZ": {
+     "label": "Z轴距离"
+    },
+    "turnX": {
+     "label": "X轴旋转"
+    },
+    "turnY": {
+     "label": "Y轴旋转"
+    },
+    "turnZ": {
+     "label": "Z轴旋转"
+    },
+    "mirrorX": {
+     "label": "X轴镜像"
+    },
+    "mirrorY": {
+     "label": "Y轴镜像"
+    },
+    "mirrorZ": {
+     "label": "Z轴镜像"
+    }
+   }
+  },
   "countupdown": {
    "description": "对文本图层中的每个数字进行乘法和加法运算。将“相乘”从0%到100%设置关键帧，即可递增至输入的数字。数字周围的文字保持不变。",
    "name": "数字递增/递减",
@@ -2348,6 +2393,9 @@
       "经典",
       "标准"
      ]
+    },
+    "rounded": {
+     "label": "圆角边缘"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "盒子的各个面可以打开、挖孔或向外移动：外部覆盖图层，内部使用内侧颜色。",
+   "description": "内外每个面都贴有图层的空心盒子。可以隐藏某些面、在面上挖孔或将其向外移动。",
    "name": "空心长方体",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "标准"
      ]
     }
+   },
+   "presets": {
+    "open-box": "开口盒子"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "渐变颜色"
+    },
+    "rounded": {
+     "label": "圆角边缘"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "朝向 γ"
+    },
+    "rounded": {
+     "label": "圆角边缘"
     }
    }
   },

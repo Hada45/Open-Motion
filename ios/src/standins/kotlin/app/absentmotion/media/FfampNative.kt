@@ -11,7 +11,7 @@ internal object FfampNative {
     fun pcmOpen(path: String, rate: Int, channels: Int, seconds: Double): Long = jni { Java_app_absentmotion_media_FfampNative_pcmOpen(jniEnv, null, s(path), rate, channels, seconds) }
     fun pcmRead(handle: Long, out: ByteArray, frames: Int, whole: Boolean): Int = jni { Java_app_absentmotion_media_FfampNative_pcmRead(jniEnv, null, handle, b(out), frames, whole.jni()) }
     fun pcmClose(handle: Long): Unit = Java_app_absentmotion_media_FfampNative_pcmClose(jniEnv, null, handle)
-    fun framesOpen(path: String, width: Int, height: Int, layout: Int, rotate: Boolean): Long = jni { Java_app_absentmotion_media_FfampNative_framesOpen(jniEnv, null, s(path), width, height, layout, rotate.jni()) }
+    fun framesOpen(path: String, width: Int, height: Int, layout: Int, rotate: Boolean, software: Boolean): Long = jni { Java_app_absentmotion_media_FfampNative_framesOpen(jniEnv, null, s(path), width, height, layout, rotate.jni(), software.jni()) }
     fun framesInfo(handle: Long): DoubleArray = jniDoubles(Java_app_absentmotion_media_FfampNative_framesInfo(jniEnv, null, handle)) ?: DoubleArray(0)
     fun framesIndexAt(handle: Long, seconds: Double): Int = Java_app_absentmotion_media_FfampNative_framesIndexAt(jniEnv, null, handle, seconds)
     fun framesSeconds(handle: Long, index: Int): Double = Java_app_absentmotion_media_FfampNative_framesSeconds(jniEnv, null, handle, index)

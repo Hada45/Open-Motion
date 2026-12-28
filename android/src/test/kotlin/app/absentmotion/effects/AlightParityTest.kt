@@ -73,7 +73,7 @@ class AlightParityTest {
         assertEquals(listOf(1.5f, 0.5f), converted.map { it["v"]!!.toFloat() })
         assertEquals(squeeze.children.map { it["t"] to it["e"] }, converted.map { it["t"] to it["e"] })
         assertEquals(0.75f, values.getValue("flattenRatio")["value"]!!.toFloat(), 0f)
-        assertEquals(sparse, effects[1])
+        assertEquals(older("ellipsoid", "texFit" to "1"), effects[1])
         assertTrue(result.dropped.isEmpty())
         assertEquals(result.scene.node, migration.migrate(result.scene).scene.node)
     }

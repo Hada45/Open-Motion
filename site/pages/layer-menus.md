@@ -20,6 +20,7 @@ Select one layer and tap the three dots at the right of the top bar (**Layer men
 - **Mark Beats** (layers with sound) opens the **Beats** window, which sets bookmarks on the beats. Audio layers also have it as the tile **Beat Markers**. See [Audio](@audio).
 - **Markers From a MIDI File** (layers with sound) adds bookmarks from the notes of a MIDI file: see [The timeline](@timeline#bookmarks).
 - **Auto reframe** (videos) makes a wide video tall or square around its subject: see [Photos, video and speed](@media#auto-reframe).
+- **Extend end to playhead** makes the layer last until the playhead. It is there when the playhead is after the end of the layer, and works for several selected layers too.
 - **Remove empty gaps**, **Set in point**, **Set out point** and **Clear in and out points**. See [The timeline](@timeline#more-timeline-commands). **Clear in and out points** shows only while a range is set.
 - **Media Info** (photos and videos) shows name, dimensions, frame rate, duration, format and size. **Swap media file** replaces that file in every layer that uses it.
 - A row of **label colors**.

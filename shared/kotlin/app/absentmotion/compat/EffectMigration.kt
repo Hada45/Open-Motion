@@ -80,6 +80,7 @@ class EffectMigration(
     data class Result(val scene: Scene, val converted: Map<String, Int>, val dropped: Set<String>, val changed: Boolean = converted.isNotEmpty())
 
     private val BlendAliases = mapOf("difference" to "diff", "add" to "linear-dodge", "luminosity" to "luminance")
+    private val textured = catalog.definitions.filter { d -> d.params.any { it.id == "texFit" } }.associateBy { it.id }
     private val textureProperties = rules.mapValues { (_, rule) ->
         (rule.prefer + rule).flatMap { candidate ->
             candidate.params.filterValues { conversions -> conversions.any { it?.per == "texture" } }.keys
@@ -111,11 +112,12 @@ class EffectMigration(
             val older = own != null && node["id"] == own.id
             if (rule != null && own != null && (!older || node.children.any { c -> c.name == "property" && own.params.none { it.id == c["name"] } && (rule.params.isEmpty() || c["name"] in rule.params) })) {
                 if (older) renamed = true else converted.merge("${node["id"]!!.substringAfterLast('.')} → ${own.name}", 1, Int::plus)
-                val convertedEffect = convert(node, rule, own, older, dims) { dropped += "${own.name}: $it" }
+                val convertedEffect = convert(node, rule, own, older, dims) { dropped += "${own.name}: $it" }.let { if (older) fitSettings(it) ?: it else it }
                 return if (node["id"] == "com.alightcreative.effects.lumastamper" && clipped) convertedEffect.copy(children = convertedEffect.children.map {
                     if (it["name"] == "compositing") it.with("value", "0") else it
                 }) else convertedEffect
             }
+            if (node.name == "effect") fitSettings(node)?.let { renamed = true; return visit(it, dims, clipped) }
             if (rule == null && node.name == "effect" && node["id"] == "absent.cube") oldAlightCube(node)?.let { renamed = true; return it }
             val here = if (node.name in Scene.LAYER_TAGS) BlendAliases[node["blending"]]?.let { renamed = true; node.with("blending", it) } ?: node else node
             val inner = if (here.name in Scene.LAYER_TAGS) layerDims(here, dims, media) else if (here.name == "scene") groupFrame(here, dims) else dims
@@ -128,6 +130,17 @@ class EffectMigration(
         if (foreign) root = root.copy(attrs = root.attrs + ("am" to "app.absentmotion") + ("alightImport" to "true") + ("alightPivots" to "true"), children = root.children.map { heldGroup(alightStrokes(pixelText(premulBlend(squaredBlendOpacity(it))))) }).let(::pivotPlaced)
         val modified = converted.isNotEmpty() || renamed || foreign
         return Result(if (!modified) scene else Scene(root), converted, dropped, modified)
+    }
+
+    private fun fitSettings(effect: XmlNode): XmlNode? {
+        val own = textured[effect["id"]] ?: return null
+        fun prop(name: String) = effect.children.firstOrNull { it.name == "property" && it["name"] == name }
+        val texture = own.params.first { it.id == "texMode" }
+        val mode = prop(texture.id)
+        if (prop("texFit") != null || mode?.children?.isNotEmpty() == true || !own.shown(texture, effect, 0f)) return null
+        val fits = ((mode?.valueAt(0f) ?: texture.missingDefault).trim().finiteFloat() ?: 0f) < 0.5f
+        val unseen = if (fits) own.params.filter { it.orWhen?.containsKey("texFit") == true }.map { it.id }.toSet() else emptySet()
+        return effect.copy(children = effect.children.filterNot { it.name == "property" && it["name"] in unseen } + XmlNode("property", mapOf("name" to "texFit", "type" to "float", "value" to "1")))
     }
 
     private fun oldAlightCube(effect: XmlNode): XmlNode? {

@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">순서 변경</string>
     <string name="speed_freeze_frame">프레임 고정</string>
     <string name="speed_keep_pitch">피치 유지</string>
+    <string name="pitch_method_music">음악</string>
+    <string name="pitch_method_voice">목소리</string>
     <string name="gpu_software_fallback">지난번 시작할 때 그래픽 드라이버에서 충돌이 발생해 AbsentMotion이 이제 그래픽 카드 없이 그립니다(느림). 그래픽 드라이버를 업데이트하면 해결될 수 있습니다.</string>
     <string name="gpu_lost_software">1분 안에 그래픽 카드가 두 번 응답하지 않아, 다음 시작 때까지 그래픽 카드 없이 그립니다(느림). 그래픽 드라이버를 업데이트하면 해결될 수 있습니다.</string>
     <string name="speed_reverse">역방향</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">점 광원</string>
     <string name="light_intensity">강도</string>
     <string name="light_falloff">감쇠</string>
+    <string name="light_photo">사진</string>
+    <string name="light_photo_hint">3D 모델은 사진에서 조명과 반사를 가져옵니다. 360° 사진이 가장 잘 어울립니다.</string>
+    <string name="light_shadows">그림자</string>
+    <string name="light_shadows_hint">그림자는 3D 모델과 3D 레이어에 드리워집니다.</string>
     <string name="three_d_layer">3D 레이어</string>
     <string name="tools_trim">트림</string>
     <string name="tools_trim_about">동영상에서 원하는 부분을 잘라냅니다.</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">정면</string>
     <string name="preview_3d_top">위</string>
     <string name="preview_3d_side">옆</string>
+    <string name="preview_3d_from_camera">카메라 시점</string>
+    <string name="preview_3d_snap">단계에 스냅</string>
+    <string name="preview_3d_floor">바닥에 놓기</string>
     <string name="transform_own_axes">레이어 자체 축으로 이동</string>
     <string name="camera_look_at">바라보기</string>
     <string name="camera_orbit">주위를 공전</string>

@@ -46,14 +46,28 @@ object GpuGuard {
         if (File(dir, "gpu-starting").isFile || runCatching { drawing.readText().trim() != version }.getOrDefault(true)) return false
         val since = drawing.lastModified()
         val crashed = if (folders == null) app.absentmotion.library.crashedWhileDrawing(since) else app.absentmotion.library.crashedWhileDrawing(since, folders)
-        if (crashed) record(dir, version, false)
+        if (crashed) {
+            val before = File(dir, "gpu-drawing-crashed")
+            if (runCatching { before.readText().trim() == version }.getOrDefault(false)) record(dir, version, false)
+            runCatching { before.writeText(version) }
+        }
         return crashed
     }
 
     fun probed(dir: File, version: String): Boolean = !File(dir, "gpu-starting").isFile && runCatching { File(dir, "gpu-probe").readText().trim() == version }.getOrDefault(false)
 
     fun allow(on: Boolean, dir: File = android.content.Desk.dataDir, version: String = app.absentmotion.desk.DeskInfo.version) {
-        if (on) listOf("gpu-software", "gpu-probe", "gpu-crashed").forEach { runCatching { File(dir, it).delete() } } else record(dir, version, false)
+        if (on) listOf("gpu-software", "gpu-probe", "gpu-crashed", "gpu-drawing-crashed").forEach { runCatching { File(dir, it).delete() } } else record(dir, version, false)
+    }
+
+    fun switch(on: Boolean) {
+        allow(on)
+        useProcessor(!on)
+        if (on) noGpu = false
+    }
+
+    fun started() {
+        if (!processorOnly && DesktopNative.gpuState() != 1) noGpu = true
     }
 
     fun record(dir: File, version: String, ok: Boolean) {

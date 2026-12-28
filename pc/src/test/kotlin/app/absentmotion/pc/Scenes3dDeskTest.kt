@@ -195,6 +195,46 @@ class Scenes3dDeskTest {
         draw("empty", book("page" to 1.5, pages = ""))
     }
 
+    @Test fun roundedEdgesCutTheCornersAndCatchTheLight() = engine {
+        for (key in listOf("cube", "starprism", "rasterextrude")) {
+            val turned = arrayOf<Pair<String, Any>>("rotX" to -20, "rotY" to -35, "scale" to if (key == "cube") 1.6 else 0.5, "smoothing" to 0)
+            fun shown(name: String, vararg p: Pair<String, Any>) = draw("$key-$name", scene(block(1, 0x4183d7, 160 to 160).replace("</shape>", effect(key, *turned, *p) + "</shape>")))
+            fun IntArray.covered() = count { it and 0xffffff != 0 }
+            fun IntArray.brightest() = maxOf { parts(it).sum() }
+            val before = shown("sharp")
+            assertTrue("$key: 0 changes nothing", before.contentEquals(shown("zero", "rounded" to 0)))
+            val round = shown("round", "rounded" to 0.6)
+            assertTrue("$key: ${round.covered()} of ${before.covered()}", round.covered() in 1000 until before.covered())
+            assertTrue("$key: ${round.brightest()} over ${before.brightest()}", round.brightest() > before.brightest() + 20)
+        }
+    }
+
+    @Test fun copiesInSpaceLookLikeLayersPlacedByHand() = engine {
+        val camera = """<camera id="9" startTime="0" endTime="4000" type="perspective"><transform><location value="700,-60,-450"/><tilt value="20,30"/></transform><fov value="60"/></camera>"""
+        fun card(id: Int, x: Int, z: Int = 0, more: String = "", effect: String = "") =
+            """<shape id="$id" startTime="0" endTime="4000" fillType="color" s=".triangle"><transform><location value="$x,180,$z"/>$more</transform><fillColor value="#ff4183d7"/><property name="p1" type="vec2" value="-40,40"/><property name="p2" type="vec2" value="-30,-40"/><property name="p3" type="vec2" value="40,20"/>$effect</shape>"""
+        fun whole(content: String) = Scene.parse("""<scene title="3d" width="$w" height="$h" fps="30" totalTime="4000" bgcolor="#ff000000" depthOrder="true">$content$camera</scene>""")
+        fun copies(x: Int, z: Int, vararg p: Pair<String, Any>) = effect("copies3d", "countX" to x, "countY" to 1, "countZ" to z, *p)
+        val mirror = """<property name="mirrorX" type="bool" value="true"/></effect>"""
+        val pivot = """<pivot value="-70,0"/>"""
+        for ((name, made3d, hand) in listOf(
+            Triple("depth", card(1, 150, effect = copies(2, 2, "distanceX" to 160, "distanceZ" to 200)), card(1, 150) + card(2, 310) + card(3, 150, 200) + card(4, 310, 200)),
+            Triple("turn", card(1, 150, effect = copies(3, 1, "distanceX" to 120, "turnY" to 25)), card(1, 150) + card(2, 270, more = """<tilt value="0,25"/>""") + card(3, 390, more = """<tilt value="0,50"/>""")),
+            Triple("mirror", card(1, 320, more = pivot, effect = copies(1, 1).replace("</effect>", mirror)), card(1, 320, more = pivot) + card(2, 320, more = """$pivot<scale value="-1,1"/>""")),
+        )) {
+            val made = draw("copies-$name", whole(made3d))
+            assertTrue(name, made.count { it and 0xffffff != 0 } > 2000)
+            val placed = draw("copies-$name-hand", whole(hand))
+            assertEquals(name, 0, made.indices.maxOf { apart(made[it], placed[it]) })
+        }
+        val plain = draw("copies-one", whole(card(1, 320)))
+        assertTrue("one copy is the layer itself", plain.contentEquals(draw("copies-none", whole(card(1, 320, effect = copies(1, 1))))))
+        draw("copies-tap", scene(card(1, 150, effect = copies(2, 1, "distanceX" to 160))))
+        assertEquals("a tap on a copy finds the layer", listOf(1L, 1L, 0L), listOf(150f, 310f, 230f).map { hitTest(it, 185f, 0) })
+        val many = System.nanoTime().let { from -> draw("copies-many", whole(card(1, 150, effect = effect("copies3d", "countX" to 1e9, "countY" to 100, "countZ" to 100, "distanceX" to 5)))); (System.nanoTime() - from) / 1e9 }
+        assertTrue("the number of copies is limited: $many s", many < 20)
+    }
+
     @Test fun theEditorExplainsTheBookOnASingleLayerAndTurnsPagesByKeyframes() {
         System.setProperty("am.data", File("build/scenes3d-data").also { it.deleteRecursively(); it.mkdirs() }.absolutePath)
         val picture = File(out, "picture.png").also { f -> ImageIO.write(BufferedImage(300, 400, BufferedImage.TYPE_INT_RGB).apply { createGraphics().run { color = Color(200, 120, 60); fillRect(0, 0, 300, 400); dispose() } }, "png", f) }

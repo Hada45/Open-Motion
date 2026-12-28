@@ -107,6 +107,21 @@ Both follow the layer's own 3D rotation, its parent's and the camera, and turn w
 
 **Video Feedback** (in Repeat) draws the layer inside itself again and again, like a camera pointed at its own screen. **Zoom**, **Rotation** and **Offset** set each step; with **Use Layer Transform** on, moving, scaling or turning the layer steers the tunnel. **Fade** and **Hue Shift** change each copy, and **Delay** makes the inner copies follow the layer's animation a moment later.
 
+### 3D Copies
+
+**3D Copies** (in 3D) places copies of a layer in space. It works on pictures, videos, text, groups, 3D shapes and 3D models.
+
+- **Copies X**, **Copies Y** and **Copies Z** set how many stand side by side, above each other and behind each other. The first copy stays where the layer is. There can be up to 256 copies in all.
+- **Distance X**, **Distance Y** and **Distance Z** set how far apart they stand. A negative number goes the other way.
+- **Turn X**, **Turn Y** and **Turn Z** turn every copy a little more than the one before it.
+- **Mirror X**, **Mirror Y** and **Mirror Z** add a mirrored copy on the other side of the pivot point for every copy that does not stand on the pivot point itself. For a mirrored copy of a single layer, move its pivot point first.
+
+With a camera the copies cover each other by their depth and turn with the camera, and light layers shade copies of 3D models. Many copies of a 3D shape or a group take longer to draw. Layers that are clipped to the layer stay with the first copy.
+
+### Rounded Edges
+
+**Cube**, **Star Prism** and **Raster Extrude** (3D Text) have a setting called **Rounded Edges**. Box, Cylinder and Hexagonal Prism have **Smoothing** for this. At 0 the edges are as they were. Higher values make them round, so they catch the light. With **Raster Extrude**, the rounding follows the outline of the letters or the picture.
+
 ### 3D Book, 3D Phone, 3D Tablet and 3D Monitor
 
 **3D Book** (in 3D) makes a book out of your pictures and videos. The pages turn one after the other.

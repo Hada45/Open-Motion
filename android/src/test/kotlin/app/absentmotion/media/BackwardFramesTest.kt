@@ -25,5 +25,7 @@ class BackwardFramesTest {
         assertEquals(2, framesBehind(3840, 2160))
         assertEquals(2, framesBehind(7680, 4320))
         assertEquals(8, framesBehind(0, 0))
+        assertEquals(5, framesBehind(1920, 1080, share = 2))
+        assertEquals(2, framesBehind(1920, 1080, share = 8))
     }
 }

@@ -1923,6 +1923,8 @@
     <string name="effects_reorder">Reorder</string>
     <string name="speed_freeze_frame">Freeze Frame</string>
     <string name="speed_keep_pitch">Keep Pitch</string>
+    <string name="pitch_method_music">Music</string>
+    <string name="pitch_method_voice">Voice</string>
     <string name="gpu_software_fallback">The last start crashed in the graphics driver, so AbsentMotion now draws without the graphics card (slower). Updating the graphics driver may fix this.</string>
     <string name="gpu_lost_software">The graphics card stopped responding twice in a minute, so AbsentMotion draws without it until the next start (slower). Updating the graphics driver may fix this.</string>
     <string name="speed_reverse">Reverse</string>
@@ -3077,6 +3079,10 @@
     <string name="light_point">Point</string>
     <string name="light_intensity">Intensity</string>
     <string name="light_falloff">Falloff</string>
+    <string name="light_photo">Photo</string>
+    <string name="light_photo_hint">3D models take their light and reflections from the photo. A 360° photo fits best.</string>
+    <string name="light_shadows">Shadows</string>
+    <string name="light_shadows_hint">Shadows fall on 3D models and on layers that are in 3D.</string>
     <string name="three_d_layer">3D layer</string>
     <string name="tools_trim">Trim</string>
     <string name="tools_trim_about">Cuts a video to the part you want.</string>
@@ -3888,6 +3894,9 @@
     <string name="preview_3d_front">Front</string>
     <string name="preview_3d_top">Top</string>
     <string name="preview_3d_side">Side</string>
+    <string name="preview_3d_from_camera">From camera</string>
+    <string name="preview_3d_snap">Snap to steps</string>
+    <string name="preview_3d_floor">Place on floor</string>
     <string name="transform_own_axes">Move along its own axes</string>
     <string name="camera_look_at">Look at</string>
     <string name="camera_orbit">Orbit around it</string>

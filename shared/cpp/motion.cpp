@@ -1075,6 +1075,8 @@ bool RepeatEffect(const std::string& id) {
     return std::any_of(std::begin(kRepeatIds), std::end(kRepeatIds), [&](const char* m) { return id == m; });
 }
 
+bool CopiesEffect(const std::string& id) { return id == "absent.copies3d"; }
+
 bool HasRepeat(const Layer& l) {
     return std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && RepeatEffect(e.id); });
 }

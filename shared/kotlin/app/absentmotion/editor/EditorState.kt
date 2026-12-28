@@ -427,6 +427,9 @@ class EditorState(
         }
     }
 
+    var spaceTool by mutableStateOf(SpaceTool.Move)
+    var spaceDrag by mutableStateOf<SpaceDrag?>(null)
+
     fun turnSpace(change: (SpaceView) -> SpaceView) { spaceView = spaceView?.let(change) }
 
     var cameraTip by mutableStateOf(false)

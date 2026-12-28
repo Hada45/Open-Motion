@@ -213,7 +213,7 @@ private struct ParamRow: View {
             label(tr(param.label), 12, Am.OnDark).lineLimit(1).frame(width: 78, alignment: .leading)
             HStack(spacing: 0) {
                 ForEach(Array(param.choices.enumerated()), id: \.offset) { i, name in
-                    let v = i == 0 ? param.min : param.max
+                    let v = param.min + (param.max - param.min) * Float(i) / Float(param.choices.count - 1)
                     Press(tr(name.int32Value), scale: 1, action: { set(v, nil) }) {
                         label(tr(name.int32Value), 12, Am.OnDark).lineLimit(1).minimumScaleFactor(0.65).padding(.horizontal, 2).fill().background(v == value ? Am.Accent : Am.PanelInset).rounded(4)
                     }

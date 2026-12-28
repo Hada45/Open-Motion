@@ -63,7 +63,7 @@ class GpuGuardTest {
 
     """.trimIndent()
 
-    @Test fun aDriverCrashWhileDrawingKeepsTheCpuUntilTheSwitchIsTurnedOnAndOtherCrashesDoNot() {
+    @Test fun twoDriverCrashesWhileDrawingKeepTheCpuUntilTheSwitchIsTurnedOnAndOtherCrashesDoNot() {
         val dir = File("build/gpu-drawing").also { it.deleteRecursively(); it.mkdirs() }
         val drawing = File(dir, "gpu-drawing")
         val log = File(dir, "hs_err_pid16428.log")
@@ -89,13 +89,15 @@ class GpuGuardTest {
         File(dir, "gpu-starting").delete()
         for (driver in listOf("nvoglv64.dll", "amdvlk64.dll", "igvk64.dll", "libvulkan_radeon.so", "libnvidia-glcore.so.610.88")) {
             assertTrue(driver, next(crashFile("$driver+0x1234637", render)))
+            assertEquals(false to false, GpuGuard.softwareFor(dir, "6.0.0"))
+            assertTrue(driver, next(crashFile("$driver+0x1234637", render)))
             assertEquals(true to false, GpuGuard.softwareFor(dir, "6.0.0"))
             GpuGuard.allow(true, dir, "6.0.0")
             assertEquals(false to false, GpuGuard.softwareFor(dir, "6.0.0"))
         }
     }
 
-    @Test fun theStartAfterADrawingCrashUsesTheProcessorAndTheSwitchBringsTheCardBack() {
+    @Test fun aDrawingCrashGetsOneMoreTryThenTheProcessorAndTheSwitchBringsTheCardBack() {
         val dir = File("build/gpu-restart").absoluteFile.also { it.deleteRecursively(); it.mkdirs() }
         fun start(): String {
             val binary = File(System.getProperty("java.home"), if (DeskOs.windows) "bin/java.exe" else "bin/java").path
@@ -111,6 +113,8 @@ class GpuGuardTest {
         assertEquals("card 1 software false", start())
         val log = File(dir, "hs_err_pid16428.log")
         log.writeText(crashFile("nvoglv64.dll+0x1234637", "app.absentmotion.pc.engine.DesktopNative.renderPreview"))
+        log.setLastModified(File(dir, "gpu-drawing").lastModified() + 1000)
+        assertEquals("card 1 software false", start())
         log.setLastModified(File(dir, "gpu-drawing").lastModified() + 1000)
         repeat(2) { assertEquals("card 0 software true", start().replace("card 2", "card 0")) }
         assertFalse(File(dir, "gpu-drawing").exists())

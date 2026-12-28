@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Ajustar a cauda"
+    },
+    "pivot": {
+     "label": "Começar no eixo"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Coloca cópias da camada em 3D lado a lado, umas por cima das outras e umas atrás das outras. Uma câmara vê cada cópia do seu próprio lado.",
+   "name": "Cópias 3D",
+   "params": {
+    "countX": {
+     "label": "Cópias X"
+    },
+    "countY": {
+     "label": "Cópias Y"
+    },
+    "countZ": {
+     "label": "Cópias Z"
+    },
+    "distanceX": {
+     "label": "Distância X"
+    },
+    "distanceY": {
+     "label": "Distância Y"
+    },
+    "distanceZ": {
+     "label": "Distância Z"
+    },
+    "turnX": {
+     "label": "Rotação X"
+    },
+    "turnY": {
+     "label": "Rotação Y"
+    },
+    "turnZ": {
+     "label": "Rotação Z"
+    },
+    "mirrorX": {
+     "label": "Espelhar X"
+    },
+    "mirrorY": {
+     "label": "Espelhar Y"
+    },
+    "mirrorZ": {
+     "label": "Espelhar Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Altera todos os números de uma camada de texto: multiplica-os e soma-lhes um valor, por isso animar Multiplicar de 0% a 100% conta até ao número que escreveu. As palavras à volta dos números ficam como estão.",
    "name": "Contagem crescente/decrescente",
@@ -2348,6 +2393,9 @@
       "Clássico",
       "Normal"
      ]
+    },
+    "rounded": {
+     "label": "Arestas arredondadas"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Uma caixa cujos lados pode abrir, furar ou mover para fora: a camada cobre o exterior e o interior recebe a cor interior.",
+   "description": "Uma caixa oca com a camada em todos os lados, por dentro e por fora. Oculte lados, fure-os ou mova-os para fora.",
    "name": "Caixa oca",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Normal"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Caixa aberta"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Cor do gradiente"
+    },
+    "rounded": {
+     "label": "Arestas arredondadas"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientação γ"
+    },
+    "rounded": {
+     "label": "Arestas arredondadas"
     }
    }
   },

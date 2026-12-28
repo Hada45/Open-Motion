@@ -47,6 +47,7 @@ LIGHT = [dict(p, section="light") for p in LIGHT]
 TEXTURE = [dict(p, section="texture") for p in TEXTURE]
 ORIENT = [dict(angle("orient" + k, "Orientation " + g, 0), section="transform") for k, g in (("A", "\u03b1"), ("B", "\u03b2"), ("G", "\u03b3"))]
 SMOOTH = number("smoothing", "Smoothing", 0.15, 0, 1)
+ROUNDED = number("rounded", "Rounded Edges", 0, 0, 1)
 INSIDE = colour("interior", "Interior Color", "#ff3d4152")
 
 COMMON = """
@@ -865,13 +866,101 @@ ALIGHT = {
               ("float map(float3 p) {\n    float s = heartSize;",
                'float map(float3 p) {\n    if (alight > 0.5) {\n        float k = heartSize / 15.0 * 1.0055;\n        float3 q = float3(p.x, -p.y - 0.5011, p.z - 0.0036) / k;\n        float x = abs(q.x);\n        float y = 3.9351 + 1.2106 * q.y - 1.0126 * x * sqrt(max((20.0 - x) / 15.0, 0.0));\n        return (length(float3(x, y, q.z * (2.015 - 0.1211 * y / 15.0))) - 15.0) * k * 0.3;\n    }\n    float s = heartSize;'),
               ("float4 surface(float3 p, float3 n) { return front(p, n, heartSize * 0.62); }",
-               'float4 surface(float3 p, float3 n) {\n    if (alight > 0.5) {\n        float3 q = float3(p.x, -p.y - 0.5011, p.z - 0.0036) / (heartSize / 15.0 * 1.0055);\n        return pic(fract(float2((q.x < 0.0 ? -1.0 : 1.0) * (0.1182 - 6.14 * atan(1.2 * abs(q.x), 0.5 - q.z) / (2.0 * PI)), 0.5326 - 0.169 * q.y)));\n    }\n    return front(p, n, heartSize * 0.62);\n}')],
+               'float4 surface(float3 p, float3 n) {\n    if (alight > 0.5) {\n        float3 q = float3(p.x, -p.y - 0.5011, p.z - 0.0036) / (heartSize / 15.0 * 1.0055);\n        float2 uv = fract(float2((q.x < 0.0 ? -1.0 : 1.0) * (0.1182 - 6.14 * atan(1.2 * abs(q.x), 0.5 - q.z) / (2.0 * PI)), 0.5326 - 0.169 * q.y));\n        return texMode < 0.5 ? fitted(uv) : pic(uv);\n    }\n    return front(p, n, heartSize * 0.62);\n}')],
     "box": [("float3 dims() { float side", "float3 dims() { if (alight > 0.5) return float3(width, height, depth); float side"),
             ("float4 surface(float3 p, float3 n) { return boxFace(p, n, dims()); }",
              "float4 surface(float3 p, float3 n) { return boxFace(p, n, alight > 0.5 && faceStyle < 0.5 ? float3(1.0) : dims()); }"),
             ("    float2 f = fract(q);\n", "    if (alight > 0.5 && faceStyle > 0.5) q = (q - 0.5) * texCrop + 0.5;\n    float2 f = fract(q);\n"),
             ("    f = (f - 0.5) * texCrop + 0.5;\n", "    if (alight < 0.5 || faceStyle < 0.5) f = (f - 0.5) * texCrop + 0.5;\n")],
 }
+
+
+ROUND = {
+    "cube": [("smoothing * min(h.x, min(h.y, h.z)) * 0.5", "mix(smoothing * 0.5, 1.0, rounded) * min(h.x, min(h.y, h.z))")],
+    "starprism": [("float bound() { return length(float2(radius, depth)); }\n", """float softStar(float3 p, float low, float n, float r) {
+    float a = PI / n;
+    float d = max(radius * low * sin(a) / length(float2(low * cos(a) - radius, low * sin(a))), 0.0001);
+    float k = rounded * min(depth / d, 0.99);
+    return extrude(star(p.xy, radius * (1.0 - k), low * (1.0 - k), n) - k * d, p.z, depth, max(r, k * d));
+}
+float bound() { return length(float2(radius, depth)); }
+"""),
+                  ("return extrude(star(p.xy, radius, radius * 0.4985 / sin(PI / k + 0.5231), k), p.z, depth, 0.0);", "return softStar(p, radius * 0.4985 / sin(PI / k + 0.5231), k, 0.0);"),
+                  ("return extrude(star(p.xy, radius, radius * inner, floor(points + 0.5)), p.z, depth, r);", "return softStar(p, radius * inner, floor(points + 0.5), r);")],
+}
+
+ROUND_EXTRUDE = """
+float edge(float2 q, float2 h, float k) {
+    float2 at = (q / h * 0.5 + 0.5) * frame();
+    float2 b = 0.5 * frame() - abs(at - 0.5 * frame());
+    float3 s = float3(edges.eval((fromLayer * float3(at / unitPx(), 1.0)).xy).rgb);
+    float a = float(look(at).a);
+    float d = ((s.x + s.y + s.z) / 1.5 - 1.0) * rimReach;
+    d = a > 0.996 ? max(d, 0.5) : a > 0.004 ? clamp(d, a - 1.0, a) : min(d, -0.5);
+    return min(d, min(b.x, b.y)) / k;
+}
+
+float solid(float3 p, float3 h, float k, float r) {
+    float2 w = float2(r - edge(p.xy, h.xy, k), abs(p.z) - h.z + r);
+    return min(max(w.x, w.y), 0.0) + length(max(w, 0.0)) - r;
+}
+
+half4 main(float2 coord) {
+    bool al = style > 0.5;
+    float side = min(frame().x, frame().y);
+    float sc = max(scale / 0.97, 0.005);
+    float unit = al ? 5.80 * frame().x * sc : max(side * 0.5 * scale, 0.5);
+    float k = al ? frame().x : side * 0.5;
+    float3 h = al ? float3(0.5, 0.5 * frame().y / max(frame().x, 1.0), max(depth / 0.3, 0.005)) : float3(frame() / side, depth);
+    h.xy *= float2(widthRatio, heightRatio);
+    float dist = al ? (alZ + 100.0) / 100.0 : max(2.0 + 40.0 * pow(1.0 - clamp(perspective, 0.0, 1.0), 3.0), length(h) + 0.5);
+    float lens = al ? 1.0 : dist;
+    float3 rw = normalize(float3((coord - frame() * 0.5 - position) / unit, lens));
+    float3x3 m = orient * turn();
+    float3 ro = float3(0.0, 0.0, -dist) * m;
+    float3 rd = rw * m;
+    float3 inv = 1.0 / max(abs(rd), float3(0.000001)) * sign(rd + 0.0000001);
+    float3 t1 = (-h - ro) * inv;
+    float3 t2 = (h - ro) * inv;
+    float3 lo = min(t1, t2);
+    float3 hi = max(t1, t2);
+    float t = max(max(lo.x, lo.y), max(lo.z, 0.0));
+    float end = min(hi.x, min(hi.y, hi.z));
+    if (t >= end) return half4(0.0);
+    float r = rim / k;
+    float px = unit * lens / rw.z;
+    float pace = 0.9 * min(1.0, min(widthRatio, heightRatio));
+    float best = 1e9;
+    float tb = t;
+    bool hit = false;
+    for (int i = 0; i < 112; i++) {
+        float d = solid(ro + rd * t, h, k, r);
+        float g = d * px / max(t, 0.0001);
+        if (g < best) { best = g; tb = t; }
+        if (g < 0.2) { hit = true; break; }
+        t += d * pace;
+        if (t > end) break;
+    }
+    if (!hit && best >= 1.0) return half4(0.0);
+    float3 p = ro + rd * (hit ? t : tb);
+    float e = max(1.5 / k, 0.15 * r);
+    float2 g = float2(edge(p.xy + float2(e, 0.0), h.xy, k) - edge(p.xy - float2(e, 0.0), h.xy, k),
+                      edge(p.xy + float2(0.0, e), h.xy, k) - edge(p.xy - float2(0.0, e), h.xy, k)) / (2.0 * e);
+    float3 n = float3(-g * max(r - edge(p.xy, h.xy, k), 0.0), sign(p.z) * max(abs(p.z) - h.z + r, 0.0));
+    n = length(n) > 0.02 * r ? normalize(n) : float3(0.0, 0.0, sign(p.z));
+    float4 s = pic(p.xy / h.xy * 0.5 + 0.5);
+    s = float4(s.rgb / max(s.a, 0.0001), 1.0);
+    s = mix(sideOf(s, p.z / h.z), s, smoothstep(0.6, 0.8, abs(n.z)));
+    n = normalize(m * n);
+    s = al ? alShade(s, n) : shade(s, n, -rw);
+    return half4(hit ? s : s * (1.0 - best));
+}
+"""
+
+
+def round_extrude(sksl):
+    head = sksl[:sksl.index("half4 alExtrude(")]
+    return head.replace("uniform float time;\n", "uniform float time;\nuniform shader edges;\nuniform float rim;\nuniform float rimReach;\n", 1) + ROUND_EXTRUDE.lstrip("\n")
 
 
 AL_LIGHT = [dict(number("intensity", "Light Intensity", 1, 0, 10), section="light"), dict(number("shine", "Shine", 0.8, 0, 1), section="light"),
@@ -960,6 +1049,39 @@ def standard_cube(params):
         p = dict(by[key], **CUBE_STANDARD.get(key, tiled if key in ("texRepeatX", "texRepeatY", "texMirror", "texAngle", "texOffset", "texTwirl", "texAnchor") else {}))
         out.append({k: v for k, v in p.items() if v is not None})
     return out
+
+
+HOLLOW_STANDARD = {
+    "rotX": {"default": 0}, "rotY": {"default": 0},
+    "width": {"default": 1}, "height": {"default": 1}, "depth": {"default": 1}, "thickness": {"default": 0.05}, "smoothing": {"default": 0},
+    "interior": {"when": CLASSIC},
+    "position": {"default": [0, 100]},
+    "perspective": {"when": CLASSIC},
+    "shading": {"default": 1}, "shine": {"default": 0.8}, "ambient": {"default": 0.1}, "glossiness": {"default": 30},
+    "light": {"when": CLASSIC}, "lighting": {"default": 2, "when": CLASSIC},
+    "lightHeight": {"when": {"alight": [0], "lighting": [1, 2]}},
+    "alLight": {"section": "light"}, "alElev": {"section": "light"},
+    "texMode": {"default": 1},
+    "topSide": {"default": 0}, "bottomSide": {"default": 0}, "sideStyle": {"default": 1},
+    "style": {"default": 1, "when": {"alight": [0], "style": [1]}},
+    "alight": {"default": 1, "when": None},
+}
+
+
+def standard_hollow(params):
+    out, old = [], {}
+    for p in params:
+        change = HOLLOW_STANDARD.get(p["id"], {})
+        q = dict(p, **change)
+        if change.get("default", p.get("default")) != p.get("default"):
+            q["legacyDefault"] = p["default"]
+            old[p["id"]] = p["default"]
+        out.append({k: v for k, v in q.items() if v is not None})
+    for key, after in (("alZ", "position"), ("alLight", "glossiness"), ("alElev", "alLight")):
+        moved = next(p for p in out if p["id"] == key)
+        out.remove(moved)
+        out.insert(1 + next(i for i, p in enumerate(out) if p["id"] == after), moved)
+    return out, [{"name": "Open Box", "params": old}]
 
 
 def alight_solid(key, name, description, dims, code, steps=128):
@@ -1139,12 +1261,27 @@ def main():
         sides = None
         if key == "hollowbox":
             sksl, sides = two_shaders(sksl)
+        for before, after in ROUND.get(key, []):
+            assert sksl.count(before) == 1, before
+            sksl = sksl.replace(before, after)
+        if key in ROUND or key == "rasterextrude":
+            sksl = sksl.replace("uniform float time;\n", "uniform float time;\nuniform float rounded;\n", 1)
         if key == "cube":
             params = standard_cube(params)
             description = "Wraps the layer onto every face of a box you can turn in 3D, with light and depth."
+        presets = None
+        if key == "hollowbox":
+            params, presets = standard_hollow(params)
+            description = "A hollow box with the layer on every side, inside and out. Hide sides, cut holes into them or move them outwards."
+        if key == "rasterextrude":
+            sides = round_extrude(sksl)
+        if key in ROUND or key == "rasterextrude":
+            params = params + [dict(ROUNDED, when={"starStyle": [0]}) if key == "starprism" else ROUNDED]
         effect = {"id": key, "name": name, "category": "3d", "since": SINCE, "description": description, "params": params, "sksl": local(sksl)}
         if sides:
             effect["sides"] = local(sides)
+        if presets:
+            effect["presets"] = presets
         if key in SHORTCUTS:
             effect["shortcuts"] = SHORTCUTS[key]
         text = json.dumps(effect, indent=1, ensure_ascii=False) + "\n"

@@ -1924,6 +1924,8 @@
     <string name="effects_reorder">Riordina</string>
     <string name="speed_freeze_frame">Blocca fotogramma</string>
     <string name="speed_keep_pitch">Mantieni intonazione</string>
+    <string name="pitch_method_music">Musica</string>
+    <string name="pitch_method_voice">Voce</string>
     <string name="gpu_software_fallback">L\'ultimo avvio si è bloccato nel driver grafico, quindi AbsentMotion ora disegna senza la scheda grafica (più lento). Aggiornare il driver grafico può risolvere.</string>
     <string name="gpu_lost_software">La scheda grafica ha smesso di rispondere due volte in un minuto, quindi AbsentMotion disegna senza di essa fino al prossimo avvio (più lento). Aggiornare il driver grafico può risolvere.</string>
     <string name="speed_reverse">Inverti</string>
@@ -3079,6 +3081,10 @@
     <string name="light_point">Puntiforme</string>
     <string name="light_intensity">Intensità</string>
     <string name="light_falloff">Attenuazione</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">I modelli 3D prendono luce e riflessi dalla foto. L\'ideale è una foto a 360°.</string>
+    <string name="light_shadows">Ombre</string>
+    <string name="light_shadows_hint">Le ombre cadono sui modelli 3D e sui livelli in 3D.</string>
     <string name="three_d_layer">Livello 3D</string>
     <string name="tools_trim">Rifila</string>
     <string name="tools_trim_about">Taglia un video conservando la parte desiderata.</string>
@@ -3899,6 +3905,9 @@
     <string name="preview_3d_front">Fronte</string>
     <string name="preview_3d_top">Alto</string>
     <string name="preview_3d_side">Lato</string>
+    <string name="preview_3d_from_camera">Dalla camera</string>
+    <string name="preview_3d_snap">Aggancia a passi</string>
+    <string name="preview_3d_floor">Posa sul pavimento</string>
     <string name="transform_own_axes">Sposta lungo i propri assi</string>
     <string name="camera_look_at">Guarda</string>
     <string name="camera_orbit">Orbita attorno</string>

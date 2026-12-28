@@ -57,8 +57,8 @@ Each effect has a **Mix** slider (0 to 100 %) and its own sliders. Double-tap a 
 | **Echo** | Time 1 to 2000 ms (250), Feedback 0 to 95 %, Echo Level, Ping-pong, Low Cut 20 to 2000 Hz |
 | **Compressor** | Threshold -60 to 0 dB (-18), Ratio 1 to 20 (4), Attack, Release, Knee 0 to 24 dB, Makeup 0 to 24 dB |
 | **Noise Gate** | Threshold -100 to 0 dB (-50), Attack, Hold, Release, Range 0 to 100 dB |
-| **High Pitch** | Amount 0 to 12 semitones (5), shifts up |
-| **Low Pitch** | Amount 0 to 12 semitones (5), shifts down |
+| **High Pitch** | Amount 0 to 12 semitones (5), shifts up, with a **Method**: **Classic**, **Music** or **Voice** |
+| **Low Pitch** | Amount 0 to 12 semitones (5), shifts down, with a **Method**: **Classic**, **Music** or **Voice** |
 | **Bass Boost** | Amount 0 to 18 dB (8), Frequency 40 to 250 Hz (110) |
 | **Bass & Treble** | Bass -12 to 12 dB and Treble -12 to 12 dB, both 0 at the start. Two simple tone controls. |
 | **Vibrato** | Rate 0.5 to 12 Hz (5), Depth 0 to 100 % (30) |
@@ -66,7 +66,7 @@ Each effect has a **Mix** slider (0 to 100 %) and its own sliders. Double-tap a 
 | **8D Audio** | Turns the sound around the listener. **Seconds Per Turn** 1 to 30 (8), Width 0 to 100 %, **Room** 0 to 100 % (25) |
 | **Harmony** | Adds two copies of the sound at other pitches. **Voice 1 Pitch** and **Voice 2 Pitch** -12 to 12 semitones (4 and 7), **Voice 1 Level** (50 %) and **Voice 2 Level** (35 %) |
 | **Distortion** | Makes the sound loud and rough. **Drive** 0 to 60 dB (24), **Tone** 500 to 20000 Hz (9000), **Level** -36 to 12 dB (-6) |
-| **Voice Filter** | Pitch -12 to 12 semitones, Bass, Treble, Muffle, Thin, Fullness, Echo, Reverb, Ping-pong |
+| **Voice Filter** | Pitch -12 to 12 semitones with a **Method**, Bass, Treble, Muffle, Thin, Fullness, Echo, Reverb, Ping-pong |
 
 Reverb and echo keep ringing after the clip ends, for up to ten seconds, and fade out. A limiter at the end of the chain is always on and cannot be edited; it keeps the total sound from clipping (the ceiling is -1 dB).
 

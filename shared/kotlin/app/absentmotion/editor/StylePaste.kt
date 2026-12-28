@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.absentmotion.R
 import app.absentmotion.audio.soundUri
 import app.absentmotion.effects.EffectCatalog
+import app.absentmotion.effects.ModelEffects3d
 import app.absentmotion.fonts.FontName
 import app.absentmotion.globalState
 import app.absentmotion.i18n.UiText
@@ -303,7 +304,7 @@ class StyleSnapshot private constructor(
         if (catalog != null) {
             val definition = catalog.find(id) ?: return false
             if (!definition.available) return false
-            if (target.kind == "model" && definition.category == "3d" && definition.id != "absent.pagecurl") return false
+            if (target.kind == "model" && definition.category == "3d" && definition.id !in ModelEffects3d) return false
         }
         if (effect.with("hidden", null).followsBelow(target.kind == "text") &&
             (target.node["pathLayer"] != null || scene.layers.firstOrNull()?.id == target.id)

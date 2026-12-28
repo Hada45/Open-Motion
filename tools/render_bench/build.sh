@@ -12,6 +12,7 @@ grep -q "SplitSeen" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SPLIT"
 grep -q "SetSmallEffects" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SMALL"
 grep -q "SweepPace" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SWEEP"
 grep -q "SetShownMedia" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_SHOWN"
+grep -q "KeepLayer" "$SRC/scene.h" && EXTRA="$EXTRA -DRENDER_BENCH_KEEP"
 SKIA="$ROOT/third_party/skia"
 LIBS="$SKIA/out/mac-v2-2-arm64"
 mkdir -p "$OUT/obj"
@@ -40,6 +41,7 @@ program() {
 }
 [ -f "$OUT/obj/gpu_mtl.o" ] && [ "$OUT/obj/gpu_mtl.o" -nt "$ROOT/tools/render_bench/gpu_mtl.mm" ] || clang++ $FLAGS -fobjc-arc -c "$ROOT/tools/render_bench/gpu_mtl.mm" -o "$OUT/obj/gpu_mtl.o"
 program render_bench
+[ $# = 0 ] || { echo "built $OUT/render_bench"; exit 0; }
 if grep -q "LargestPicture" "$SRC/scene.h"; then program engine_test; fi
 [ -z "$EXTRA" ] || program steady_test
 if grep -q "struct ValueLink" "$SRC/scene.h"; then program link_test; fi

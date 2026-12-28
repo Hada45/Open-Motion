@@ -157,7 +157,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
 
     fun update(scene: Scene, timeMs: Int, playing: Boolean = false) {
         if (closed) return
-        val next = Request(scene, timeMs, playing, warm = true)
+        val next = Request(scene, timeMs, playing, warm = app.absentmotion.engine.NativeEngine.nativeMemoryState() < 2)
         if (latest == next) return
         latest = next
         if (!paused) requests.trySend(next)
@@ -179,7 +179,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                 evicted = decoder
             } else {
                 spareDecoders.addLast(PooledDecoder(source, version, generation, decoder))
-                if (spareDecoders.size > MAX_SPARE_DECODERS) evicted = spareDecoders.removeFirst().decoder
+                if (spareDecoders.size > if (app.absentmotion.engine.NativeEngine.nativeMemoryState() > 0) 1 else MAX_SPARE_DECODERS) evicted = spareDecoders.removeFirst().decoder
             }
         }
         evicted?.let { runCatching { it.close() } }
@@ -332,6 +332,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
         const val SHARP_AFTER_MS = 200L
         const val SHARP_KEEP_MS = 1500L
         const val MAX_SPARE_DECODERS = 4
+        const val MANY_VIDEOS = 8
     }
 
     private inner class Session(val id: Long, val uri: String) {
@@ -550,13 +551,15 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
             }
         }
 
+        private fun share(): Int = if (app.absentmotion.engine.NativeEngine.nativeMemoryState() > 0) MANY_VIDEOS else (sessions.size + 2) / 3
+
         private fun open(wanted: String): VideoDecoder {
             takeSpareDecoder(wanted, version, generation)?.let {
                 source = wanted
                 return it
             }
             return try {
-                VideoDecoder(context, wanted).also { source = wanted }
+                VideoDecoder(context, wanted, share()).also { source = wanted }
             } catch (e: Exception) {
                 if (wanted == uri) throw e
                 Log.w("AMVideo", "Cannot open the preview copy of $uri, using the original", e)
@@ -565,7 +568,7 @@ class VideoLibrary(context: Context, private val engine: EngineThread) {
                     source = uri
                     return it
                 }
-                VideoDecoder(context, uri).also { source = uri }
+                VideoDecoder(context, uri, share()).also { source = uri }
             }
         }
 

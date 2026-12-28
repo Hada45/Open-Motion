@@ -25,6 +25,8 @@ class NativeVideoSource(file: File) : AutoCloseable {
     fun showLayer(handle: Long, uri: String, layer: Long, timeUs: Long, exact: Boolean, waitMs: Int = if (exact) 15000 else 30): Int =
         if (video == 0L) -1 else DesktopNative.ffampVideoFrameLayer(handle, video, uri, layer, timeUs, waitMs)
 
+    fun flat(layer: Long): Boolean = video != 0L && DesktopNative.ffampVideoFlat(video, layer)
+
     fun rest(): Int = if (video == 0L) 0 else DesktopNative.ffampVideoRest(video)
 
     override fun close() {

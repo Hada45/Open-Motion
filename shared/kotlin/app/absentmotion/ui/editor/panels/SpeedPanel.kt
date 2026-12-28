@@ -1,6 +1,11 @@
 package app.absentmotion.ui.editor.panels
 
 import app.absentmotion.audio.keepPitch
+import app.absentmotion.audio.pitchMethod
+import app.absentmotion.audio.pitchMethodValue
+import app.absentmotion.ui.editor.DropOrRise
+import app.absentmotion.ui.editor.MenuPopup
+import app.absentmotion.ui.editor.MenuRow
 import app.absentmotion.audio.soundUri
 import app.absentmotion.platform.PlatformFeatures
 import androidx.compose.foundation.Canvas
@@ -11,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -124,6 +130,7 @@ import kotlin.math.abs
 import androidx.compose.runtime.SideEffect
 import app.absentmotion.ui.HoldName
 import app.absentmotion.ui.home.HomeIcons
+import app.absentmotion.ui.theme.Presence
 
 @Composable
 fun SpeedPanel(state: EditorState, layer: Layer, modifier: Modifier = Modifier) {
@@ -384,25 +391,50 @@ private fun NormalSpeed(state: EditorState, layer: Layer, ai: AiTools, modifier:
     val speedLabel = stringResource(R.string.a11y_speed)
     val secondsLabel = stringResource(R.string.speed_seconds)
     val video = layer.mediaFill?.video == true && ai.running == null
-    Column(modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
-        if (timed) RetimeButtons(state, usable, Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(36.dp))
-        Row(Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+    BoxWithConstraints(modifier) {
+    val fit = if (timed) speedRowFit(maxHeight.value) else 1f
+    Column(Modifier.padding(top = 8.dp), Arrangement.spacedBy(8.dp)) {
+        if (timed) RetimeButtons(state, usable, Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(36.dp * fit))
+        Row(Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(48.dp * fit), verticalAlignment = Alignment.CenterVertically) {
             EffectRuler(rulerPosition(speed), 1f, 1f, SpeedTicks.size.toFloat(), true,
                 { held[0] = state.selected; anchor[0] = state.sampleMs; sent[0] = speed },
                 { at -> positionSpeed(at).let { next -> held[0]?.takeIf { next != sent[0] }?.let { sent[0] = next; state.setVideoSpeed(next, it, anchor[0]) } } }, state::endGesture,
                 Modifier.weight(1f).fillMaxHeight(), rulerTick(1f).toFloat(), state.settings.vibration, between = true)
-            SpeedValue(speed, Modifier.padding(start = 8.dp).width(88.dp).height(40.dp)) {
+            SpeedValue(speed, Modifier.padding(start = 8.dp).width(88.dp).height(40.dp * fit)) {
                 state.askNumber(speedLabel, speed, "x", SLOWEST_SPEED, FASTEST_SPEED) { v -> if (v != speed) state.selected?.let { state.setVideoSpeed(steppedSpeed(v), it); state.endGesture() } }
             }
         }
-        StretchRow(state, layer, Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(34.dp))
-        if (timed) Row(Modifier.fillMaxWidth().height(34.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 15.dp), Arrangement.spacedBy(6.dp)) {
+        StretchRow(state, layer, Modifier.padding(horizontal = 15.dp).fillMaxWidth().height(34.dp * fit))
+        if (timed) Row(Modifier.fillMaxWidth().height(34.dp * fit).horizontalScroll(rememberScrollState()).padding(horizontal = 15.dp), Arrangement.spacedBy(6.dp)) {
             RampChip(stringResource(R.string.speed_reverse), video, layer.reverseMark != null) { state.playing = false; ai.apply(AiAction.Reverse) }
             RampChip(stringResource(R.string.speed_freeze_frame), inside, typed = true) { state.askNumber(secondsLabel, 2f, if (PlatformFeatures.desktop) "s" else "", 0.1f, 30f, confirm = true) { state.freezeFrame(it) } }
             RampChip(stringResource(R.string.speed_keep_pitch), layer.soundUri != null, layer.keepPitch) {
                 state.editSelected { it.copy(node = it.node.with("keepPitch", if (it.keepPitch) null else "true")) }
             }
             RampChip(stringResource(R.string.smooth_clip), video, layer.aiMarks.any { it.kind == AiKind.Smooth }) { ai.askSmooth() }
+            MethodChip(state, layer)
+        }
+    }
+    }
+}
+
+internal fun speedRowFit(height: Float): Float = ((height - 38f) / 152f).coerceIn(0.6f, 1f)
+
+@Composable
+private fun MethodChip(state: EditorState, layer: Layer) {
+    var open by remember { mutableStateOf(false) }
+    val names = listOf(R.string.draw_brush_classic, R.string.pitch_method_music, R.string.pitch_method_voice)
+    Box {
+        RampChip("${stringResource(R.string.smooth_method)}: ${stringResource(names[layer.pitchMethod])}", layer.soundUri != null && layer.keepPitch) { open = true }
+        Presence(open) {
+            MenuPopup(DropOrRise, { open = false }) {
+                names.forEachIndexed { i, name ->
+                    MenuRow(stringResource(name), trailing = if (i == layer.pitchMethod) PanelIcons.Check else null) {
+                        open = false
+                        state.editSelected { it.copy(node = it.node.with("pitchMethod", pitchMethodValue(i))) }
+                    }
+                }
+            }
         }
     }
 }

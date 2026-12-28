@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Tinh chỉnh đuôi"
+    },
+    "pivot": {
+     "label": "Bắt đầu tại điểm xoay"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Đặt các bản sao của lớp cạnh nhau, chồng lên nhau và nối nhau ra phía sau trong không gian 3D. Máy ảnh nhìn mỗi bản sao từ phía riêng của nó.",
+   "name": "Bản sao 3D",
+   "params": {
+    "countX": {
+     "label": "Số bản sao X"
+    },
+    "countY": {
+     "label": "Số bản sao Y"
+    },
+    "countZ": {
+     "label": "Số bản sao Z"
+    },
+    "distanceX": {
+     "label": "Khoảng cách X"
+    },
+    "distanceY": {
+     "label": "Khoảng cách Y"
+    },
+    "distanceZ": {
+     "label": "Khoảng cách Z"
+    },
+    "turnX": {
+     "label": "Xoay X"
+    },
+    "turnY": {
+     "label": "Xoay Y"
+    },
+    "turnZ": {
+     "label": "Xoay Z"
+    },
+    "mirrorX": {
+     "label": "Lật gương X"
+    },
+    "mirrorY": {
+     "label": "Lật gương Y"
+    },
+    "mirrorZ": {
+     "label": "Lật gương Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Thay đổi mọi con số trong lớp văn bản: nhân rồi cộng thêm, nên khi tạo keyframe cho Nhân từ 0% đến 100% thì số sẽ đếm tăng đến con số bạn đã nhập. Các từ xung quanh số vẫn giữ nguyên.",
    "name": "Đếm tăng/giảm",
@@ -2348,6 +2393,9 @@
       "Cổ điển",
       "Tiêu chuẩn"
      ]
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Một khối hộp có thể mở, khoét lỗ hoặc đẩy các mặt ra ngoài: lớp phủ bên ngoài, phần bên trong nhận màu bên trong.",
+   "description": "Hộp rỗng có lớp trên mọi mặt, cả trong lẫn ngoài. Ẩn các mặt, khoét lỗ hoặc đẩy chúng ra ngoài.",
    "name": "Hộp rỗng",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Tiêu chuẩn"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Hộp mở"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Màu mờ dần"
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Hướng γ"
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    }
   },

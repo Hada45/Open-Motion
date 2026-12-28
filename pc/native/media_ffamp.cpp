@@ -351,7 +351,7 @@ JNIEXPORT jint JNICALL JNI(pcmRead)(JNIEnv* e, jobject, jlong h, jbyteArray out,
 
 JNIEXPORT void JNICALL JNI(pcmClose)(JNIEnv*, jobject, jlong h) { delete pcm(h); }
 
-JNIEXPORT jlong JNICALL JNI(framesOpen)(JNIEnv* e, jobject, jstring path, jint width, jint height, jint layout, jboolean rotate) {
+JNIEXPORT jlong JNICALL JNI(framesOpen)(JNIEnv* e, jobject, jstring path, jint width, jint height, jint layout, jboolean rotate, jboolean software) {
     const std::string file = DesktopString(e, path);
     return Guarded<jlong>(0, [&]() -> jlong {
         absent::FrameReaderSpec spec;
@@ -359,6 +359,7 @@ JNIEXPORT jlong JNICALL JNI(framesOpen)(JNIEnv* e, jobject, jstring path, jint w
         spec.height = height;
         spec.layout = layout == 1 ? absent::PixelLayout::Rgb24 : layout == 2 ? absent::PixelLayout::I420 : layout == 3 ? absent::PixelLayout::Bgra : absent::PixelLayout::Rgba;
         spec.rotate = rotate == JNI_TRUE;
+        spec.software = software == JNI_TRUE;
         auto made = std::make_unique<Frames>();
         made->reader = absent::FrameReader::open(file, spec);
         return made->reader ? reinterpret_cast<jlong>(made.release()) : 0;

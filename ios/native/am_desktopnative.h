@@ -78,6 +78,7 @@ jdoubleArray Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoInfo(JNIEnv
 jint Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoFrame(JNIEnv* e, jobject a1, jlong h, jlong v, jstring uri, jlong timeUs, jboolean exact);
 jint Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoFrameLayer(JNIEnv* e, jobject a1, jlong h, jlong v, jstring uri, jlong layer, jlong timeUs, jint waitMs);
 void Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoClose(JNIEnv* a0, jobject a1, jlong v);
+jboolean Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoFlat(JNIEnv* a0, jobject a1, jlong v, jlong layer);
 jint Java_app_absentmotion_pc_engine_DesktopNative_ffampVideoRest(JNIEnv* a0, jobject a1, jlong v);
 void Java_app_absentmotion_pc_engine_DesktopNative_ffampFullFrames(JNIEnv* a0, jobject a1, jboolean on);
 void Java_app_absentmotion_pc_engine_DesktopNative_ffampFewerFrames(JNIEnv* a0, jobject a1, jboolean on);

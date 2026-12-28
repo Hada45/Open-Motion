@@ -161,7 +161,7 @@ object FfmpegJudge : MediaEngine {
         return MediaStream(started.inputStream, started)
     }
 
-    override fun videoSource(file: File, maxSide: Int, maxPixels: Int): VideoSource = FfmpegVideoSource(file, ffmpeg, ffprobe, maxSide, maxPixels)
+    override fun videoSource(file: File, maxSide: Int, maxPixels: Int, software: Boolean): VideoSource = FfmpegVideoSource(file, ffmpeg, ffprobe, maxSide, maxPixels)
 
     private fun seconds(us: Long) = "%.6f".format(Locale.ROOT, us / 1e6)
 

@@ -60,6 +60,12 @@
 #include "include/gpu/ganesh/vk/GrVkDirectContext.h"
 #include "include/gpu/ganesh/vk/GrVkTypes.h"
 #include "include/gpu/graphite/BackendSemaphore.h"
+#include "src/core/SkCanvasPriv.h"
+#include "src/core/SkDevice.h"
+#include "src/gpu/graphite/Device.h"
+#include "src/gpu/graphite/RecorderPriv.h"
+#include "src/gpu/graphite/TextureProxy.h"
+#include "src/gpu/graphite/TextureProxyView.h"
 #include "src/gpu/graphite/vk/VulkanGraphiteUtils.h"
 #include "include/gpu/graphite/BackendTexture.h"
 #include "include/gpu/graphite/Context.h"
@@ -329,6 +335,19 @@ public:
     void syncPipelines();
     void flushPartial(bool force = false);
     void watchMemory();
+    uint64_t keptMemory() const { return (uint64_t)(this->heldMegabytes() * 1.34) << 20; }
+    uint64_t graphicsMemory() const;
+    uint64_t memoryRoom(uint64_t extra) const;
+    bool crowded() const;
+    int previewSplit(double timeMs);
+    void steerSplit();
+    void noteGraphics(uint64_t used);
+    sk_sp<skgpu::VulkanMemoryAllocator> fMemory;
+    uint64_t fTotalMemory = 0, fFreeMemory = 0, fNoted = 0;
+    bool fMemoryless = false;
+    int fSplit = 0, fCalm = 0;
+    size_t fWaitingUploads = 0;
+    bool fExporting = false;
     static constexpr int kStepsAhead = 3;
     void waitGpu(int left = 0);
     int fPartialFlushes = 0;
@@ -415,6 +434,11 @@ private:
         fx.steady = [this](const Layer& layer, float from, float to) { return fEffects.steady(layer, from, to); };
         fx.clocked = [this](const Layer& layer, float t) { return fEffects.clocked(layer, t); };
         fx.turn = [this](const Layer& layer, double time, SkPoint* corners) { return fEffects.turnCorners(layer, time, corners); };
+        if (fGraphite) fx.keep = [](SkCanvas* canvas) {
+            SkDevice* device = SkCanvasPriv::TopDevice(canvas);
+            skgpu::graphite::Device* layer = canvas->recorder() && device ? device->asGraphiteDevice() : nullptr;
+            if (layer) skgpu::graphite::TextureProxy::InstantiateIfNotLazy(canvas->recorder()->priv().resourceProvider(), layer->target().proxy());
+        };
         if (++fDraws % kUploadIdle == 0) std::erase_if(fUploads, [&](const auto& kept) { return kept.second.seen + kUploadIdle < fDraws; });
         fx.upload = [this](const sk_sp<SkImage>& image, bool mipmapped) { return this->upload(image, mipmapped); };
         fx.past = [this](const std::string& uri, int64_t id, int copy, float gain) { return fTrails.at(uri, id, copy, gain); };
@@ -737,11 +761,16 @@ bool EngineImpl::init(std::string* error) {
     for (uint32_t version : versions) {
         bc.fMaxAPIVersion = version;
         bc.fMemoryAllocator = SkiaVMA::Make(bc, {});
+        fMemory = bc.fMemoryAllocator;
+        VkPhysicalDeviceMemoryProperties kinds;
+        vkGetPhysicalDeviceMemoryProperties(fPhysicalDevice, &kinds);
+        fMemoryless = std::any_of(kinds.memoryTypes, kinds.memoryTypes + kinds.memoryTypeCount, [](const VkMemoryType& t) { return t.propertyFlags & VK_MEMORY_PROPERTY_LAZILY_ALLOCATED_BIT; });
         if (!bc.fMemoryAllocator) {
             *error = "SkiaVMA::Make failed";
         } else if (fBackend == Backend::kGraphite) {
             skgpu::graphite::ContextOptions options;
             if (!PipelineDir().empty()) options.fPersistentPipelineStorage = &gDiskPipelines;
+            if (!fMemoryless) options.fInternalMultisampleCount = skgpu::graphite::SampleCount::k1;
             fGraphite = skgpu::graphite::ContextFactory::MakeVulkan(bc, options);
             skgpu::graphite::RecorderOptions recorderOptions;
             if (const size_t budget = LowRamGpuBudget()) recorderOptions.fGpuBudgetInBytes = budget;
@@ -878,6 +907,10 @@ Target* EngineImpl::attach(ANativeWindow* window, bool forEncoder) {
     };
     if (this->gl()) {
         const EGLint none[] = {EGL_NONE};
+        if (!forEncoder) {
+            ANativeWindow_setBuffersGeometry(window, 0, 0, 0);
+            ANativeWindow_setBuffersGeometry(window, ANativeWindow_getWidth(window), ANativeWindow_getHeight(window), 0);
+        }
         target->eglSurface = eglCreateWindowSurface(fDisplay, fConfig, window, none);
         if (target->eglSurface == EGL_NO_SURFACE) return fail("eglCreateWindowSurface", (VkResult)eglGetError());
         eglQuerySurface(fDisplay, target->eglSurface, EGL_WIDTH, &target->width);
@@ -1308,6 +1341,10 @@ bool EngineImpl::setPicture(const std::string& uri, int64_t layerId, AHardwareBu
     if (!fPictures.count(key)) fEffects.forgetHeld();
     fPictures[key] = std::move(image);
     if (mask) fMasks[key] = std::move(mask);
+    if (pixels && (fWaitingUploads += (size_t)width * height * 4) > 32u << 20) {
+        fWaitingUploads = 0;
+        this->flushPartial();
+    }
     return true;
 }
 
@@ -1594,8 +1631,11 @@ int EngineImpl::renderScene(Target* target, double timeMs, float scale, float dx
         SetSpaceView(fSpaceView);
         SetSmallEffects(fMoving);
         SetShownMedia(follow ? &fShownMedia : nullptr);
-        RenderPreview(canvas, target->width, target->height, fScene, timeMs, scale, dx, dy, background,
-                      selectedId, handles, view, fCameraView, pictures, fx);
+        const float fix = view.madeFor > 0 && std::abs(target->width - view.madeFor) > 1 ? (float)target->width / view.madeFor : 1.0f;
+        PreviewOptions fitted = view;
+        fitted.refPx *= fix;
+        RenderPreview(canvas, target->width, target->height, fScene, timeMs, scale * fix, dx * fix, dy * fix, background,
+                      selectedId, handles, fitted, fCameraView, pictures, fx);
         SetShownMedia(nullptr);
         SetSmallEffects(false);
         SetSpaceView({});
@@ -1668,6 +1708,7 @@ int EngineImpl::renderBuffer(AHardwareBuffer* buffer, double timeMs, uint32_t ba
     if (fGpuFailed) return -1000;
     if (!fGraphite && !fGanesh) return -3;
     if (fScene.width <= 0 || fScene.height <= 0) return -1;
+    fExporting = true;
     this->watchMemory();
     if (fGraphite) this->deleteDeadTextures();
     SkSurface* surface = this->bufferSurface(buffer);
@@ -1747,6 +1788,65 @@ static uint64_t MeminfoBytes(const char* text, const char* key) {
     return at ? strtoull(at + strlen(key), nullptr, 10) * 1024 : 0;
 }
 
+static std::atomic<int> gMemoryState{0}, gGraphicsMegabytes{0};
+
+static uint64_t ResidentBytes() {
+    unsigned long long size = 0, resident = 0;
+    FILE* file = fopen("/proc/self/statm", "re");
+    if (!file) return 0;
+    const int read = fscanf(file, "%llu %llu", &size, &resident);
+    fclose(file);
+    return read == 2 ? (uint64_t)resident * (uint64_t)sysconf(_SC_PAGE_SIZE) : 0;
+}
+
+int EngineImpl::previewSplit(double timeMs) {
+    if (fSplit) return fSplit;
+    const int many = fTotalMemory > 0 && fTotalMemory < kSmallMemoryBytes ? 5 : 12;
+    return fEffects.heavy(fScene.layers, timeMs, many) >= many ? (fMemoryless ? 4 : 2) : 0;
+}
+
+void EngineImpl::noteGraphics(uint64_t used) {
+    if (std::max(used, fNoted) - std::min(used, fNoted) < 48ull << 20) return;
+    fNoted = used;
+    LOGI("graphics %" PRIu64 " MB, pictures %.0f MB, cut %d%s", used >> 20, this->heldMegabytes() * 1.34, fSplit, fExporting ? ", export" : "");
+}
+
+uint64_t EngineImpl::graphicsMemory() const {
+    if (!fMemory) return 0;
+    if (!fMemoryless) return fMemory->totalAllocatedAndUsedMemory().first;
+    return (fRecorder ? fRecorder->currentBudgetedBytes() : 0) + (fGraphite ? fGraphite->currentBudgetedBytes() : 0) + this->keptMemory();
+}
+
+uint64_t EngineImpl::memoryRoom(uint64_t extra) const {
+    constexpr uint64_t kStep = 64ull << 20;
+    const uint64_t most = fExporting ? std::clamp<uint64_t>(fTotalMemory / 8, 6 * kStep, 24 * kStep) : std::clamp<uint64_t>(fTotalMemory / 12, 4 * kStep, 8 * kStep);
+    return fFreeMemory ? std::clamp<uint64_t>((fFreeMemory + extra) / 2, 3 * kStep, most) : most;
+}
+
+bool EngineImpl::crowded() const {
+    const uint64_t used = this->graphicsMemory(), kept = this->keptMemory(), extra = used > kept ? used - kept : 0;
+    return extra > this->memoryRoom(extra);
+}
+
+void EngineImpl::steerSplit() {
+    const uint64_t used = this->graphicsMemory(), kept = this->keptMemory();
+    const uint64_t extra = used > kept ? used - kept : 0, room = this->memoryRoom(extra);
+    this->noteGraphics(used);
+    if (extra > room) {
+        fSplit = fSplit ? std::max(1, fSplit / 2) : 4;
+        fCalm = 0;
+    } else if (fSplit && fSplit < 16 && extra < room / 4 * 3 && ++fCalm > 600) {
+        fSplit *= 2;
+        fCalm = 0;
+    }
+    const auto now = std::chrono::steady_clock::now();
+    if (extra <= room && (!MemoryTight() || now - fMemoryRelief < std::chrono::milliseconds(500))) return;
+    fMemoryRelief = now;
+    this->waitGpu();
+    fRecorder->performDeferredCleanup(std::chrono::milliseconds(0));
+    fGraphite->performDeferredCleanup(std::chrono::milliseconds(0));
+}
+
 void EngineImpl::watchMemory() {
     const auto now = std::chrono::steady_clock::now();
     if (now - fMemoryCheck < std::chrono::milliseconds(100)) return;
@@ -1759,10 +1859,14 @@ void EngineImpl::watchMemory() {
     text[read] = 0;
     const uint64_t total = MeminfoBytes(text, "MemTotal:"), free = MeminfoBytes(text, "MemAvailable:");
     if (total == 0 || free == 0) return;
-    const uint64_t low = std::min<uint64_t>(total / 5, 1ull << 30);
-    const bool was = MemoryTight(), tight = free < low || (was && free < low / 2 * 3);
-    if (tight != was) LOGI("memory %s: %" PRIu64 " of %" PRIu64 " MB available", tight ? "tight" : "fine", free >> 20, total >> 20);
+    const uint64_t low = std::min<uint64_t>(total / 5, 1ull << 30), own = std::max(this->graphicsMemory(), ResidentBytes());
+    const bool was = MemoryTight(), tight = free < low || own > total / 5 * 2 || (was && (free < low / 2 * 3 || own > total / 3));
+    if (tight != was) LOGI("memory %s: %" PRIu64 " of %" PRIu64 " MB available, %" PRIu64 " MB in use here", tight ? "tight" : "fine", free >> 20, total >> 20, own >> 20);
     SetMemoryTight(tight);
+    fTotalMemory = total;
+    fFreeMemory = free;
+    gGraphicsMegabytes = (int)(this->graphicsMemory() >> 20);
+    gMemoryState = !tight ? 0 : free < low / 2 || own > total / 2 || (gMemoryState == 2 && free < low) ? 2 : 1;
     constexpr uint64_t kStep = 64ull << 20;
     size_t want = tight ? 4 * kStep : std::clamp(std::min(total / 12, free / 4) / kStep, uint64_t(4), uint64_t(16)) * kStep;
     if (total < kSmallMemoryBytes) {
@@ -1770,7 +1874,9 @@ void EngineImpl::watchMemory() {
         const bool roomy = sizeof(void*) == 8 && !tight && (now >= 4 * kStep || free >= 1ull << 30);
         want = (roomy ? 4 : 2) * kStep;
     }
+    if (!fExporting) want = (total < kSmallMemoryBytes ? 2 : 4) * kStep;
     if (fRecorder && fRecorder->maxBudgetedBytes() != want) fRecorder->setMaxBudgetedBytes(want);
+    if (const size_t half = std::min<size_t>(want / 2, 4 * kStep); fGraphite && fGraphite->maxBudgetedBytes() != half) fGraphite->setMaxBudgetedBytes(half);
     if (fGanesh && fGanesh->getResourceCacheLimit() != want) fGanesh->setResourceCacheLimit(want);
 }
 
@@ -1821,8 +1927,10 @@ void EngineImpl::flushPartial(bool force) {
         this->failGpu(nullptr);
         return;
     }
-    this->waitGpu(settle ? 0 : kStepsAhead);
-    if (relieve) {
+    this->noteGraphics(this->graphicsMemory());
+    const bool full = this->crowded();
+    this->waitGpu(settle || full ? 0 : kStepsAhead);
+    if (relieve || full) {
         fRecorder->performDeferredCleanup(std::chrono::milliseconds(0));
         fGraphite->performDeferredCleanup(std::chrono::milliseconds(0));
     }
@@ -2130,6 +2238,7 @@ int EngineImpl::frame(Target* target, int64_t presentTimeNs, bool sync,
         LOGE("encoder timestamps require VK_GOOGLE_display_timing or eglPresentationTimeANDROID");
         return -1000;
     }
+    fExporting = presentTimeNs > 0;
     this->watchMemory();
     if (this->gl()) return this->glFrame(target, presentTimeNs, sync, paint);
     if (fGraphite) this->deleteDeadTextures();
@@ -2161,13 +2270,15 @@ int EngineImpl::frame(Target* target, int64_t presentTimeNs, bool sync,
         {
             SkAutoCanvasRestore restore(surface->getCanvas(), true);
             const bool grabbing = fEffects.grabs(fScene.layers, timeMs);
+            const int split = target->encoder || grabbing || fAccurateBlur ? 0 : this->previewSplit(timeMs);
             const bool needsBreak = target->encoder && std::any_of(fScene.layers.begin(), fScene.layers.end(), [&](const Layer& l) {
                 return l.activeAt(timeMs) && (l.kind == "embedScene" || fEffects.active(l));
             });
-            sk_sp<SkSurface> layer = needsBreak || grabbing || fAccurateBlur ? SkSurfaces::RenderTarget(fRecorder.get(), surface->imageInfo()) : nullptr;
+            sk_sp<SkSurface> layer = needsBreak || grabbing || fAccurateBlur || split ? SkSurfaces::RenderTarget(fRecorder.get(), surface->imageInfo()) : nullptr;
             if (layer) {
                 layer->getCanvas()->clear(SK_ColorTRANSPARENT);
-                const std::function<void()> flush = [this] { this->flushPartial(); };
+                int pulses = 0;
+                const std::function<void()> flush = [this, split, &pulses] { if (!split || ++pulses % split == 0) this->flushPartial(); };
                 SetLayerBreak(&flush);
                 paint(layer->getCanvas());
                 SetLayerBreak(nullptr);
@@ -2216,6 +2327,7 @@ int EngineImpl::frame(Target* target, int64_t presentTimeNs, bool sync,
             return this->failGpu(target);
         }
         fGraphite->checkAsyncWorkCompletion();
+        if (!target->encoder) this->steerSplit();
     } else {
         GrBackendSemaphore waitSem = GrBackendSemaphores::MakeVk(acquired);
         surface->wait(1, &waitSem);
@@ -2282,6 +2394,10 @@ int EngineImpl::glFrame(Target* target, int64_t presentTimeNs, bool sync, const 
         SetLayerBreak(nullptr);
     }
     fGanesh->flushAndSubmit(surface.get(), sync ? GrSyncCpu::kYes : GrSyncCpu::kNo);
+    if (const auto now = std::chrono::steady_clock::now(); !target->encoder && MemoryTight() && now - fMemoryRelief > std::chrono::milliseconds(500)) {
+        fMemoryRelief = now;
+        fGanesh->purgeUnlockedResources(GrPurgeResourceOptions::kScratchResourcesOnly);
+    }
     surface.reset();
     if (presentTimeNs > 0) fPresentationTime(fDisplay, target->eglSurface, presentTimeNs);
     const bool swapped = eglSwapBuffers(fDisplay, target->eglSurface);
@@ -2347,6 +2463,9 @@ void SetPipelineDir(const std::string& dir) {
     std::lock_guard<std::mutex> lock(gPipelineMutex);
     gPipelineDir = dir;
 }
+
+int MemoryState() { return gMemoryState.load(std::memory_order_relaxed); }
+int GraphicsMegabytes() { return gGraphicsMegabytes.load(std::memory_order_relaxed); }
 
 std::unique_ptr<Engine> Engine::Make(Backend backend, std::string* error) {
     auto engine = std::make_unique<EngineImpl>(backend);

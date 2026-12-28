@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Ajustar cauda"
+    },
+    "pivot": {
+     "label": "Começar no pivô"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Coloca cópias da camada em 3D lado a lado, umas acima das outras e umas atrás das outras. Uma câmera vê cada cópia do seu próprio lado.",
+   "name": "Cópias 3D",
+   "params": {
+    "countX": {
+     "label": "Cópias X"
+    },
+    "countY": {
+     "label": "Cópias Y"
+    },
+    "countZ": {
+     "label": "Cópias Z"
+    },
+    "distanceX": {
+     "label": "Distância X"
+    },
+    "distanceY": {
+     "label": "Distância Y"
+    },
+    "distanceZ": {
+     "label": "Distância Z"
+    },
+    "turnX": {
+     "label": "Giro X"
+    },
+    "turnY": {
+     "label": "Giro Y"
+    },
+    "turnZ": {
+     "label": "Giro Z"
+    },
+    "mirrorX": {
+     "label": "Espelhar X"
+    },
+    "mirrorY": {
+     "label": "Espelhar Y"
+    },
+    "mirrorZ": {
+     "label": "Espelhar Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Altera cada número de uma camada de texto: multiplica e soma, então animar Multiplicar de 0% a 100% faz a contagem chegar ao número digitado. As palavras ao redor dos números não mudam.",
    "name": "Contagem crescente/decrescente",
@@ -2348,6 +2393,9 @@
       "Clássico",
       "Padrão"
      ]
+    },
+    "rounded": {
+     "label": "Bordas arredondadas"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Uma caixa cujos lados você pode abrir, furar ou mover para fora: a camada cobre o exterior e o interior recebe a cor interna.",
+   "description": "Uma caixa oca com a camada em todos os lados, por dentro e por fora. Oculte lados, faça furos neles ou mova-os para fora.",
    "name": "Caixa Oca",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Padrão"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Caixa aberta"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Cor do degradê"
+    },
+    "rounded": {
+     "label": "Bordas arredondadas"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientação γ"
+    },
+    "rounded": {
+     "label": "Bordas arredondadas"
     }
    }
   },

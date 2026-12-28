@@ -1924,6 +1924,8 @@
     <string name="effects_reorder">Reordenar</string>
     <string name="speed_freeze_frame">Congelar quadro</string>
     <string name="speed_keep_pitch">Manter tom</string>
+    <string name="pitch_method_music">Música</string>
+    <string name="pitch_method_voice">Voz</string>
     <string name="gpu_software_fallback">A última abertura travou no driver de vídeo, então o AbsentMotion agora desenha sem a placa de vídeo (mais lento). Atualizar o driver de vídeo pode resolver.</string>
     <string name="gpu_lost_software">A placa de vídeo parou de responder duas vezes em um minuto, então o AbsentMotion desenha sem ela até a próxima abertura (mais lento). Atualizar o driver de vídeo pode resolver.</string>
     <string name="speed_reverse">Inverter</string>
@@ -3079,6 +3081,10 @@
     <string name="light_point">Pontual</string>
     <string name="light_intensity">Intensidade</string>
     <string name="light_falloff">Atenuação</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">Os modelos 3D pegam a luz e os reflexos da foto. Uma foto 360° funciona melhor.</string>
+    <string name="light_shadows">Sombras</string>
+    <string name="light_shadows_hint">As sombras caem sobre modelos 3D e sobre camadas que estão em 3D.</string>
     <string name="three_d_layer">Camada 3D</string>
     <string name="tools_trim">Aparar</string>
     <string name="tools_trim_about">Corta um vídeo na parte que você quer.</string>
@@ -3899,6 +3905,9 @@
     <string name="preview_3d_front">Frente</string>
     <string name="preview_3d_top">Cima</string>
     <string name="preview_3d_side">Lado</string>
+    <string name="preview_3d_from_camera">Pela câmera</string>
+    <string name="preview_3d_snap">Encaixar em passos</string>
+    <string name="preview_3d_floor">Colocar no chão</string>
     <string name="transform_own_axes">Mover nos próprios eixos</string>
     <string name="camera_look_at">Olhar para</string>
     <string name="camera_orbit">Orbitar ao redor</string>

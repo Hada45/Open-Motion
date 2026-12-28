@@ -31,7 +31,7 @@
     },
     "ui/editor/AudioEffectsPanel.kt": {
       "swift": ["Panels/AudioEffectsPanel.swift"],
-      "hash": "c0ccac214755"
+      "hash": "9e7d42d12530"
     },
     "ui/editor/AudioTab.kt": {
       "swift": ["Editor/AudioTab.swift"],
@@ -147,7 +147,7 @@
     },
     "ui/editor/Meters.kt": {
       "swift": ["Editor/WideEditor.swift"],
-      "hash": "197ecf9b136e"
+      "hash": "4623a27c2cfa"
     },
     "ui/editor/MidiMarkersDialog.kt": {
       "swift": ["Editor/MidiMarkersDialog.swift"],
@@ -155,7 +155,7 @@
     },
     "ui/editor/MissingMedia.kt": {
       "swift": ["Editor/MissingMedia.swift"],
-      "hash": "5afa9f97f441"
+      "hash": "bd95060f0b64"
     },
     "ui/editor/MotionSheets.kt": {
       "swift": ["Editor/MotionSheets.swift"],
@@ -183,7 +183,7 @@
     },
     "ui/editor/Preview.kt": {
       "swift": ["Editor/Preview.swift"],
-      "hash": "f95e59b2e736"
+      "hash": "7decb3abc592"
     },
     "ui/editor/PreviewMode.kt": {
       "swift": ["Editor/PlayBar.swift", "Editor/Preview.swift"],
@@ -326,7 +326,7 @@
     },
     "ui/editor/effects/EffectBrowser.kt": {
       "swift": ["Effects/EffectBrowser.swift", "Effects/EffectCards.swift", "Effects/EffectDetail.swift", "Effects/EffectResults.swift"],
-      "hash": "c633a8455700"
+      "hash": "d48f4183a024"
     },
     "ui/editor/effects/EffectPages.kt": {
       "swift": ["Effects/EffectCards.swift"],
@@ -398,7 +398,7 @@
     },
     "ui/editor/panels/EffectSettings.kt": {
       "swift": ["Panels/EffectSettings.swift", "Panels/StyleKit.swift"],
-      "hash": "7cfdaf900b06"
+      "hash": "c9fcd30a4659"
     },
     "ui/editor/panels/EffectsPanel.kt": {
       "swift": ["Panels/EffectsPanel.swift"],
@@ -410,7 +410,7 @@
     },
     "ui/editor/panels/FullColorPicker.kt": {
       "swift": ["Panels/FullColorPicker.swift"],
-      "hash": "0950ef3235a6"
+      "hash": "094f7eed9c44"
     },
     "ui/editor/panels/GradientPanel.kt": {
       "swift": ["Panels/GradientPanel.swift"],
@@ -418,11 +418,11 @@
     },
     "ui/editor/panels/InlineValue.kt": {
       "swift": ["Core/Keypad.swift"],
-      "hash": "f6612edf70aa"
+      "hash": "d89bd580b3cb"
     },
     "ui/editor/panels/LightPanel.kt": {
       "swift": ["Panels/SmallPanels.swift"],
-      "hash": "4f41c6dd0ad3"
+      "hash": "df9058d56a10"
     },
     "ui/editor/panels/ModelPanel.kt": {
       "swift": ["Panels/ModelPanels.swift"],
@@ -458,7 +458,7 @@
     },
     "ui/editor/panels/SpeedPanel.kt": {
       "swift": ["Panels/SpeedPanel.swift"],
-      "hash": "b90cbe80fdbf"
+      "hash": "dcd05240bf6a"
     },
     "ui/editor/panels/SpriteControllerPanel.kt": {
       "swift": ["Panels/SpritePanel.swift"],

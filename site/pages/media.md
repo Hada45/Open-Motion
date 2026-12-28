@@ -51,7 +51,7 @@ Select a video or sound clip and tap **Speed** (the first small button of the to
 
 A speed curve is made of speed keyframes too, so with a curve the ruler changes the speed at the playhead.
 
-The sound of a clip follows its speed, so its pitch changes with it. Turn on **Keep Pitch** to keep its pitch instead: the sound is stretched to the new length.
+The sound of a clip follows its speed, so its pitch changes with it. Turn on **Keep Pitch** to keep its pitch instead: the sound is stretched to the new length. **Method** next to it chooses how: **Music** keeps chords and beats clean, **Voice** keeps voices natural, and **Classic** is the sound of earlier versions and stays chosen until you change it.
 
 ### Curve
 

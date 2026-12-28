@@ -98,6 +98,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
     val effects: StateFlow<EffectCatalog> get() { ensureEffects(); return effectsFlow }
     private val pictureRevision = MutableStateFlow(0L)
     val mediaRevision = pictureRevision.asStateFlow()
+    val memoryDivisor = MutableStateFlow(1).asStateFlow()
     private val installedSources = MutableStateFlow<Map<String, String>>(emptyMap())
     val sources = installedSources.asStateFlow()
     val instance = instances.incrementAndGet()
@@ -220,6 +221,19 @@ class EngineThread(private val background: Int, private val context: Context? = 
     fun textIdentity(revision: Long): String = "$instance:$revision:${fonts?.emojiIdentity() ?: app.absentmotion.fonts.EmojiStyle.System.id}"
 
     private var lostAt = 0L
+
+    fun useGraphicsCard(on: Boolean) {
+        GpuGuard.switch(on)
+        mediaScope.launch {
+            withContext(dispatcher) {
+                lostAt = 0L
+                simulateGpuLoss = true
+                engine()
+                GpuGuard.started()
+            }
+            requestRender()
+        }
+    }
 
     private fun engine(processor: Boolean = false): NativeEngine {
         check(!closed) { "engine closed" }
@@ -418,7 +432,10 @@ class EngineThread(private val background: Int, private val context: Context? = 
             reloadAll = true
             proxyLock.withLock { withContext(dispatcher) { proxies.values.forEach { it.second.close() }; proxies.clear() } }
         }
+        trimMemory()
     }
+
+    internal suspend fun heldGraphics(): Long = withContext(dispatcher) { engine?.gpuBytes() ?: 0L }
 
     internal suspend fun loadedMediaCount(): Int = withContext(dispatcher) { videos.size + proxies.size + loadedPictures.size + loadedModels.size }
 
@@ -437,6 +454,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
                     if (all) engine?.release() else engine?.trim()
                     output.trim()
                     videos.values.forEach { (it as? NativeVideoSource)?.rest() }
+                    proxies.values.forEach { it.second.rest() }
                 }
             }
         }
@@ -452,7 +470,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
 
     suspend fun maxPictureSize(): Int = withContext(dispatcher) { if (closed) 1 else engine().maxPictureSize }
 
-    suspend fun setPicture(uri: String, bitmap: Bitmap?, layerId: Long = 0): Boolean = withContext(dispatcher) {
+    suspend fun setPicture(uri: String, bitmap: Bitmap?, layerId: Long = 0, resized: Boolean = false): Boolean = withContext(dispatcher) {
         !closed && engine().setPicture(uri, bitmap, layerId).also { requestRender() }
     }
 
@@ -543,8 +561,16 @@ class EngineThread(private val background: Int, private val context: Context? = 
             val at = layer.videoTimeUs(localTime, track.scene).coerceAtLeast(0)
             when (val source = source(uri)) {
                 is NativeVideoSource -> {
-                    val shown = engine().showVideoLayer(uri, layer.id, source, at, exact, if (exact) 15000 else 0)
-                    if (strict) { if (shown != 1 || ExportDebug.lostVideo.getAndUpdate { maxOf(it - 1, 0) } > 0) showSpare(scene, uri, layer.id, at, localTime) } else if (shown == 0) { if (exact) current = false else late += Triple(uri, layer.id, source to at) }
+                    val stalled = strict && (stalls[uri] ?: 0) >= MOST_STALLS
+                    val shown = if (stalled) -1 else if (strict && ExportDebug.stuckVideo.getAndUpdate { maxOf(it - 1, 0) } > 0) 0 else engine().showVideoLayer(uri, layer.id, source, at, exact, if (exact) 15000 else 0)
+                    if (strict) {
+                        if (shown == 0) {
+                            stalls.merge(uri, 1, Int::plus)
+                            android.util.Log.w("AMExport", "the decoder of a clip stopped at $timeMs ms, opening it again")
+                            videos.values.forEach { (it as? NativeVideoSource)?.rest() }
+                        }
+                        if (shown != 1 || ExportDebug.lostVideo.getAndUpdate { maxOf(it - 1, 0) } > 0) showSpare(scene, uri, layer.id, at, localTime)
+                    } else if (shown == 0) { if (exact) current = false else late += Triple(uri, layer.id, source to at) }
                     if (shown != 1 && exact) stale += layer.id
                 }
                 is VideoSource -> {
@@ -593,9 +619,10 @@ class EngineThread(private val background: Int, private val context: Context? = 
     }
 
     private val spares = HashMap<String, VideoSource?>()
+    private val stalls = HashMap<String, Int>()
 
     private fun showSpare(scene: Scene, uri: String, layer: Long, at: Long, timeMs: Int) {
-        val source = spares.getOrPut(uri) { file(uri)?.let { runCatching { app.absentmotion.media.MediaEngine.current.videoSource(it, Int.MAX_VALUE) }.getOrNull() } }
+        val source = spares.getOrPut(uri) { file(uri)?.let { f -> listOf(true, false).firstNotNullOfOrNull { runCatching { app.absentmotion.media.MediaEngine.current.videoSource(f, Int.MAX_VALUE, software = it) }.getOrNull() } } }
         val step = 1000 / (source?.info?.fps?.takeIf { it > 0 } ?: 30.0)
         val frame = source?.let { s -> (0..SPARE_FRAMES).firstNotNullOfOrNull { back -> s.frame((at / 1000 - back * step).toLong().coerceAtLeast(0)) } }
             ?: throw ExportError(txt(R.string.media_error_video_unavailable, "${scene.mediaName(uri)}, ${"%d:%02d".format(java.util.Locale.ROOT, timeMs / 60000, timeMs / 1000 % 60)}"))
@@ -680,6 +707,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
                     settleFor = movedAt
                     mediaScope.launch { delay(SHARP_AFTER_MS + 5); requestRender() }
                 }
+                engine().setPlaying(playing)
                 val fed = System.nanoTime()
                 val onTime = syncVideo(mediaScene, v.timeMs, exact = false, preview = !sharp)
                 VideoProxies.showed(onTime)
@@ -695,7 +723,6 @@ class EngineThread(private val background: Int, private val context: Context? = 
                 native.setCameraView(v.camera)
                 native.setSpaceView(v.space)
                 native.setAccurateBlur(v.accurateBlur)
-                native.setPlaying(playing)
                 native.setMoving(playing || v.moving)
                 val begun = System.nanoTime()
                 if (playing && output.same(native, w, h, background, v)) {
@@ -800,6 +827,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
                     capturing = false
                     spares.values.forEach { it?.close() }
                     spares.clear()
+                    stalls.clear()
                     app.absentmotion.pc.engine.DesktopNative.ffampFullFrames(false)
                 }
             }
@@ -822,12 +850,12 @@ class EngineThread(private val background: Int, private val context: Context? = 
         suspend fun still(timeMs: Int, width: Int, height: Int): ByteArray? = withContext(dispatcher) {
             app.absentmotion.platform.withAutoReleasePool { applyFonts(timeMs); syncVideo(document, timeMs, strict = true) }
             interpolation?.apply(document, timeMs, engine())
-            app.absentmotion.platform.withAutoReleasePool { engine().still(timeMs.toDouble(), width, height) }
+            app.absentmotion.platform.withAutoReleasePool { engine().still(timeMs.toDouble(), width, height) }?.let { drawn -> filled(timeMs, width, height, drawn) { it.still(timeMs.toDouble(), width, height) } }
         }
         suspend fun stillInto(timeMs: Int, width: Int, height: Int, out: ByteArray): Boolean = withContext(dispatcher) {
             app.absentmotion.platform.withAutoReleasePool { applyFonts(timeMs); syncVideo(document, timeMs, strict = true) }
             interpolation?.apply(document, timeMs, engine())
-            if (app.absentmotion.platform.withAutoReleasePool { engine().stillInto(timeMs.toDouble(), width, height, out) } && ExportDebug.lostStills.getAndUpdate { maxOf(it - 1, 0) } == 0) return@withContext true
+            if (app.absentmotion.platform.withAutoReleasePool { engine().stillInto(timeMs.toDouble(), width, height, out) } && ExportDebug.lostStills.getAndUpdate { maxOf(it - 1, 0) } == 0) return@withContext true.also { refill(timeMs, width, height, out) }
             val frame = Triple(timeMs, width, height)
             renew()
             redraw(frame, out) == 1 || renew(processor = true) && redraw(frame, out) == 1
@@ -843,6 +871,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
                 engine().exportFrame(timeMs.toDouble(), width, height, out).let { if (it == 1 && ExportDebug.lostReads.getAndUpdate { n -> maxOf(n - 1, 0) } > 0) -1 else it }
             }
             val before = drawn.also { drawn = Triple(timeMs, width, height) }
+            if (got == 1 && before != null) refill(before.first, width, height, out)
             if (got >= 0 || before == null) return@withContext got
             var fresh = renew()
             var back = redraw(before, out)
@@ -858,10 +887,60 @@ class EngineThread(private val background: Int, private val context: Context? = 
         suspend fun lastFrameInto(out: ByteArray?): Int = withContext(NonCancellable + dispatcher) {
             val got = engine?.exportFlush(out) ?: 0
             val before = drawn.also { drawn = null }
+            if (got == 1 && out != null && before != null) refill(before.first, before.second, before.third, out)
             if (got >= 0 || out == null || before == null) return@withContext got
             renew()
             val back = redraw(before, out)
             if (back == 1 || !renew(processor = true)) back else redraw(before, out)
+        }
+        private var cpu: NativeEngine? = null
+        private var broken = false
+        private var empties = 0
+        private var emptyLayers = emptyList<Long>()
+        internal fun closeProcessor() { cpu?.close(); cpu = null }
+        private fun shownAt(timeMs: Int) = document.layerTracks().filter { it.timeAt(timeMs.toDouble(), true) != null }
+        private fun plainAt(timeMs: Int): Boolean {
+            val shown = shownAt(timeMs)
+            return shown.any { it.layer.node["fillVideo"] != null || it.layer.node["fillImage"] != null } &&
+                shown.none { track -> (track.parents.map { it.first } + track.layer).any { l -> l.node.children.any { it.name == "effect" } } }
+        }
+        private fun drawnEmpty(timeMs: Int, width: Int, height: Int, pixels: ByteArray): Boolean {
+            if (processor || interpolation != null || GpuGuard.noGpu || !app.absentmotion.platform.PlatformFeatures.desktop) return false
+            if (ExportDebug.emptyPlain && plainAt(timeMs)) pixels.fill(0)
+            if (!app.absentmotion.export.flatPixels(pixels, width, height)) { empties = 0; return false }
+            if (!plainAt(timeMs)) return false
+            if (broken) return true
+            val shown = shownAt(timeMs)
+            if (shown.none { it.layer.node["fillImage"] != null || it.layer.node["fillVideo"]?.let { uri -> (videos[uri] as? NativeVideoSource)?.flat(it.layer.id) != true } == true }) return false
+            val layers = shown.map { it.layer.id }
+            if (layers != emptyLayers) { emptyLayers = layers; empties = 0 }
+            return empties++ < EMPTY_CHECKS || empties % EMPTY_CHECK_EVERY == 0
+        }
+        private fun onProcessor(timeMs: Int, draw: (NativeEngine) -> ByteArray?): ByteArray? {
+            ExportDebug.processorDraws.incrementAndGet()
+            val card = engine()
+            val name = app.absentmotion.library.CrashLogs.gpu
+            val made = cpu == null
+            engine = cpu ?: NativeEngine(processor = true).also { cpu = it }
+            app.absentmotion.library.CrashLogs.gpu = name
+            try {
+                if (made) loadedPictures.keys.forEach { uri -> file(uri)?.let { engine().setPictureFile(uri, it.absolutePath, document.fromAlight) } }
+                if (made || timedText || hasPhysics) installScene(document, timeMs)
+                syncVideo(document, timeMs, strict = true)
+                return draw(engine())
+            } finally { engine = card }
+        }
+        private fun filled(timeMs: Int, width: Int, height: Int, drawn: ByteArray, draw: (NativeEngine) -> ByteArray?): ByteArray {
+            if (!drawnEmpty(timeMs, width, height, drawn)) return drawn
+            val made = onProcessor(timeMs, draw) ?: return drawn
+            if (!broken && !app.absentmotion.export.flatPixels(made, width, height)) {
+                broken = true
+                android.util.Log.w("AMExport", "the graphics card drew an empty picture at $timeMs ms, the processor draws such pictures")
+            }
+            return made
+        }
+        private fun refill(timeMs: Int, width: Int, height: Int, out: ByteArray) {
+            filled(timeMs, width, height, out) { cpu -> out.takeIf { cpu.stillInto(timeMs.toDouble(), width, height, out) } }
         }
         private suspend fun renew(processor: Boolean = false): Boolean {
             if (processor && !app.absentmotion.platform.PlatformFeatures.desktop) return false
@@ -920,6 +999,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
             val session = ExportSession(document, interpolation)
             try { session.block() } finally {
                 interpolation?.close()
+                withContext(NonCancellable + dispatcher) { session.closeProcessor() }
                 if (session.processor) {
                     withContext(NonCancellable + dispatcher) { dropEngine() }
                     if (mediaScene != null) mediaScope.launch(Dispatchers.Main) { refreshMedia() }
@@ -996,6 +1076,9 @@ private val NoMedia by lazy { Scene.create("", 16, 16, 30, 0) }
 
 private const val LIVE_VIDEO_WAIT_MS = 12
 private const val SPARE_FRAMES = 30
+private const val MOST_STALLS = 2
+private const val EMPTY_CHECKS = 3
+private const val EMPTY_CHECK_EVERY = 30
 private const val WARM_VIDEO = -1
 private const val UNSHOWN_HOLD_MS = 1000
 private const val TRAIL_BATCH = 6

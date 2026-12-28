@@ -157,6 +157,41 @@ class DeskModelMaterialsTest {
         } finally { engine.close() }
     }
 
+    @Test fun aPhotoLightsModelsAndALightThrowsTheirShadow(): Unit = runBlocking {
+        out.mkdirs()
+        System.setProperty("am.data", out.resolve("data").path)
+        fun uri(file: File) = file.toURI().toString().replaceFirst("file:/", "file:///")
+        val src = uri(File(out, "m/lit.gltf").apply { parentFile.mkdirs(); writeText(gltf()) })
+        val room = File(out, "m/room.png")
+        ImageIO.write(BufferedImage(512, 256, BufferedImage.TYPE_INT_RGB).also { for (y in 0 until 256) for (x in 0 until 512) it.setRGB(x, y, (if (x < 256) Color(250, 120, 40) else Color(40, 90, 250)).rgb) }, "png", room)
+        fun photo(turn: Int) = """<light id="5" type="photo" fillType="media" fillImage="${uri(room)}" startTime="0" endTime="999"><property name="photoTurn" type="float" value="$turn"/></light>"""
+        val engine = EngineThread(0xff000000.toInt(), Desk.context)
+        try {
+            engine.effects.first { it.definitions.isNotEmpty() }
+            suspend fun shot(name: String, s: Scene): BufferedImage {
+                engine.setScene(s)
+                engine.awaitMedia()
+                val pixels = checkNotNull(engine.exportSession(s.toXml()) { still(0, 1000, 720) })
+                val image = BufferedImage(1000, 720, BufferedImage.TYPE_INT_RGB)
+                for (y in 0 until 720) for (x in 0 until 1000) { val k = (y * 1000 + x) * 4; image.setRGB(x, y, Color(pixels[k].toInt() and 255, pixels[k + 1].toInt() and 255, pixels[k + 2].toInt() and 255).rgb) }
+                ImageIO.write(image, "png", out.resolve("$name.png"))
+                return image
+            }
+            fun BufferedImage.warmth(): Int { var sum = 0L; for (y in 200 until 520 step 4) for (x in 200 until 800 step 4) { val c = Color(getRGB(x, y)); sum += c.red - c.blue }; return (sum / 12000).toInt() }
+            for (look in listOf("", """look="real"""")) {
+                val warm = shot("photo-warm-${look.length}", scene(src, look, before = photo(-90))).warmth()
+                val cold = shot("photo-cold-${look.length}", scene(src, look, before = photo(90))).warmth()
+                assertTrue("$look $warm $cold", warm > cold + 15)
+            }
+            fun wall(shadows: String) = """<light id="5" type="directional" $shadows startTime="0" endTime="999"><transform><location value="500,360,-800"/><tilt value="35,-35"/></transform></light>
+<shape id="8" startTime="0" endTime="999" fillType="color" s=".rect" threeD="true"><transform><location value="500,360,260"/></transform><fillColor value="#ffd8d2c4"/><property name="size" type="vec2" value="900,700"/></shape>"""
+            fun dark(image: BufferedImage) = (0 until 720 step 4).sumOf { y -> (0 until 1000 step 4).count { x -> Color(image.getRGB(x, y)).let { it.red < 150 && it.red - it.blue in 2..20 && it.red >= it.green } } }
+            val off = shot("shadow-off", scene(src, """look="real"""", before = wall("")))
+            val on = shot("shadow-on", scene(src, """look="real"""", before = wall("shadows=\"true\"")))
+            assertTrue("${dark(off)} ${dark(on)}", dark(on) > dark(off) + 1500)
+        } finally { engine.close() }
+    }
+
     @Test fun whatLiesBehindGlassKeepsItsOwnLightAndAHiddenPartLeavesNothing() {
         val roof = floatArrayOf(-0.5f, -0.5f, 0f, 0f, -0.5f, 0f, 0f, 0.5f, 0f, -0.5f, 0.5f, 0f, 0f, -0.5f, 0f, 0.5f, -0.5f, 0f, 0.5f, 0.5f, 0f, 0f, 0.5f, 0f, -0.8f, -0.8f, -0.4f, 0.8f, -0.8f, -0.4f, 0.8f, 0.8f, -0.4f, -0.8f, 0.8f, -0.4f)
         val normals = FloatArray(36) { val side = it / 12; if (it % 3 == 0) floatArrayOf(-0.8f, 0.8f, 0f)[side] else if (it % 3 == 2) floatArrayOf(-0.6f, -0.6f, -1f)[side] else 0f }

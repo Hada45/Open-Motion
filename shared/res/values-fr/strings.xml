@@ -1924,6 +1924,8 @@
     <string name="effects_reorder">Réorganiser</string>
     <string name="speed_freeze_frame">Arrêt sur image</string>
     <string name="speed_keep_pitch">Conserver la hauteur</string>
+    <string name="pitch_method_music">Musique</string>
+    <string name="pitch_method_voice">Voix</string>
     <string name="gpu_software_fallback">Le dernier démarrage a planté dans le pilote graphique, AbsentMotion dessine donc sans la carte graphique (plus lent). Mettre à jour le pilote graphique peut régler le problème.</string>
     <string name="gpu_lost_software">La carte graphique a cessé de répondre deux fois en une minute, AbsentMotion dessine donc sans elle jusqu’au prochain démarrage (plus lent). Mettre à jour le pilote graphique peut régler le problème.</string>
     <string name="speed_reverse">Inverser</string>
@@ -3079,6 +3081,10 @@
     <string name="light_point">Ponctuelle</string>
     <string name="light_intensity">Intensité</string>
     <string name="light_falloff">Atténuation</string>
+    <string name="light_photo">Photo</string>
+    <string name="light_photo_hint">Les modèles 3D prennent leur lumière et leurs reflets sur la photo. Une photo à 360° convient le mieux.</string>
+    <string name="light_shadows">Ombres</string>
+    <string name="light_shadows_hint">Les ombres tombent sur les modèles 3D et sur les calques en 3D.</string>
     <string name="three_d_layer">Calque 3D</string>
     <string name="tools_trim">Rogner</string>
     <string name="tools_trim_about">Coupe une vidéo pour n’en garder que la partie voulue.</string>
@@ -3899,6 +3905,9 @@
     <string name="preview_3d_front">Face</string>
     <string name="preview_3d_top">Dessus</string>
     <string name="preview_3d_side">Côté</string>
+    <string name="preview_3d_from_camera">Depuis la caméra</string>
+    <string name="preview_3d_snap">Aligner sur des pas</string>
+    <string name="preview_3d_floor">Poser au sol</string>
     <string name="transform_own_axes">Déplacer selon ses propres axes</string>
     <string name="camera_look_at">Regarder</string>
     <string name="camera_orbit">Tourner autour</string>

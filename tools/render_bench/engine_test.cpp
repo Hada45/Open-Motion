@@ -22,6 +22,8 @@
 #include "include/gpu/ganesh/mock/GrMockTypes.h"
 #include "include/utils/SkNoDrawCanvas.h"
 #include "src/core/SkBase64.h"
+#include "include/gpu/ganesh/SkSurfaceGanesh.h"
+sk_sp<GrDirectContext> BenchMetalContext();
 
 namespace {
 
@@ -231,6 +233,9 @@ void FixedGroups() {
     Expect(MostApart(fixedLook, Render(scene, false, 540, 960)) <= 2, "fixed group: an 8192 px group looks like the same group made at 4096 px");
 }
 
+std::function<void(SkCanvas*)> kept;
+sk_sp<SkImage> photo;
+
 std::vector<uint8_t> Part(const std::string& xml, int left, int top, int width, int height, const std::string& effect = "", int* splitGlow = nullptr, SkCanvas* on = nullptr) {
     am::Scene scene;
     am::EffectRuntime runtime;
@@ -254,7 +259,11 @@ std::vector<uint8_t> Part(const std::string& xml, int left, int top, int width, 
                        const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const std::function<void(SkCanvas*)>& over) {
         return runtime.draw(c, s, l, time, area, placed, source, below, nullptr, nullptr, 0, over);
     };
-    am::DrawScene(on ? on : surface->getCanvas(), scene, 500, [](const std::string&, int64_t) { return sk_sp<SkImage>(); }, &effects);
+#ifdef RENDER_BENCH_KEEP
+    effects.keep = kept;
+    effects.overhang = [&](const am::Layer& l, double t) { return runtime.overhang(l, t); };
+#endif
+    am::DrawScene(on ? on : surface->getCanvas(), scene, 500, [](const std::string&, int64_t) { return photo; }, &effects);
     surface->readPixels(info, rgba.data(), info.minRowBytes(), 0, 0);
     return rgba;
 }
@@ -408,6 +417,35 @@ void TiltedGroupsOnASmallerChip() {
     Expect(shown > 4000 && apart <= 10, "a tilted group on a smaller chip: with an effect it stays as sharp");
 }
 
+void LayersInASteepGroup() {
+    const auto shown = [](const std::string& tilt, const std::string& place, const std::string& more, const std::string& fill = "color", const std::string& colour = "#ffff0000") {
+        const std::vector<uint8_t> drawn = Part("<scene width=\"400\" height=\"400\"><embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"200,200,0\"/><tilt value=\"" + tilt + "\"/></transform><scene width=\"400\" height=\"400\">"
+            "<shape id=\"2\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"140,200,0\"/></transform><fillColor value=\"#ff00ff00\"/><property name=\"size\" type=\"vec2\" value=\"200,300\"/></shape>"
+            "<shape id=\"3\" startTime=\"0\" endTime=\"1000\" fillType=\"" + fill + "\" fillImage=\"photo\" s=\".rect\"><transform>" + place + "</transform><fillColor value=\"" + colour + "\"/><property name=\"size\" type=\"vec2\" value=\"200,200\"/>" + more + "</shape>"
+            "</scene></embedScene></scene>", 0, 0, 400, 400, "<effect id=\"absent.displacementmap\" sksl=\"uniform shader image; uniform shader backdrop; half4 main(float2 p) { return half4(backdrop.eval(p + 9.0).g, 0.0, 0.0, 1.0) * image.eval(p).a; }\"/>");
+        int red = 0;
+        for (size_t i = 0; i < drawn.size(); i += 4) red += drawn[i] > 200 && drawn[i + 1] < 60;
+        return red;
+    };
+    const std::string still = "<location value=\"200,200,0\"/>", turning = still + "<rotation><kf t=\"0\" v=\"0\"/><kf t=\"1\" v=\"180\"/></rotation>";
+    const auto square = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(100, 100));
+    square->getCanvas()->clear(SK_ColorRED);
+    photo = square->makeImageSnapshot();
+    for (const std::string tilt : {"-40,-40", "-60,-60", "55,65"}) {
+        const int plain = shown(tilt, still, ""), turned = shown(tilt, turning, "");
+        Expect(plain > 500 && turned > 500, "steep group: its layers show");
+        am::SetFastShutterBlur(true);
+        const int moving = shown(tilt, turning, "<effect id=\"absent.motionblur\"/>");
+        am::SetFastShutterBlur(false);
+        const int bordered = shown(tilt, still, "<border direction=\"outside\"><color value=\"#ffff0000\"/><size value=\"8\"/></border>", "media"), behind = shown(tilt, still, "<effect id=\"absent.displacementmap\"/>", "color", "#ff0000ff");
+        std::printf("steep group %s: plain %d, border %d, finds what is behind %d, turned %d, motion blur while playing %d\n", tilt.c_str(), plain, bordered, behind, turned, moving);
+        Expect(moving > 0.7 * turned && moving < 1.3 * turned, "steep group: a layer with motion blur stays while playing");
+        Expect(bordered > plain && bordered < 1.5 * plain, "steep group: a photo with a border stays");
+        Expect(behind > 0.4 * plain, "steep group: an effect finds what is behind the layer");
+    }
+    photo = nullptr;
+}
+
 void GlowOfAMovingLayer() {
     for (int mode = 0; mode < 3; mode++) {
         const std::string xml = "<scene width=\"300\" height=\"200\" fps=\"30\" bgcolor=\"#ff206080\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform>"
@@ -456,6 +494,108 @@ void GlassOfAMovingLayer() {
     Expect(most <= 45 && wrong < 2500, "moving glass: the smeared steps look like the average of the whole way");
 }
 
+#ifdef RENDER_BENCH_KEEP
+void GroupInCuts() {
+    const sk_sp<GrDirectContext> chip = BenchMetalContext();
+    if (!chip) return;
+    const auto shape = [](int id, const std::string& at, const std::string& colour, const std::string& effect) {
+        return "<shape id=\"" + std::to_string(id) + "\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".circle\"><transform><location value=\"" + at + ",0\"/></transform><fillColor value=\"" + colour + "\"/>"
+               "<property name=\"size\" type=\"vec2\" value=\"70,70\"/>" + (effect.empty() ? "" : "<effect id=\"user." + effect + "\"/>") + "</shape>";
+    };
+    const std::string inside = shape(2, "60,60", "#ffff8000", "") + shape(3, "140,120", "#ff2040ff", "") + shape(4, "80,90", "#ffffffff", "glass") + shape(5, "120,60", "#ff20ff40", "") +
+                               shape(6, "120,130", "#ffffffff", "glass") + shape(7, "50,150", "#ffff20ff", "dim") + shape(8, "100,100", "#ffffffff", "glass");
+    const std::string xml = "<scene width=\"200\" height=\"200\" bgcolor=\"#ff806040\"><embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"100,100,0\"/></transform><scene width=\"200\" height=\"200\">" +
+                            inside + "</scene></embedScene></scene>";
+    const std::string loads = "<effect id=\"user.glass\" sksl=\"uniform shader image; uniform shader backdrop; half4 main(float2 p) { return backdrop.eval(p + 11.0).gbra * image.eval(p).a; }\"/>\n"
+                              "<effect id=\"user.dim\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p) * 0.7; }\"/>";
+    const SkImageInfo info = SkImageInfo::Make(200, 200, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+    int cuts = 0;
+    const auto draw = [&](bool cut) {
+        const sk_sp<SkSurface> surface = SkSurfaces::RenderTarget(chip.get(), skgpu::Budgeted::kNo, info);
+        const std::function<void()> each = [&] { cuts++; chip->flushAndSubmit(GrSyncCpu::kYes); };
+        if (cut) am::SetLayerBreak(&each);
+        Part(xml, 0, 0, 200, 200, loads, nullptr, surface->getCanvas());
+        am::SetLayerBreak(nullptr);
+        chip->flushAndSubmit(surface.get(), GrSyncCpu::kYes);
+        std::vector<uint8_t> rgba((size_t)info.computeMinByteSize());
+        surface->readPixels(info, rgba.data(), info.minRowBytes(), 0, 0);
+        return rgba;
+    };
+    const std::vector<uint8_t> whole = draw(false), parts = draw(true);
+    std::printf("group in cuts: %d cuts, most apart %d, %d empty values\n", cuts, MostApart(whole, parts), (int)std::count(whole.begin(), whole.end(), 0));
+    Expect(cuts >= 4 && std::count(whole.begin(), whole.end(), 0) < 200 * 200 * 3 && MostApart(whole, parts) <= 1, "group in cuts: looks like the group drawn in one piece");
+}
+
+void RasterTransformOfAMovingLayer() {
+    const auto draw = [](const std::string& scale, const std::string& blur) {
+        return Part("<scene width=\"200\" height=\"200\" fps=\"30\" bgcolor=\"#ff206080\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"100,100,0\"/></transform>"
+                    "<fillColor value=\"#fff0e040\"/><property name=\"size\" type=\"vec2\" value=\"60,40\"/><effect id=\"absent.rastertransform\"><property name=\"scale\" type=\"float\"" + scale + "</property></effect>" + blur + "</shape></scene>",
+                    0, 0, 200, 200, "<effect id=\"absent.rastertransform\" sksl=\"uniform shader image; uniform float2 size; uniform float scale; half4 main(float2 p) { return image.eval(size * 0.5 + (p - size * 0.5) / scale); }\"/>");
+    };
+    const std::string growing = "><kf t=\"0.45\" v=\"0.6\"/><kf t=\"0.55\" v=\"1.4\"/>", blur = "<effect id=\"absent.motionblur\"/>";
+    std::vector<float> exact(200 * 200 * 4);
+    for (int i = 0; i < 64; i++) {
+        const std::vector<uint8_t> still = draw(" value=\"" + std::to_string(1 + ((i + 0.5f) / 64 - 0.5f) / 30 * 8) + "\">", "");
+        for (size_t k = 0; k < still.size(); k++) exact[k] += still[k] / 64.0f;
+    }
+    const std::vector<uint8_t> sharp = draw(growing, ""), steady = draw(" value=\"1\">", ""), steadyBlur = draw(" value=\"1\">", blur);
+    const auto apart = [&](const std::vector<uint8_t>& drawn) {
+        double sum = 0;
+        for (size_t k = 0; k < exact.size(); k++) sum += std::fabs(exact[k] - drawn[k]);
+        return sum / exact.size();
+    };
+    am::SetFastShutterBlur(true);
+    const double playing = apart(draw(growing, blur));
+    am::SetFastShutterBlur(false);
+    const double without = apart(sharp), full = apart(draw(growing, blur));
+    std::printf("raster transform with motion blur: %.2f from the exact blur, %.2f while playing, %.2f without blur\n", full, playing, without);
+    Expect(full < without / 4 && playing < without / 2, "raster transform: motion blur follows its keyframes");
+    Expect(MostApart(steady, steadyBlur) == 0, "raster transform without keyframes: motion blur changes nothing");
+}
+
+void TilesOfAMovingLayer() {
+    am::SetFastShutterBlur(true);
+    const std::vector<uint8_t> drawn = Part(
+        "<scene width=\"300\" height=\"200\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location><kf t=\"0\" v=\"0,100,0\"/><kf t=\"1\" v=\"300,100,0\"/></location>"
+        "<rotation><kf t=\"0\" v=\"0\"/><kf t=\"1\" v=\"300\"/></rotation></transform><fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"80,60\"/><effect id=\"absent.tiles\"/><effect id=\"absent.motionblur\"/></shape></scene>",
+        0, 0, 300, 200, "<effect id=\"absent.tiles\" sksl=\"uniform shader image; uniform float2 size; half4 main(float2 p) { return image.eval(clamp(mod(p, size), size * 0.5, size * 0.5)); }\"/>");
+    am::SetFastShutterBlur(false);
+    int least = 255;
+    for (size_t i = 0; i < drawn.size(); i++) least = std::min(least, (int)drawn[i]);
+    std::printf("tiles of a moving layer while playing: darkest %d\n", least);
+    Expect(least >= 253, "tiles of a moving layer: no dark line at the edge of the picture while playing");
+}
+
+void GlassInAGroup() {
+    std::string order;
+    const std::function<void()> step = [&] { order += "step "; };
+    const auto shape = [](int id, const std::string& effect) {
+        return "<shape id=\"" + std::to_string(id) + "\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".circle\"><transform><location value=\"100,100,0\"/></transform>"
+               "<fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"90,90\"/>" + effect + "</shape>";
+    };
+    kept = [&](SkCanvas*) { order += "keep "; };
+    const auto draw = [&] {
+        order.clear();
+        Part("<scene width=\"200\" height=\"200\"><embedScene id=\"1\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"100,100,0\"/></transform><scene width=\"200\" height=\"200\">" +
+             shape(2, "") + shape(3, "<effect id=\"user.glass\"/>") + shape(4, "<effect id=\"user.glass\"/>") + "</scene></embedScene></scene>", 0, 0, 200, 200,
+             "<effect id=\"user.glass\" sksl=\"uniform shader image; uniform shader backdrop; half4 main(float2 p) { return backdrop.eval(p) * image.eval(p).a; }\"/>");
+        return order;
+    };
+    am::SetLayerBreak(&step);
+    Expect(draw() == "keep step keep step ", "glass in a group: an export drawn in steps keeps the group's picture before a layer reads it");
+    am::SetBreakEvery(true);
+    const std::string every = draw();
+    am::SetBreakEvery(false);
+    Expect(every == "step keep step keep step step ", "iPhone and computers: an export pauses after every layer, also after plain ones");
+    am::SetLayerBreak(nullptr);
+    am::SetPreviewSettle(&step);
+    Expect(draw() == "keep keep ", "glass in a group: the preview at rest keeps it too");
+    am::SetPreviewSettle(nullptr);
+    Expect(draw().empty(), "glass in a group: nothing to keep when the picture is drawn in one go");
+    kept = nullptr;
+}
+#endif
+
 void ShakesOnTheProcessor() {
     const auto steps = [](const std::string& keys) {
         int drawn = 0;
@@ -490,6 +630,96 @@ SkColor At(const std::vector<uint8_t>& rgba, int width, int x, int y) {
 
 bool Near(SkColor c, int r, int g, int b) {
     return std::abs((int)SkColorGetR(c) - r) < 12 && std::abs((int)SkColorGetG(c) - g) < 12 && std::abs((int)SkColorGetB(c) - b) < 12;
+}
+
+void ShadowsOfLights() {
+    auto quad = std::make_shared<am::Model>();
+    quad->positions = {-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0, -0.5f, 0.5f, 0};
+    quad->normals = {0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1};
+    quad->uvs.resize(8);
+    quad->colors.assign(4, 0xffffffff);
+    quad->triangles = {0, 2, 1, 0, 3, 2};
+    quad->slots = {-1, -1};
+    quad->twoSided = true;
+    auto real = std::make_shared<am::Model>(*quad);
+    real->parts = {0, 0};
+    real->surfaces.resize(1);
+    am::SetModel("quad", quad);
+    am::SetModel("real:quad", real);
+    const auto card = [](int id, const char* shape, const char* at, const char* half, const char* turn = "0,0") {
+        return "<shape id=\"" + std::to_string(id) + "\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" threeD=\"true\" s=\"" + shape + "\"><transform><location value=\"" + at + "\"/><tilt value=\"" + turn +
+               "\"/></transform><fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"" + half + "\"/></shape>";
+    };
+    const auto model = [](const char* at, const char* size, const char* look = "") {
+        return std::string("<model id=\"7\" startTime=\"0\" endTime=\"1000\" src=\"quad\" ") + look + "><transform><location value=\"" + at + "\"/></transform><property name=\"size\" type=\"float\" value=\"" + size + "\"/></model>";
+    };
+    const auto light = [](const char* more, const char* place = "<location value=\"200,200,-346\"/><tilt value=\"0,-45\"/>") {
+        return std::string("<light id=\"9\" startTime=\"0\" endTime=\"1000\" ") + more + "><transform>" + place +
+               "</transform><property name=\"shadowStrength\" type=\"float\" value=\"0.5\"/><property name=\"shadowSoftness\" type=\"float\" value=\"0\"/></light>";
+    };
+    const auto draw = [](const std::string& layers) { return Part("<scene width=\"400\" height=\"400\" depthOrder=\"true\">" + layers + "</scene>", 0, 0, 400, 400); };
+    const auto level = [](const std::vector<uint8_t>& p, int x, int y) { return (int)SkColorGetR(At(p, 400, x, y)); };
+    const std::string wall = card(1, ".rect", "200,200,0", "190,190"), disc = card(2, ".circle", "150,200,-40", "30,30");
+    const char* const on = "type=\"directional\" shadows=\"true\"";
+
+    am::Scene parsed;
+    std::string error;
+    Expect(am::ParseScene("<scene width=\"9\" height=\"9\">" + light("type=\"point\"") + light("type=\"ambient\" shadows=\"true\"") + light(on) + "</scene>", &parsed, &error), "shadows: lights parse");
+    const am::LightSet set = am::SceneLights(parsed.layers, 0);
+    Expect(set.count == 3 && !set.lights[0].shadow && !set.lights[1].shadow && set.lights[2].shadow, "shadows: only a directional or point light with the switch on throws them");
+
+    const std::vector<uint8_t> none = draw(wall + disc), off = draw(wall + disc + light("type=\"directional\"")), dark = draw(wall + disc + light(on));
+    Expect(none == off, "shadows: a light without the switch changes nothing");
+    Expect(level(dark, 200, 200) > 120 && level(dark, 200, 200) < 136, "shadows: the wall is darker by the strength behind the disc");
+    Expect(level(dark, 226, 200) == 255 && level(dark, 217, 173) == 255, "shadows: the shadow has the outline of the disc and lies where the light throws it");
+    Expect(level(dark, 145, 200) == 255, "shadows: the disc itself stays bright");
+    const std::vector<uint8_t> slim = draw(card(1, ".rect", "200,200,0", "190,12") + disc + light(on));
+    Expect(level(slim, 200, 205) < 136 && SkColorGetA(At(slim, 400, 200, 218)) == 0, "shadows: the shadow is cut to the layer it falls on");
+    const std::vector<uint8_t> behind = draw(wall + card(2, ".circle", "150,200,40", "30,30") + light(on));
+    Expect(level(behind, 200, 200) == 255 && level(behind, 150, 200) == 255, "shadows: a layer behind the wall throws none on it");
+    const std::vector<uint8_t> floor = draw(card(1, ".rect", "200,300,0", "190,150", "90,0") + card(2, ".rect", "200,270,0", "40,30") + light(on, "<tilt value=\"45,180\"/>"));
+    Expect(level(floor, 200, 309) < 136 && level(floor, 200, 330) == 255 && level(floor, 260, 309) == 255, "shadows: a standing card throws its shadow onto the floor, away from the light");
+
+    const std::vector<uint8_t> near = draw(wall + card(2, ".rect", "200,200,-40", "30,30") + light("type=\"point\" shadows=\"true\"", "<location value=\"200,200,-200\"/>"));
+    Expect(level(near, 235, 200) < 136 && level(near, 240, 200) == 255, "shadows: a point light makes the shadow larger than the layer");
+
+    const std::vector<uint8_t> thrown = draw(wall + model("150,200,-40", "60") + light(on));
+    Expect(level(thrown, 200, 200) < 136 && level(thrown, 217, 173) < 136 && level(thrown, 226, 200) == 255, "shadows: a 3D model throws its own outline");
+    for (const char* look : {"", "look=\"real\""}) {
+        const std::vector<uint8_t> plain = draw(model("200,200,0", "160", look) + disc + light("type=\"directional\"")), shaded = draw(model("200,200,0", "160", look) + disc + light(on));
+        Expect(level(shaded, 200, 200) < level(plain, 200, 200) * 0.9f, "shadows: a disc throws a shadow onto a 3D model");
+        Expect(std::abs(level(shaded, 240, 200) - level(plain, 240, 200)) <= 2, "shadows: the model stays bright beside the shadow");
+    }
+}
+
+void LightFromAPhoto() {
+    auto surface = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(256, 128));
+    surface->getCanvas()->clear(SK_ColorRED);
+    SkPaint right;
+    right.setColor(SK_ColorBLUE);
+    surface->getCanvas()->drawRect(SkRect::MakeXYWH(128, 0, 128, 128), right);
+    const sk_sp<SkImage> picture = surface->makeImageSnapshot();
+    const auto draw = [&](const char* look, const std::string& light) {
+        am::Scene scene;
+        std::string error;
+        Expect(am::ParseScene("<scene width=\"200\" height=\"200\" depthOrder=\"true\"><model id=\"7\" startTime=\"0\" endTime=\"1000\" src=\"quad\" " + std::string(look) +
+                              "><transform><location value=\"100,100,0\"/></transform><property name=\"size\" type=\"float\" value=\"100\"/></model>" + light + "</scene>", &scene, &error), "photo light: scene parses");
+        const SkImageInfo info = SkImageInfo::Make(200, 200, kRGBA_8888_SkColorType, kPremul_SkAlphaType);
+        std::vector<uint8_t> rgba((size_t)info.computeMinByteSize());
+        auto to = SkSurfaces::Raster(info);
+        am::DrawScene(to->getCanvas(), scene, 500, [&](const std::string& uri, int64_t) { return uri == "room" ? picture : nullptr; });
+        to->readPixels(info, rgba.data(), info.minRowBytes(), 0, 0);
+        return rgba;
+    };
+    const auto photo = [](const char* turn, const char* more = "fillType=\"media\" fillImage=\"room\"") {
+        return "<light id=\"9\" startTime=\"0\" endTime=\"1000\" type=\"photo\" " + std::string(more) + "><property name=\"photoTurn\" type=\"float\" value=\"" + turn + "\"/></light>";
+    };
+    for (const char* look : {"", "look=\"real\""}) {
+        const SkColor blue = At(draw(look, photo("90")), 200, 100, 100), red = At(draw(look, photo("-90")), 200, 100, 100);
+        Expect(SkColorGetB(blue) > SkColorGetR(blue) + 60 && SkColorGetR(red) > SkColorGetB(red) + 60, "photo light: a model takes the color of the side it faces, and turning the photo changes it");
+        Expect(draw(look, photo("0", "")) == draw(look, ""), "photo light: without a photo nothing changes");
+        Expect(draw(look, photo("0", "fillType=\"media\" fillImage=\"gone\"")) == draw(look, ""), "photo light: a missing photo changes nothing");
+    }
 }
 
 std::string Boxed(const std::string& inside, const std::string& transform = "") {
@@ -696,10 +926,19 @@ int main() {
     PartOfAGroup();
     EdgesOfTiles();
     WideGlowsAfterTiles();
+    LayersInASteepGroup();
     GlowOfAMovingLayer();
     GlassOfAMovingLayer();
+#ifdef RENDER_BENCH_KEEP
+    GlassInAGroup();
+    GroupInCuts();
+    TilesOfAMovingLayer();
+    RasterTransformOfAMovingLayer();
+#endif
     ShakesOnTheProcessor();
     HugeNumbers();
+    ShadowsOfLights();
+    LightFromAPhoto();
     SpriteControllers();
     std::printf("engine_test: %d failures\n", failures);
     return failures ? 1 : 0;

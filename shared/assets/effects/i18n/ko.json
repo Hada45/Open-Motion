@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "끝점 조정"
+    },
+    "pivot": {
+     "label": "기준점에서 시작"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "레이어의 복사본을 3D 공간에서 옆, 위, 뒤로 나란히 배치합니다. 카메라에는 각 복사본이 저마다의 방향에서 보입니다.",
+   "name": "3D 복사본",
+   "params": {
+    "countX": {
+     "label": "X 복사 수"
+    },
+    "countY": {
+     "label": "Y 복사 수"
+    },
+    "countZ": {
+     "label": "Z 복사 수"
+    },
+    "distanceX": {
+     "label": "X 거리"
+    },
+    "distanceY": {
+     "label": "Y 거리"
+    },
+    "distanceZ": {
+     "label": "Z 거리"
+    },
+    "turnX": {
+     "label": "X 회전"
+    },
+    "turnY": {
+     "label": "Y 회전"
+    },
+    "turnZ": {
+     "label": "Z 회전"
+    },
+    "mirrorX": {
+     "label": "X 미러"
+    },
+    "mirrorY": {
+     "label": "Y 미러"
+    },
+    "mirrorZ": {
+     "label": "Z 미러"
+    }
+   }
+  },
   "countupdown": {
    "description": "텍스트 레이어의 모든 숫자에 곱하고 더합니다. 곱하기를 0%에서 100%까지 키프레임으로 설정하면 입력한 숫자까지 증가하며 주변 글자는 그대로 유지됩니다.",
    "name": "숫자 증감",
@@ -2348,6 +2393,9 @@
       "클래식",
       "표준"
      ]
+    },
+    "rounded": {
+     "label": "둥근 모서리"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "면을 열거나 구멍을 뚫거나 바깥으로 옮길 수 있는 상자입니다. 바깥쪽에는 레이어가, 안쪽에는 내부 색상이 적용됩니다.",
+   "description": "안팎의 모든 면에 레이어가 있는 속 빈 상자입니다. 면을 숨기거나 구멍을 뚫거나 바깥으로 옮길 수 있습니다.",
    "name": "속이 빈 상자",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "표준"
      ]
     }
+   },
+   "presets": {
+    "open-box": "열린 상자"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "페이드 색상"
+    },
+    "rounded": {
+     "label": "둥근 모서리"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "방향 γ"
+    },
+    "rounded": {
+     "label": "둥근 모서리"
     }
    }
   },

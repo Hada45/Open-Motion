@@ -26,10 +26,10 @@ object DeskPreload {
     }
 
     private fun gpuNotice(context: Context) {
-        if (DesktopNative.gpuState() != 0 || System.getenv("AM_SOFTWARE_RENDER") != null) return
+        if (DesktopNative.gpuState() == 1 || System.getenv("AM_SOFTWARE_RENDER") != null) return
         val prefs = context.getSharedPreferences("desk_gpu", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("told", false)) return
-        prefs.edit().putBoolean("told", true).apply()
+        if (prefs.getString("toldIn", null) == DeskInfo.version) return
+        prefs.edit().putString("toldIn", DeskInfo.version).apply()
         Toast.makeText(context, context.getString(R.string.desk_gpu_software), Toast.LENGTH_LONG).show()
     }
 

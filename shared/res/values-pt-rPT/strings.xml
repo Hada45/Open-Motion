@@ -1448,7 +1448,7 @@
     <string name="loop_live">Ativo</string>
     <string name="loop_live_off">Desligado</string>
     <string name="menu_remove_all_bookmarks">Remover os marcadores</string>
-    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
+    <string name="menu_extend_end_to_playhead">Estender o fim até ao cursor de reprodução</string>
     <string name="menu_no_new_beats">Não há batidas novas</string>
     <string name="menu_beats_not_found">Batidas não encontradas</string>
     <plurals name="menu_beats_marked">
@@ -1924,6 +1924,8 @@
     <string name="effects_reorder">Reordenar</string>
     <string name="speed_freeze_frame">Fotograma fixo</string>
     <string name="speed_keep_pitch">Manter o tom</string>
+    <string name="pitch_method_music">Música</string>
+    <string name="pitch_method_voice">Voz</string>
     <string name="gpu_software_fallback">O último arranque falhou no controlador gráfico, por isso o AbsentMotion desenha agora sem a placa gráfica (mais lento). Atualizar o controlador gráfico pode resolver.</string>
     <string name="gpu_lost_software">A placa gráfica deixou de responder duas vezes num minuto, por isso o AbsentMotion desenha sem ela até ao próximo arranque (mais lento). Atualizar o controlador gráfico pode resolver.</string>
     <string name="speed_reverse">Inverter</string>
@@ -3079,6 +3081,10 @@
     <string name="light_point">Pontual</string>
     <string name="light_intensity">Intensidade</string>
     <string name="light_falloff">Atenuação</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">Os modelos 3D vão buscar a luz e os reflexos à foto. Uma foto 360° é a ideal.</string>
+    <string name="light_shadows">Sombras</string>
+    <string name="light_shadows_hint">As sombras caem sobre modelos 3D e sobre camadas que estão em 3D.</string>
     <string name="three_d_layer">Camada 3D</string>
     <string name="tools_trim">Aparar</string>
     <string name="tools_trim_about">Corta um vídeo na parte que quer.</string>
@@ -3899,6 +3905,9 @@
     <string name="preview_3d_front">Frente</string>
     <string name="preview_3d_top">Topo</string>
     <string name="preview_3d_side">Lado</string>
+    <string name="preview_3d_from_camera">Pela câmara</string>
+    <string name="preview_3d_snap">Ajustar a passos</string>
+    <string name="preview_3d_floor">Pousar no chão</string>
     <string name="transform_own_axes">Mover nos próprios eixos</string>
     <string name="camera_look_at">Olhar para</string>
     <string name="camera_orbit">Orbitar à volta</string>

@@ -1,8 +1,11 @@
 package app.absentmotion.pc
 
+import app.absentmotion.effects.EffectDefinition
+import app.absentmotion.engine.NativeEngine
 import app.absentmotion.model.Scene
 import app.absentmotion.pc.engine.DesktopEngine
 import app.absentmotion.pc.engine.DesktopNative
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -97,5 +100,35 @@ class TurbulentDisplaceTest {
             }
         }
         assertTrue("black frames: $black", black.isEmpty())
+    }
+
+    @Test fun theShortShaderAndTheOneForOldProjectsDrawTheSame() {
+        val file = root.resolve("shared/assets/effects/turbulentdisplace.json").readText()
+        val both = JSONObject(file)
+        val whole = both.getString("sides")
+        assertTrue("a long shader is slow on phones, this one has ${both.getString("sksl").length} characters", both.getString("sksl").length < 6000)
+        fun frames(sksl: String?): List<ByteArray> {
+            val native = NativeEngine()
+            try {
+                native.loadEffect(EffectDefinition.parse(JSONObject(file).also { if (sksl != null) it.put("sksl", sksl).remove("sides") }, ownImages = true).runtimeXml())
+                return listOf("1,1", "1,2").flatMap { stretch ->
+                    (0..4).map { direction ->
+                        native.setScene(
+                            """<scene width="240" height="240" fps="30" totalTime="1000" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect">
+                            <transform><location value="120,120,0"/></transform><property name="size" type="vec2" value="75,75"/><fillColor value="#ffffffff"/>
+                            ${effect(value("strength", "0.25"), stretch, direction, octaves = 6)}</shape></scene>"""
+                        )
+                        ByteArray(240 * 240 * 4).also { native.exportFrame(0.0, 240, 240, it); native.exportFrame(0.0, 240, 240, it) }
+                    }
+                }
+            } finally {
+                native.close()
+            }
+        }
+        frames(null).zip(frames(whole)).forEachIndexed { at, (short, long) ->
+            assertTrue("picture $at shows the layer", short.count { it.toInt() and 255 > 128 } > 240 * 240)
+            val off = short.indices.count { kotlin.math.abs((short[it].toInt() and 255) - (long[it].toInt() and 255)) > 8 }
+            assertTrue("picture $at differs in $off places", off < 40)
+        }
     }
 }

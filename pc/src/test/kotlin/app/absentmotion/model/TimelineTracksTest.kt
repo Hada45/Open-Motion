@@ -81,7 +81,7 @@ class TimelineTracksTest {
         val tracks = TimelineTracks.pack(scene)
         val ids = scene.layers.shuffled(random).take(1 + seed % 4).map { it.id }.toSet()
         val landed = tracks.landed(scene, ids, random.nextInt(-4, 5))
-        assertEquals(scene.layers.filter { it.id !in ids }, landed.layers.filter { it.id !in ids })
+        assertEquals(scene.layers.filter { it.id !in ids }.sortedBy { it.id }, landed.layers.filter { it.id !in ids }.sortedBy { it.id })
         check(landed)
     }
 
@@ -92,6 +92,29 @@ class TimelineTracksTest {
         assertEquals(0, tracks.rowOf(4))
         val landed = tracks.landed(scene.update(1) { it.movedTo(1000) }, setOf(1L), -3)
         assertEquals(0, TimelineTracks.pack(landed).rowOf(1))
+    }
+
+    @Test fun aLongClipFitsBetweenLinesOfClipsThatFollowEachOther() {
+        val before = scene(clip(1, 0, 999), clip(2, 0, 999), clip(3, 0, 999), clip(4, 1000, 1999), clip(5, 1000, 1999), clip(6, 0, 1999), clip(7, 0, 1999))
+        assertEquals(listOf(listOf(7L), listOf(6L), listOf(3L), listOf(2L, 5L), listOf(1L, 4L)), rows(before))
+        assertEquals(listOf(listOf(7L), listOf(3L), listOf(6L), listOf(2L, 5L), listOf(1L, 4L)), rows(TimelineTracks.pack(before).landed(before, setOf(6), 1)))
+        val sounds = scene(clip(1, 0, 999, "audio"), clip(2, 0, 999, "audio"), clip(3, 0, 999, "audio"), clip(4, 1000, 1999, "audio"), clip(5, 1000, 1999, "audio"), clip(6, 0, 1999, "audio"))
+        assertEquals(listOf(listOf(1L, 4L), listOf(2L, 5L), listOf(3L), listOf(6L)), rows(sounds))
+        assertEquals(listOf(listOf(1L, 4L), listOf(2L, 5L), listOf(6L), listOf(3L)), rows(TimelineTracks.pack(sounds).landed(sounds, setOf(6), -1)))
+    }
+
+    @Test fun aDraggedClipLeavesOverlappingClipsInTheirOrder() = repeat(60) { seed ->
+        val before = random(seed, 40)
+        val tracks = TimelineTracks.pack(before)
+        for (layer in before.layers) for (shift in listOf(-3, -1, 1, 2)) {
+            val after = tracks.landed(before, setOf(layer.id), shift).layers.map { it.id }.withIndex().associate { it.value to it.index }
+            val rest = before.layers.filter { it.id != layer.id }
+            for (low in rest.indices) for (high in low + 1 until rest.size) {
+                val (a, b) = rest[low] to rest[high]
+                if ((a.kind == "audio") == (b.kind == "audio") && before.firstShownFrame(b.startTime) <= before.lastShownFrame(a.endTime) && before.firstShownFrame(a.startTime) <= before.lastShownFrame(b.endTime))
+                    assertTrue("seed $seed, ${layer.id} by $shift: ${a.id} and ${b.id}", after.getValue(a.id) < after.getValue(b.id))
+            }
+        }
     }
 
     @Test fun theStyleIsSavedAndAbsentByDefault() {

@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Dostosuj koniec"
+    },
+    "pivot": {
+     "label": "Zacznij od punktu obrotu"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Ustawia kopie warstwy w 3D obok siebie, nad sobą i za sobą. Kamera widzi każdą kopię z jej własnej strony.",
+   "name": "Kopie 3D",
+   "params": {
+    "countX": {
+     "label": "Kopie X"
+    },
+    "countY": {
+     "label": "Kopie Y"
+    },
+    "countZ": {
+     "label": "Kopie Z"
+    },
+    "distanceX": {
+     "label": "Odległość X"
+    },
+    "distanceY": {
+     "label": "Odległość Y"
+    },
+    "distanceZ": {
+     "label": "Odległość Z"
+    },
+    "turnX": {
+     "label": "Obrót X"
+    },
+    "turnY": {
+     "label": "Obrót Y"
+    },
+    "turnZ": {
+     "label": "Obrót Z"
+    },
+    "mirrorX": {
+     "label": "Odbicie X"
+    },
+    "mirrorY": {
+     "label": "Odbicie Y"
+    },
+    "mirrorZ": {
+     "label": "Odbicie Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Zmienia każdą liczbę w warstwie tekstowej, mnożąc ją i dodając do niej wartość. Animacja parametru Mnożenie od 0% do 100% odlicza do wpisanej liczby. Słowa wokół liczb pozostają bez zmian.",
    "name": "Odliczanie",
@@ -2348,6 +2393,9 @@
       "Klasyczny",
       "Standardowy"
      ]
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Pudełko, którego ściany można otwierać, dziurawić lub odsuwać na zewnątrz: warstwa pokrywa zewnętrzną stronę, a wnętrze przyjmuje kolor wnętrza.",
+   "description": "Puste pudełko z warstwą na każdej ścianie, wewnątrz i na zewnątrz. Ukrywaj ściany, wycinaj w nich otwory lub odsuwaj je na zewnątrz.",
    "name": "Puste pudełko",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standardowy"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Otwarte pudełko"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Kolor zanikania"
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientacja γ"
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    }
   },

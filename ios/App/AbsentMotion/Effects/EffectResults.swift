@@ -100,15 +100,13 @@ struct AddedHead: View {
                             open: { if let folder { withAnimation(.enter) { ctx.nav.creator = folder } } else { download() } },
                             hold: { ctx.nav.menu = .creator(slugs, slugs.contains { shownCreators.contains($0) }, $0) })
         }
-        let late = EffectBrowserKt.LatePacks
-        ForEach(groups.filter { !late.contains($0.name) }, id: \.name) { tile($0) }
+        ForEach(groups, id: \.name) { tile($0) }
         let rest = creators.sorted { ctx.name($0.key, $0.value).lowercased() < ctx.name($1.key, $1.value).lowercased() }.filter { !handled.contains($0.key) }
         ForEach(rest, id: \.key) { entry in
             CreatorTile(catalog: catalog, name: ctx.name(entry.key, entry.value), picture: EffectBrowserKt.creatorPicture(effects: entry.value, covers: ctx.host.covers),
                         tap: { withAnimation(.enter) { ctx.nav.creator = entry.key } }, hold: { ctx.nav.menu = .creator([entry.key], shownCreators.contains(entry.key), $0) })
         }
         AddTile { ctx.host.pickFiles() }
-        ForEach(groups.filter { late.contains($0.name) }, id: \.name) { tile($0) }
     }
 }
 

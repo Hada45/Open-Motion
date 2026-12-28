@@ -14,14 +14,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
-class SvgImport(val layer: Layer?, val skipped: List<UiText>, val shapes: Int)
+class SvgImport(val layer: Layer?, val skipped: List<UiText>, val shapes: Int, val aspect: Float = 1f)
 
-fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime: Int): SvgImport {
+fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime: Int, share: Float = 0.8f): SvgImport {
     val root = XmlNode.parse(plainSvgText(text), MaxSvgNodes)
     require(root.local == "svg") { AppText.get(R.string.svg_err_invalid) }
     val reader = SvgReader(root)
     val items = reader.read()
-    val built = reader.place(items, host.width.toFloat(), host.height.toFloat())
+    val built = reader.place(items, host.width.toFloat(), host.height.toFloat(), share)
     val writer = LayerWriter(host, endTime - startTime)
     val rootAlpha = reader.rootOpacity()
     val top = when {
@@ -31,7 +31,7 @@ fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime:
         else -> SvgGroup(title.ifBlank { AppText.get(R.string.model_layer_svg) }, built, 1f)
     }
     val node = top?.let { writer.node(it, startTime, endTime) }
-    return SvgImport(node?.let(::Layer), reader.skipped.toList(), reader.shapeCount)
+    return SvgImport(node?.let(::Layer), reader.skipped.toList(), reader.shapeCount, reader.aspect)
 }
 
 private val EntityDecl = Regex("<!ENTITY\\s+([^\\s%]+)\\s+(?:\"([^\"]*)\"|'([^']*)')\\s*>")
@@ -213,11 +213,15 @@ private class SvgReader(private val root: XmlNode) {
 
     fun rootOpacity(): Float = rootAlpha
 
-    fun place(items: List<SvgItem>, canvasW: Float, canvasH: Float): List<SvgItem> {
+    var aspect = 1f
+        private set
+
+    fun place(items: List<SvgItem>, canvasW: Float, canvasH: Float, share: Float = 0.8f): List<SvgItem> {
         val bounds = if (sized) floatArrayOf(0f, 0f, viewW, viewH) else bounds(items) ?: return items
         val w = max(bounds[2] - bounds[0], 1e-3f)
         val h = max(bounds[3] - bounds[1], 1e-3f)
-        val s = min(canvasW * 0.8f / w, canvasH * 0.8f / h)
+        aspect = w / h
+        val s = min(canvasW * share / w, canvasH * share / h)
         val m = Affine(s, 0f, 0f, s, canvasW / 2f - (bounds[0] + w / 2f) * s, canvasH / 2f - (bounds[1] + h / 2f) * s)
         fun move(item: SvgItem): SvgItem = when (item) {
             is SvgGroup -> SvgGroup(item.label, item.children.map(::move), item.opacity)

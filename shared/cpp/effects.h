@@ -44,6 +44,7 @@ public:
     bool steady(const Layer& layer, float from, float to) const;
     bool clocked(const Layer& layer, float t) const;
     bool grabs(const std::vector<Layer>& layers, double timeMs) const;
+    int heavy(const std::vector<Layer>& layers, double timeMs, int enough) const;
     bool turnCorners(const Layer& layer, double timeMs, SkPoint corners[4]) const;
     bool draw(SkCanvas* canvas, const Scene& scene, const Layer& layer, double timeMs, const SkRect& area, const SkMatrix& placed,
               const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const Grab& grab = nullptr,
@@ -80,6 +81,7 @@ private:
         bool below = false;
         bool extent = false;
         bool pointwise = false;
+        bool shrinks = false;
         bool audio = false;
         bool timed = false;
         bool palette = false;

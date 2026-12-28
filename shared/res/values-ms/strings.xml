@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">Susun Semula</string>
     <string name="speed_freeze_frame">Bekukan Bingkai</string>
     <string name="speed_keep_pitch">Kekalkan Pic</string>
+    <string name="pitch_method_music">Muzik</string>
+    <string name="pitch_method_voice">Suara</string>
     <string name="gpu_software_fallback">Permulaan terakhir ranap dalam pemacu grafik, jadi AbsentMotion kini melukis tanpa kad grafik (lebih perlahan). Mengemas kini pemacu grafik mungkin membetulkannya.</string>
     <string name="gpu_lost_software">Kad grafik berhenti bertindak balas dua kali dalam seminit, jadi AbsentMotion melukis tanpanya sehingga permulaan seterusnya (lebih perlahan). Mengemas kini pemacu grafik mungkin membetulkannya.</string>
     <string name="speed_reverse">Songsang</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">Titik</string>
     <string name="light_intensity">Keamatan</string>
     <string name="light_falloff">Susutan</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">Model 3D mengambil cahaya dan pantulan daripada foto. Foto 360° paling sesuai.</string>
+    <string name="light_shadows">Bayang</string>
+    <string name="light_shadows_hint">Bayang jatuh pada model 3D dan pada lapisan yang 3D.</string>
     <string name="three_d_layer">Lapisan 3D</string>
     <string name="tools_trim">Potong</string>
     <string name="tools_trim_about">Memotong video kepada bahagian yang anda mahu.</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">Depan</string>
     <string name="preview_3d_top">Atas</string>
     <string name="preview_3d_side">Sisi</string>
+    <string name="preview_3d_from_camera">Dari kamera</string>
+    <string name="preview_3d_snap">Lekap pada langkah</string>
+    <string name="preview_3d_floor">Letak di lantai</string>
     <string name="transform_own_axes">Alih ikut paksinya sendiri</string>
     <string name="camera_look_at">Pandang ke</string>
     <string name="camera_orbit">Orbit mengelilinginya</string>

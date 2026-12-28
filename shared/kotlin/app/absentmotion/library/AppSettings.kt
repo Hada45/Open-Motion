@@ -760,6 +760,12 @@ class AppSettings(internal val context: Context) {
         get() = safeZonesState
         set(value) { safeZonesState = value; prefs.edit().putBoolean("safeZones", value).apply() }
 
+    private var spaceSnapState by mutableStateOf(prefs.getBoolean("spaceSnap", false))
+
+    var spaceSnap: Boolean
+        get() = spaceSnapState
+        set(value) { spaceSnapState = value; prefs.edit().putBoolean("spaceSnap", value).apply() }
+
     private var muteVideosOnAddState by mutableStateOf(prefs.getBoolean("muteVideosOnAdd", false))
 
     var muteVideosOnAdd: Boolean

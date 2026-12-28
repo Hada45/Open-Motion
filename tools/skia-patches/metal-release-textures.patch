@@ -1,0 +1,12 @@
+diff --git a/src/gpu/ganesh/mtl/GrMtlPipelineState.mm b/src/gpu/ganesh/mtl/GrMtlPipelineState.mm
+index e467c60..d43c33b 100644
+--- a/src/gpu/ganesh/mtl/GrMtlPipelineState.mm
++++ b/src/gpu/ganesh/mtl/GrMtlPipelineState.mm
+@@ -133,6 +133,7 @@
+         renderCmdEncoder->setFragmentTexture(fSamplerBindings[index].fTexture, index);
+         renderCmdEncoder->setFragmentSamplerState(fSamplerBindings[index].fSampler, index);
+     }
++    fSamplerBindings.clear();
+ }
+ 
+ void GrMtlPipelineState::setRenderTargetState(SkISize colorAttachmentDimensions,

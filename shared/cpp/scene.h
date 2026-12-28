@@ -152,6 +152,14 @@ struct Retiming {
 
 struct Layer;
 
+struct Lamp {
+    SkV3 eye{0, 0, 0};
+    SkM44 turn;
+    SkV4 floor{0, 0, 0, 1};
+    float focal = 1, most = INFINITY, share = 1, from = 0, span = 0;
+    bool orthographic = false;
+};
+
 struct Sight {
     const std::vector<Layer>* layers = nullptr;
     const Layer* layer = nullptr;
@@ -162,6 +170,7 @@ struct Sight {
     int run = 0;
     float depth = 0;
     std::vector<depth::Cut> cuts;
+    const Lamp* lamp = nullptr;
 };
 
 struct MediaCrop {
@@ -203,6 +212,11 @@ struct ResolvedSprite {
     bool pixelArt = false;
     int stateIndex = -1;
     int frameIndex = 0;
+};
+
+struct CopyPlace {
+    int x = 0, y = 0, z = 0, flips = 0;
+    bool on = false;
 };
 
 struct Layer {
@@ -247,11 +261,13 @@ struct Layer {
     BrushMask brushMask;
     Camera camera;
     std::string lightType;
+    bool castsShadows = false;
     std::vector<std::pair<int, uint32_t>> tints;
     Anim steps;
     bool stepMiddle = false;
     bool placed = false;
     bool projected = false, nearby = false, passed = false;
+    CopyPlace copy;
     Sight sight;
 
     float value(const char* name, int i, float t, float fallback) const;
@@ -300,6 +316,8 @@ struct Light {
     int type = 0;
     SkV3 position, direction, color;
     float intensity = 1, falloff = 0;
+    bool shadow = false;
+    float strength = 0, softness = 0;
 };
 
 struct LightSet {
@@ -315,7 +333,32 @@ struct PieceView {
 };
 
 LightSet SceneLights(const std::vector<Layer>& layers, double timeMs);
+struct PhotoLamp {
+    std::string uri;
+    int64_t id = 0;
+    float gain = 0;
+    SkM44 turn;
+};
+bool PhotoLight(const std::vector<Layer>& layers, double timeMs, PhotoLamp* lamp);
 SkV3 Illuminate(const LightSet& lights, SkV3 normal, SkV3 position);
+
+struct Cast {
+    Lamp lamp;
+    Layer layer;
+    SkMatrix onto;
+    SkPath part;
+    bool cut = false;
+    std::vector<depth::Cut> edge;
+    SkRect area;
+    SkVector soft{1, 1};
+};
+bool TakesShadow(const Layer& layer, double timeMs);
+bool ThrowsShadow(const Sight& sight, const Layer& thrower, double timeMs);
+bool AimLamp(const Light& light, SkV3 middle, float room, Lamp* lamp);
+SkM44 LampMatrix(const Lamp& lamp, int width, int height);
+Layer LitLayer(const Sight& sight, const Layer& layer, const Lamp& lamp);
+void DrawThrowers(SkCanvas* canvas, const Layer& model, const Lamp& lamp, double timeMs, const MediaPictures& pictures);
+bool CastOnto(const Layer& receiver, const Layer& thrower, const Light& light, double timeMs, Cast* cast);
 
 struct Echo {
     int count = 0;
@@ -412,6 +455,8 @@ struct RepeatSpace {
 
 bool RepeatEffect(const std::string& id);
 bool ParticleEffect(const std::string& id);
+bool CopiesEffect(const std::string& id);
+bool SpreadCopies(const std::vector<Layer>& layers, double timeMs, std::vector<Layer>* out);
 bool HasRepeat(const Layer& layer);
 bool RepeatsAlongPath(const Layer& layer);
 void RepeatCopies(const Layer& layer, double timeMs, const RepeatSpace& space, std::vector<RepeatCopy>* copies);
@@ -560,6 +605,7 @@ struct LayerEffects {
     std::function<sk_sp<SkImage>(const std::string&, int64_t, int, float)> past;
     std::function<sk_sp<SkImage>(const std::string&, int64_t, int, int, bool)> slice;
     std::function<bool(const Layer&, double, SkPoint*)> turn;
+    std::function<void(SkCanvas*)> keep;
 };
 void DrawScene(SkCanvas* canvas, const Scene& scene, double timeMs, const MediaPictures& pictures,
                const LayerEffects* effects = nullptr);
@@ -584,7 +630,9 @@ struct PageScope {
 std::vector<int64_t> GroupPages(const Layer& group);
 SkRect PageBounds(const Layer& group, int64_t page);
 void SetLayerBreak(const std::function<void()>* each);
+void SetBreakEvery(bool every);
 const std::function<void()>* LayerBreak();
+void KeepLayer(SkCanvas* canvas);
 constexpr uint64_t kSmallMemoryBytes = 5ull << 30;
 void SetMemoryTight(bool tight);
 bool MemoryTight();

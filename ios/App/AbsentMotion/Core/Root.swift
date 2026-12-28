@@ -4,6 +4,7 @@ import SwiftUI
 struct RootView: View {
     let app: IosAppState
     @State private var once: Once<HomeHost>
+    @State private var room = CGSize.zero
     private var home: HomeHost { once.value }
     @Environment(\.scenePhase) private var phase
 
@@ -14,17 +15,19 @@ struct RootView: View {
 
     var body: some View {
         GeometryReader { space in
-            let small = min(space.size.width, space.size.height)
+            let room = room == .zero ? space.size : room
             LayerHost { Stage(app: app, home: home) }.background {
                 EdgeBack(right: Strings.shared.rtl)
                 KeyBoardKeys(app: app) { Task { try? await app.close() } }
             }
-                .environment(\.wide, WideEditorKt.tabletEditor(smallestWidthDp: Int32(small), widthDp: Int32(space.size.width)))
+                .environment(\.wide, WideEditorKt.tabletEditor(smallestWidthDp: Int32(min(room.width, room.height)), widthDp: Int32(room.width)))
                 .environment(\.tablet, app.isPad)
-                .onChange(of: space.size, initial: true) { _, now in if app.isPad { IosDesk.shared.resize(width: now.width, height: now.height) } }
+                .onChange(of: room, initial: true) { _, now in if app.isPad { IosDesk.shared.resize(width: now.width, height: now.height) } }
         }
+        .background { Color.clear.onGeometryChange(for: CGSize.self) { $0.size } action: { room = $0 }.ignoresSafeArea(.keyboard) }
         #if DEBUG
         .modifier(PadTrial())
+        .onAppear { if UserDefaults.standard.bool(forKey: "touch") { DeskLayout.shared.allowed = false } }
         #endif
         .id(Strings.shared.revision)
         .environment(\.layoutDirection, Strings.shared.rtl ? .rightToLeft : .leftToRight)
@@ -58,7 +61,6 @@ private struct PadTrial: ViewModifier {
                 content.frame(width: sides[0], height: sides[1]).clipped().scaleEffect(fit).position(x: space.size.width / 2, y: space.size.height / 2)
             }
             .ignoresSafeArea()
-            .onAppear { if UserDefaults.standard.bool(forKey: "touch") { DeskLayout.shared.allowed = false } }
         } else { content }
     }
 }

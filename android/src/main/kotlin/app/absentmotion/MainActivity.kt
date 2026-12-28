@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
         templates = TemplateStore(this)
         recovery = Recovery(File(filesDir, "recovery"))
         CrashLogs.install(this)
-        CrashLogs.graphicsMb = { android.os.Debug.MemoryInfo().also(android.os.Debug::getMemoryInfo).getMemoryStat("summary.graphics")?.toLongOrNull()?.div(1024) ?: -1L }
+        CrashLogs.graphicsMb = { android.os.Debug.MemoryInfo().also(android.os.Debug::getMemoryInfo).getMemoryStat("summary.graphics")?.toLongOrNull()?.div(1024).let { maxOf(it ?: -1L, app.absentmotion.engine.NativeEngine.nativeGraphicsMegabytes().toLong().takeIf { mb -> mb > 0 } ?: -1L) } }
         app.absentmotion.library.StallWatch.start(this)
         crashSaver = RecoveryHandler.install(recovery) { editor?.let { it.projectId to it.project } }
         val reopen = savedInstanceState?.getString(OPEN_PROJECT)
@@ -1137,6 +1137,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun watchMemory() {
+        engine.onMemoryTight = { runOnUiThread { if (!isDestroyed) freeMemory(TRIM_RUNNING_LOW) } }
         if (android.os.Build.VERSION.SDK_INT < 34) return
         val manager = getSystemService(android.app.ActivityManager::class.java) ?: return
         val info = android.app.ActivityManager.MemoryInfo()

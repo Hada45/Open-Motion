@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">並べ替え</string>
     <string name="speed_freeze_frame">フリーズフレーム</string>
     <string name="speed_keep_pitch">ピッチを維持</string>
+    <string name="pitch_method_music">音楽</string>
+    <string name="pitch_method_voice">声</string>
     <string name="gpu_software_fallback">前回の起動時にグラフィックスドライバーがクラッシュしたため、AbsentMotion はグラフィックスカードを使わずに描画しています（低速）。グラフィックスドライバーを更新すると直る場合があります。</string>
     <string name="gpu_lost_software">1分間に2回グラフィックカードが応答しなくなったため、次回起動まではグラフィックカードを使わずに描画します（低速）。グラフィックドライバーを更新すると直る場合があります。</string>
     <string name="speed_reverse">逆再生</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">点光源</string>
     <string name="light_intensity">強度</string>
     <string name="light_falloff">減衰</string>
+    <string name="light_photo">写真</string>
+    <string name="light_photo_hint">3Dモデルは写真から光と映り込みを取り込みます。360°写真が最適です。</string>
+    <string name="light_shadows">影</string>
+    <string name="light_shadows_hint">影は3Dモデルと3Dのレイヤーに落ちます。</string>
     <string name="three_d_layer">3Dレイヤー</string>
     <string name="tools_trim">トリム</string>
     <string name="tools_trim_about">動画の必要な部分だけを切り出します。</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">正面</string>
     <string name="preview_3d_top">上面</string>
     <string name="preview_3d_side">側面</string>
+    <string name="preview_3d_from_camera">カメラから</string>
+    <string name="preview_3d_snap">ステップにスナップ</string>
+    <string name="preview_3d_floor">床に置く</string>
     <string name="transform_own_axes">自身の軸に沿って移動</string>
     <string name="camera_look_at">注視対象</string>
     <string name="camera_orbit">周りを回る</string>

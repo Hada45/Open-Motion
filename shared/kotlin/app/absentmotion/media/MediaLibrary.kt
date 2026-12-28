@@ -36,16 +36,42 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
     private val loaded = mutableMapOf<String, Triple<MediaDeclaration?, String?, Pair<Int, Int>>>()
     private val models = mutableMapOf<String, Triple<String?, Pair<Pair<Int, Int>, Int>, Int>>()
     private val versions = VersionCache()
-    private val pictureBudget = runCatching { android.app.ActivityManager.MemoryInfo().also { appContext.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }.totalMem / 8 }.getOrDefault(0L)
+    private val sizes = HashMap<String, Pair<String?, Pair<Int, Int>>>()
+    private var held = 0L
+    @Volatile private var roomGeneration = -1
+    @Volatile private var planned: PictureRoom? = null
+    private val room: PictureRoom? get() = planned?.takeIf { roomGeneration == engine.generation }
+    @Volatile private var tightened = 1.0
     @Volatile var pinned: Scene? = null
 
-    suspend fun update(scene: Scene, priority: Set<String> = emptySet()) = lock.withLock {
+    private fun budget(): Long = runCatching {
+        val memory = android.app.ActivityManager.MemoryInfo().also { appContext.getSystemService(android.app.ActivityManager::class.java).getMemoryInfo(it) }
+        (pictureBudget(memory.totalMem, memory.availMem, held) * tightened).toLong()
+    }.getOrDefault(0L)
+
+    fun tighten() {
+        if (pinned == null && tightened > 0.3) { tightened *= 0.7; planned = null }
+    }
+
+    fun follows(scene: Scene, timeMs: Int): Boolean = pinned != null || room?.follows(scene.node, timeMs) == true
+
+    suspend fun follow(scene: Scene, timeMs: Int) {
+        if (!follows(scene, timeMs)) lock.withLock { if (!follows(scene, timeMs)) prepareLocked(scene, at = timeMs, quick = true) }
+    }
+
+    suspend fun sharpen(scene: Scene, timeMs: Int, keep: Int? = null) {
+        if (room?.fits(scene.node, timeMs) != true) lock.withLock { if (room?.fits(scene.node, timeMs) != true) prepareLocked(scene, at = timeMs, keep = keep, quick = true) }
+    }
+
+    suspend fun update(scene: Scene, priority: Set<String> = emptySet(), at: Int = 0) = lock.withLock {
+        if (loaded.isEmpty()) tightened = 1.0
         val kept = listOfNotNull(scene, pinned)
         val wanted = kept.flatMapTo(HashSet()) { it.node.imageUris() }
         for (uri in loaded.keys - wanted) {
             withContext(NonCancellable) {
                 engine.setPicture(uri, null)
                 loaded.remove(uri)
+                sizes.remove(uri)
                 versions.forget(uri)
                 engine.publishSource(uri, null)
             }
@@ -56,10 +82,20 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
                 models.remove(uri)
             }
         }
-        prepareLocked(scene, priority)
+        prepareLocked(scene, priority, at)
     }
 
-    suspend fun prepare(scene: Scene) = lock.withLock { prepareLocked(scene) }
+    suspend fun prepare(scene: Scene, at: Int = 0) = lock.withLock { prepareLocked(scene, at = at) }
+
+    suspend fun prepareIcon(scene: Scene) = lock.withLock { prepareLocked(scene, icon = true) }
+
+    private suspend fun fullBytes(uri: String, limit: Int, quick: Boolean): Long {
+        val known = sizes[uri]
+        val version = if (quick && known != null) known.first else versionOf(uri)
+        val size = known?.takeIf { it.first == version }?.second
+            ?: (withContext(Dispatchers.IO) { pictureBounds(resolver, Uri.parse(uri)) } ?: (0 to 0)).also { sizes[uri] = version to it }
+        return if (size.first > 0) pictureBytes(size.first, size.second, limit) else 0L
+    }
 
     private suspend fun versionOf(uri: String): String? {
         val known = versions.get(uri)
@@ -69,31 +105,47 @@ class MediaLibrary(context: Context, private val engine: EngineThread) {
         return fresh.ifEmpty { null }
     }
 
-    private suspend fun prepareLocked(scene: Scene, priority: Set<String> = emptySet()) {
-        val scenes = listOfNotNull(scene, pinned)
-        val canvas = scenes.maxOf { maxOf(it.width, it.height) }
-        val limit = sharedPictureLimit(pictureLimit(engine.maxPictureSize(), canvas, pinned == null && app.absentmotion.library.AppSettings.lighterPreview(appContext)),
-            canvas, scenes.flatMapTo(HashSet()) { it.node.imageUris() }.size, pictureBudget)
-        val generation = engine.generation to limit
+    private suspend fun prepareLocked(scene: Scene, priority: Set<String> = emptySet(), at: Int = 0, keep: Int? = null, icon: Boolean = false, quick: Boolean = false) {
+        val images = scene.node.imageUris()
+        val canvas = listOfNotNull(scene, pinned).maxOf { maxOf(it.width, it.height) }
+        val full = pictureLimit(engine.maxPictureSize(), canvas, pinned == null && app.absentmotion.library.AppSettings.lighterPreview(appContext))
+        val allowed = budget()
+        val costs = if (icon) emptyMap() else images.associateWith { fullBytes(it, full, quick) }
+        val plan = if (icon) null else pictureRoom(scene, images, at, keep, allowed) { costs[it] ?: 0L }
+        val limit = if (plan == null) minOf(full, MIN_PICTURE_LIMIT / 4)
+            else if (plan.roomy) full else sharedPictureLimit(full, canvas, plan.sharp.sumOf { costs[it] ?: 0L }, allowed)
+        val generation = engine.generation
         val alight = scene.fromAlight
-        loadPictures(priority + scene.node.imageUris(), loaded,
-            { uri -> Triple(scene.media(uri) ?: loaded[uri]?.first, versionOf(uri)?.let { if (alight) "$it#alight" else it }, generation) },
+        if (plan?.roomy == false) Log.i("AMMedia", "${plan.sharp.size} of ${images.size} pictures sharp at $at ms, room for ${allowed shr 20} MB, limit $limit")
+        fun side(uri: String) = if (plan == null || uri in plan.sharp) limit else FAR_PICTURE_SIDE
+        val kept = if (quick) images.filterTo(HashSet()) { loaded[it]?.third == generation to side(it) } else emptySet()
+        planned = null
+        val order = if (plan == null) images.filter { it !in loaded } else if (plan.roomy) priority + images else (images - plan.sharp).filter { it in loaded } + plan.sharp + images
+        loadPictures(order.filter { it !in kept }, loaded,
+            { uri -> Triple(scene.media(uri) ?: loaded[uri]?.first, versionOf(uri)?.let { if (alight) "$it#alight" else it }, generation to side(uri)) },
             { uri ->
-                withContext(Dispatchers.IO) { decodePicture(resolver, Uri.parse(uri), limit, alightColours = alight) }
-                    .also { Log.i("AMMedia", "picture $uri ${it?.width}x${it?.height} limit $limit") }
+                withContext(Dispatchers.IO) { decodePicture(resolver, Uri.parse(uri), side(uri), alightColours = alight) }
+                    .also { Log.i("AMMedia", "picture $uri ${it?.width}x${it?.height} limit ${side(uri)}") }
             },
             forget = { uri -> engine.setPicture(uri, null) },
             keeps = { old, new -> old.second == new.second && old.third.first == new.third.first },
-        ) { uri, bitmap -> try { engine.setPicture(uri, bitmap) } finally { bitmap.recycle() } }
-        for (uri in scene.node.imageUris()) engine.publishSource(uri, pictureIdentity(loaded[uri]?.second, loaded[uri]?.third?.first, engine.instance))
+        ) { uri, bitmap ->
+            val resized = loaded[uri]?.let { it.second == versionOf(uri)?.let { v -> if (alight) "$v#alight" else v } && it.third.first == generation } == true
+            try { engine.setPicture(uri, bitmap, resized = resized) } finally { bitmap.recycle() }
+        }
+        if (plan != null) held = plan.sharp.sumOf { costs[it] ?: 0L }
+        roomGeneration = generation
+        planned = plan
+        if (quick) return
+        for (uri in images) engine.publishSource(uri, pictureIdentity(loaded[uri]?.second, loaded[uri]?.third?.first, engine.instance))
         val budget = ModelDetail.budget.value
         for (uri in scene.node.modelUris()) {
             val version = versionOf(modelSource(uri))
-            if (models[uri]?.let { it.first == version && it.second == generation to budget } == true) continue
-            val (mesh, textures) = withContext(Dispatchers.IO) { loadModel(resolver, uri, limit, budget) } ?: continue
+            if (models[uri]?.let { it.first == version && it.second == generation to full to budget } == true) continue
+            val (mesh, textures) = withContext(Dispatchers.IO) { loadModel(resolver, uri, full, budget) } ?: continue
             withContext(NonCancellable) {
                 try {
-                    if (engine.setModel(uri, mesh, textures)) models[uri] = Triple(version, generation to budget, textures.size)
+                    if (engine.setModel(uri, mesh, textures)) models[uri] = Triple(version, generation to full to budget, textures.size)
                 } finally { textures.forEach { it?.recycle() } }
             }
         }
@@ -124,12 +176,18 @@ internal fun pictureIdentity(version: String?, generation: Int?, instance: Long)
 internal fun pictureLimit(maxTexture: Int, canvas: Int, lighter: Boolean = false): Int =
     minOf(maxTexture, if (lighter) maxOf(MIN_PICTURE_LIMIT / 2, canvas) else maxOf(MIN_PICTURE_LIMIT, 2 * canvas))
 
-internal fun sharedPictureLimit(limit: Int, canvas: Int, count: Int, budget: Long): Int {
-    val floor = minOf(limit, maxOf(MIN_PICTURE_LIMIT / 2, canvas))
+internal fun sharedPictureLimit(limit: Int, canvas: Int, needed: Long, budget: Long): Int {
+    val floor = minOf(limit, maxOf(MIN_PICTURE_LIMIT / 4, canvas))
     var side = limit
-    while (side > floor && budget > 0 && count * 3L * side * side > budget) side = side * 3 / 4
+    while (side > floor && budget > 0 && needed.toDouble() * side / limit * side / limit > budget) side = side * 3 / 4
     return maxOf(side, floor)
 }
+
+internal fun pictureBounds(resolver: ContentResolver, uri: Uri): Pair<Int, Int>? = runCatching {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    (bounds.outWidth to bounds.outHeight).takeIf { it.first > 0 && it.second > 0 }
+}.getOrNull()
 
 internal fun pictureSample(side: Int, limit: Int): Int {
     var sample = 1

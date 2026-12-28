@@ -578,7 +578,10 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
         n->name != "model" && n->name != "light") return false;
     Layer& l = *out;
     l.kind = n->name;
-    if (l.kind == "light") l.lightType = StrAttr(*n, "type");
+    if (l.kind == "light") {
+        l.lightType = StrAttr(*n, "type");
+        l.castsShadows = StrAttr(*n, "shadows") == "true";
+    }
     if (l.kind == "text") l.text = ParseText(*n);
     if (l.kind == "embedScene") {
         if (const XmlNode* inner = n->child("scene")) ParseGroup(*inner, fps, &l);

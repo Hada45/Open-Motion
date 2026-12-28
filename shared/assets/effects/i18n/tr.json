@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Kuyruk Ayarı"
+    },
+    "pivot": {
+     "label": "Pivot noktasından başla"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Katmanın kopyalarını 3D olarak yan yana, üst üste ve arka arkaya yerleştirir. Kamera her kopyayı kendi tarafından görür.",
+   "name": "3D Kopyalar",
+   "params": {
+    "countX": {
+     "label": "X kopya sayısı"
+    },
+    "countY": {
+     "label": "Y kopya sayısı"
+    },
+    "countZ": {
+     "label": "Z kopya sayısı"
+    },
+    "distanceX": {
+     "label": "X mesafesi"
+    },
+    "distanceY": {
+     "label": "Y mesafesi"
+    },
+    "distanceZ": {
+     "label": "Z mesafesi"
+    },
+    "turnX": {
+     "label": "X döndürme"
+    },
+    "turnY": {
+     "label": "Y döndürme"
+    },
+    "turnZ": {
+     "label": "Z döndürme"
+    },
+    "mirrorX": {
+     "label": "X aynası"
+    },
+    "mirrorY": {
+     "label": "Y aynası"
+    },
+    "mirrorZ": {
+     "label": "Z aynası"
+    }
+   }
+  },
   "countupdown": {
    "description": "Bir metin katmanındaki her sayıyı değiştirir: sayıyı çarpar ve ona ekler; böylece Çarp değerini %0'dan %100'e anahtar karelediğinizde yazdığınız sayıya kadar sayar. Sayıların çevresindeki sözcükler olduğu gibi kalır.",
    "name": "Yukarı/aşağı say",
@@ -2348,6 +2393,9 @@
       "Klasik",
       "Standart"
      ]
+    },
+    "rounded": {
+     "label": "Yuvarlatılmış kenarlar"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Yüzlerini açabileceğin, delebileceğin veya dışa kaydırabileceğin bir kutu: katman dış tarafı kaplar, iç taraf ise iç rengi alır.",
+   "description": "İçte ve dışta her yüzünde katman olan içi boş bir kutu. Yüzleri gizle, delik aç veya dışa kaydır.",
    "name": "İçi boş kutu",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standart"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Açık kutu"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Solma rengi"
+    },
+    "rounded": {
+     "label": "Yuvarlatılmış kenarlar"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Yön γ"
+    },
+    "rounded": {
+     "label": "Yuvarlatılmış kenarlar"
     }
    }
   },

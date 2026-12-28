@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Setel ekor"
+    },
+    "pivot": {
+     "label": "Mulai di Titik Pivot"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Menaruh salinan lapisan bersebelahan, bertumpuk, dan berderet ke belakang dalam 3D. Kamera melihat tiap salinan dari sisinya sendiri.",
+   "name": "Salinan 3D",
+   "params": {
+    "countX": {
+     "label": "Salinan X"
+    },
+    "countY": {
+     "label": "Salinan Y"
+    },
+    "countZ": {
+     "label": "Salinan Z"
+    },
+    "distanceX": {
+     "label": "Jarak X"
+    },
+    "distanceY": {
+     "label": "Jarak Y"
+    },
+    "distanceZ": {
+     "label": "Jarak Z"
+    },
+    "turnX": {
+     "label": "Putar X"
+    },
+    "turnY": {
+     "label": "Putar Y"
+    },
+    "turnZ": {
+     "label": "Putar Z"
+    },
+    "mirrorX": {
+     "label": "Cermin X"
+    },
+    "mirrorY": {
+     "label": "Cermin Y"
+    },
+    "mirrorZ": {
+     "label": "Cermin Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Mengubah setiap angka di lapisan teks: mengalikan lalu menambahkannya, jadi keyframe Kalikan dari 0% ke 100% membuat angka menghitung naik hingga nilai yang Anda ketik. Kata di sekitar angka tetap.",
    "name": "Hitung Naik/Turun",
@@ -2348,6 +2393,9 @@
       "Klasik",
       "Standar"
      ]
+    },
+    "rounded": {
+     "label": "Tepi Membulat"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Kotak yang sisinya bisa dibuka, dilubangi, atau digeser keluar: lapisan menutupi bagian luar dan bagian dalam memakai warna interior.",
+   "description": "Kotak berongga dengan lapisan di setiap sisi, dalam dan luar. Sembunyikan sisi, lubangi, atau geser keluar.",
    "name": "Kotak Berongga",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standar"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Kotak Terbuka"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Warna pudar"
+    },
+    "rounded": {
+     "label": "Tepi Membulat"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientasi γ"
+    },
+    "rounded": {
+     "label": "Tepi Membulat"
     }
    }
   },

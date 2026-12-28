@@ -279,8 +279,9 @@ JNIEXPORT jint JNICALL JNI_FN(nativeRenderScene)(JNIEnv* env, jclass, jlong engi
                                                  jfloat scale, jfloat dx, jfloat dy, jint background,
                                                  jlong selectedId, jint handles, jboolean pixels, jint pixelDivisor,
                                                  jfloat gridSpacing, jint solo, jlongArray soloIds,
-                                                 jfloatArray guides, jfloat refPx) {
+                                                 jfloatArray guides, jfloat refPx, jint madeFor) {
     am::PreviewOptions view;
+    view.madeFor = madeFor;
     view.pixels = pixels;
     view.pixelDivisor = pixelDivisor;
     view.refPx = refPx;
@@ -308,6 +309,10 @@ JNIEXPORT void JNICALL JNI_FN(nativeSetSpaceView)(JNIEnv*, jclass, jlong engine,
 }
 
 JNIEXPORT void JNICALL JNI_FN(nativeStopPreview)(JNIEnv*, jclass) { am::StopPreview(); }
+
+JNIEXPORT jint JNICALL JNI_FN(nativeMemoryState)(JNIEnv*, jclass) { return am::MemoryState(); }
+
+JNIEXPORT jint JNICALL JNI_FN(nativeGraphicsMegabytes)(JNIEnv*, jclass) { return am::GraphicsMegabytes(); }
 
 JNIEXPORT void JNICALL JNI_FN(nativeSetAccurateBlur)(JNIEnv*, jclass, jlong engine, jboolean on) {
     engineOf(engine)->setAccurateBlur(on);

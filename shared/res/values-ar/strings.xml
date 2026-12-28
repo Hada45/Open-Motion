@@ -2002,6 +2002,8 @@
     <string name="effects_reorder">إعادة الترتيب</string>
     <string name="speed_freeze_frame">تجميد الإطار</string>
     <string name="speed_keep_pitch">حفظ طبقة الصوت</string>
+    <string name="pitch_method_music">موسيقى</string>
+    <string name="pitch_method_voice">صوت بشري</string>
     <string name="gpu_software_fallback">تعطّل التشغيل الأخير في برنامج تشغيل الرسومات، لذا يرسم AbsentMotion الآن دون بطاقة الرسومات (أبطأ). قد يحل تحديث برنامج تشغيل الرسومات المشكلة.</string>
     <string name="gpu_lost_software">توقفت بطاقة الرسومات عن الاستجابة مرتين خلال دقيقة، لذا يرسم AbsentMotion دونها حتى التشغيل التالي (أبطأ). قد يحل تحديث برنامج تشغيل الرسومات المشكلة.</string>
     <string name="speed_reverse">عكس</string>
@@ -3196,6 +3198,10 @@
     <string name="light_point">نقطي</string>
     <string name="light_intensity">الشدة</string>
     <string name="light_falloff">التلاشي</string>
+    <string name="light_photo">صورة</string>
+    <string name="light_photo_hint">تأخذ النماذج ثلاثية الأبعاد إضاءتها وانعكاساتها من الصورة. الأنسب صورة 360°.</string>
+    <string name="light_shadows">الظلال</string>
+    <string name="light_shadows_hint">تقع الظلال على النماذج ثلاثية الأبعاد وعلى الطبقات ثلاثية الأبعاد.</string>
     <string name="three_d_layer">طبقة 3D</string>
     <string name="tools_trim">قص</string>
     <string name="tools_trim_about">يقص الفيديو إلى الجزء الذي تريده.</string>
@@ -4040,6 +4046,9 @@
     <string name="preview_3d_front">أمام</string>
     <string name="preview_3d_top">أعلى</string>
     <string name="preview_3d_side">جانب</string>
+    <string name="preview_3d_from_camera">من الكاميرا</string>
+    <string name="preview_3d_snap">محاذاة على خطوات</string>
+    <string name="preview_3d_floor">وضع على الأرضية</string>
     <string name="transform_own_axes">التحريك على محاوره الخاصة</string>
     <string name="camera_look_at">النظر إلى</string>
     <string name="camera_orbit">الدوران حوله</string>

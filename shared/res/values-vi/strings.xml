@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">Sắp xếp lại</string>
     <string name="speed_freeze_frame">Đóng băng khung hình</string>
     <string name="speed_keep_pitch">Giữ cao độ</string>
+    <string name="pitch_method_music">Nhạc</string>
+    <string name="pitch_method_voice">Giọng</string>
     <string name="gpu_software_fallback">Lần mở trước bị lỗi trong trình điều khiển đồ họa, nên AbsentMotion giờ vẽ không dùng card đồ họa (chậm hơn). Cập nhật trình điều khiển đồ họa có thể khắc phục.</string>
     <string name="gpu_lost_software">Card đồ họa đã ngừng phản hồi hai lần trong một phút, nên AbsentMotion vẽ không dùng card cho đến lần mở tiếp theo (chậm hơn). Cập nhật trình điều khiển đồ họa có thể khắc phục.</string>
     <string name="speed_reverse">Đảo ngược</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">Điểm</string>
     <string name="light_intensity">Cường độ</string>
     <string name="light_falloff">Độ suy giảm</string>
+    <string name="light_photo">Ảnh</string>
+    <string name="light_photo_hint">Mô hình 3D lấy ánh sáng và phản chiếu từ ảnh. Ảnh 360° là phù hợp nhất.</string>
+    <string name="light_shadows">Bóng</string>
+    <string name="light_shadows_hint">Bóng đổ lên mô hình 3D và lên các lớp ở dạng 3D.</string>
     <string name="three_d_layer">Lớp 3D</string>
     <string name="tools_trim">Cắt</string>
     <string name="tools_trim_about">Cắt video lấy phần bạn muốn.</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">Trước</string>
     <string name="preview_3d_top">Trên</string>
     <string name="preview_3d_side">Bên</string>
+    <string name="preview_3d_from_camera">Từ máy ảnh</string>
+    <string name="preview_3d_snap">Bắt theo bước</string>
+    <string name="preview_3d_floor">Đặt lên sàn</string>
     <string name="transform_own_axes">Di chuyển theo trục riêng</string>
     <string name="camera_look_at">Nhìn vào</string>
     <string name="camera_orbit">Bay quanh nó</string>

@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Ajuster la fin"
+    },
+    "pivot": {
+     "label": "Commencer au pivot"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Place des copies du calque côte à côte, les unes au-dessus des autres et les unes derrière les autres en 3D. Une caméra voit chaque copie de son propre côté.",
+   "name": "Copies 3D",
+   "params": {
+    "countX": {
+     "label": "Copies X"
+    },
+    "countY": {
+     "label": "Copies Y"
+    },
+    "countZ": {
+     "label": "Copies Z"
+    },
+    "distanceX": {
+     "label": "Distance X"
+    },
+    "distanceY": {
+     "label": "Distance Y"
+    },
+    "distanceZ": {
+     "label": "Distance Z"
+    },
+    "turnX": {
+     "label": "Rotation X"
+    },
+    "turnY": {
+     "label": "Rotation Y"
+    },
+    "turnZ": {
+     "label": "Rotation Z"
+    },
+    "mirrorX": {
+     "label": "Miroir X"
+    },
+    "mirrorY": {
+     "label": "Miroir Y"
+    },
+    "mirrorZ": {
+     "label": "Miroir Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Modifie chaque nombre d’un calque de texte en le multipliant et en y ajoutant une valeur : animez Multiplication de 0 % à 100 % avec des images clés pour compter jusqu’au nombre saisi. Les mots autour des nombres restent inchangés.",
    "name": "Compte progressif ou régressif",
@@ -2348,6 +2393,9 @@
       "Classique",
       "Standard"
      ]
+    },
+    "rounded": {
+     "label": "Bords arrondis"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Une boîte dont vous pouvez ouvrir, percer ou écarter les faces : le calque recouvre l’extérieur et l’intérieur prend la couleur intérieure.",
+   "description": "Une boîte creuse avec le calque sur chaque face, dedans comme dehors. Masquez des faces, percez-les ou écartez-les.",
    "name": "Boîte creuse",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Boîte ouverte"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Couleur du dégradé"
+    },
+    "rounded": {
+     "label": "Bords arrondis"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientation γ"
+    },
+    "rounded": {
+     "label": "Bords arrondis"
     }
    }
   },

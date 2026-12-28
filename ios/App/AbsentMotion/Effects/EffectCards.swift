@@ -106,6 +106,8 @@ struct TileText: View {
     }
 }
 
+final class Spot { var frame = CGRect.zero }
+
 struct TileFrame<Content: View>: View {
     let width: CGFloat
     var dim = false
@@ -113,15 +115,15 @@ struct TileFrame<Content: View>: View {
     let tap: () -> Void
     var hold: ((CGRect) -> Void)?
     @ViewBuilder let content: () -> Content
-    @State private var frame = CGRect.zero
+    @State private var spot = Spot()
     @Environment(\.tileFills) private var fills
 
     var body: some View {
-        Press(name, scale: 0.93, long: hold.map { hold in { hold(frame) } }, action: tap) {
+        Press(name, scale: 0.93, long: hold.map { hold in { hold(spot.frame) } }, action: tap) {
             VStack(spacing: 0, content: content).padding(5).frame(width: fills ? nil : width).frame(maxWidth: fills ? .infinity : nil).contentShape(effectTileShape)
         }
         .dimmed(dim)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spot.frame = $0 }
     }
 }
 

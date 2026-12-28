@@ -778,7 +778,7 @@ private fun DeskContent(app: DeskAppState, scale: Float) {
             app.historyFor?.let { (id, title, damaged) ->
                 VersionHistory(app.store, id, title, app.engine, onRestore = { v -> scope.launch { app.restoreVersion(id, v) } }, damaged = damaged) { app.historyFor = null }
             }
-            if (app.settingsOpen) DeskSettings(app.settings, app.settingsPage, onClose = { app.settingsOpen = false }, onRestored = { app.projectsChanged++ }, help = app.helpPage)
+            if (app.settingsOpen) DeskSettings(app.settings, app.settingsPage, onClose = { app.settingsOpen = false }, onRestored = { app.projectsChanged++ }, help = app.helpPage) { app.engine.useGraphicsCard(it) }
             app.recovered?.takeIf { open == null }?.let { offer -> DeskRecovery(offer, { scope.launch { app.answerRecovery(offer, it) } }) { app.recovered = null } }
             val calm = open == null && first == null && app.startupChecked && !app.opening && !app.openingFiles && !app.recovering &&
                 app.editingTemplate == null && app.exportingFromList == null && PresetSharing.preset == null &&

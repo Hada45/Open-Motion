@@ -183,6 +183,7 @@ class PreviewHost(val state: EditorState, val density: Float, private val dropFo
         state.layerPoints?.let { points -> (model.world ?: FlatPlane.takeIf { points.scene })?.takeUnless { state.playing }?.let { drawLayerPoints(points, it, scale, offset) } }
         if (state.drawing == null && !editingText) drawColliders(colliderOutlines(state), scale, offset)
         if (state.settings.safeZones) drawSafeZones(scene.width, scene.height, scale, offset)
+        drawGizmo(state, scale, offset)
         drawSpaceGuides(state, scale, offset, if (refPx > 0f) refPx else size.width / 1080f)
         if (editingText && frame != null) drawTextFrame(layer, frame, scale, offset)
     }

@@ -1,0 +1,136 @@
+{
+ "id": "copies3d",
+ "name": "3D Copies",
+ "category": "3d",
+ "since": "6.1.0",
+ "native": true,
+ "description": "Places copies of the layer side by side, above each other and behind each other in 3D. A camera sees every copy from its own side.",
+ "params": [
+  {
+   "id": "countX",
+   "label": "Copies X",
+   "type": "float",
+   "default": 3,
+   "min": 1,
+   "max": 100,
+   "step": 1,
+   "slider": [
+    1,
+    20
+   ]
+  },
+  {
+   "id": "countY",
+   "label": "Copies Y",
+   "type": "float",
+   "default": 1,
+   "min": 1,
+   "max": 100,
+   "step": 1,
+   "slider": [
+    1,
+    20
+   ]
+  },
+  {
+   "id": "countZ",
+   "label": "Copies Z",
+   "type": "float",
+   "default": 3,
+   "min": 1,
+   "max": 100,
+   "step": 1,
+   "slider": [
+    1,
+    20
+   ]
+  },
+  {
+   "id": "distanceX",
+   "label": "Distance X",
+   "type": "float",
+   "default": 300,
+   "min": -100000,
+   "max": 100000,
+   "step": 1,
+   "pixels": true,
+   "slider": [
+    -1000,
+    1000
+   ]
+  },
+  {
+   "id": "distanceY",
+   "label": "Distance Y",
+   "type": "float",
+   "default": 300,
+   "min": -100000,
+   "max": 100000,
+   "step": 1,
+   "pixels": true,
+   "slider": [
+    -1000,
+    1000
+   ]
+  },
+  {
+   "id": "distanceZ",
+   "label": "Distance Z",
+   "type": "float",
+   "default": 300,
+   "min": -100000,
+   "max": 100000,
+   "step": 1,
+   "pixels": true,
+   "slider": [
+    -1000,
+    1000
+   ]
+  },
+  {
+   "id": "turnX",
+   "label": "Turn X",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "turnY",
+   "label": "Turn Y",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "turnZ",
+   "label": "Turn Z",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1
+  },
+  {
+   "id": "mirrorX",
+   "label": "Mirror X",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "mirrorY",
+   "label": "Mirror Y",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "mirrorZ",
+   "label": "Mirror Z",
+   "type": "switch",
+   "default": false
+  }
+ ]
+}

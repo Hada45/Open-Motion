@@ -19,6 +19,7 @@ import app.absentmotion.model.XmlNode
 import app.absentmotion.model.curve
 import app.absentmotion.model.curveHeight
 import app.absentmotion.model.curveSpeed
+import app.absentmotion.ui.editor.panels.speedRowFit
 import app.absentmotion.model.flatCurve
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.lengthWithCurve
@@ -249,5 +250,10 @@ class SpeedCurveTest {
         }
         val nearOne = rulerPosition(0.98f)
         assertEquals(rulerTick(1f) - 0.4f, nearOne, 1e-3f)
+    }
+
+    @Test fun theSpeedRowsFitOnSmallPhones() {
+        for (height in 130..400) assertTrue("$height", 38f + 152f * speedRowFit(height.toFloat()) <= height + 0.01f)
+        assertEquals(1f, speedRowFit(190f), 0f)
     }
 }

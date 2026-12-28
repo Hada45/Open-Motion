@@ -234,3 +234,45 @@ private fun DeskTypedValue(field: KeypadField, modifier: Modifier, enabled: Bool
         }
     }
 }
+
+internal fun typedColour(text: String, old: Int): Int? {
+    val hex = text.trim().removePrefix("#").takeWhile { it.isLetterOrDigit() }
+    val value = hex.toLongOrNull(16) ?: return null
+    return when (hex.length) {
+        6 -> (old and 0xFF000000.toInt()) or value.toInt()
+        8 -> value.toInt()
+        else -> null
+    }
+}
+
+@Composable
+internal fun HexField(shown: String, argb: Int, style: TextStyle, modifier: Modifier = Modifier, onColour: (Int) -> Unit, onClose: () -> Unit) {
+    var edit by remember { mutableStateOf(selectedAll(shown)) }
+    val focus = remember { FocusRequester() }
+    val flags = remember { BooleanArray(2) }
+    val latest by rememberUpdatedState {
+        if (!flags[1]) {
+            flags[1] = true
+            if (edit.text != shown) typedColour(edit.text, argb)?.let(onColour)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { latest() } }
+    BasicTextField(
+        edit, { edit = it },
+        modifier.clip(PanelShape).background(PanelDark).border(1.dp, PanelGreen, PanelShape).padding(2.dp)
+            .focusRequester(focus)
+            .onFocusChanged { if (it.isFocused) flags[0] = true else if (flags[0]) { latest(); onClose() } }
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.Enter, Key.NumPadEnter -> latest()
+                    Key.Escape -> flags[1] = true
+                    else -> return@onPreviewKeyEvent false
+                }
+                onClose()
+                true
+            },
+        singleLine = true, textStyle = style.copy(textAlign = TextAlign.Center).withUiFont(), cursorBrush = SolidColor(Am.OnDark),
+    )
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+}

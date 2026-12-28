@@ -72,6 +72,7 @@ constexpr int64_t kConvertedPixels = 2560 * 1600;
 constexpr int kLiveWaitMs = 1000;
 constexpr int64_t kMostStride = 60;
 constexpr int64_t kNearStride = 8;
+constexpr double kShownEvery = 0.05;
 #if defined(__APPLE__) && TARGET_OS_IPHONE
 std::atomic<bool> FewerFrames{true};
 constexpr int kPreviewSide = 1920;
@@ -120,6 +121,21 @@ bool Hardware(const char* backend) {
     return false;
 }
 
+bool Flat(const absent::Frame& frame) {
+    int low = 255, high = 0;
+    absent::viewPlanes(frame, [&](const absent::PlaneView& p) {
+        for (int j = 0; j < 32; ++j) for (int i = 0; i < 32; ++i) {
+            const uint8_t* row = p.data[0] + (size_t)(p.height * (2 * j + 1) / 64) * p.stride[0];
+            const int x = p.width * (2 * i + 1) / 64;
+            const int value = p.bits > 8 ? reinterpret_cast<const uint16_t*>(row)[x] >> (p.shift + p.bits - 8) : row[x];
+            low = std::min(low, value);
+            high = std::max(high, value);
+        }
+        return true;
+    });
+    return high >= low && high - low <= 4;
+}
+
 struct Lane {
     std::unique_ptr<absent::Reader> file;
     std::unique_ptr<absent::VideoDecoder> decoder;
@@ -133,12 +149,13 @@ struct Lane {
     std::shared_ptr<Buffers> buffers = std::make_shared<Buffers>();
     std::set<int64_t> failed;
     int64_t want = -1, stride = 1, from = -1, target = -1, wantedBy = INT64_MIN, targetBy = INT64_MIN;
-    bool quit = false, cut = false, dead = false;
+    bool quit = false, cut = false, dead = false, live = false;
+    double pace = 0;
     std::thread worker;
     int64_t at = -1, shownIndex = -1, owner = INT64_MIN;
     uint64_t used = 0;
     std::chrono::steady_clock::time_point usedAt, shownAt;
-    bool warmed = false;
+    bool warmed = false, flat = false;
     sk_sp<SkImage> shown;
 
     void stop() {
@@ -206,6 +223,29 @@ struct Lane {
 #endif
     }
 
+    int64_t keyWithin(int64_t after, int64_t until) const {
+        for (int64_t i = std::min<int64_t>(until, (int64_t)track->order.size() - 1); i > after; --i) if (track->samples[track->order[(size_t)i]].sync) return i;
+        return -1;
+    }
+
+    int64_t shownFor(int64_t index) const {
+        if (!live || stride < 2) return index;
+        const auto above = frames.upper_bound(index);
+        return above != frames.begin() && std::prev(above)->first > index - stride ? std::prev(above)->first : index;
+    }
+
+    int64_t nextLive(int64_t step, int64_t end) const {
+        const int64_t last = frames.rbegin()->first;
+        int64_t next = want;
+        if (step > 1 && last > want - step) next = last + step;
+        else if (last < want && last >= from) {
+            const int64_t key = keyWithin(last, want), reach = pace > 0 ? std::max<int64_t>(step, (int64_t)(kShownEvery / pace)) : total;
+            if (want - std::max(last, key) > reach) next = key >= 0 ? key : last + reach;
+        }
+        while (next <= end && (failed.count(next) || frames.count(next))) ++next;
+        return next <= end ? next : -1;
+    }
+
     void run() {
         std::unique_lock<std::mutex> hold(lock);
         while (!quit) {
@@ -215,7 +255,11 @@ struct Lane {
             const int64_t ahead = step > kNearStride ? 1 : Ahead();
             if (want >= 0) {
                 const int64_t end = std::min(want + ahead * step, total - 1);
-                for (int64_t i = want; i <= end && next < 0; i += step) {
+                const bool behind = live && !frames.empty() && (step > 1 || frames.rbegin()->first < want);
+                for (auto it = frames.begin(); behind && next < 0 && it != frames.end() && it->first <= want + step; ++it)
+                    if (it->first > want - step && !pictures.count(it->first) && !failed.count(it->first) && Converted(it->second)) next = it->first, convert = true;
+                if (behind && next < 0) next = nextLive(step, end), convert = next <= want + step;
+                for (int64_t i = want; !behind && i <= end && next < 0; i += step) {
                     const auto found = frames.find(i);
                     if (found == frames.end() && !failed.count(i)) next = i, convert = i <= want + step;
                     else if (found != frames.end() && i <= want + step && !pictures.count(i) && !failed.count(i) && Converted(found->second)) next = i, convert = true;
@@ -230,10 +274,14 @@ struct Lane {
             const bool decoded = found != frames.end();
             if (decoded) frame = found->second;
             else target = next, targetBy = wantedBy;
+            const int64_t before = frames.empty() ? -1 : frames.rbegin()->first;
             hold.unlock();
+            double spent = 0;
             if (!decoded) {
                 const uint64_t fed = decoder->fed();
+                const auto begun = std::chrono::steady_clock::now();
                 frame = decode(next);
+                if (before >= 0 && next > before && next - before <= 2 * kMostStride) spent = std::chrono::duration<double>(std::chrono::steady_clock::now() - begun).count() / double(next - before);
                 DesktopWorked(int64_t(decoder->fed() - fed) + 1);
             }
             sk_sp<SkImage> picture;
@@ -243,6 +291,7 @@ struct Lane {
                 picture = nullptr;
             }
             hold.lock();
+            if (spent > 0) pace = pace > 0 ? pace * 0.8 + spent * 0.2 : spent;
             target = -1;
             if (cut) {
                 cut = false;
@@ -266,7 +315,8 @@ struct Lane {
             const int64_t kept = below == frames.begin() ? -1 : std::prev(below)->first;
             std::erase_if(frames, [&](const auto& e) { return (e.first < want && e.first != kept) || e.first > reach; });
             std::erase_if(pictures, [&](const auto& e) { return (e.first < want && e.first != kept) || e.first > want + std::max<int64_t>(1, stride); });
-            std::erase_if(failed, [&](int64_t i) { return i < want || i > reach; });
+            const int64_t oldest = frames.empty() ? want : std::min(want - step + 1, frames.rbegin()->first);
+            std::erase_if(failed, [&](int64_t i) { return i < oldest || i > reach; });
             ready.notify_all();
         }
     }
@@ -279,6 +329,7 @@ struct Lane {
         absent::Frame pick;
         sk_sp<SkImage> picture;
         bool have = false, gone = false;
+        const int64_t asked = index;
         int64_t nearest = -1;
         {
             std::unique_lock<std::mutex> hold(lock);
@@ -287,7 +338,8 @@ struct Lane {
             else if (want >= 0 && index != want) stride = 1;
             want = index;
             wantedBy = layer;
-            if (target >= 0 && !cut && (targetBy == layer || waitMs < 0) && std::abs(index - target) > kMostStride) {
+            live = waitMs < kLiveWaitMs && DesktopPlaying(desktop);
+            if (target >= 0 && !cut && (targetBy == layer || waitMs < 0) && std::abs(index - target) > kMostStride && (!live || index < target || keyWithin(target, index) >= 0)) {
                 cut = true;
                 decoder->interrupt(true);
             }
@@ -297,9 +349,12 @@ struct Lane {
                 return frames.count(index) ? 1 : 0;
             }
             ready.wait_for(hold, std::chrono::milliseconds(std::max(waitMs, 0)), [&] {
-                const auto found = frames.find(index);
-                return dead || failed.count(index) || pictures.count(index) || (found != frames.end() && !Converted(found->second));
+                const int64_t near = shownFor(index);
+                const auto found = frames.find(near);
+                return dead || failed.count(near) || pictures.count(near) || (found != frames.end() && !Converted(found->second));
             });
+            if (waitMs >= kLiveWaitMs) DesktopWorked(1);
+            index = shownFor(index);
             auto found = frames.find(index);
             if (found != frames.end()) {
                 have = true;
@@ -323,6 +378,7 @@ struct Lane {
         if (pick) {
             GrDirectContext* context = DesktopContext(desktop);
             DrawingStep step("handing over a video picture");
+            if (waitMs >= kLiveWaitMs) flat = Flat(pick);
             sk_sp<SkImage> made;
 #ifndef __APPLE__
             made = PlanesImage(context, pick);
@@ -334,7 +390,7 @@ struct Lane {
                 shownIndex = nearest >= 0 ? nearest : index;
             } else if (nearest < 0) gone = true;
         }
-        at = index;
+        at = asked;
         if (shown) { if (layer) DesktopInstallLayer(desktop, uri, layer, shown); else DesktopInstall(desktop, uri, shown); }
         if (have && shownIndex == index) return 1;
         return gone ? -1 : 0;
@@ -489,6 +545,10 @@ JNIEXPORT jint JNICALL JNI(ffampVideoFrameLayer)(JNIEnv* e, jobject, jlong h, jl
     return video(v)->show(h, DesktopString(e, uri), timeUs, waitMs, layer);
 }
 JNIEXPORT void JNICALL JNI(ffampVideoClose)(JNIEnv*, jobject, jlong v) { delete video(v); }
+JNIEXPORT jboolean JNICALL JNI(ffampVideoFlat)(JNIEnv*, jobject, jlong v, jlong layer) {
+    for (const auto& lane : video(v)->lanes) if (lane->owner == layer) return lane->flat ? JNI_TRUE : JNI_FALSE;
+    return JNI_FALSE;
+}
 JNIEXPORT jint JNICALL JNI(ffampVideoRest)(JNIEnv*, jobject, jlong v) {
     const jint rested = (jint)video(v)->lanes.size();
     for (auto& lane : video(v)->lanes) Retire(std::move(lane));

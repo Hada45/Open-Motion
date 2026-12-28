@@ -267,4 +267,32 @@ class DefaultsMigrationTest {
         assertEquals(0.18f, layer.textSpacing("letterspacing", 0f), 1e-6f)
         assertEquals(1.6f, layer.textSpacing("linespacing", 1f), 1e-6f)
     }
+
+    @Test fun textureSettingsWorkWithFitInOlderProjects() {
+        val shapes = catalog.definitions.filter { d -> d.params.any { it.id == "texFit" } }
+        assertTrue(shapes.size >= 15)
+        val settings = listOf("texRepeatX", "texRepeatY", "texMirror", "texAngle", "texOffset", "texCrop", "texTwirl")
+        for (shape in shapes) {
+            val plain = migrate(shape.id)
+            assertEquals(shape.id, "1", plain.value("texFit"))
+            val fit = migrate(shape.id, "texMode" to "0", "texRepeatX" to "3", "texAngle" to "40", "texAnchor" to "1", "scale" to "1.5")
+            assertEquals(shape.id, "1", fit.value("texFit"))
+            assertEquals(shape.id, listOf(null, null, "1", "1.5"), listOf("texRepeatX", "texAngle", "texAnchor", "scale").map { fit.value(it) })
+            for (name in settings) {
+                val param = shape.params.first { it.id == name }
+                assertTrue("${shape.id} $name", shape.shown(param, fit, 0f))
+                assertEquals("${shape.id} $name", if (name.startsWith("texRepeat") || name == "texCrop") 1f else 0f, param.missingDefault.split(',').first().let { if (it == "false") 0f else it.toFloat() }, 0f)
+            }
+            val tiled = migrate(shape.id, "texMode" to "1", "texRepeatX" to "3")
+            assertEquals(shape.id, listOf("1", "3"), listOf("texFit", "texRepeatX").map { tiled.value(it) })
+            assertEquals(shape.id, "0", migrate(shape.id, "texMode" to "0", "texFit" to "0", "texRepeatX" to "3").value("texFit"))
+        }
+        val imported = migrate("absent.cube", "alight" to "1", "texMode" to "0", "texRepeatX" to "3", "texAngle" to "40")
+        assertEquals(listOf(null, "3", "40"), listOf("texFit", "texRepeatX", "texAngle").map { imported.value(it) })
+    }
+
+    @Test fun innerNumbersOfAlightsEffectsAreNoLostSettings() {
+        for (id in listOf("hollowbox", "box", "ring", "extrude")) assertEquals(emptySet<String>(), result("com.alightcreative.effects.$id", "MAX_ITER" to "90").dropped)
+        assertEquals(emptySet<String>(), result("com.alightcreative.effects.rays", "quality" to "80").dropped)
+    }
 }

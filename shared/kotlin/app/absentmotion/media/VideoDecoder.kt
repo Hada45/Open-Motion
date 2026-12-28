@@ -94,8 +94,8 @@ private const val LATE_NS = 80_000_000L
 private const val LATE_RUN = 8
 private val SEAMLESS_MIMES = setOf(MediaFormat.MIMETYPE_VIDEO_AVC, MediaFormat.MIMETYPE_VIDEO_HEVC, MediaFormat.MIMETYPE_VIDEO_VP8, MediaFormat.MIMETYPE_VIDEO_VP9, MediaFormat.MIMETYPE_VIDEO_AV1)
 
-internal fun framesBehind(width: Int, height: Int): Int =
-    (BEHIND_BYTES / (width.toLong() * height * 3 / 2).coerceAtLeast(1)).toInt().coerceIn(2, MOST_BEHIND)
+internal fun framesBehind(width: Int, height: Int, share: Int = 1): Int =
+    (BEHIND_BYTES / share.coerceAtLeast(1) / (width.toLong() * height * 3 / 2).coerceAtLeast(1)).toInt().coerceIn(2, MOST_BEHIND)
 
 internal fun LongArray.keptFrom(wanted: Long, count: Int): Long =
     this[(binarySearch(wanted).let { if (it >= 0) it else -it - 1 } - count).coerceIn(0, lastIndex)]
@@ -125,7 +125,7 @@ internal fun java.nio.ByteBuffer.startsWithIdr(size: Int): Boolean {
 internal fun codecBusy(e: Throwable): Boolean = e is MediaCodec.CodecException &&
     (e.isTransient || e.errorCode == MediaCodec.CodecException.ERROR_INSUFFICIENT_RESOURCE || e.errorCode == MediaCodec.CodecException.ERROR_RECLAIMED)
 
-internal class VideoDecoder(private val context: Context, private val uri: String) : Closeable {
+internal class VideoDecoder(private val context: Context, private val uri: String, share: Int = 1) : Closeable {
     private val extractor = openDemuxer(context, Uri.parse(openableUri(uri)), "video/")
     private var ffamp = MediaBackend.ffamp(context, Uri.parse(openableUri(uri)), "video/")
     private var soft: DesktopFrameInput? = null
@@ -175,7 +175,7 @@ internal class VideoDecoder(private val context: Context, private val uri: Strin
             extractor.seekTo(0, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
             val width = format.getInteger(MediaFormat.KEY_WIDTH)
             val height = format.getInteger(MediaFormat.KEY_HEIGHT)
-            behindCount = framesBehind(width, height)
+            behindCount = framesBehind(width, height, share)
             frames = decodedFrames(width, height, MAX_IMAGES + behindCount)
             format.setInteger(MediaFormat.KEY_ROTATION, 0)
             hdr = format.requestSdr()

@@ -1,0 +1,43 @@
+diff --git a/src/gpu/graphite/task/RenderPassTask.cpp b/src/gpu/graphite/task/RenderPassTask.cpp
+index 3d7eaf8..e957e4c 100644
+--- a/src/gpu/graphite/task/RenderPassTask.cpp
++++ b/src/gpu/graphite/task/RenderPassTask.cpp
+@@ -26,6 +26,7 @@
+ #include "src/gpu/graphite/TextureFormat.h"
+ #include "src/gpu/graphite/TextureProxy.h"
+ 
++#include <algorithm>
+ #include <tuple>
+ #include <utility>
+ 
+@@ -37,6 +38,12 @@ using AttachmentSizePolicy = Caps::AttachmentSizePolicy;
+ 
+ namespace {
+ 
++SkISize shared_attachment_size(SkISize size) {
++    size = GetApproxSize(size);
++    const int longer = std::max(size.width(), size.height());
++    return std::min(size.width(), size.height()) * 4 >= longer ? SkISize{longer, longer} : size;
++}
++
+ // Get the required MSAA size for the render pass.
+ // In some scenarios, the MSAA size can be smaller than the target texture. As long as it is big
+ // enough to contain the draws' bounds.
+@@ -57,7 +64,7 @@ std::pair<SkISize, SkIPoint> get_msaa_size_and_resolve_offset(const SkISize& tar
+             SkIPoint resolveOffset = smallEnoughBounds.topLeft();
+             return {GetApproxSize(smallEnoughBounds.size()), resolveOffset};
+         } else {
+-            return {GetApproxSize(targetSize), {0, 0}};
++            return {shared_attachment_size(targetSize), {0, 0}};
+         }
+     }
+ 
+@@ -251,7 +258,7 @@ Task::Status RenderPassTask::addCommands(Context* context,
+         // GetApproxSize is a no-op. When there is no MSAA, the kMSAARenderArea policy behaves the
+         // same as kExact.
+         if (caps->attachmentSizePolicy() == AttachmentSizePolicy::kApprox) {
+-            dimensions = GetApproxSize(dimensions);
++            dimensions = shared_attachment_size(dimensions);
+         }
+         depthStencilAttachment = resourceProvider->findOrCreateShareableTexture(
+                 dimensions, dsInfo, "DepthStencilAttachment");

@@ -638,7 +638,7 @@
     "max": 6
    },
    "SAMPLES": {
-    "neutral": 20
+    "ignore": true
    },
    "alpha": {
     "neutral": 1
@@ -4079,7 +4079,7 @@
     "max": 1
    },
    "quality": {
-    "neutral": 150
+    "ignore": true
    }
   },
   "set": {
@@ -5322,7 +5322,7 @@
     "neutral": 0
    },
    "quality": {
-    "neutral": 150
+    "ignore": true
    }
   },
   "set": {
@@ -6645,7 +6645,7 @@
     "neutral": 0
    },
    "quality": {
-    "neutral": 150
+    "ignore": true
    },
    "lightIntensity": {
     "neutral": 1
@@ -8821,7 +8821,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -9201,7 +9201,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -9361,7 +9361,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -9521,7 +9521,7 @@
     "neutral": 0
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "neutral": 1
@@ -9684,7 +9684,7 @@
     "neutral": 0
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -9833,7 +9833,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -10097,7 +10097,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 30
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -10257,7 +10257,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -10404,7 +10404,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -10560,7 +10560,7 @@
     "max": 1
    },
    "MAX_ITER": {
-    "neutral": 200
+    "ignore": true
    }
   },
   "set": {
@@ -10695,7 +10695,7 @@
     "neutral": 0
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    }
   },
   "set": {
@@ -10820,7 +10820,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -10973,7 +10973,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -11195,7 +11195,7 @@
     "neutral": 0
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    }
   },
   "set": {},
@@ -11315,7 +11315,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texStretch": {
     "to": "texMode",
@@ -11832,7 +11832,7 @@
     "to": "texMirror"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -13584,7 +13584,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -13712,7 +13712,7 @@
     "to": "texTwirl"
    },
    "MAX_ITER": {
-    "neutral": 60
+    "ignore": true
    },
    "texOffset": {
     "to": "texOffset",
@@ -14410,7 +14410,7 @@
     "max": 1
    },
    "MAX_ITER": {
-    "neutral": 200
+    "ignore": true
    }
   },
   "set": {
@@ -14681,7 +14681,7 @@
     "max": 1
    },
    "ITERATIONS": {
-    "neutral": "100"
+    "ignore": true
    },
    "RADIUS": {
     "neutral": "1"

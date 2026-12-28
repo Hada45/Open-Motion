@@ -63,6 +63,9 @@ struct AutoReleaseScope {
 #endif
 static size_t Ram() {
     static const size_t ram = [] {
+#if TARGET_OS_SIMULATOR
+        if (const char* mb = std::getenv("AM_RAM_MB")) return (size_t)std::atoll(mb) << 20;
+#endif
         const long pages = sysconf(_SC_PHYS_PAGES), page = sysconf(_SC_PAGE_SIZE);
         return pages > 0 && page > 0 ? (size_t)pages * (size_t)page : size_t(0);
     }();
@@ -184,13 +187,21 @@ struct Desktop {
 #else
             const size_t minCache = size_t(128) << 20;
 #endif
+#ifdef AM_IOS
+            const size_t most = std::clamp(Ram() / 24, size_t(96) << 20, size_t(512) << 20);
+#else
             const size_t most = LowRamMac() ? size_t(256) << 20 : size_t(512) << 20;
+#endif
             cacheLimit = std::clamp(gpu->budget ? gpu->budget / 4 : most, minCache, most);
             cacheRoof = std::max(cacheLimit, std::min(PictureRoom(gpu->budget), size_t(1) << 30));
             gpu->context()->setResourceCacheLimit(cacheLimit);
         }
         trails.layerBudget = size_t(LowRamMac() ? 64 : 128) << 20;
         trails.budget = size_t(LowRamMac() ? 192 : 384) << 20;
+#ifdef AM_IOS
+        trails.budget = std::clamp(Ram() / 32, size_t(96) << 20, trails.budget);
+        trails.layerBudget = trails.budget / 3;
+#endif
         if (gpu && gpu->budget) {
             trails.budget = std::min(trails.budget, gpu->budget / 4);
             trails.layerBudget = std::min(trails.layerBudget, trails.budget / 3);
@@ -351,6 +362,13 @@ static Desktop* ptr(jlong h) {
     return d;
 }
 GrDirectContext* DesktopContext(jlong h) { return ptr(h)->gpu ? ptr(h)->gpu->context() : nullptr; }
+bool DesktopPlaying(jlong h) { return reinterpret_cast<Desktop*>(h)->playing; }
+static void FreeGraphics(jlong h) {
+    GrDirectContext* context = DesktopContext(h);
+    if (!context) return;
+    context->flushAndSubmit(GrSyncCpu::kYes);
+    context->freeGpuResources();
+}
 std::string DesktopString(JNIEnv* env, jstring s) { return str(env, s); }
 void DesktopInstall(jlong h, const std::string& uri, sk_sp<SkImage> image) { ptr(h)->pictures[uri] = std::move(image); }
 void DesktopInstallLayer(jlong h, const std::string& uri, int64_t layer, sk_sp<SkImage> image) { ptr(h)->layerPictures[{uri, layer}] = std::move(image); }
@@ -359,29 +377,24 @@ void DesktopWorked(int64_t amount) { Worked.fetch_add(amount, std::memory_order_
 static void DrawCounted(SkCanvas* c, Desktop* d, double time, const am::LayerEffects& fx) {
     GrDirectContext* context = d->gpu ? d->gpu->context() : nullptr;
     int breaks = 0;
-    const auto relieve = [context] {
+    const std::function<void()> step = [context, &breaks] {
+        DesktopWorked(1);
+        if (!context || ++breaks % 4) return;
         const size_t used = Footprint();
         const bool tight = MemoryTight(used);
         am::SetMemoryTight(tight);
-        if (tight) {
+        if (tight || MemoryHeavy(used)) context->flushAndSubmit(GrSyncCpu::kYes);
+        else if (breaks % 24 == 0) context->flushAndSubmit(GrSyncCpu::kNo);
+    };
+    if (context) {
+        const size_t used = Footprint();
+        am::SetMemoryTight(MemoryTight(used));
+        if (MemoryCritical(used)) {
             context->flushAndSubmit(GrSyncCpu::kYes);
-            context->purgeUnlockedResources(MemoryCritical(used) ? GrPurgeResourceOptions::kAllResources : GrPurgeResourceOptions::kScratchResourcesOnly);
+            context->purgeUnlockedResources(GrPurgeResourceOptions::kAllResources);
         }
-        return std::make_pair(tight, used);
-    };
-    const std::function<void()> step = [context, &breaks, &relieve] {
-        DesktopWorked(1);
-        if (!context) return;
-        ++breaks;
-        const auto [tight, used] = relieve();
-        if (tight) return;
-        if (MemoryHeavy(used)) {
-            if (breaks % 4 == 0) context->flushAndSubmit(GrSyncCpu::kYes);
-        } else if (breaks % 24 == 0) {
-            context->flushAndSubmit(GrSyncCpu::kNo);
-        }
-    };
-    if (context) relieve();
+    }
+    am::SetBreakEvery(true);
     am::SetLayerBreak(&step);
     d->fitCache();
     am::DrawScene(c, d->scene, time, d->media(), &fx);
@@ -496,7 +509,7 @@ JNIEXPORT void JNICALL JNI(trim)(JNIEnv*, jobject, jlong h) {
     std::vector<uint8_t>().swap(d->frameBytes);
     d->runtime.forgetHeld(true);
     for (auto& [uri, shape] : d->masks) shape.kept.reset();
-    if (GrDirectContext* context = DesktopContext(h)) context->freeGpuResources();
+    FreeGraphics(h);
 }
 JNIEXPORT void JNICALL JNI(release)(JNIEnv* e, jobject o, jlong h) {
     Desktop* d = ptr(h);
@@ -813,6 +826,14 @@ static void DrawPreview(Desktop* d, SkSurface* surface, GrDirectContext* context
     am::SetFastShutterBlur(!d->accurateBlur);
     am::SetSweepBlur(d->gpu != nullptr);
     am::SetPreviewSettle(d->accurateBlur ? &settle : nullptr);
+    int breaks = 0;
+    const std::function<void()> ease = [context, &breaks] {
+        if (++breaks % 4) return;
+        const size_t used = Footprint();
+        if (MemoryTight(used)) context->flushAndSubmit(MemoryCritical(used) ? GrSyncCpu::kYes : GrSyncCpu::kNo);
+    };
+    am::SetBreakEvery(true);
+    am::SetLayerBreak(context && !d->accurateBlur ? &ease : nullptr);
     {
         SkAutoCanvasRestore keep(surface->getCanvas(), true);
         am::SetSpaceView(d->spaceView);
@@ -825,6 +846,7 @@ static void DrawPreview(Desktop* d, SkSurface* surface, GrDirectContext* context
         d->moving = false;
         am::SetSpaceView({});
     }
+    am::SetLayerBreak(nullptr);
     am::SetPreviewSettle(nullptr);
     am::SetFastShutterBlur(false);
     if (d->follows()) d->shown.drawn(shot, time);
@@ -1019,7 +1041,7 @@ JNIEXPORT jint JNICALL JNI(exportFlush)(JNIEnv* e, jobject, jlong h, jbyteArray 
     d->exportPending.reset();
     d->exportSurface.reset();
     d->exportFrames = 0;
-    if (GrDirectContext* context = DesktopContext(h)) context->freeGpuResources();
+    FreeGraphics(h);
     return !had || !out ? 0 : took ? 1 : -1;
 }
 JNIEXPORT jboolean JNICALL JNI(setPixels)(JNIEnv* e, jobject, jlong h, jstring uri, jint w, jint height, jintArray argb) {

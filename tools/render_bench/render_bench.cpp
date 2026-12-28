@@ -68,6 +68,15 @@ void SyntheticModel() {
     model->triangles = {0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,1,5, 0,5,4, 3,7,6, 3,6,2, 0,4,7, 0,7,3, 1,2,6, 1,6,5};
     model->slots.assign(12, -1);
     model->twoSided = true;
+    const auto real = [](const am::Model& plain, float metal, float rough) {
+        auto copy = std::make_shared<am::Model>(plain);
+        copy->parts.assign(copy->triangles.size() / 3, 0);
+        copy->surfaces.resize(1);
+        copy->surfaces[0].metal = metal;
+        copy->surfaces[0].rough = rough;
+        return copy;
+    };
+    am::SetModel("real:synthetic", real(*model, 0, 0.6f));
     am::SetModel("synthetic", std::move(model));
     auto sphere = std::make_shared<am::Model>();
     const int rings = 9, segments = 10;
@@ -85,6 +94,8 @@ void SyntheticModel() {
         if (r + 1 < rings) sphere->triangles.insert(sphere->triangles.end(), {a + 1, b + 1, b});
     }
     sphere->slots.assign(sphere->triangles.size() / 3, -1);
+    am::SetModel("real:sphere", real(*sphere, 0, 0.6f));
+    am::SetModel("real:metal", real(*sphere, 1, 0.2f));
     am::SetModel("sphere", std::move(sphere));
 }
 

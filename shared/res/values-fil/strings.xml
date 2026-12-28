@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">I-reorder</string>
     <string name="speed_freeze_frame">I-freeze ang frame</string>
     <string name="speed_keep_pitch">Panatilihin ang Pitch</string>
+    <string name="pitch_method_music">Musika</string>
+    <string name="pitch_method_voice">Boses</string>
     <string name="gpu_software_fallback">Nag-crash sa graphics driver ang huling pagbukas, kaya gumuguhit na ngayon ang AbsentMotion nang walang graphics card (mas mabagal). Maaaring maayos ito ng pag-update sa graphics driver.</string>
     <string name="gpu_lost_software">Dalawang beses huminto sa pagtugon ang graphics card sa loob ng isang minuto, kaya gumuguhit ang AbsentMotion nang wala nito hanggang sa susunod na pagbukas (mas mabagal). Maaaring maayos ito ng pag-update sa graphics driver.</string>
     <string name="speed_reverse">I-reverse</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">Point</string>
     <string name="light_intensity">Intensity</string>
     <string name="light_falloff">Falloff</string>
+    <string name="light_photo">Litrato</string>
+    <string name="light_photo_hint">Kinukuha ng mga 3D model ang ilaw at repleksiyon nila sa litrato. Pinakabagay ang 360° na litrato.</string>
+    <string name="light_shadows">Mga anino</string>
+    <string name="light_shadows_hint">Bumabagsak ang mga anino sa mga 3D model at sa mga layer na naka-3D.</string>
     <string name="three_d_layer">3D layer</string>
     <string name="tools_trim">I-trim</string>
     <string name="tools_trim_about">Pinuputol ang bidyo sa bahaging gusto mo.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">Harap</string>
     <string name="preview_3d_top">Taas</string>
     <string name="preview_3d_side">Gilid</string>
+    <string name="preview_3d_from_camera">Mula sa kamera</string>
+    <string name="preview_3d_snap">I-snap sa mga hakbang</string>
+    <string name="preview_3d_floor">Ilagay sa sahig</string>
     <string name="transform_own_axes">Igalaw sa sarili nitong axis</string>
     <string name="camera_look_at">Tumingin sa</string>
     <string name="camera_orbit">Umikot sa paligid nito</string>

@@ -63,7 +63,7 @@ Tabs at the top: **None**, **Color**, **Gradient**, **Media**.
 
 - **Color.** The colors of the chosen palette (the **Default** palette has fourteen), then your saved colors. The bar at the top shows the palette's name, which opens your [palettes](#color-palettes), and the color as #RRGGBB with its opacity; the **+** on it saves the current color. Three buttons: **Eyedropper** (touch the preview to sample a color), **Color sliders** and **Full color picker** (a color wheel or HSV and RGB sliders with a hex field).
 - **Gradient.** Pick linear, radial or sweep, then a start and an end color. Two handles on the preview move the gradient. A gradient has exactly two colors.
-- **Media.** Fills the shape or the letters of a text layer with a photo or video. Tapping it opens the picker. **Select media** swaps the picture or video for another one and keeps everything else about the layer (its timing, keyframes, effects and masks), also on photo and video clips. **Fill**, **Fit** and **Stretch** set how it fits the layer.
+- **Media.** Fills the shape or the letters of a text layer with a photo or video, or with an SVG file, which becomes a sharp picture with a transparent background. Tapping it opens the picker. **Select media** swaps the picture or video for another one and keeps everything else about the layer (its timing, keyframes, effects and masks), also on photo and video clips. **Fill**, **Fit** and **Stretch** set how it fits the layer.
 
 ![Fill & Color: the tabs (1), the color bar (2), the swatches (3) and Eyedropper, Color sliders and Full color picker (4).](img/lt-fill.webp)
 

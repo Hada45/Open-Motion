@@ -121,6 +121,10 @@ import app.absentmotion.media.modelFiles
 import app.absentmotion.media.modelFileName
 import app.absentmotion.media.parseModel
 import app.absentmotion.model.importSvg
+import app.absentmotion.model.Scene
+import kotlin.math.roundToInt
+import app.absentmotion.export.ExportSettings
+import app.absentmotion.platform.encodeRgba
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -215,6 +219,35 @@ private fun ObjectTiles(state: EditorState, reading: Boolean, pick: () -> Unit, 
 }
 
 private const val MaxSvgBytes = 16 shl 20
+private const val SvgPictureSide = 2048
+
+internal suspend fun EditorState.svgPicture(context: Context, uri: Uri): Uri? = try {
+    withContext(Dispatchers.IO) {
+        val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        } ?: uri.lastPathSegment.orEmpty()
+        if (context.contentResolver.getType(uri) != "image/svg+xml" && !name.endsWith(".svg", ignoreCase = true)) return@withContext null
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readAtMost(MaxSvgBytes + 1) }?.takeIf { it.size <= MaxSvgBytes } ?: return@withContext null
+        val text = String(bytes, Charsets.UTF_8)
+        fun canvas(width: Int, height: Int) = Scene.parse("""<scene width="$width" height="$height" fps="30" totalTime="1000" bgcolor="#00000000"/>""")
+        val aspect = importSvg(text, "", canvas(SvgPictureSide, SvgPictureSide), 0, 1000).aspect
+        val width = (SvgPictureSide * minOf(1f, aspect)).roundToInt().coerceAtLeast(1)
+        val height = (SvgPictureSide / maxOf(1f, aspect)).roundToInt().coerceAtLeast(1)
+        val host = canvas(width, height)
+        val layer = importSvg(text, "", host, 0, 1000, share = 1f).layer ?: return@withContext null
+        val drawn = host.add(layer)
+        val pixels = engine.exportSession(drawn) { still(0, width, height) } ?: return@withContext null
+        val folder = java.io.File(context.cacheDir, "svg-fill").apply { mkdirs() }
+        val file = java.io.File(folder, name.substringAfterLast('/').substringBeforeLast('.') + ".png")
+        file.outputStream().use { encodeRgba(pixels, width, height, ExportSettings(minOf(width, height), drawn.fps), null, it) }
+        Uri.fromFile(file)
+    }
+} catch (e: kotlinx.coroutines.CancellationException) {
+    throw e
+} catch (e: Exception) {
+    Log.w("AMSvg", "cannot rasterize $uri", e)
+    null
+}
 
 internal suspend fun EditorState.importSvgFile(context: Context, uri: Uri) {
     val host = scene

@@ -76,6 +76,8 @@ Select the light and tap **Light options**:
 - **Ambient** lights every side the same. **Directional** (the default) shines from one direction, like the sun. **Point** shines out from where the light is, like a bulb, and gets weaker farther away.
 - **Color**, and **Intensity** from 0 to 4 (default 1).
 - **Falloff** (Point only, 0 to 100, default 1) is how fast the light gets weaker with distance.
+- **Photo** lights 3D models with the colors of a photo, and shiny materials reflect it. A 360° photo fits best.
+- **Shadows** (Directional and Point) lets 3D models, 3D shapes, text, cut-outs and tilted layers throw a shadow on 3D models and on layers that are in 3D. It is off until you turn it on. **Strength** sets how dark the shadow is, **Softness** how soft its edge is.
 
 All of them can be animated with keyframes. A new light starts in the middle, in front of the scene, and shines at it. Use **Transform** to move a Point light (Z included) and to turn a Directional light with **Rotate** and its **3D rotation**.
 

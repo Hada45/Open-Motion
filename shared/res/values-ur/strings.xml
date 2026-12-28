@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">ری آرڈر</string>
     <string name="speed_freeze_frame">فریز فریم</string>
     <string name="speed_keep_pitch">پچ برقرار رکھیں</string>
+    <string name="pitch_method_music">موسیقی</string>
+    <string name="pitch_method_voice">آواز</string>
     <string name="gpu_software_fallback">پچھلی بار شروع کرتے وقت گرافکس ڈرائیور کریش ہو گیا، اس لیے AbsentMotion اب گرافکس کارڈ کے بغیر ڈرا کرتا ہے (سست)۔ گرافکس ڈرائیور اپ ڈیٹ کرنے سے یہ ٹھیک ہو سکتا ہے۔</string>
     <string name="gpu_lost_software">ایک منٹ میں دو بار گرافکس کارڈ جواب دینا بند کر گیا، اس لیے AbsentMotion اگلی بار شروع ہونے تک اس کے بغیر ڈرا کرتا ہے (سست)۔ گرافکس ڈرائیور اپ ڈیٹ کرنے سے یہ ٹھیک ہو سکتا ہے۔</string>
     <string name="speed_reverse">ریورس</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">پوائنٹ</string>
     <string name="light_intensity">شدت</string>
     <string name="light_falloff">فال آف</string>
+    <string name="light_photo">فوٹو</string>
+    <string name="light_photo_hint">‏3D ماڈلز اپنی روشنی اور عکس فوٹو سے لیتے ہیں۔ ‏360° فوٹو سب سے بہتر رہتی ہے۔</string>
+    <string name="light_shadows">شیڈوز</string>
+    <string name="light_shadows_hint">شیڈوز 3D ماڈلز اور 3D لیئرز پر پڑتے ہیں۔</string>
     <string name="three_d_layer">‏3D لیئر</string>
     <string name="tools_trim">ٹرم</string>
     <string name="tools_trim_about">ویڈیو کو آپ کے مطلوبہ حصے تک کاٹتا ہے۔</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">سامنے</string>
     <string name="preview_3d_top">اوپر</string>
     <string name="preview_3d_side">سائیڈ</string>
+    <string name="preview_3d_from_camera">کیمرہ سے</string>
+    <string name="preview_3d_snap">قدموں پر اسنیپ</string>
+    <string name="preview_3d_floor">فرش پر رکھیں</string>
     <string name="transform_own_axes">اپنے محوروں پر حرکت</string>
     <string name="camera_look_at">اس کو دیکھیں</string>
     <string name="camera_orbit">اس کے گرد گھومیں</string>

@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Tune Tail"
+    },
+    "pivot": {
+     "label": "Magsimula sa Pivot"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Naglalagay ng mga kopya ng layer na magkakatabi, magkakapatong at magkakasunod sa 3D. Nakikita ng kamera ang bawat kopya mula sa sarili nitong gilid.",
+   "name": "3D na Kopya",
+   "params": {
+    "countX": {
+     "label": "Mga Kopya X"
+    },
+    "countY": {
+     "label": "Mga Kopya Y"
+    },
+    "countZ": {
+     "label": "Mga Kopya Z"
+    },
+    "distanceX": {
+     "label": "Distansya X"
+    },
+    "distanceY": {
+     "label": "Distansya Y"
+    },
+    "distanceZ": {
+     "label": "Distansya Z"
+    },
+    "turnX": {
+     "label": "Ikot X"
+    },
+    "turnY": {
+     "label": "Ikot Y"
+    },
+    "turnZ": {
+     "label": "Ikot Z"
+    },
+    "mirrorX": {
+     "label": "Mirror X"
+    },
+    "mirrorY": {
+     "label": "Mirror Y"
+    },
+    "mirrorZ": {
+     "label": "Mirror Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Binabago ang bawat numero sa isang text layer: pinaparami at dinadagdagan ito, kaya kapag nag-keyframe ka ng Multiply mula 0% hanggang 100%, nagbibilang ito hanggang sa numerong tinype mo. Mananatili ang mga salita sa paligid ng mga numero.",
    "name": "Pagbilang Pataas/Pababa",
@@ -2348,6 +2393,9 @@
       "Klasiko",
       "Karaniwan"
      ]
+    },
+    "rounded": {
+     "label": "Bilugang gilid"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Isang box na puwedeng buksan, butasan o iusog palabas ang mga gilid: tinatakpan ng layer ang labas at kinukuha ng loob ang interior color.",
+   "description": "Isang hollow na box na may layer sa bawat gilid, loob at labas. Itago ang mga gilid, butasan ang mga ito o iusog palabas.",
    "name": "Hollow na kahon",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Karaniwan"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Bukas na Box"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Kulay ng Fade"
+    },
+    "rounded": {
+     "label": "Bilugang gilid"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientation γ"
+    },
+    "rounded": {
+     "label": "Bilugang gilid"
     }
    }
   },

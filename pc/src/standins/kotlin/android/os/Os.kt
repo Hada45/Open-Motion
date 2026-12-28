@@ -38,35 +38,23 @@ class Looper private constructor(val main: Boolean, internal val worker: java.ut
 
 open class Handler(private val looper: Looper = Looper.getMainLooper()) {
     private val timer by lazy { looper.worker ?: if (looper.main) mainTimer else java.util.concurrent.Executors.newSingleThreadScheduledExecutor { Thread(it, "handler").apply { isDaemon = true } } }
-    private val pending = java.util.concurrent.ConcurrentHashMap<Runnable, MutableList<java.util.concurrent.Future<*>>>()
+    private val pending = HashMap<Runnable, MutableList<java.util.concurrent.Future<*>>>()
     private fun run(r: Runnable) { if (looper.main) javax.swing.SwingUtilities.invokeLater(r) else r.run() }
     fun post(r: Runnable): Boolean = postDelayed(r, 0)
-    fun postDelayed(r: Runnable, delay: Long): Boolean {
-        val list = pending.getOrPut(r) { java.util.Collections.synchronizedList(mutableListOf()) }
-        val ref = java.util.concurrent.atomic.AtomicReference<java.util.concurrent.Future<*>>()
-        val done = java.util.concurrent.atomic.AtomicBoolean(false)
-        val f = try {
-            timer.schedule({
-                try {
-                    run(r)
-                } finally {
-                    done.set(true)
-                    val empty = synchronized(list) { ref.get()?.let { list.remove(it) }; list.isEmpty() }
-                    if (empty) pending.remove(r, list)
-                }
-            }, delay.coerceAtLeast(0), java.util.concurrent.TimeUnit.MILLISECONDS)
-        } catch (_: java.util.concurrent.RejectedExecutionException) {
-            if (synchronized(list) { list.isEmpty() }) pending.remove(r, list)
-            return false
+    fun postDelayed(r: Runnable, delay: Long): Boolean = synchronized(pending) {
+        var own: java.util.concurrent.Future<*>? = null
+        val work = Runnable {
+            try {
+                run(r)
+            } finally {
+                synchronized(pending) { pending[r]?.let { if (it.remove(own) && it.isEmpty()) pending.remove(r) } }
+            }
         }
-        synchronized(list) {
-            ref.set(f)
-            if (!done.get()) list.add(f)
-        }
-        return true
+        own = try { timer.schedule(work, delay.coerceAtLeast(0), java.util.concurrent.TimeUnit.MILLISECONDS) } catch (_: java.util.concurrent.RejectedExecutionException) { return false }
+        pending.getOrPut(r) { ArrayList() }.add(own)
     }
-    fun removeCallbacks(r: Runnable) { pending.remove(r)?.forEach { it.cancel(false) } }
-    fun removeCallbacksAndMessages(token: Any?) { pending.values.forEach { l -> l.forEach { it.cancel(false) } }; pending.clear() }
+    fun removeCallbacks(r: Runnable) { synchronized(pending) { pending.remove(r) }?.forEach { it.cancel(false) } }
+    fun removeCallbacksAndMessages(token: Any?) { synchronized(pending) { pending.values.flatten().also { pending.clear() } }.forEach { it.cancel(false) } }
     fun getLooper() = looper
 
     private companion object {

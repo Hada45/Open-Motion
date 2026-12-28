@@ -121,8 +121,9 @@ if [ "$mode" = quick ]; then
 else
     printf '\n== Android: compile (foss, compat and compat32), unit tests, lint\n'
     tasks=":app:compileFossDebugKotlin :app:compileCompatDebugKotlin :app:compileCompat32DebugKotlin :app:testFossDebugUnitTest :app:testCompatDebugUnitTest"
-    [ -f android/lint-baseline.xml ] && tasks="$tasks :app:lintFossDebug :app:lintCompatDebug"
-    ./gradlew $tasks -q >"$status/gradle.log" 2>&1 || { excerpt '^e: |FAILED|Test.*>|Error:|error:' "$status/gradle.log"; fail "Android compile, unit tests or lint (full output: $dir/gradle.log)"; }
+    lints=""
+    [ -f android/lint-baseline.xml ] && lints=":app:lintFossDebug :app:lintCompatDebug"
+    ( ./gradlew $tasks -q && for lint in $lints; do ./gradlew --stop >/dev/null; ./gradlew $lint -q || exit 1; done ) >"$status/gradle.log" 2>&1 || { excerpt '^e: |FAILED|Test.*>|Error:|error:' "$status/gradle.log"; fail "Android compile, unit tests or lint (full output: $dir/gradle.log)"; }
     unlock
     printf '\n== Native libraries: lowest Android version they need, 16 KB page alignment\n'
     if native_libs fossRelease mergeFossReleaseNativeLibs; then

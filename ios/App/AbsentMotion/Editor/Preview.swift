@@ -182,7 +182,7 @@ struct Preview: View {
             if state.eyedropper != nil { Drawing(pointer: host.pickerPointer) { [host] in host.drawPicker(scope: $0) }.accessibilityHidden(true) }
         }
         .overlay(alignment: .topLeading) {
-            if state.drawing == nil { if state.spaceView != nil { SpaceHud(state: state) } else { ZoomHud(state: state) } }
+            if state.drawing == nil { if state.spaceView != nil { VStack(alignment: .leading, spacing: 0) { SpaceHud(state: state); SpaceTools(state: state) } } else { ZoomHud(state: state) } }
         }
         .overlay(alignment: .top) { if state.drawing == nil && !typing { PreviewNotes(host: host) } }
         .overlay(alignment: .topTrailing) { if state.drawing == nil && !typing && host.cachedPlaying { CachedBadge() } }
@@ -215,28 +215,63 @@ private struct SwipeHint: View {
     }
 }
 
+private struct SpaceBar<Tools: View>: View {
+    @ViewBuilder let tools: () -> Tools
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            row
+            ScrollView(.horizontal, showsIndicators: false) { row }
+        }
+        .fixedSize(horizontal: false, vertical: true).darkGlass(Capsule())
+    }
+
+    private var row: some View { HStack(spacing: 0, content: tools).padding(.horizontal, 6) }
+}
+
 private struct SpaceHud: View {
     let state: EditorState
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 0) {
-                view(R.preview_3d_front, SpaceView.of(0, 0))
-                view(R.preview_3d_top, SpaceView.of(0, 84, 1.85))
-                view(R.preview_3d_side, SpaceView.of(90, 0))
-                view(R.crop_reset, SpaceView.of())
-                BarButton(ChromeIcons.shared.Close, tr(R.action_close), width: 36, height: 36, size: CGSize(width: 18, height: 18), tint: .white) { state.toggleSpaceView() }
-            }
-            .padding(.horizontal, 6)
+        SpaceBar {
+            view(R.preview_3d_front, SpaceView.of(0, 0))
+            view(R.preview_3d_top, SpaceView.of(0, 84, 1.85))
+            view(R.preview_3d_side, SpaceView.of(90, 0))
+            view(R.crop_reset, SpaceView.of())
+            BarButton(ChromeIcons.shared.Close, tr(R.action_close), width: 36, height: 36, size: CGSize(width: 18, height: 18), tint: .white) { state.toggleSpaceView() }
         }
-        .fixedSize(horizontal: false, vertical: true).scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .darkGlass(Capsule()).padding(8)
+        .padding(8)
     }
 
     private func view(_ name: Int32, _ to: SpaceView) -> some View {
         Press(tr(name), action: { state.turnSpace { _ in to } }) {
             label(tr(name), 12, state.spaceView == to ? Am.Accent : .white).lineLimit(1).padding(.horizontal, 8).frame(height: 36)
         }
+    }
+}
+
+private struct SpaceTools: View {
+    let state: EditorState
+
+    var body: some View {
+        SpaceBar {
+            tool(PanelIcons.shared.TabMove, R.a11y_tab_move, .move)
+            tool(PanelIcons.shared.TabRotate, R.a11y_tab_rotate, .turn)
+            tool(PanelIcons.shared.TabSize, R.panel_size, .size)
+            button(PanelIcons.shared.Magnet, R.preview_3d_snap, on: state.settings.spaceSnap) { state.settings.spaceSnap.toggle() }
+            button(PanelIcons.shared.Floor, R.preview_3d_floor, enabled: state.standsInSpace) { Task { try? await state.placeOnFloor() } }
+            button(PanelIcons.shared.Camera, R.preview_3d_from_camera, enabled: state.hasSpaceCamera) { state.seeFromCamera() }
+            label(state.spaceDragText ?? "", 12, .white).lineLimit(1).frame(width: 64)
+        }
+        .padding(.horizontal, 8)
+    }
+
+    private func tool(_ icon: ImageVector, _ name: Int32, _ tool: SpaceTool) -> some View {
+        button(icon, name, on: state.spaceTool == tool) { state.spaceTool = tool }
+    }
+
+    private func button(_ icon: ImageVector, _ name: Int32, on: Bool = false, enabled: Bool = true, _ action: @escaping () -> Void) -> some View {
+        BarButton(icon, tr(name), width: 36, height: 36, enabled: enabled, size: CGSize(width: 18, height: 18), tint: on ? Am.Accent : .white, action: action)
     }
 }
 

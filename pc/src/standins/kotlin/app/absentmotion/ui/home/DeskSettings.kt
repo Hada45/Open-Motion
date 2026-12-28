@@ -106,7 +106,7 @@ private fun deskIcon(name: String, path: String): ImageVector = ImageVector.Buil
 }.build()
 
 @Composable
-internal fun DeskSettings(settings: AppSettings, initial: SettingsPage, onClose: () -> Unit, onRestored: () -> Unit, help: String = "index.html") {
+internal fun DeskSettings(settings: AppSettings, initial: SettingsPage, onClose: () -> Unit, onRestored: () -> Unit, help: String = "index.html", onGraphicsCard: (Boolean) -> Unit = {}) {
     var page by remember { mutableStateOf(initial) }
     val links = LocalUriHandler.current
     DeskModal(onClose) {
@@ -159,10 +159,12 @@ internal fun DeskSettings(settings: AppSettings, initial: SettingsPage, onClose:
                                     }
                                     SettingsPage.Playback -> {
                                         PlaybackSettings(settings)
-                                        var gpu by remember { mutableStateOf(!app.absentmotion.engine.GpuGuard.noGpu && runCatching { java.io.File(android.content.Desk.dataDir, "gpu-software").readText().trim() != app.absentmotion.desk.DeskInfo.version }.getOrDefault(true)) }
                                         Divider(10.dp)
-                                        SwitchRow(stringResource(R.string.desk_use_gpu), gpu, enabled = true) { gpu = it; app.absentmotion.engine.GpuGuard.allow(it) }
-                                        Text(stringResource(R.string.desk_system_title_bar_note), Modifier.padding(start = 15.dp, end = 15.dp, bottom = 8.dp), color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp)
+                                        SwitchRow(stringResource(R.string.desk_use_gpu), !app.absentmotion.engine.GpuGuard.noGpu, enabled = true, onChange = onGraphicsCard)
+                                        Text(
+                                            if (app.absentmotion.engine.GpuGuard.noGpu) stringResource(R.string.desk_gpu_software) else app.absentmotion.library.CrashLogs.gpu,
+                                            Modifier.padding(start = 15.dp, end = 15.dp, bottom = 8.dp), color = Am.HomeMid, fontSize = 12.sp, lineHeight = 16.sp, minLines = 2,
+                                        )
                                         DeskMcpRow()
                                     }
                                     SettingsPage.Projects -> ProjectsSettings(settings) {}

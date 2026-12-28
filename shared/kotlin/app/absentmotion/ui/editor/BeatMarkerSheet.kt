@@ -330,6 +330,7 @@ internal fun beatAudioKey(layer: Layer): Any = listOf(
     layer.node["loop"],
     layer.node["loopIn"],
     layer.node["keepPitch"],
+    layer.node["pitchMethod"],
     layer.node.children.filter { it.name == "speedMap" || it.name == AUDIO_FX_TAG || it.name == "ai" },
 )
 

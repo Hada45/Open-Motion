@@ -1432,7 +1432,7 @@
     <string name="loop_live">లైవ్</string>
     <string name="loop_live_off">ఆఫ్</string>
     <string name="menu_remove_all_bookmarks">అన్ని బుక్‌మార్క్‌లు తీసేయి</string>
-    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
+    <string name="menu_extend_end_to_playhead">చివరను ప్లేహెడ్ వరకు పొడిగించు</string>
     <string name="menu_no_new_beats">కొత్త బీట్‌లు లేవు</string>
     <string name="menu_beats_not_found">బీట్‌లు దొరకలేదు</string>
     <plurals name="menu_beats_marked">
@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">క్రమం మార్చు</string>
     <string name="speed_freeze_frame">ఫ్రీజ్ ఫ్రేమ్</string>
     <string name="speed_keep_pitch">పిచ్ ఉంచు</string>
+    <string name="pitch_method_music">సంగీతం</string>
+    <string name="pitch_method_voice">వాయిస్</string>
     <string name="gpu_software_fallback">పోయినసారి మొదలైనప్పుడు గ్రాఫిక్స్ డ్రైవర్‌లో క్రాష్ అయింది, అందుకే AbsentMotion ఇప్పుడు గ్రాఫిక్స్ కార్డ్ లేకుండా గీస్తుంది (నెమ్మది). గ్రాఫిక్స్ డ్రైవర్ అప్‌డేట్ చేస్తే సరికావచ్చు.</string>
     <string name="gpu_lost_software">గ్రాఫిక్స్ కార్డ్ ఒక నిమిషంలో రెండుసార్లు స్పందించడం ఆపింది, అందుకే తర్వాతిసారి మొదలయ్యే వరకు AbsentMotion అది లేకుండా గీస్తుంది (నెమ్మది). గ్రాఫిక్స్ డ్రైవర్ అప్‌డేట్ చేస్తే సరికావచ్చు.</string>
     <string name="speed_reverse">రివర్స్</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">పాయింట్</string>
     <string name="light_intensity">తీవ్రత</string>
     <string name="light_falloff">ఫాల్ఆఫ్</string>
+    <string name="light_photo">ఫోటో</string>
+    <string name="light_photo_hint">3D మోడల్‌లు కాంతిని, ప్రతిబింబాలను ఫోటో నుంచి తీసుకుంటాయి. 360° ఫోటో బాగా సరిపోతుంది.</string>
+    <string name="light_shadows">షాడోలు</string>
+    <string name="light_shadows_hint">షాడోలు 3D మోడల్‌లపైనా, 3Dలో ఉన్న లేయర్‌లపైనా పడతాయి.</string>
     <string name="three_d_layer">3D లేయర్</string>
     <string name="tools_trim">ట్రిమ్</string>
     <string name="tools_trim_about">వీడియోను మీకు కావలసిన భాగానికి కట్ చేస్తుంది.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">ముందు</string>
     <string name="preview_3d_top">పైన</string>
     <string name="preview_3d_side">పక్క</string>
+    <string name="preview_3d_from_camera">కెమెరా నుంచి</string>
+    <string name="preview_3d_snap">దశలకు స్నాప్</string>
+    <string name="preview_3d_floor">నేలపై పెట్టు</string>
     <string name="transform_own_axes">సొంత అక్షాలపై జరుపు</string>
     <string name="camera_look_at">వైపు చూడు</string>
     <string name="camera_orbit">చుట్టూ తిరుగు</string>

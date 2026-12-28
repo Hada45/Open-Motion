@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Staart afstemmen"
+    },
+    "pivot": {
+     "label": "Beginnen bij draaipunt"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Zet kopieën van de laag in 3D naast elkaar, boven elkaar en achter elkaar. Een camera ziet elke kopie van haar eigen kant.",
+   "name": "3D-kopieën",
+   "params": {
+    "countX": {
+     "label": "Kopieën X"
+    },
+    "countY": {
+     "label": "Kopieën Y"
+    },
+    "countZ": {
+     "label": "Kopieën Z"
+    },
+    "distanceX": {
+     "label": "Afstand X"
+    },
+    "distanceY": {
+     "label": "Afstand Y"
+    },
+    "distanceZ": {
+     "label": "Afstand Z"
+    },
+    "turnX": {
+     "label": "Draaiing X"
+    },
+    "turnY": {
+     "label": "Draaiing Y"
+    },
+    "turnZ": {
+     "label": "Draaiing Z"
+    },
+    "mirrorX": {
+     "label": "Spiegelen X"
+    },
+    "mirrorY": {
+     "label": "Spiegelen Y"
+    },
+    "mirrorZ": {
+     "label": "Spiegelen Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Wijzigt elk getal in een tekstlaag: vermenigvuldigt het en telt er iets bij op, dus met keyframes op Vermenigvuldigen van 0% tot 100% tel je op tot het getal dat je hebt getypt. Woorden rond de getallen blijven zoals ze zijn.",
    "name": "Op-/aftellen",
@@ -2348,6 +2393,9 @@
       "Klassiek",
       "Standaard"
      ]
+    },
+    "rounded": {
+     "label": "Afgeronde randen"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Een doos waarvan je de zijden kunt openen, van gaten voorzien of naar buiten schuiven: de laag bedekt de buitenkant en de binnenkant krijgt de binnenkleur.",
+   "description": "Een holle doos met de laag op elke zijde, binnen en buiten. Verberg zijden, maak er gaten in of schuif ze naar buiten.",
    "name": "Holle doos",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standaard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Open doos"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Vervagingskleur"
+    },
+    "rounded": {
+     "label": "Afgeronde randen"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Oriëntatie γ"
+    },
+    "rounded": {
+     "label": "Afgeronde randen"
     }
    }
   },

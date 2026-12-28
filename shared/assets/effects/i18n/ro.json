@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Reglaj sfârșit"
+    },
+    "pivot": {
+     "label": "Începe la pivot"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Așază copii ale stratului în 3D una lângă alta, una peste alta și una în spatele alteia. O cameră vede fiecare copie din propria ei parte.",
+   "name": "Copii 3D",
+   "params": {
+    "countX": {
+     "label": "Copii X"
+    },
+    "countY": {
+     "label": "Copii Y"
+    },
+    "countZ": {
+     "label": "Copii Z"
+    },
+    "distanceX": {
+     "label": "Distanță X"
+    },
+    "distanceY": {
+     "label": "Distanță Y"
+    },
+    "distanceZ": {
+     "label": "Distanță Z"
+    },
+    "turnX": {
+     "label": "Rotire X"
+    },
+    "turnY": {
+     "label": "Rotire Y"
+    },
+    "turnZ": {
+     "label": "Rotire Z"
+    },
+    "mirrorX": {
+     "label": "Oglindire X"
+    },
+    "mirrorY": {
+     "label": "Oglindire Y"
+    },
+    "mirrorZ": {
+     "label": "Oglindire Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Schimbă fiecare număr dintr-un strat de text: îl înmulțește și adaugă la el, așa că dacă animezi Înmulțire de la 0% la 100% numără până la numărul tastat. Cuvintele din jurul numerelor rămân cum sunt.",
    "name": "Numărare sus/jos",
@@ -2348,6 +2393,9 @@
       "Clasic",
       "Standard"
      ]
+    },
+    "rounded": {
+     "label": "Margini rotunjite"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "O cutie cu fețe pe care le poți deschide, găuri sau muta în afară: stratul acoperă exteriorul, iar interiorul ia culoarea interioară.",
+   "description": "O cutie goală cu stratul pe fiecare față, în interior și în exterior. Ascunde fețe, fă găuri în ele sau mută-le în afară.",
    "name": "Cutie goală",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Cutie deschisă"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Culoare estompare"
+    },
+    "rounded": {
+     "label": "Margini rotunjite"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientare γ"
+    },
+    "rounded": {
+     "label": "Margini rotunjite"
     }
    }
   },

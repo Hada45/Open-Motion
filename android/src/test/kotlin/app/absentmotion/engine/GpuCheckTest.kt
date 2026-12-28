@@ -67,6 +67,12 @@ class GpuCheckTest {
         assertEquals(GpuCheck.Judged(true, null), GpuCheck.judge("41:gl", ApplicationExitInfo.REASON_CRASH_NATIVE, "gl"))
     }
 
+    @Test fun oneCrashDoesNotSendAPhoneToAVulkanDriverThatDrawsWrong() {
+        assertEquals(GpuCheck.Judged(null, "gl"), GpuCheck.judge("41:gl", ApplicationExitInfo.REASON_CRASH_NATIVE, null) { true })
+        assertEquals(GpuCheck.Judged(true, null), GpuCheck.judge("42:gl", ApplicationExitInfo.REASON_CRASH_NATIVE, "gl") { true })
+        assertEquals(GpuCheck.Judged(false, null), GpuCheck.judge("41:vk", ApplicationExitInfo.REASON_CRASH_NATIVE, null) { true })
+    }
+
     @Test fun otherKnownDeathsAreNotBlamed() {
         listOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_OTHER, ApplicationExitInfo.REASON_USER_REQUESTED,
             ApplicationExitInfo.REASON_PACKAGE_UPDATED, ApplicationExitInfo.REASON_LOW_MEMORY, ApplicationExitInfo.REASON_SIGNALED).forEach {

@@ -79,7 +79,7 @@ fun SceneSurface(engine: app.absentmotion.engine.EngineThread, divisor: Int, siz
                 engine.attach(this)
                 holder.addCallback(object : android.view.SurfaceHolder.Callback {
                     override fun surfaceCreated(holder: android.view.SurfaceHolder) {}
-                    override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) = engine.attach(this@apply, holder.surface, width)
+                    override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) = engine.attach(this@apply, holder.surface)
                     override fun surfaceDestroyed(holder: android.view.SurfaceHolder) = engine.detach(holder.surface)
                 })
             }

@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">تغییر ترتیب</string>
     <string name="speed_freeze_frame">فریز فریم</string>
     <string name="speed_keep_pitch">حفظ زیر و بمی</string>
+    <string name="pitch_method_music">موسیقی</string>
+    <string name="pitch_method_voice">صدای انسان</string>
     <string name="gpu_software_fallback">اجرای قبلی در درایور گرافیک از کار افتاد، برای همین AbsentMotion اکنون بدون کارت گرافیک ترسیم می‌کند (کندتر). به‌روزرسانی درایور گرافیک ممکن است مشکل را حل کند.</string>
     <string name="gpu_lost_software">کارت گرافیک دو بار در یک دقیقه پاسخ نداد، پس AbsentMotion تا شروع بعدی بدون آن ترسیم می‌کند (کندتر). به‌روزرسانی درایور گرافیک ممکن است این مشکل را حل کند.</string>
     <string name="speed_reverse">معکوس</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">نقطه‌ای</string>
     <string name="light_intensity">شدت</string>
     <string name="light_falloff">میرایی</string>
+    <string name="light_photo">عکس</string>
+    <string name="light_photo_hint">مدل‌های سه‌بعدی نور و بازتاب‌ها را از عکس می‌گیرند. عکس ۳۶۰ درجه بهترین گزینه است.</string>
+    <string name="light_shadows">سایه‌ها</string>
+    <string name="light_shadows_hint">سایه‌ها روی مدل‌های سه‌بعدی و لایه‌های سه‌بعدی می‌افتند.</string>
     <string name="three_d_layer">لایه سه‌بعدی</string>
     <string name="tools_trim">برش</string>
     <string name="tools_trim_about">ویدیو را به بخشی که می‌خواهید برش می‌دهد.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">جلو</string>
     <string name="preview_3d_top">بالا</string>
     <string name="preview_3d_side">پهلو</string>
+    <string name="preview_3d_from_camera">از دید دوربین</string>
+    <string name="preview_3d_snap">چسبیدن به گام‌ها</string>
+    <string name="preview_3d_floor">قرار دادن روی کف</string>
     <string name="transform_own_axes">حرکت در راستای محورهای خودش</string>
     <string name="camera_look_at">نگاه به</string>
     <string name="camera_orbit">گردش دور آن</string>

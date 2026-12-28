@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">পুনরায় সাজান</string>
     <string name="speed_freeze_frame">ফ্রিজ ফ্রেম</string>
     <string name="speed_keep_pitch">পিচ ঠিক রাখুন</string>
+    <string name="pitch_method_music">মিউজিক</string>
+    <string name="pitch_method_voice">ভয়েস</string>
     <string name="gpu_software_fallback">শেষবার চালু করার সময় গ্রাফিক্স ড্রাইভারে ক্র্যাশ হয়েছে, তাই AbsentMotion এখন গ্রাফিক্স কার্ড ছাড়া আঁকছে (ধীর)। গ্রাফিক্স ড্রাইভার আপডেট করলে ঠিক হতে পারে।</string>
     <string name="gpu_lost_software">এক মিনিটে দুইবার গ্রাফিক্স কার্ড সাড়া দেওয়া বন্ধ করেছে, তাই পরের বার চালু হওয়া পর্যন্ত AbsentMotion গ্রাফিক্স কার্ড ছাড়া আঁকছে (ধীর)। গ্রাফিক্স ড্রাইভার আপডেট করলে এটি ঠিক হতে পারে।</string>
     <string name="speed_reverse">রিভার্স</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">পয়েন্ট</string>
     <string name="light_intensity">তীব্রতা</string>
     <string name="light_falloff">ফলঅফ</string>
+    <string name="light_photo">ফটো</string>
+    <string name="light_photo_hint">3D মডেলগুলো আলো ও প্রতিফলন ফটো থেকে নেয়। 360° ফটো সবচেয়ে ভালো মানায়।</string>
+    <string name="light_shadows">শ্যাডো</string>
+    <string name="light_shadows_hint">শ্যাডো পড়ে 3D মডেল আর 3D-তে থাকা লেয়ারের ওপর।</string>
     <string name="three_d_layer">3D লেয়ার</string>
     <string name="tools_trim">ট্রিম</string>
     <string name="tools_trim_about">ভিডিওর পছন্দের অংশটুকু কেটে নেয়।</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">সামনে</string>
     <string name="preview_3d_top">উপর</string>
     <string name="preview_3d_side">পাশ</string>
+    <string name="preview_3d_from_camera">ক্যামেরা থেকে</string>
+    <string name="preview_3d_snap">ধাপে স্ন্যাপ</string>
+    <string name="preview_3d_floor">মেঝেতে বসান</string>
     <string name="transform_own_axes">নিজের অক্ষ বরাবর সরান</string>
     <string name="camera_look_at">তাকাবে</string>
     <string name="camera_orbit">চারপাশে ঘুরুন</string>

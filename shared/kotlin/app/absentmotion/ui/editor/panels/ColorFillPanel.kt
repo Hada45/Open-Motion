@@ -3,6 +3,7 @@ package app.absentmotion.ui.editor.panels
 import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.editor.unsupportedPick
+import app.absentmotion.ui.editor.svgPicture
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.rememberMediaPicker
 import androidx.compose.foundation.Canvas
@@ -154,9 +155,10 @@ internal fun EditorState.fillFromPick(context: android.content.Context, uri: and
     val persisted = settings.keepMediaCopies || runCatching { context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION) }.isSuccess
     val group = groupPath
     scope.launch {
-        val media = mediaDeclaration(context, uri)?.takeIf { !it.type.startsWith("video/") || it.duration > 0 }
+        val picture = svgPicture(context, uri)
+        val media = mediaDeclaration(context, picture ?: uri)?.takeIf { !it.type.startsWith("video/") || it.duration > 0 }
         if (media == null) unsupportedPick(context, uri) else {
-            val kept = keepCopy(context, media, always = !persisted)
+            val kept = keepCopy(context, media, always = picture != null || !persisted)
             if (groupPath == group && !app.absentmotion.editor.inCache(context, kept.uri) && (persisted || store.inMediaFolder(kept.uri))) fillWithMedia(id, kept)
         }
     }

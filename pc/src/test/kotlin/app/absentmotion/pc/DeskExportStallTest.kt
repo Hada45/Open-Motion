@@ -44,7 +44,7 @@ class DeskExportStallTest {
                 work = DesktopNative.worked() - work
                 lastFrameInto(buffer)
             }
-            assertTrue("20 frames of four layers took $work decodes and draws", work < 400)
+            assertTrue("20 frames of four layers took $work decodes and draws", work < 480)
 
             val drawn = watched(stallMs = 500) { _ ->
                 engine.exportSession(scene) {

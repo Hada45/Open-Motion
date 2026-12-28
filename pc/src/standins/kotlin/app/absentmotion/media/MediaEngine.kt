@@ -46,7 +46,7 @@ interface MediaEngine {
     fun playback(file: File, fromMs: Long, rate: Int): MediaStream
     fun yuv(file: File, seconds: String, count: Int, batch: Boolean): MediaStream
     fun play(file: File, fromMs: Long, width: Int, height: Int, loop: Boolean): MediaStream
-    fun videoSource(file: File, maxSide: Int = 1080, maxPixels: Int = Int.MAX_VALUE): VideoSource
+    fun videoSource(file: File, maxSide: Int = 1080, maxPixels: Int = Int.MAX_VALUE, software: Boolean = false): VideoSource
     fun encoders(): Set<String>
     fun encoderWorks(name: String, s: ExportSettings, width: Int, height: Int): Boolean
     fun videoExport(encoder: String, s: ExportSettings, width: Int, height: Int, pcm: File?, result: File, log: File): MediaSink

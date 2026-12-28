@@ -66,6 +66,43 @@ class SpaceEye(view: SpaceView, private val width: Int, private val height: Int)
         return (seen(cut(a, b, near, far)) ?: return null) + (seen(cut(b, a, far, near)) ?: return null)
     }
 
+    private fun ray(x: Float, y: Float) = DoubleArray(3) { ahead[it] + (right[it] * (x - width / 2.0) + down[it] * (y - height / 2.0)) / focal }
+
+    fun along(at: FloatArray, axis: FloatArray, x: Float, y: Float): Float? {
+        val way = DoubleArray(3) { axis[it].toDouble() }
+        val ray = ray(x, y)
+        val to = from(at)
+        val b = dot(way, ray)
+        val c = dot(ray, ray)
+        val open = c - b * b
+        if (open < c * 0.01) return null
+        return ((b * dot(ray, to) - c * dot(way, to)) / open).toFloat().takeIf { it.isFinite() }
+    }
+
+    fun turned(at: FloatArray, axis: FloatArray, radius: Float, fromX: Float, fromY: Float, toX: Float, toY: Float): Float? {
+        val way = DoubleArray(3) { axis[it].toDouble() }
+        val to = from(at)
+        val side = dot(way, to) / kotlin.math.sqrt(dot(to, to)).coerceAtLeast(1e-6)
+        if (abs(side) < 0.2) {
+            val near = DoubleArray(3) { -to[it] }
+            val go = doubleArrayOf(way[1] * near[2] - way[2] * near[1], way[2] * near[0] - way[0] * near[2], way[0] * near[1] - way[1] * near[0])
+            val gx = dot(right, go)
+            val gy = dot(down, go)
+            val length = kotlin.math.hypot(gx, gy)
+            if (length < 1e-6) return null
+            return Math.toDegrees(((toX - fromX) * gx + (toY - fromY) * gy) / length / (radius * scaleAt(at)).coerceAtLeast(1f)).toFloat()
+        }
+        fun hit(x: Float, y: Float): DoubleArray? {
+            val ray = ray(x, y)
+            val far = dot(way, to) / dot(way, ray)
+            return if (far > 0 && far.isFinite()) DoubleArray(3) { ray[it] * far - to[it] } else null
+        }
+        val a = hit(fromX, fromY) ?: return null
+        val b = hit(toX, toY) ?: return null
+        val cross = doubleArrayOf(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+        return Math.toDegrees(kotlin.math.atan2(dot(cross, way), dot(a, b))).toFloat()
+    }
+
     fun step(at: FloatArray, fromX: Float, fromY: Float, toX: Float, toY: Float): FloatArray? {
         val plane = if (straight) DoubleArray(3) { if (it == facing) (if (ahead[it] < 0) -1.0 else 1.0) else 0.0 } else ahead
         val deep = dot(plane, from(at))

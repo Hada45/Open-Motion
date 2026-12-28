@@ -100,6 +100,8 @@ data class EffectPreset(
     val slug: String = name.lowercase(Locale.US).replace(Regex("[^a-z0-9]+"), "-").trim('-'),
 )
 
+internal val ModelEffects3d = setOf("absent.pagecurl", "absent.copies3d")
+
 data class EffectDefinition(
     val id: String,
     val key: String,

@@ -77,7 +77,7 @@ object ColourHost {
 
     fun pickFill(state: EditorState, layer: Layer) {
         val scope = screenScope()
-        IosPick.media(if (layer.kind == "embedScene") 2 else 0, false) { uris -> uris.firstOrNull()?.let { state.fillFromPick(android.content.Desk.context, it, layer.id, scope) } }
+        IosPick.media(if (layer.kind == "embedScene" || layer.kind == "light") 2 else 0, false) { uris -> uris.firstOrNull()?.let { state.fillFromPick(android.content.Desk.context, it, layer.id, scope) } }
     }
 
     fun importPalette(picture: Boolean, pictureName: String, library: PaletteLibrary, done: (ColourPalette?) -> Unit) {

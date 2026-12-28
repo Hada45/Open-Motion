@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">Reihenfolge ändern</string>
     <string name="speed_freeze_frame">Standbild</string>
     <string name="speed_keep_pitch">Tonhöhe beibehalten</string>
+    <string name="pitch_method_music">Musik</string>
+    <string name="pitch_method_voice">Stimme</string>
     <string name="gpu_software_fallback">Der letzte Start ist im Grafiktreiber abgestürzt, daher zeichnet AbsentMotion jetzt ohne Grafikkarte (langsamer). Ein Update des Grafiktreibers kann das beheben.</string>
     <string name="gpu_lost_software">Die Grafikkarte hat innerhalb einer Minute zweimal nicht mehr reagiert, daher zeichnet AbsentMotion bis zum nächsten Start ohne sie (langsamer). Ein Update des Grafiktreibers kann das beheben.</string>
     <string name="speed_reverse">Umkehren</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">Punkt</string>
     <string name="light_intensity">Intensität</string>
     <string name="light_falloff">Abnahme</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">3D-Modelle übernehmen Licht und Spiegelungen aus dem Foto. Am besten passt ein 360°-Foto.</string>
+    <string name="light_shadows">Schatten</string>
+    <string name="light_shadows_hint">Schatten fallen auf 3D-Modelle und auf Ebenen in 3D.</string>
     <string name="three_d_layer">3D-Ebene</string>
     <string name="tools_trim">Trimmen</string>
     <string name="tools_trim_about">Schneidet ein Video auf den gewünschten Abschnitt zu.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">Vorne</string>
     <string name="preview_3d_top">Oben</string>
     <string name="preview_3d_side">Seite</string>
+    <string name="preview_3d_from_camera">Aus der Kamera</string>
+    <string name="preview_3d_snap">In Schritten einrasten</string>
+    <string name="preview_3d_floor">Auf den Boden stellen</string>
     <string name="transform_own_axes">Entlang eigener Achsen bewegen</string>
     <string name="camera_look_at">Blick auf</string>
     <string name="camera_orbit">Darum kreisen</string>

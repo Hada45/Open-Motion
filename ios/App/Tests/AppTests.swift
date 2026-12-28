@@ -380,6 +380,36 @@ final class AppTests: XCTestCase {
         XCTAssertLessThanOrEqual(DrawnPictures.shared.pixels, 32 * 1024 * 1024)
     }
 
+    func testEffectPicturesAreDecodedBeforeTheyReachTheScreen() async throws {
+        let state = try await open("shapes")
+        var found: EffectDefinition?
+        try await until("effects library") {
+            found = (ClockKt.live(flow: state.engine.effects) as? EffectCatalog)?.definitions.first { $0.key == "copies3d" }
+            return found != nil
+        }
+        let catalog = try XCTUnwrap(ClockKt.live(flow: state.engine.effects) as? EffectCatalog), path = try XCTUnwrap(found?.thumbnail)
+        guard case .moving(let frames) = await EffectPictures.shared.load(catalog, path, keep: false, still: false) else { return XCTFail("no moving picture") }
+        guard case .still(let still) = await EffectPictures.shared.load(catalog, path, keep: false, still: true) else { return XCTFail("no picture") }
+        XCTAssertNotNil(CGImageSourceCreateImageAtIndex(frames.source, 20, nil)?.utType, "a picture that is not decoded names its file type")
+        XCTAssertNil(frames.frame(20)?.utType)
+        XCTAssertNil(still.utType)
+        XCTAssertEqual(frames.frame(20)?.width, still.width)
+    }
+
+    func testAPanelScrollsWhenTheFingerStartsOnARuler() {
+        final class Down: UIPanGestureRecognizer {
+            override func velocity(in view: UIView?) -> CGPoint { CGPoint(x: 0, y: -400) }
+        }
+        for ruler in [RulerView(), EffectRulerView()] as [UIView] {
+            let list = UIScrollView(), scroll = Down(), own = Down()
+            list.addSubview(ruler)
+            list.addGestureRecognizer(scroll)
+            ruler.addGestureRecognizer(own)
+            XCTAssertTrue(ruler.gestureRecognizerShouldBegin(scroll), "\(type(of: ruler)) stops the list")
+            XCTAssertFalse(ruler.gestureRecognizerShouldBegin(own), "\(type(of: ruler)) turns on its own")
+        }
+    }
+
     func testEveryShortcutHasAKey() {
         let chords = IosKeys.shared.chords()
         XCTAssertGreaterThan(chords.count, 20)

@@ -231,8 +231,9 @@ struct MasterMeter: View {
             if host.on && docked { column(host).padding(.vertical, 8).frame(maxHeight: 440) }
             else if host.on {
                 GeometryReader { space in
-                    column(host).padding(.vertical, 6).frame(width: 18, height: min(max(space.size.height - 84, 80), 240)).background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-                    .offset(x: CGFloat(host.left(width: Float(space.size.width), height: Float(space.size.height), reserve: 0)), y: 72)
+                    let top: CGFloat = state.spaceView == nil ? 72 : 96
+                    column(host).padding(.vertical, 6).frame(width: 18, height: min(max(space.size.height - top - 12, 80), 240)).background(.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                    .offset(x: CGFloat(host.left(width: Float(space.size.width), height: Float(space.size.height), reserve: 0)), y: top)
                 }
             }
         }

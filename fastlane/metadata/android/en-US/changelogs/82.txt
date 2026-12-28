@@ -1,0 +1,9 @@
+Heavy projects play and scrub much smoother.
+Projects with many pictures need far less memory.
+Phones with an Exynos chip need much less graphics memory.
+New: arrows, rings and handles in the 3D view.
+New: shadows and photo light for light layers, 3D Copies.
+New: methods for pitch and speed, for songs or voices.
+New: Extend end to playhead.
+Fix: exports with Displacement Map or Glass in groups.
+Fix: Page Curl, Motion Blur and Bend.

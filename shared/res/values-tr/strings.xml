@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">Yeniden sırala</string>
     <string name="speed_freeze_frame">Kareyi dondur</string>
     <string name="speed_keep_pitch">Perdeyi Koru</string>
+    <string name="pitch_method_music">Müzik</string>
+    <string name="pitch_method_voice">Konuşma</string>
     <string name="gpu_software_fallback">Son açılışta grafik sürücüsü çöktü, bu yüzden AbsentMotion artık ekran kartı olmadan çiziyor (daha yavaş). Grafik sürücüsünü güncellemek sorunu çözebilir.</string>
     <string name="gpu_lost_software">Ekran kartı bir dakika içinde iki kez yanıt vermeyi bıraktı, bu yüzden AbsentMotion bir sonraki açılışa kadar ekran kartı olmadan çiziyor (daha yavaş). Grafik sürücüsünü güncellemek sorunu çözebilir.</string>
     <string name="speed_reverse">Tersine çevir</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">Nokta</string>
     <string name="light_intensity">Yoğunluk</string>
     <string name="light_falloff">Azalma</string>
+    <string name="light_photo">Fotoğraf</string>
+    <string name="light_photo_hint">3D modeller ışığını ve yansımalarını fotoğraftan alır. En uygunu 360° fotoğraftır.</string>
+    <string name="light_shadows">Gölgeler</string>
+    <string name="light_shadows_hint">Gölgeler 3D modellerin ve 3D olan katmanların üzerine düşer.</string>
     <string name="three_d_layer">3D katman</string>
     <string name="tools_trim">Kırp</string>
     <string name="tools_trim_about">Videoyu istediğiniz bölüme kırpar.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">Ön</string>
     <string name="preview_3d_top">Üst</string>
     <string name="preview_3d_side">Yan</string>
+    <string name="preview_3d_from_camera">Kameradan</string>
+    <string name="preview_3d_snap">Adımlara yapış</string>
+    <string name="preview_3d_floor">Zemine yerleştir</string>
     <string name="transform_own_axes">Kendi eksenlerinde taşı</string>
     <string name="camera_look_at">Şuna bak</string>
     <string name="camera_orbit">Etrafında dön</string>

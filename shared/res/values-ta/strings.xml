@@ -1432,7 +1432,7 @@
     <string name="loop_live">லைவ்</string>
     <string name="loop_live_off">ஆஃப்</string>
     <string name="menu_remove_all_bookmarks">எல்லா புக்மார்க்கும் நீக்கு</string>
-    <string name="menu_extend_end_to_playhead">Extend end to playhead</string>
+    <string name="menu_extend_end_to_playhead">முடிவைப் பிளேஹெட் வரை நீட்டு</string>
     <string name="menu_no_new_beats">புதிய பீட் இல்லை</string>
     <string name="menu_beats_not_found">பீட் கண்டுபிடிக்க முடியவில்லை</string>
     <plurals name="menu_beats_marked">
@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">வரிசை மாற்று</string>
     <string name="speed_freeze_frame">ஃப்ரீஸ் ஃப்ரேம்</string>
     <string name="speed_keep_pitch">பிட்ச் வை</string>
+    <string name="pitch_method_music">இசை</string>
+    <string name="pitch_method_voice">குரல்</string>
     <string name="gpu_software_fallback">கடைசி தொடக்கம் கிராஃபிக்ஸ் டிரைவரில் கிராஷ் ஆனதால், AbsentMotion இப்போது கிராஃபிக்ஸ் கார்டு இன்றி வரைகிறது (மெதுவாக). கிராஃபிக்ஸ் டிரைவரை அப்டேட் செய்தால் சரியாகலாம்.</string>
     <string name="gpu_lost_software">கிராஃபிக்ஸ் கார்டு ஒரு நிமிடத்தில் இருமுறை பதிலளிக்கவில்லை, எனவே அடுத்த தொடக்கம் வரை AbsentMotion அதன்றி வரைகிறது (மெதுவாக). டிரைவரை அப்டேட் செய்தால் சரியாகலாம்.</string>
     <string name="speed_reverse">ரிவர்ஸ்</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">புள்ளி</string>
     <string name="light_intensity">தீவிரம்</string>
     <string name="light_falloff">ஃபால்ஆஃப்</string>
+    <string name="light_photo">படம்</string>
+    <string name="light_photo_hint">3D மாடல்கள் ஒளியையும் பிரதிபலிப்புகளையும் படத்திலிருந்து எடுக்கின்றன. 360° படம் மிகவும் பொருத்தமானது.</string>
+    <string name="light_shadows">ஷேடோக்கள்</string>
+    <string name="light_shadows_hint">ஷேடோக்கள் 3D மாடல்கள் மீதும் 3D-யில் உள்ள லேயர்கள் மீதும் விழும்.</string>
     <string name="three_d_layer">3D லேயர்</string>
     <string name="tools_trim">ட்ரிம்</string>
     <string name="tools_trim_about">வீடியோவில் விரும்பும் பகுதியை மட்டும் வெட்டும்.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">முன்</string>
     <string name="preview_3d_top">மேலே</string>
     <string name="preview_3d_side">பக்கம்</string>
+    <string name="preview_3d_from_camera">கேமராவிலிருந்து</string>
+    <string name="preview_3d_snap">படிகளில் ஸ்னாப்</string>
+    <string name="preview_3d_floor">தரையில் வை</string>
     <string name="transform_own_axes">தன் அச்சுகளில் நகர்த்து</string>
     <string name="camera_look_at">இதைப் பார்</string>
     <string name="camera_orbit">சுற்றி வா</string>

@@ -7,9 +7,50 @@ final class WalkTests: XCTestCase {
     override func setUp() async throws { continueAfterFailure = true }
 
     private func start(_ project: String = "", pad: String? = nil, touch: Bool = true) {
-        app.launchArguments = ["-openProject", project] + (pad.map { ["-pad", $0, "-touch", touch ? "YES" : "NO"] } ?? [])
+        app.launchArguments = ["-openProject", project, "-touch", pad != nil && touch ? "YES" : "NO"] + (pad.map { ["-pad", $0] } ?? [])
         app.launch()
-        for name in ["Continue", "Continue", "Continue", "Later"] where app.buttons[name].firstMatch.waitForExistence(timeout: 1.5) { app.buttons[name].firstMatch.tap() }
+        for name in ["Continue", "Continue", "Continue", "Skip", "Continue", "Later"] where app.buttons[name].firstMatch.waitForExistence(timeout: 1.5) { app.buttons[name].firstMatch.tap() }
+    }
+
+    private func startLandscapeIpad(_ project: String) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "only an iPad shows the tablet editor above a keyboard")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+        start(project, pad: "")
+        if !app.buttons["Play"].firstMatch.waitForExistence(timeout: 8) { start(project, pad: "") }
+        see(app.buttons["Play"].firstMatch, "editor")
+    }
+
+    func testAnIpadInLandscapeNamesLayersAndProjects() throws {
+        try startLandscapeIpad("Shapes")
+        for name in ["Shapes", "Drawn knots"] {
+            if name != "Shapes" { app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch.tap() }
+            let named = { (value: String) in self.app.textFields.matching(NSPredicate(format: "value == %@", value)).firstMatch }
+            see(named(name), "name \(name)")
+            named(name).coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+            see(app.keyboards.firstMatch, "keyboard for \(name)")
+            sleep(1)
+            XCTAssertTrue(app.buttons["Easing"].firstMatch.exists, "the editor changed its layout above the keyboard")
+            app.typeText("s\n")
+            see(named(name + "s"), "new name of \(name)")
+            app.buttons["Undo"].firstMatch.tap()
+            see(named(name), "old name \(name)")
+        }
+    }
+
+    func testAnIpadInLandscapeShowsAllFonts() throws {
+        try startLandscapeIpad("Text")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Title'")).firstMatch.tap()
+        see(app.buttons["Edit Text"].firstMatch, "text layer")
+        app.buttons["Edit Text"].firstMatch.tap()
+        see(app.keyboards.firstMatch, "keyboard")
+        sleep(1)
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Roboto'")).firstMatch.tap()
+        see(app.buttons["Show All Fonts"], "font bar")
+        app.buttons["Show All Fonts"].tap()
+        see(app.staticTexts["All Fonts"], "list of all fonts")
+        app.buttons["Menu"].firstMatch.tap()
+        see(app.buttons["Import Fonts"], "import of fonts")
     }
 
     private func see(_ element: XCUIElement, _ what: String) { XCTAssertTrue(element.waitForExistence(timeout: 8), "\(what) did not appear") }

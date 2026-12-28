@@ -134,7 +134,7 @@ internal fun MissingMediaCheck(state: EditorState) {
         }
     }
     val groups = remember(state.scene, state.missingMedia) { missingGroups(state.scene, state.missingMedia) }
-    LaunchedEffect(groups.isEmpty()) { if (groups.isEmpty()) open = false }
+    LaunchedEffect(groups.isEmpty()) { if (missingGroups(state.scene, state.missingMedia).isEmpty()) open = false }
     if (!open || groups.isEmpty()) return
     AppDialog(
         onDismissRequest = { open = false },

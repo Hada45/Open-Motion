@@ -359,6 +359,26 @@ private fun euler(m: DoubleArray, near: Float): Pair<Float, FloatArray> {
     return (a + 360 * Math.round((near - a) / 360)).toFloat() to floatArrayOf((-Math.toDegrees(c)).toFloat(), (-Math.toDegrees(b)).toFloat())
 }
 
+private fun nearestTurn(m: DoubleArray, tilt: FloatArray, rotation: Float): FloatArray {
+    val (turn, lean) = euler(m, rotation)
+    fun near(value: Float, to: Float) = value + 360f * ((to - value) / 360f).roundToInt()
+    val from = floatArrayOf(tilt[0], tilt[1], rotation)
+    return listOf(floatArrayOf(lean[0], lean[1], turn), floatArrayOf(lean[0] + 180f, 180f - lean[1], turn + 180f))
+        .map { way -> FloatArray(3) { near(way[it], from[it]) } }.minBy { way -> (0..2).sumOf { abs(way[it] - from[it]).toDouble() } }
+}
+
+internal fun Scene.axesOf(layer: Layer, timeMs: Int): List<FloatArray> = pose(layer, timeMs).turn.let { m -> List(3) { i -> FloatArray(3) { m[3 * it + i].toFloat() } } }
+
+internal fun Scene.turnedInSpace(layer: Layer, timeMs: Int, axis: Int, degrees: Float): Layer {
+    if (layer.lookAt != null) return layer
+    val now = pose(layer, timeMs)
+    val own = turnOf(ownPlace(layer, timeMs, fps).rot, layer.at(timeMs, fps).tilt)
+    val parent = mul(now.turn, own.inverse())
+    val next = mul(parent.inverse(), mul(spin(axis, degrees.toDouble()), now.turn))
+    val (x, y, z) = nearestTurn(next, layer.at(timeMs, fps).tilt, ownPlace(layer, timeMs, fps).rot)
+    return layer.withTilt(x, y).withTransform("rotation", z)
+}
+
 private fun Scene.parentOf(layer: Layer): Layer? =
     layer.node["parent"]?.toLongOrNull()?.takeIf { it != layer.id }?.let { id -> layers.firstOrNull { it.id == id } }
 

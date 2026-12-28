@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">调整顺序</string>
     <string name="speed_freeze_frame">定格</string>
     <string name="speed_keep_pitch">保持音调</string>
+    <string name="pitch_method_music">音乐</string>
+    <string name="pitch_method_voice">人声</string>
     <string name="gpu_software_fallback">上次启动时显卡驱动崩溃，因此 AbsentMotion 现在不使用显卡绘制（较慢）。更新显卡驱动可能会解决此问题。</string>
     <string name="gpu_lost_software">一分钟内显卡两次停止响应，因此 AbsentMotion 在下次启动前不使用显卡绘制（较慢）。更新显卡驱动程序可能会解决此问题。</string>
     <string name="speed_reverse">倒放</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">点光源</string>
     <string name="light_intensity">强度</string>
     <string name="light_falloff">衰减</string>
+    <string name="light_photo">照片</string>
+    <string name="light_photo_hint">3D模型从照片中获取光照和反射。360°照片效果最好。</string>
+    <string name="light_shadows">阴影</string>
+    <string name="light_shadows_hint">阴影会投在3D模型和3D图层上。</string>
     <string name="three_d_layer">3D图层</string>
     <string name="tools_trim">修剪</string>
     <string name="tools_trim_about">将视频裁剪到所需片段。</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">正面</string>
     <string name="preview_3d_top">顶部</string>
     <string name="preview_3d_side">侧面</string>
+    <string name="preview_3d_from_camera">相机视角</string>
+    <string name="preview_3d_snap">按步长吸附</string>
+    <string name="preview_3d_floor">放到地面上</string>
     <string name="transform_own_axes">沿自身轴向移动</string>
     <string name="camera_look_at">注视</string>
     <string name="camera_orbit">围绕它旋转</string>

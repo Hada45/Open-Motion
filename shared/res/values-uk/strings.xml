@@ -1950,6 +1950,8 @@
     <string name="effects_reorder">Змінити порядок</string>
     <string name="speed_freeze_frame">Стоп-кадр</string>
     <string name="speed_keep_pitch">Зберігати висоту</string>
+    <string name="pitch_method_music">Музика</string>
+    <string name="pitch_method_voice">Голос</string>
     <string name="gpu_software_fallback">Під час останнього запуску стався збій графічного драйвера, тож AbsentMotion тепер малює без відеокарти (повільніше). Оновлення графічного драйвера може це виправити.</string>
     <string name="gpu_lost_software">Відеокарта двічі за хвилину перестала відповідати, тому AbsentMotion малює без неї до наступного запуску (повільніше). Оновлення графічного драйвера може це виправити.</string>
     <string name="speed_reverse">Реверс</string>
@@ -3118,6 +3120,10 @@
     <string name="light_point">Точкове</string>
     <string name="light_intensity">Інтенсивність</string>
     <string name="light_falloff">Згасання</string>
+    <string name="light_photo">Фото</string>
+    <string name="light_photo_hint">3D-моделі беруть світло та відбиття з фото. Найкраще підходить фото 360°.</string>
+    <string name="light_shadows">Тіні</string>
+    <string name="light_shadows_hint">Тіні падають на 3D-моделі та на шари в 3D.</string>
     <string name="three_d_layer">3D-шар</string>
     <string name="tools_trim">Обрізання</string>
     <string name="tools_trim_about">Вирізає з відео потрібну частину.</string>
@@ -3946,6 +3952,9 @@
     <string name="preview_3d_front">Спереду</string>
     <string name="preview_3d_top">Згори</string>
     <string name="preview_3d_side">Збоку</string>
+    <string name="preview_3d_from_camera">З камери</string>
+    <string name="preview_3d_snap">Прилипати до кроків</string>
+    <string name="preview_3d_floor">Поставити на підлогу</string>
     <string name="transform_own_axes">Рухати вздовж власних осей</string>
     <string name="camera_look_at">Дивитися на</string>
     <string name="camera_orbit">Обертати навколо</string>

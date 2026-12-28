@@ -6,6 +6,62 @@ All notable changes to AbsentMotion are listed here, newest first. The format fo
 Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stands for the feature set as it stood on
 2026-10-12.
 
+## [6.1.0]
+
+### Added
+- 3D view: Colored arrows, rings and handles on the selected layer. Drag an arrow to move it along X, Y or Z, a ring to turn it and a handle to scale it. The value shows while you drag.
+- 3D view: A row of tools at the edge of the preview: From camera shows the project from its camera, Snap to steps moves in even steps, and Place on floor puts the layer on the floor.
+- Light layers: Shadows, a switch for directional and point lights. It is off for every light until you turn it on. 3D models, 3D shapes, text, cut-outs and tilted layers then throw their real outline onto layers in 3D and onto 3D models, with Strength and Softness.
+- Light layers: Photo, a new type that lights 3D models with the colors of a photo. Shiny materials reflect it. A 360° photo fits best.
+- 3D Copies, a new effect that places copies of a layer side by side, above and behind each other in 3D, with distance, turn and mirror for every direction.
+- Cube, Star Prism and Raster Extrude (3D Text): Rounded Edges, from sharp to fully round.
+- Pitch and speed: Choose a Method. Music keeps chords and beats clean, Voice keeps voices natural, Classic is the sound from before and stays the default. It is in the Speed panel next to Keep Pitch, and in High Pitch, Low Pitch and Voice Filter.
+- Layer menu: Extend end to playhead makes the selected layers last until the playhead. By [krutkrutaya](https://github.com/krutkrutaya).
+
+### Changed
+- Hollow Box starts like Alight Motion's: a closed box, seen from the front, with the layer on every side, inside and out. Hide a side or cut a hole into it under Front Side, Top Side and so on. The open box from before is there as the preset Open Box, and its settings are back when you set Style to Classic. Projects you already have keep their look.
+- More Effects: Add effect is the last tile again. The Gold Motion pack moved in front of it, next to the other packs.
+
+### Fixed
+- Windows, Mac and Linux: After a single crash of the graphics driver, all drawing stayed on the processor until the next update, so the processor was at 100% and the graphics card did nothing. It now goes back to the graphics card on the next start, and only a second crash turns it off. The switch in Settings works at once and shows what draws.
+- Android: Projects with many pictures no longer fill the memory. All pictures of a project used to stay in full size the whole time, up to gigabytes, and the app was closed. Now only the ones near the playhead are, the others wait as small versions and are back before they are needed. A project with 100 large photos needs 390 MB instead of 1.6 GB. Exports always use the full pictures and are sharper than before in such projects.
+- Android: The preview of heavy projects needs far less memory. It was drawn in one piece, so the helper pictures of every layer existed at the same time. In a test with 60 layers it now needs 122 MB instead of 453 MB. This also cures a preview that stayed black in very heavy projects.
+- Android: Exynos phones and others whose graphics chip has no memory of its own no longer pay for smooth edges with gigabytes. Every size of layer had its own set of helper surfaces of up to 180 MB, and Motion Blur, Tiles and Backdrop made many sizes. Edges are now smoothed without them, with finer steps than before. A test project with Motion Blur inside groups needs 0.5 GB instead of 1.7 GB, and its export took 6 instead of 27 seconds in the emulator. On phones this grew until the app was closed or the phone restarted.
+- Android: When memory runs short, the app now notices within a tenth of a second, frees what it can and lowers the preview size for a while instead of being closed.
+- Android: Phones whose Vulkan driver draws wrongly, like those with Adreno 735, stay with OpenGL. A single crash used to send them to Vulkan until the next update, with colored blocks in the picture.
+- iPhone, iPad and Mac: Projects need far less graphics memory. Every effect kept the last large picture it had drawn until the project was closed. In one project from an iPad with 3 GB this alone held over 500 MB, and the app was closed by the system while exporting. Pictures stay exactly the same.
+- iPhone and iPad: When memory gets short, exports slow down much less than before. They used to wait after every single layer, which took two to four times as long and saved nothing.
+- iPhone and iPad: The app now uses less memory on devices with less memory, frees the preview's pictures before an export starts, and frees the export's when it ends.
+- iPad in landscape: All fonts and Import Fonts open, and layers and projects can be named. When the keyboard came up, the editor switched to the phone layout and closed what was open.
+- iPhone and iPad: Scrolling in the effects library is smoother. Moving pictures were unpacked on the thread that draws the screen.
+- iPhone and iPad: Panels scroll when the finger starts on a ruler.
+- iPhone, iPad and computers: Closing a project gives its graphics memory back at once. In a test with a heavy project about 920 MB stayed taken before, now it is about 180 MB.
+- iPhone and iPad: The window for missing files stays open when it should.
+- 3D view: Place on floor also works for upright flat layers. On tablets the level meter starts below the new tools, and on iPhone and iPad the preview next to the tools can be touched.
+- Android: Projects find their pictures and videos again when several folders hold files of the same name. By [krutkrutaya](https://github.com/krutkrutaya).
+- Android: Exports no longer lose the rest of a group that has a layer with Displacement Map, Copy Background, Glass or another effect that shows what is behind it. The preview was right, the exported video nearly empty.
+- Groups turned in 3D: Layers with Motion Blur and cut-out pictures with a border no longer vanish while the group turns, and Displacement Map and Glass inside find what is behind them.
+- Motion Blur follows a movement made with Raster Transform. Projects that have both now show the blur.
+- Page Curl on groups, cut-out pictures and turned layers: no more holes in the page, and the shadow only lies beside the curl. Full pages look as before.
+- 3D shapes: Repeat, Mirror, Texture Angle, Offset, Crop and Twirl work with Texture on Fit in older projects too, as in Alight Motion. Existing projects keep their look, except for a Heart whose texture settings had been changed.
+- Import from Alight Motion: Inner step counts like MAX_ITER are no longer listed as settings that got lost.
+- Tiles with Motion Blur: no more dark line at the edge of the preview while the layer moves.
+- Turbulent Displace needs a quarter to a half less work with the same picture.
+- Opening an effect shows its keyframes at once. The effect used to open on its first setting, so the marks of another animated setting stayed dim.
+- Windows, Mac and Linux: Clicking the hex code under a color edits the hex code. It used to open the red value. Red, green, blue and alpha are on the color sliders tab as before.
+- Android, Windows, Mac and Linux: Fill, Media accepts SVG files. They become a sharp picture with a transparent background.
+- Android: The last row of buttons in the Speed panel (Reverse, Freeze Frame, Keep Pitch, Smooth) is no longer cut off on small phones.
+- Bend starts at the pivot point when you have moved it, also in groups. Start at Pivot Point turns this off. Projects you already have keep their look.
+- Windows, Mac and Linux: The app no longer crashes with a ConcurrentModificationException while it plays over a part with a green bar. The interface and the thread that loads those pictures could touch the same list at the same moment.
+- Windows, Mac and Linux: Exports no longer stand still when the video decoder of a clip stops answering. Every picture of that clip used to wait 15 seconds, so the export stayed at one percentage and the remaining time only went up. The clip is opened again now, and if that doesn't help, the processor reads it. The processor also steps in for single pictures the graphics card can't read.
+- Windows, Mac and Linux: Exports check for empty pictures. On some computers, mostly with older AMD graphics, an exported video was black at the start or all the way through wherever clips had no effects, although the preview was right. When the graphics card returns such an empty picture, the processor now draws it. Not covered yet: exports with Frame Interpolation or Motion Blur for the whole video.
+- Windows, Mac and Linux: Clips that play faster than normal, for example at 3.4x, play smoothly. The picture stood still for a moment and then jumped. When a computer can't keep up, the picture keeps moving now instead of standing still.
+- Moving through the timeline is much smoother in heavy projects. The preview gets lighter while you move and is sharp again as soon as you stop. Single steps stay sharp.
+- Tracks timeline: a clip lands on the line where you drop it. When clips that follow each other shared a line, it landed further down and pushed other clips onto new lines.
+- Android: The preview no longer jumps small into the top left corner for a moment when playback starts. This happened in the Compatible version and on phones that draw with OpenGL.
+- Community effects now follow the lighter preview while playing. They were always worked out at full project size, so one heavy glow could bring playback down to 18 pictures per second. The same project now plays at 50 to 58 on the same phone. Pictures at full size and exports stay exactly the same.
+- Android: The preview needs nearly 200 MB less graphics memory in heavy projects. 6.0 held on to memory that playing doesn't need. Exports still use it, because it makes them faster.
+
 ## [6.0.0]
 
 ### Added

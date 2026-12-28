@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "調整尾部"
+    },
+    "pivot": {
+     "label": "從錨點開始"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "在3D空間中將圖層的副本左右、上下、前後排列。攝影機會從各自的方向看到每個副本。",
+   "name": "3D副本",
+   "params": {
+    "countX": {
+     "label": "X軸副本數"
+    },
+    "countY": {
+     "label": "Y軸副本數"
+    },
+    "countZ": {
+     "label": "Z軸副本數"
+    },
+    "distanceX": {
+     "label": "X軸距離"
+    },
+    "distanceY": {
+     "label": "Y軸距離"
+    },
+    "distanceZ": {
+     "label": "Z軸距離"
+    },
+    "turnX": {
+     "label": "X軸旋轉"
+    },
+    "turnY": {
+     "label": "Y軸旋轉"
+    },
+    "turnZ": {
+     "label": "Z軸旋轉"
+    },
+    "mirrorX": {
+     "label": "X軸鏡像"
+    },
+    "mirrorY": {
+     "label": "Y軸鏡像"
+    },
+    "mirrorZ": {
+     "label": "Z軸鏡像"
+    }
+   }
+  },
   "countupdown": {
    "description": "將文字圖層中的每個數字相乘再相加；把「相乘」的關鍵影格從0%設為100%，即可遞增至輸入的數字。數字周圍的文字不變。",
    "name": "數字遞增／遞減",
@@ -2348,6 +2393,9 @@
       "經典",
       "標準"
      ]
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "方盒的各個面可以打開、挖孔或向外移動：圖層覆蓋外側，內側使用內部顏色。",
+   "description": "內外每一面都貼有圖層的中空盒子。可以隱藏某些面、在面上挖孔或將其向外移動。",
    "name": "中空方盒",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "標準"
      ]
     }
+   },
+   "presets": {
+    "open-box": "開口盒子"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "漸變顏色"
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "方向 γ"
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    }
   },

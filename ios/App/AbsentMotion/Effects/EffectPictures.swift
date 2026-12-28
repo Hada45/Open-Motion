@@ -4,6 +4,15 @@ import os
 import SwiftUI
 import UIKit
 
+private extension CGImage {
+    var decoded: CGImage {
+        let order = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB), let page = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: order) else { return self }
+        page.draw(self, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return page.makeImage() ?? self
+    }
+}
+
 final class StillPicture {
     let image: CGImage
     init(_ image: CGImage) { self.image = image }
@@ -66,9 +75,7 @@ final class MovingPicture {
         return low
     }
 
-    func frame(_ index: Int) -> CGImage? {
-        CGImageSourceCreateImageAtIndex(source, index, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary)
-    }
+    func frame(_ index: Int) -> CGImage? { CGImageSourceCreateImageAtIndex(source, index, nil)?.decoded }
 }
 
 enum LoadedPicture {
@@ -104,7 +111,7 @@ final class EffectPictures {
         guard let data = EffectBrowserHostKt.effectPictureData(catalog: catalog, path: path) as Data?,
               let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         if !still, let moving = MovingPicture(source) { return .moving(moving) }
-        guard let image = CGImageSourceCreateImageAtIndex(source, 0, [kCGImageSourceShouldCacheImmediately: true] as CFDictionary) else { return nil }
+        guard let image = CGImageSourceCreateImageAtIndex(source, 0, nil)?.decoded else { return nil }
         if keep, let path { let held = StillPicture(image); stills.setObject(held, forKey: path as NSString, cost: held.cost) }
         return .still(image)
     }

@@ -180,6 +180,7 @@ private struct NormalSpeed: View {
                             state.edit { $0.doCopy(node: $0.node.with(attr: "keepPitch", value: $0.keepPitch ? nil : "true"), t: $0.t, snap: $0.snap) }
                         }
                         SpeedChip(tr(R.smooth_clip), video, active: layer.aiMarks.contains { $0.kind == .smooth }) { ai.askSmooth() }
+                        MethodChip(state: state, layer: layer)
                     }
                     .padding(.horizontal, 15)
                 }
@@ -187,6 +188,30 @@ private struct NormalSpeed: View {
             }
         }
         .padding(.vertical, 8).frame(maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct MethodChip: View {
+    let state: EditorState
+    let layer: Layer
+    @State private var at = CGRect.zero
+    @State private var menu: CGRect?
+
+    var body: some View {
+        let names = [R.draw_brush_classic, R.pitch_method_music, R.pitch_method_voice]
+        let now = Int(layer.pitchMethod)
+        SpeedChip("\(tr(R.smooth_method)): \(tr(names[now]))", layer.soundUri != nil && layer.keepPitch) { menu = at }
+            .trackFrame($at)
+            .layer(menu) { rect in
+                Popup(at: rect, width: 200, close: { menu = nil }) {
+                    ForEach(names.indices, id: \.self) { i in
+                        PopupItem(tr(names[i]), checked: i == now) {
+                            menu = nil
+                            state.edit { $0.doCopy(node: $0.node.with(attr: "pitchMethod", value: AudioClipKt.pitchMethodValue(method: Int32(i))), t: $0.t, snap: $0.snap) }
+                        }
+                    }
+                }
+            }
     }
 }
 

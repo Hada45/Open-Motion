@@ -12,7 +12,7 @@ CATEGORIES = {"color", "drawing", "blur", "distort", "procedural", "3d", "move",
 KINDS = {"float", "angle", "point", "color", "switch", "choice", "text"}
 UNIFORM = re.compile(r"^\s*(?:layout\([^)]*\)\s*)?uniform\s+(\w+)\s+(\w+)\s*;", re.M)
 UNIFORM_TYPES = {"float": {"float"}, "angle": {"float"}, "choice": {"float"}, "switch": {"float"}, "point": {"float2"}, "color": {"float4", "half4"}, "text": set()}
-RESERVED = {"image", "size", "time", "screen", "layer", "fromLayer", "toLayer", "imported", "enlarged", "content", "duration", "cycles", "orient", "paletteSize", "paletteSpread", "swatches",
+RESERVED = {"image", "anchor", "size", "time", "screen", "layer", "fromLayer", "toLayer", "imported", "enlarged", "content", "duration", "cycles", "orient", "paletteSize", "paletteSpread", "swatches",
             "beat", "beatTime", "beatIndex", "glyphCount", "glyphColumns", "glyphCell", "visible", "pixel", "sourceInset", "cropped"}
 
 
@@ -89,7 +89,7 @@ def lint(path, problems, standard):
                 here(f"{pid}: parameter with no uniform in the shader (it does nothing)")
             elif kind in UNIFORM_TYPES and uniforms[pid] not in UNIFORM_TYPES[kind]:
                 here(f"{pid}: {kind} parameter but the uniform is {uniforms[pid]}")
-        if effect.get("sides") and {name: kind for kind, name in UNIFORM.findall(effect["sides"])} != uniforms:
+        if effect.get("sides") and {name: kind for kind, name in UNIFORM.findall(effect["sides"]) if name not in ("edges", "rim", "rimReach")} != uniforms:
             here("the shader for its own sides has other inputs")
         for name, kind in uniforms.items():
             if kind != "shader" and name not in ids and name not in standard:

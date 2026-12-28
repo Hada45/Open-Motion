@@ -67,6 +67,11 @@ Turn on **Safe zones** in the project settings, under **Advanced**, to draw a gu
 
 **3D view** turns the preview so you can look at the whole 3D scene from any side. Turn it on in the project settings, under **Advanced**, or with the **3D view** switch in the camera layer's options. Drag beside the selected layer, with one finger or the mouse, to turn the view around the scene. Drag with two fingers, or hold Shift while you drag with the mouse, to slide the view, and pinch or use the mouse wheel to zoom. The selected layer can be changed here as in the normal view: drag the layer to move it, and drag its dots to scale or stretch it. It moves along with your finger, facing you; in **Front**, **Top** and **Side** it moves in two directions only. A camera can be tapped and dragged as well. The buttons at the top left, **Front**, **Top**, **Side** and **Reset**, set the view at once, and the X closes it. See [Camera layers and 3D](@camera-3d).
 
+- **Arrows, rings and handles** stand on the selected layer: red is X, green is Y and blue is Z. Drag an arrow to move the layer in that direction only, a ring to turn it and a handle to change its size. The three buttons at the edge of the preview choose between them, and the value shows next to them while you drag.
+- **Snap to steps** moves, turns and scales in even steps.
+- **Place on floor** puts the lowest point of the layer on the floor.
+- **From camera** shows the scene the way the project's camera sees it.
+
 ### Zoom and pan the canvas
 
 With nothing selected, two fingers pan and zoom the canvas (from 1 % to 6400 %). With a layer selected, tap the small magnifier at the top left of the preview to turn on pan and zoom mode; then two fingers zoom the canvas while one finger still moves the layer. Double-tap with two fingers to go back to 100 %, and again to return to the previous view. Zooming also works while you edit a text box, so you can zoom out to stretch a long box.

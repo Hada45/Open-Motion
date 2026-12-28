@@ -105,6 +105,19 @@ class ThreeDMigrationTest {
         assertEquals(listOf(0.5f, 0f, 1f), listOf("widthRatio", "interiorMix", "fade").map { block.floats(it)[0] })
     }
 
+    @Test fun aNewHollowBoxLooksLikeAlightsAndOldOnesStay() {
+        val own = catalog.definitions.single { it.key == "hollowbox" }
+        val import = migrate(alight("hollowbox"))
+        val classic = setOf("perspective", "light", "lightHeight")
+        for (p in own.params) if (p.id !in classic) import.children.firstOrNull { it["name"] == p.id }?.let {
+            if (p.type == "float" || p.type == "vec2") p.default.split(',').zip(it["value"]!!.split(',')).forEach { (a, b) -> assertEquals(p.id, a.trim().toFloat(), b.trim().toFloat(), 0.0051f) }
+        }
+        val before = own.params.associate { it.id to it.missingDefault.split(',').map { v -> v.trim().toFloatOrNull() } }
+        assertEquals(listOf(-28f, -35f, 0.7f, 1f, 0f), listOf("rotX", "rotY", "width", "topSide", "alight").map { before[it]!!.single() })
+        val open = own.presets.single()
+        for (p in own.params) if (p.missingDefault != p.default) assertEquals(p.id, p.missingDefault, open.values[p.id] ?: p.default.takeIf { p.id != "texFit" } ?: p.missingDefault)
+    }
+
     @Test fun cubesSavedBeforeHeightAndDepthKeepTheirSidesAndNewImportsKeepTheirs() {
         fun Scene.cube() = node.children.single { it.name == "shape" }.children.single { it.name == "effect" }
         val fresh = result(alight("cube2", "width" to "2")).scene

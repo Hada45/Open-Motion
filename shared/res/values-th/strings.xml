@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">จัดลำดับ</string>
     <string name="speed_freeze_frame">ฟรีซเฟรม</string>
     <string name="speed_keep_pitch">คงระดับเสียง</string>
+    <string name="pitch_method_music">ดนตรี</string>
+    <string name="pitch_method_voice">เสียงพูด</string>
     <string name="gpu_software_fallback">การเปิดครั้งล่าสุดเกิดข้อขัดข้องในไดรเวอร์กราฟิก AbsentMotion จึงวาดโดยไม่ใช้การ์ดกราฟิก (ช้าลง) การอัปเดตไดรเวอร์กราฟิกอาจแก้ปัญหานี้ได้</string>
     <string name="gpu_lost_software">การ์ดจอหยุดตอบสนองสองครั้งภายในหนึ่งนาที AbsentMotion จึงวาดโดยไม่ใช้การ์ดจอจนกว่าจะเปิดครั้งถัดไป (ช้าลง) การอัปเดตไดรเวอร์กราฟิกอาจแก้ปัญหานี้ได้</string>
     <string name="speed_reverse">ย้อนกลับ</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">แสงจุด</string>
     <string name="light_intensity">ความเข้ม</string>
     <string name="light_falloff">การลดหลั่น</string>
+    <string name="light_photo">รูปภาพ</string>
+    <string name="light_photo_hint">โมเดล 3D รับแสงและเงาสะท้อนจากรูปภาพ รูปภาพ 360° เหมาะที่สุด</string>
+    <string name="light_shadows">เงา</string>
+    <string name="light_shadows_hint">เงาจะตกบนโมเดล 3D และบนเลเยอร์ที่เป็น 3D</string>
     <string name="three_d_layer">เลเยอร์ 3D</string>
     <string name="tools_trim">ตัด</string>
     <string name="tools_trim_about">ตัดวิดีโอให้เหลือเฉพาะส่วนที่ต้องการ</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">หน้า</string>
     <string name="preview_3d_top">บน</string>
     <string name="preview_3d_side">ข้าง</string>
+    <string name="preview_3d_from_camera">จากกล้อง</string>
+    <string name="preview_3d_snap">สแนปเป็นขั้น</string>
+    <string name="preview_3d_floor">วางบนพื้น</string>
     <string name="transform_own_axes">ย้ายตามแกนของตัวเอง</string>
     <string name="camera_look_at">มองไปที่</string>
     <string name="camera_orbit">โคจรรอบ</string>

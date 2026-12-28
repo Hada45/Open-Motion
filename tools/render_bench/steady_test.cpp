@@ -216,6 +216,42 @@ int main() {
     }
 #endif
 
+#ifdef RENDER_BENCH_SMALL
+    {
+        am::EffectRuntime runtime;
+        const std::string half = "uniform shader image; uniform float2 size; uniform float edge; half4 main(float2 p) { "
+                                 "return half4(mod(floor(p.x), 2.0), p.x > size.x * edge ? 1.0 : 0.0, image.eval(p + float2(20.0, 0.0)).a, 1.0); }";
+        Expect(runtime.load("<effect id=\"user.plain\" sksl=\"" + std::string(half) + "\"><param name=\"edge\" value=\"0.500000\"/></effect>") == "ok", "added effect");
+        Expect(runtime.load("<effect id=\"user.passes\" sksl=\"uniform shader image; uniform shader b0; half4 main(float2 p) { return b0.eval(p); }\">"
+                            "<param name=\"edge\" value=\"0.500000\"/><pass target=\"b0\" sksl=\"" + half + "\"/></effect>") == "ok", "added effect with a pass");
+        am::LayerEffects fx;
+        fx.active = [&](const am::Layer& l) { return runtime.active(l); };
+        fx.lifted = [&](const am::Layer& l) { return runtime.lifted(l); };
+        fx.behind = [&](const am::Layer& l) { return runtime.behind(l); };
+        fx.draw = [&](SkCanvas* canvas, const am::Scene& s, const am::Layer& l, double time, const SkRect& area, const SkMatrix& placed,
+                      const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const std::function<void(SkCanvas*)>& over) {
+            return runtime.draw(canvas, s, l, time, area, placed, source, below, nullptr, nullptr, 0, over);
+        };
+        for (const char* id : {"plain", "passes"}) for (const bool moving : {false, true}) {
+            am::Scene x;
+            std::string why;
+            Expect(am::ParseScene("<scene width=\"200\" height=\"200\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"100,100,0\"/></transform>"
+                                  "<fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"50,100\"/><effect id=\"user." + std::string(id) + "\"/></shape></scene>", &x, &why), "scene with an added effect parses");
+            const sk_sp<SkSurface> screen = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(50, 50));
+            screen->getCanvas()->scale(0.25f, 0.25f);
+            am::SetSmallEffects(moving);
+            am::DrawScene(screen->getCanvas(), x, 500, [](const std::string&, int64_t) { return sk_sp<SkImage>(); }, &fx);
+            am::SetSmallEffects(false);
+            SkBitmap row;
+            row.allocPixels(SkImageInfo::MakeN32Premul(50, 1));
+            Expect(screen->readPixels(row, 0, 25), "the middle of the screen can be read");
+            Expect((SkColorGetR(row.getColor(20, 0)) < 16) == moving, "an added effect is worked out small only while the preview moves");
+            Expect(SkColorGetG(row.getColor(22, 0)) < 16 && SkColorGetG(row.getColor(28, 0)) > 239, "an added effect keeps its place when it is worked out small");
+            Expect(SkColorGetB(row.getColor(30, 0)) > 239 && SkColorGetB(row.getColor(34, 0)) < 16, "an added effect reads the picture at the same place when it is worked out small");
+        }
+    }
+#endif
+
 #ifdef RENDER_BENCH_SHOWN
     {
         am::EffectRuntime runtime;

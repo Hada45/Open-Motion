@@ -90,6 +90,21 @@ class DeskReviewFixesTest {
         } finally { engine.close() }
     }
 
+    @Test fun forgettingTheProjectGivesItsGraphicsMemoryBack() = runBlocking {
+        val folder = prepare("forget-graphics")
+        val scene = mediaScene(folder)
+        val engine = engine()
+        try {
+            engine.setScene(scene)
+            engine.awaitMedia()
+            assertTrue(engine.stillPng(scene.toXml(), 0, 1920, 1080, folder.resolve("still.png")))
+            val before = engine.heldGraphics()
+            org.junit.Assume.assumeTrue("no graphics card", before > 0)
+            engine.forgetMedia()
+            assertTrue("$before -> ${engine.heldGraphics()}", engine.heldGraphics() < before / 4)
+        } finally { engine.close() }
+    }
+
     @Test fun picturesAreReadAgainOnlyWhenTheyChange() = runBlocking {
         val folder = prepare("pictures")
         val scene = mediaScene(folder)

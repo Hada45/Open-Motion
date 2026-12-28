@@ -240,8 +240,11 @@ internal fun EffectsPanel(state: EditorState, modifier: Modifier) {
 
 private val RowShape = RoundedCornerShape(5.dp)
 
-internal fun EffectDefinition.firstEditable(instance: XmlNode, t: Float): EffectParam? =
-    params.firstOrNull { it.kind != "color" && it.kind != "switch" && it.kind != "choice" && it.kind != "text" && shown(it, instance, t) && EffectSections.isOpen(key, it.section) }
+internal fun EffectDefinition.firstEditable(instance: XmlNode, t: Float): EffectParam? {
+    val open = params.filter { it.kind != "text" && shown(it, instance, t) && EffectSections.isOpen(key, it.section) }
+    return open.firstOrNull { instance.effectProperty(it.id)?.isKeyframed == true }
+        ?: open.firstOrNull { it.kind != "color" && it.kind != "switch" && it.kind != "choice" }
+}
 
 internal class EffectMode(val usable: Boolean, val puppet: Boolean, val rigged: Boolean, val pathText: Boolean)
 

@@ -40,11 +40,11 @@ internal class GpuCheck(private val context: Context) {
 
     fun knownBad(gl: Boolean): Boolean = bad(state(gl))
 
-    fun recover() {
+    fun recover(riskyVulkan: () -> Boolean = { false }) {
         val record = prefs.getString(TRYING, null) ?: return
         val pid = record.substringBefore(':').toIntOrNull()
         if (pid == Process.myPid()) return
-        val (badGl, strike) = judge(record, pid?.let(::exitReason), prefs.getString(STRIKE, null))
+        val (badGl, strike) = judge(record, pid?.let(::exitReason), prefs.getString(STRIKE, null), riskyVulkan)
         val edit = prefs.edit().remove(TRYING)
         if (strike == null) edit.remove(STRIKE) else edit.putString(STRIKE, strike)
         badGl?.let { gl ->
@@ -149,11 +149,11 @@ internal class GpuCheck(private val context: Context) {
             return if ((if (glFirst) vk else gl) == CRASHED) listOf(glFirst) else listOf(glFirst, !glFirst)
         }
 
-        internal fun judge(record: String, reason: Int?, strike: String?): Judged {
+        internal fun judge(record: String, reason: Int?, strike: String?, riskyVulkan: () -> Boolean = { false }): Judged {
             val backend = record.substringAfter(':', "")
             if (record.substringBefore(':').toIntOrNull() == null || backend.endsWith(AWAY) || backend.isEmpty()) return Judged(null, null)
             return when (reason) {
-                ApplicationExitInfo.REASON_CRASH_NATIVE -> Judged(backend == "gl", null)
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> if (backend == "gl" && strike != backend && riskyVulkan()) Judged(null, backend) else Judged(backend == "gl", null)
                 null, ApplicationExitInfo.REASON_ANR -> if (strike == backend) Judged(backend == "gl", null) else Judged(null, backend)
                 else -> Judged(null, null)
             }

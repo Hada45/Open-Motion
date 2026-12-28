@@ -41,7 +41,7 @@ internal object FfampNative {
     external fun pcmOpen(path: String, rate: Int, channels: Int, seconds: Double): Long
     external fun pcmRead(handle: Long, out: ByteArray, frames: Int, whole: Boolean): Int
     external fun pcmClose(handle: Long)
-    external fun framesOpen(path: String, width: Int, height: Int, layout: Int, rotate: Boolean): Long
+    external fun framesOpen(path: String, width: Int, height: Int, layout: Int, rotate: Boolean, software: Boolean): Long
     external fun framesInfo(handle: Long): DoubleArray
     external fun framesIndexAt(handle: Long, seconds: Double): Int
     external fun framesSeconds(handle: Long, index: Int): Double
@@ -272,8 +272,8 @@ private class PcmInput(file: File, rate: Int, channels: Int, seconds: Double, pr
     }
 }
 
-private class Frames(file: File, askedWidth: Int, askedHeight: Int, layout: Int, rotate: Boolean) : Closeable {
-    private var handle = FfampNative.framesOpen(file.path, askedWidth, askedHeight, layout, rotate)
+private class Frames(file: File, askedWidth: Int, askedHeight: Int, layout: Int, rotate: Boolean, software: Boolean = false) : Closeable {
+    private var handle = FfampNative.framesOpen(file.path, askedWidth, askedHeight, layout, rotate, software)
     private val info = if (handle != 0L) FfampNative.framesInfo(handle) else DoubleArray(8)
     val open = handle != 0L
     val width = info[0].toInt()
@@ -378,7 +378,7 @@ private class FrameInput(private val frames: Frames, private val next: () -> Int
     override fun close() = frames.close()
 }
 
-private class FfampVideoSource(file: File, maxSide: Int, maxPixels: Int) : VideoSource {
+private class FfampVideoSource(file: File, maxSide: Int, maxPixels: Int, software: Boolean) : VideoSource {
     override val info: VideoInfo
     private val frames: Frames
     private val fps: Double
@@ -398,7 +398,7 @@ private class FfampVideoSource(file: File, maxSide: Int, maxPixels: Int) : Video
         fps = (video.fps.takeIf { it > 0 && it.isFinite() } ?: 30.0).coerceIn(0.001, 1000.0)
         info = VideoInfo(video.width, video.height, (probe.durationUs / 1000).coerceAtLeast(0), fps)
         shift = (video.startUs - probe.startUs).coerceAtLeast(0) / 1_000_000.0
-        frames = Frames(file, width, height, RGBA, false)
+        frames = Frames(file, width, height, RGBA, false, software)
         check(frames.open)
         bytes = ByteArray(frames.bytes)
     }
@@ -475,7 +475,7 @@ object FfampEngine : MediaEngine {
         })
     }
 
-    override fun videoSource(file: File, maxSide: Int, maxPixels: Int): VideoSource = FfampVideoSource(file, maxSide, maxPixels)
+    override fun videoSource(file: File, maxSide: Int, maxPixels: Int, software: Boolean): VideoSource = FfampVideoSource(file, maxSide, maxPixels, software)
 
     private val listed: Set<String> by lazy {
         if (app.absentmotion.export.EncoderGuard.prepare()) FfampNative.disableSystemEncoder()

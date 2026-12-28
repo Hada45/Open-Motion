@@ -1872,6 +1872,8 @@
     <string name="effects_reorder">Susun ulang</string>
     <string name="speed_freeze_frame">Bekukan frame</string>
     <string name="speed_keep_pitch">Pertahankan Nada</string>
+    <string name="pitch_method_music">Musik</string>
+    <string name="pitch_method_voice">Vokal</string>
     <string name="gpu_software_fallback">Saat terakhir dibuka, driver grafis mengalami crash, jadi AbsentMotion kini menggambar tanpa kartu grafis (lebih lambat). Memperbarui driver grafis bisa memperbaikinya.</string>
     <string name="gpu_lost_software">Kartu grafis berhenti merespons dua kali dalam semenit, sehingga AbsentMotion menggambar tanpa kartu grafis hingga dibuka lagi (lebih lambat). Memperbarui driver grafis mungkin dapat memperbaikinya.</string>
     <string name="speed_reverse">Balikkan</string>
@@ -3001,6 +3003,10 @@
     <string name="light_point">Titik</string>
     <string name="light_intensity">Intensitas</string>
     <string name="light_falloff">Peluruhan</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">Model 3D mengambil cahaya dan pantulannya dari foto. Paling cocok foto 360°.</string>
+    <string name="light_shadows">Bayangan</string>
+    <string name="light_shadows_hint">Bayangan jatuh pada model 3D dan pada lapisan yang 3D.</string>
     <string name="three_d_layer">Lapisan 3D</string>
     <string name="tools_trim">Pangkas</string>
     <string name="tools_trim_about">Memangkas video menjadi bagian yang Anda inginkan.</string>
@@ -3805,6 +3811,9 @@
     <string name="preview_3d_front">Depan</string>
     <string name="preview_3d_top">Atas</string>
     <string name="preview_3d_side">Samping</string>
+    <string name="preview_3d_from_camera">Dari kamera</string>
+    <string name="preview_3d_snap">Pas ke langkah</string>
+    <string name="preview_3d_floor">Taruh di lantai</string>
     <string name="transform_own_axes">Gerak ikut sumbunya sendiri</string>
     <string name="camera_look_at">Lihat ke</string>
     <string name="camera_orbit">Orbit mengelilinginya</string>

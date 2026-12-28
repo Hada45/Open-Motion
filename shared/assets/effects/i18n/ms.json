@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Laras Ekor"
+    },
+    "pivot": {
+     "label": "Mula di Titik Pangsi"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Meletakkan salinan lapisan bersebelahan, bertindih dan berderet ke belakang dalam 3D. Kamera melihat setiap salinan dari sisinya sendiri.",
+   "name": "Salinan 3D",
+   "params": {
+    "countX": {
+     "label": "Salinan X"
+    },
+    "countY": {
+     "label": "Salinan Y"
+    },
+    "countZ": {
+     "label": "Salinan Z"
+    },
+    "distanceX": {
+     "label": "Jarak X"
+    },
+    "distanceY": {
+     "label": "Jarak Y"
+    },
+    "distanceZ": {
+     "label": "Jarak Z"
+    },
+    "turnX": {
+     "label": "Pusing X"
+    },
+    "turnY": {
+     "label": "Pusing Y"
+    },
+    "turnZ": {
+     "label": "Pusing Z"
+    },
+    "mirrorX": {
+     "label": "Cermin X"
+    },
+    "mirrorY": {
+     "label": "Cermin Y"
+    },
+    "mirrorZ": {
+     "label": "Cermin Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Menukar setiap nombor dalam lapisan teks: nilainya didarab dan ditambah, jadi bingkai kunci Darab dari 0% ke 100% akan mengira naik ke nombor yang anda taip. Perkataan di sekeliling nombor kekal seperti asal.",
    "name": "Kira Naik/Turun",
@@ -2348,6 +2393,9 @@
       "Klasik",
       "Standard"
      ]
+    },
+    "rounded": {
+     "label": "Tepi Bulat"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Kotak yang sisinya boleh dibuka, ditebuk lubang atau dianjak keluar: lapisan menutupi bahagian luar dan bahagian dalam mengambil warna dalaman.",
+   "description": "Kotak berongga dengan lapisan pada setiap sisi, dalam dan luar. Sembunyikan sisi, tebuk lubang atau anjakkan keluar.",
    "name": "Kotak Berongga",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Kotak Terbuka"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Warna pudar"
+    },
+    "rounded": {
+     "label": "Tepi Bulat"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientasi γ"
+    },
+    "rounded": {
+     "label": "Tepi Bulat"
     }
    }
   },

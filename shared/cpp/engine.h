@@ -28,6 +28,7 @@ struct PreviewOptions {
     std::vector<int64_t> ids;
     std::vector<SnapGuide> guides;
     float refPx = 0;
+    int madeFor = 0;
     bool operator==(const PreviewOptions&) const = default;
 };
 
@@ -69,6 +70,8 @@ struct MoshParams {
 };
 
 void SetPipelineDir(const std::string& dir);
+int MemoryState();
+int GraphicsMegabytes();
 
 class Engine {
 public:

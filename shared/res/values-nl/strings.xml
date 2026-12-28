@@ -1898,6 +1898,8 @@
     <string name="effects_reorder">Volgorde wijzigen</string>
     <string name="speed_freeze_frame">Beeld bevriezen</string>
     <string name="speed_keep_pitch">Toonhoogte behouden</string>
+    <string name="pitch_method_music">Muziek</string>
+    <string name="pitch_method_voice">Stem</string>
     <string name="gpu_software_fallback">De vorige start liep vast in het grafische stuurprogramma, dus AbsentMotion tekent nu zonder grafische kaart (langzamer). Het grafische stuurprogramma bijwerken kan dit oplossen.</string>
     <string name="gpu_lost_software">De videokaart reageerde twee keer binnen een minuut niet meer, dus AbsentMotion tekent zonder die kaart tot de volgende start (trager). Het bijwerken van het grafische stuurprogramma kan dit oplossen.</string>
     <string name="speed_reverse">Omkeren</string>
@@ -3040,6 +3042,10 @@
     <string name="light_point">Puntlicht</string>
     <string name="light_intensity">Intensiteit</string>
     <string name="light_falloff">Afname</string>
+    <string name="light_photo">Foto</string>
+    <string name="light_photo_hint">3D-modellen halen hun licht en weerspiegelingen uit de foto. Een 360°-foto past het best.</string>
+    <string name="light_shadows">Schaduwen</string>
+    <string name="light_shadows_hint">Schaduwen vallen op 3D-modellen en op lagen die in 3D staan.</string>
     <string name="three_d_layer">3D-laag</string>
     <string name="tools_trim">Bijsnijden</string>
     <string name="tools_trim_about">Snijdt een video bij tot het deel dat je wilt.</string>
@@ -3852,6 +3858,9 @@
     <string name="preview_3d_front">Voor</string>
     <string name="preview_3d_top">Boven</string>
     <string name="preview_3d_side">Zijkant</string>
+    <string name="preview_3d_from_camera">Vanuit camera</string>
+    <string name="preview_3d_snap">In stappen vastklikken</string>
+    <string name="preview_3d_floor">Op de vloer zetten</string>
     <string name="transform_own_axes">Langs eigen assen verplaatsen</string>
     <string name="camera_look_at">Kijk naar</string>
     <string name="camera_orbit">Eromheen draaien</string>

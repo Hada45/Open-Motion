@@ -55,7 +55,7 @@ class MissingMediaHost(private val state: EditorState, private val scope: Corout
             relinkPermissions(state.scene, state.missingMedia).filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
         }
         val groups = remember(state.scene, state.missingMedia) { missingGroups(state.scene, state.missingMedia) }
-        LaunchedEffect(groups.isEmpty()) { if (groups.isEmpty()) open = false }
+        LaunchedEffect(groups.isEmpty()) { if (missingGroups(state.scene, state.missingMedia).isEmpty()) open = false }
         MissingLook(groups, needed)
     }
 

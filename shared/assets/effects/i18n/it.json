@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Regola fine"
+    },
+    "pivot": {
+     "label": "Inizia dal perno"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Dispone copie del livello in 3D una accanto all'altra, una sopra l'altra e una dietro l'altra. Una camera vede ogni copia dal proprio lato.",
+   "name": "Copie 3D",
+   "params": {
+    "countX": {
+     "label": "Copie X"
+    },
+    "countY": {
+     "label": "Copie Y"
+    },
+    "countZ": {
+     "label": "Copie Z"
+    },
+    "distanceX": {
+     "label": "Distanza X"
+    },
+    "distanceY": {
+     "label": "Distanza Y"
+    },
+    "distanceZ": {
+     "label": "Distanza Z"
+    },
+    "turnX": {
+     "label": "Rotazione X"
+    },
+    "turnY": {
+     "label": "Rotazione Y"
+    },
+    "turnZ": {
+     "label": "Rotazione Z"
+    },
+    "mirrorX": {
+     "label": "Specchia X"
+    },
+    "mirrorY": {
+     "label": "Specchia Y"
+    },
+    "mirrorZ": {
+     "label": "Specchia Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Modifica ogni numero in un livello di testo moltiplicandolo e aggiungendo un valore. Animando Moltiplica con keyframe da 0% a 100%, il conteggio arriva al numero inserito. Le parole restano invariate.",
    "name": "Conteggio crescente/decrescente",
@@ -2348,6 +2393,9 @@
       "Classico",
       "Standard"
      ]
+    },
+    "rounded": {
+     "label": "Bordi arrotondati"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Una scatola di cui puoi aprire, forare o spostare in fuori i lati: il livello ne copre l'esterno e l'interno assume il colore interno.",
+   "description": "Una scatola cava con il livello su ogni lato, dentro e fuori. Nascondi i lati, forali o spostali in fuori.",
    "name": "Scatola cava",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Scatola aperta"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Colore sfumatura"
+    },
+    "rounded": {
+     "label": "Bordi arrotondati"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Orientamento γ"
+    },
+    "rounded": {
+     "label": "Bordi arrotondati"
     }
    }
   },

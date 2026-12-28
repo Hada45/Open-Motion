@@ -149,7 +149,7 @@ struct CategoryTile: View {
     let ctx: BrowserCtx
     let key: String
     let name: String
-    @State private var frame = CGRect.zero
+    @State private var spot = Spot()
 
     private var slug: String? { key.hasPrefix(creatorPrefix) ? String(key.dropFirst(creatorPrefix.count)) : nil }
 
@@ -163,7 +163,7 @@ struct CategoryTile: View {
 
     var body: some View {
         let slugs = slug.flatMap { ctx.creators[$0] }.map { Array(Set($0.map(\.addedCreator))).sorted() }.flatMap { $0.isEmpty ? nil : $0 } ?? slug.map { [$0] } ?? []
-        Press(name, scale: 0.93, long: slug == nil ? nil : { ctx.nav.menu = .creator(slugs, true, frame) }, action: { withAnimation(.enter) { ctx.nav.category = key } }) {
+        Press(name, scale: 0.93, long: slug == nil ? nil : { ctx.nav.menu = .creator(slugs, true, spot.frame) }, action: { withAnimation(.enter) { ctx.nav.category = key } }) {
             ZStack {
                 backdrop
                 Color.black.opacity(0.55)
@@ -174,7 +174,7 @@ struct CategoryTile: View {
             .frame(maxWidth: .infinity).clipped().contentShape(Rectangle())
         }
         .dimmed(!enabled)
-        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { spot.frame = $0 }
     }
 
     @ViewBuilder private var backdrop: some View {

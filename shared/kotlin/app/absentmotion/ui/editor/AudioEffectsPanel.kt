@@ -282,7 +282,7 @@ private fun ChoiceRow(param: FxParam, value: Float, set: (Float) -> Unit) {
         Text(stringResource(param.label), Modifier.width(78.dp), color = Am.OnDark, fontSize = 12.sp, maxLines = 1)
         Row(Modifier.weight(1f).height(30.dp).clip(RoundedCornerShape(4.dp)).background(Am.PanelInset)) {
             param.choices.forEachIndexed { i, label ->
-                val v = if (i == 0) param.min else param.max
+                val v = param.min + (param.max - param.min) * i / (param.choices.size - 1)
                 Box(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(4.dp)).background(if (v == value) Am.Accent else Am.PanelInset)
                     .clickable { set(v) }, Alignment.Center) {
                     Text(stringResource(label), color = Am.OnDark, fontSize = 12.sp, maxLines = 1)

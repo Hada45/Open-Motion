@@ -47,10 +47,13 @@ object ExportDebug {
     @Volatile var fakeFreeBytes = -1L
     @Volatile var refuseHardware = false
     @Volatile var failPlayers = 0
+    @Volatile var emptyPlain = false
     val lostReads = AtomicInteger()
     val lostDraws = AtomicInteger()
     val lostStills = AtomicInteger()
     val lostVideo = AtomicInteger()
+    val stuckVideo = AtomicInteger()
+    val processorDraws = AtomicInteger()
 }
 
 object ExportAudio {
@@ -350,6 +353,7 @@ internal suspend fun exportVideo(
             val ok = try {
                 try {
                     repeat(buffers) { free.add(ByteArray(width * height * 4)) }
+                    if (!app.absentmotion.platform.PlatformFeatures.desktop) engine.trimMemory()
                     engine.exportSession(scene, s.smoothing, s.fps) {
                         suspend fun buffer() = runInterruptible(Dispatchers.IO) { waitFor { free.poll(50, java.util.concurrent.TimeUnit.MILLISECONDS) } }
                         suspend fun send(pixels: ByteArray) { runInterruptible(Dispatchers.IO) { waitFor { pixels.takeIf { queue.offer(it, 50, java.util.concurrent.TimeUnit.MILLISECONDS) } } } }

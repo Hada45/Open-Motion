@@ -27,6 +27,18 @@ val XmlNode.mutes: Boolean get() = !isKeyframed && (this["value"]?.finiteFloat()
 
 val Layer.keepPitch: Boolean get() = node["keepPitch"] == "true"
 
+val Layer.pitchMethod: Int get() = when (node["pitchMethod"]) {
+    "music" -> Shift.MUSIC
+    "voice" -> Shift.VOICE
+    else -> 0
+}
+
+fun pitchMethodValue(method: Int): String? = when (method) {
+    Shift.MUSIC -> "music"
+    Shift.VOICE -> "voice"
+    else -> null
+}
+
 val Layer.soundUri: String? get() = if (kind == "audio") node["src"] else mediaFill?.takeIf { it.video }?.uri
 
 internal class AudioClip(layer: Layer, val uri: String, private val track: LayerTrack? = null, durationMs: Double = Double.POSITIVE_INFINITY, val id: Long = layer.id) {
@@ -62,6 +74,10 @@ internal class AudioClip(layer: Layer, val uri: String, private val track: Layer
     val fx = layer.audioEffects.spec()
     private val effects = layer.audioEffects
     private val fxKeyed = effects.any { it.animated }
+    private val clipMethod = if (keepPitch) layer.pitchMethod else 0
+    private val shifted = effects.any { it.pitchSource != 0 }
+    private val steady = effects.shift(clipMethod)
+    val shifts = clipMethod != 0 || shifted
     private val timing = layer.videoTiming
     private val gainLayer = layer
     private val length = (layer.endTime - layer.startTime).coerceAtLeast(1).toFloat()
@@ -83,6 +99,9 @@ internal class AudioClip(layer: Layer, val uri: String, private val track: Layer
 
     fun fxAt(projectMs: Double): FxSpec? =
         if (!fxKeyed) fx else effects.specAt((((track?.timeAt(projectMs, false, false)?.ms ?: projectMs) - gainLayer.startTime) / length).toFloat())
+
+    fun shiftAt(projectMs: Double): Shift? =
+        if (!shifted || !fxKeyed) steady else effects.map { it.frozenAt((((track?.timeAt(projectMs, false, false)?.ms ?: projectMs) - gainLayer.startTime) / length).toFloat()) }.shift(clipMethod)
 
     fun mediaAt(projectMs: Double): Double = timing.mediaMs((track?.timeAt(projectMs, false, false)?.ms ?: projectMs) - gainLayer.startTime)
 

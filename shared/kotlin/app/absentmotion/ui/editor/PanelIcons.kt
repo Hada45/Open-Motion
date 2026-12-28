@@ -56,6 +56,8 @@ internal object PanelIcons {
     val TabRotate = icon("TabRotate", stroke = "M21 12A9 9 0 1 1 12 3C14.52 3 16.93 4 18.74 5.74L21 8M21 3L21 8L16 8")
     val TabTilt = icon("TabTilt", stroke = "M8 3.5L17 6.5L17 14.5L8 17.5ZM3.5 18.5C6.5 21.5 17.5 21.5 20.5 18.5M20.5 18.5L17.6 18.4M20.5 18.5L20.2 15.7")
     val TabSize = icon("TabSize", stroke = "M12 3L5 3A2 2 0 0 0 3 5L3 19A2 2 0 0 0 5 21L19 21A2 2 0 0 0 21 19L21 12M14 15L9 15L9 10M16 3L21 3L21 8M21 3L9 15")
+    val Magnet = icon("Magnet", stroke = "M4 4L4 12A8 8 0 0 0 20 12L20 4L15 4L15 12A3 3 0 0 1 9 12L9 4ZM4 8L9 8M15 8L20 8")
+    val Floor = icon("Floor", stroke = "M12 3L12 14M8 10L12 14L16 10M3 20L21 20")
     val TabPivot = icon("TabPivot", stroke = "M12 2.5L12 7.5M12 16.5L12 21.5M2.5 12L7.5 12M16.5 12L21.5 12M12 8.5A3.5 3.5 0 1 1 12 15.5A3.5 3.5 0 1 1 12 8.5Z")
     val Pin = icon("Pin", stroke = "M12 21.5L12 13.5M12 3A5 5 0 1 1 12 13A5 5 0 1 1 12 3Z")
     val TabSkew = icon("TabSkew", stroke = "M9.5 6.5L20.5 6.5L14.5 17.5L3.5 17.5ZM3.5 6.5L3.5 8.1M3.5 9.5L3.5 11.1M3.5 12.5L3.5 14.1M3.5 15.5L3.5 17.1")

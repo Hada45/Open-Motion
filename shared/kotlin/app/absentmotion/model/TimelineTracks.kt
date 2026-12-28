@@ -76,15 +76,25 @@ internal class TimelineTracks private constructor(val rows: List<Track>, val pic
             val lowered = shift * up < 0
             val row = target.getValue(layer.id)
             val span = spans.getValue(layer.id)
+            fun over(other: Layer): Boolean {
+                val height = (target.getValue(other.id) - row) * up
+                return (other.kind == "audio") == sound && (height > 0 || height == 0 && lowered)
+            }
             var low = 0
             var high = list.size
             list.forEachIndexed { index, other ->
                 if ((other.kind == "audio") != sound || !spans.getValue(other.id).meets(span)) return@forEachIndexed
-                val height = (target.getValue(other.id) - row) * up
-                if (height > 0 || height == 0 && lowered) high = minOf(high, index) else low = index + 1
+                if (over(other)) high = minOf(high, index) else low = index + 1
+            }
+            if (low > high) {
+                val mixed = list.subList(high, low)
+                val (above, below) = mixed.partition(::over)
+                (below + above).forEachIndexed { index, other -> mixed[index] = other }
+                low = high + below.size
+                high = low
             }
             val kept = list.indexOfFirst { place.getValue(it.id) > place.getValue(layer.id) }.let { if (it < 0) list.size else it }
-            list.add(if (low <= high) kept.coerceIn(low, high) else if (lowered) high else low, layer)
+            list.add(kept.coerceIn(low, high), layer)
         }
         if (list.indices.all { list[it].id == before[it].id }) return scene
         return scene.withLayers(list.map { if (it.id in ids && it.node["pathLayer"] != null) it.copy(node = it.node.with("pathLayer", null)) else it })

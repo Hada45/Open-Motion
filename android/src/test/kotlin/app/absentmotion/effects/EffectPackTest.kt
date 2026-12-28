@@ -29,7 +29,7 @@ class EffectPackTest {
         val declared = Regex("""(layout\s*\(\s*color\s*\)\s*)?uniform\s+(\w+)\s+(\w+)\s*;""")
         for (effect in catalog.definitions) {
             if (effect.native) {
-                assertTrue("${effect.key} is not a built-in", effect.category in setOf("move", "repeat", "text") || effect.id in setOf("absent.echo", "absent.parenthelper", "absent.timequant", "absent.pulseopacity", "absent.shutterblur", "absent.blur", "absent.boxblur", "absent.gaussianblur", "absent.strokecolor", "absent.glow", "absent.outline", "absent.motionblur", "absent.smear", "absent.backdrop", "absent.drawingprogress", "absent.stroketaper", "absent.puppet", "absent.particles", "absent.scatter3d", "absent.fracture3d", "absent.book3d", "absent.phone3d", "absent.tablet3d", "absent.monitor3d", "absent.spritecontroller", "absent.collider2d", "absent.volumetricclouds", "absent.lightshadow", "absent.pixelsort", "absent.timeslice", "absent.bones"))
+                assertTrue("${effect.key} is not a built-in", effect.category in setOf("move", "repeat", "text") || effect.id in setOf("absent.echo", "absent.parenthelper", "absent.timequant", "absent.pulseopacity", "absent.shutterblur", "absent.blur", "absent.boxblur", "absent.gaussianblur", "absent.strokecolor", "absent.glow", "absent.outline", "absent.motionblur", "absent.smear", "absent.backdrop", "absent.drawingprogress", "absent.stroketaper", "absent.puppet", "absent.particles", "absent.scatter3d", "absent.fracture3d", "absent.copies3d", "absent.book3d", "absent.phone3d", "absent.tablet3d", "absent.monitor3d", "absent.spritecontroller", "absent.collider2d", "absent.volumetricclouds", "absent.lightshadow", "absent.pixelsort", "absent.timeslice", "absent.bones"))
                 assertNull(effect.sksl)
                 continue
             }
@@ -49,6 +49,7 @@ class EffectPackTest {
                 (if ("cropped" in uniforms) mapOf("cropped" to ("float" to false)) else emptyMap()) +
                 (if ("imported" in uniforms) mapOf("imported" to ("float" to false)) else emptyMap()) +
                 (if ("enlarged" in uniforms) mapOf("enlarged" to ("float" to false)) else emptyMap()) +
+                (if ("anchor" in uniforms) mapOf("anchor" to ("float3" to false)) else emptyMap()) +
                 (if (effect.key == "box" || effect.key == "flip") mapOf("sourceInset" to ("float" to false)) else emptyMap()) +
                 (if ("layer" in uniforms) mapOf("layer" to ("float2" to false)) else emptyMap()) +
                 listOf("toLayer", "fromLayer", "orient").filter { it in uniforms }.associateWith { "float3x3" to false } +

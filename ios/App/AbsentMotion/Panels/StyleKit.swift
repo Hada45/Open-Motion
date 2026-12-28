@@ -183,7 +183,7 @@ final class EffectRulerView: UIView, UIGestureRecognizerDelegate {
     }
 
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        guard let pan = g as? UIPanGestureRecognizer else { return true }
+        guard let pan = g as? UIPanGestureRecognizer, pan.view === self else { return true }
         let v = pan.velocity(in: self)
         return abs(v.x) > abs(v.y)
     }

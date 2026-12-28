@@ -83,6 +83,50 @@ class VideoDecodeTest {
         }
     }
 
+    @Test fun aClipPlayedFasterThanNormalKeepsMoving() {
+        val clip = out.resolve("one-key.mp4")
+        if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=60:duration=12",
+            "-c:v", "libx264", "-g", "720", "-keyint_min", "720", "-sc_threshold", "0", "-pix_fmt", "yuv420p", clip.path).start().waitFor() == 0)
+        val uri = clip.absolutePath
+        val handle = DesktopNative.create()
+        try {
+            assertEquals(null, DesktopNative.setScene(handle, sceneXml(clip, 1280, 720)))
+            fun still() = checkNotNull(DesktopNative.still(handle, 0.0, 64, 36, true))
+            NativeVideoSource(clip).use { source ->
+                assertEquals(1, source.showLayer(handle, uri, 1, 0, true))
+                DesktopNative.setPlaying(handle, true)
+                val start = System.nanoTime()
+                var last = still()
+                var moved = start
+                var longest = 0L
+                var pictures = 0
+                var onTime = 0
+                val ticks = 180
+                for (tick in 1..ticks) {
+                    while (System.nanoTime() < start + tick * 1_000_000_000L / 60) Thread.sleep(0, 200_000)
+                    if (source.showLayer(handle, uri, 1, ((System.nanoTime() - start) / 1000 * 3.4).toLong(), false, 12) == 1) onTime++
+                    val seen = still()
+                    val now = System.nanoTime()
+                    longest = maxOf(longest, now - moved)
+                    if (!seen.contentEquals(last)) { pictures++; moved = now }
+                    last = seen
+                }
+                println("3.4 times as fast: $pictures pictures in $ticks ticks, $onTime on time, longest standstill ${longest / 1_000_000} ms")
+                assertTrue("the picture stood still for ${longest / 1_000_000} ms", longest < 250_000_000)
+                assertTrue("$pictures pictures in $ticks ticks", pictures > ticks / 2)
+                assertTrue("$onTime of $ticks pictures on time", onTime > ticks * 3 / 4)
+                DesktopNative.setPlaying(handle, false)
+                val at = frameUs(200)
+                while (source.showLayer(handle, uri, 1, at, false, 0) != 1) Thread.sleep(5)
+                val paused = still()
+                assertEquals(1, source.showLayer(handle, uri, 1, at, true))
+                assertTrue("a paused clip shows its own picture", paused.contentEquals(still()))
+            }
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
     @Test fun liveCutsBetweenSegmentsOfOneVideoNeverShowBlack() {
         val clip = out.resolve("long-gop.mp4")
         if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=8",

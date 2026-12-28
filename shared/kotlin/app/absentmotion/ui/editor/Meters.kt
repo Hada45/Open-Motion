@@ -118,9 +118,10 @@ internal fun MasterMeter(state: EditorState, reserveEnd: Dp, modifier: Modifier 
     val mix = state.engine.audio?.mix ?: return
     BoxWithConstraints(modifier.fillMaxSize()) {
         val start = meterStart(maxWidth, maxHeight, reserveEnd, state.scene.width, state.scene.height)
+        val top = if (state.spaceView == null) 72.dp else 88.dp
         MeterReadout(
             state, mix,
-            Modifier.align(Alignment.TopStart).padding(start = start, top = 72.dp).width(StripWidth).height((maxHeight - 84.dp).coerceIn(80.dp, 240.dp))
+            Modifier.align(Alignment.TopStart).padding(start = start, top = top).width(StripWidth).height((maxHeight - top - 12.dp).coerceIn(80.dp, 240.dp))
                 .graphicsLayer(shape = RoundedCornerShape(6.dp), clip = true).background(Color.Black.copy(alpha = 0.45f)).padding(vertical = 6.dp),
             bar = 4.dp, labelSize = 8.sp, decimals = 0,
         )

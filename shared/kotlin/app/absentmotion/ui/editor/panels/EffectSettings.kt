@@ -1007,14 +1007,19 @@ private fun EffectColor(state: EditorState, layerId: Long, effectIndex: Int, key
             Box(Modifier.size(if (rail) 36.dp else 32.dp).clickable(enabled = enabled, role = Role.Button) { select(); expanded = !expanded }, Alignment.Center) {
                 Icon(PanelIcons.Palette, stringResource(R.string.palettes), Modifier.size(if (rail) 22.dp else 20.dp), tint = Am.OnDark)
             }
-            Text(raw.uppercase(), Modifier.width(if (rail) 88.dp else 82.dp).typeOnDoubleTap(enabled, onSelect = select) {
+            var typing by remember(param.id) { mutableStateOf(false) }
+            val keys = app.absentmotion.ui.adaptive.DeskLayout.keys
+            val hexWidth = Modifier.width(if (rail) 88.dp else 82.dp)
+            val hexSize = if (rail) 12.sp else deskSp(10f)
+            if (typing) HexField(raw.uppercase(), color, androidx.compose.ui.text.TextStyle(color = Am.OnDark, fontSize = hexSize), hexWidth, { set(formatColor(it), false) }) { typing = false }
+            else Text(raw.uppercase(), hexWidth.typeOnDoubleTap(enabled, onSelect = select) {
                 select()
-                state.keypad = KeypadRequest(listOf("R", "G", "B", "A").mapIndexed { i, label -> KeypadField(label, ((color ushr intArrayOf(16,8,0,24)[i]) and 255).toFloat(), "", 0f, 255f) }, 0) { next ->
+                if (keys) typing = true else state.keypad = KeypadRequest(listOf("R", "G", "B", "A").mapIndexed { i, label -> KeypadField(label, ((color ushr intArrayOf(16,8,0,24)[i]) and 255).toFloat(), "", 0f, 255f) }, 0) { next ->
                     var out = 0
                     next.forEachIndexed { i, value -> out = out or (value.roundToInt().coerceIn(0,255) shl intArrayOf(16,8,0,24)[i]) }
                     set(formatColor(out), false)
                 }
-            }, color = Am.OnDark, fontSize = if (rail) 12.sp else deskSp(10f), textAlign = TextAlign.Center)
+            }, color = Am.OnDark, fontSize = hexSize, textAlign = TextAlign.Center)
         }
         val rose = remember(param.id) { mutableStateOf(false) }
         val side = remember(rose) { app.absentmotion.ui.editor.DropOrRiseSide(rose) }

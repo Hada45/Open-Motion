@@ -638,6 +638,9 @@
     },
     "tuneTail": {
      "label": "Ende anpassen"
+    },
+    "pivot": {
+     "label": "Am Drehpunkt beginnen"
     }
    }
   },
@@ -2005,6 +2008,48 @@
     }
    }
   },
+  "copies3d": {
+   "description": "Setzt Kopien der Ebene in 3D nebeneinander, übereinander und hintereinander. Eine Kamera sieht jede Kopie von ihrer eigenen Seite.",
+   "name": "3D-Kopien",
+   "params": {
+    "countX": {
+     "label": "Kopien X"
+    },
+    "countY": {
+     "label": "Kopien Y"
+    },
+    "countZ": {
+     "label": "Kopien Z"
+    },
+    "distanceX": {
+     "label": "Abstand X"
+    },
+    "distanceY": {
+     "label": "Abstand Y"
+    },
+    "distanceZ": {
+     "label": "Abstand Z"
+    },
+    "turnX": {
+     "label": "Drehung X"
+    },
+    "turnY": {
+     "label": "Drehung Y"
+    },
+    "turnZ": {
+     "label": "Drehung Z"
+    },
+    "mirrorX": {
+     "label": "Spiegeln X"
+    },
+    "mirrorY": {
+     "label": "Spiegeln Y"
+    },
+    "mirrorZ": {
+     "label": "Spiegeln Z"
+    }
+   }
+  },
   "countupdown": {
    "description": "Verändert jede Zahl einer Textebene durch Multiplikation und Addition. Animierst du „Multiplizieren“ mit Keyframes von 0% bis 100%, wird bis zur eingegebenen Zahl hochgezählt. Wörter um die Zahlen bleiben unverändert.",
    "name": "Hoch-/runterzählen",
@@ -2348,6 +2393,9 @@
       "Klassisch",
       "Standard"
      ]
+    },
+    "rounded": {
+     "label": "Abgerundete Kanten"
     }
    }
   },
@@ -5010,7 +5058,7 @@
    }
   },
   "hollowbox": {
-   "description": "Ein Kasten, dessen Seiten du öffnen, lochen oder nach außen schieben kannst: Die Ebene bedeckt die Außenseite, innen erscheint die Innenfarbe.",
+   "description": "Ein hohler Kasten mit der Ebene auf jeder Seite, innen und außen. Seiten ausblenden, lochen oder nach außen schieben.",
    "name": "Hohler Kasten",
    "params": {
     "alElev": {
@@ -5265,6 +5313,9 @@
       "Standard"
      ]
     }
+   },
+   "presets": {
+    "open-box": "Offene Kiste"
    }
   },
   "hsl": {
@@ -8290,6 +8341,9 @@
     },
     "fadeColor": {
      "label": "Verlaufsfarbe"
+    },
+    "rounded": {
+     "label": "Abgerundete Kanten"
     }
    },
    "shortcuts": {
@@ -10217,6 +10271,9 @@
     },
     "orientG": {
      "label": "Ausrichtung γ"
+    },
+    "rounded": {
+     "label": "Abgerundete Kanten"
     }
    }
   },

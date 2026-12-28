@@ -73,6 +73,7 @@ import app.absentmotion.effects.EffectDefinition
 import app.absentmotion.effects.EffectPreset
 import app.absentmotion.effects.EffectRecommendationTarget
 import app.absentmotion.effects.EffectTargetKind
+import app.absentmotion.effects.ModelEffects3d
 import app.absentmotion.effects.PresetFavouriteStore
 import app.absentmotion.effects.recommendedEffects
 import app.absentmotion.ui.editor.rightClick
@@ -153,7 +154,7 @@ internal val LocalBlockedCategory = androidx.compose.runtime.staticCompositionLo
 internal val LocalLayerKind = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
 
 internal fun EffectDefinition.usable(blocked: String?, layerKind: String? = null): Boolean =
-    available && (blocked == null || category != blocked || id == "absent.pagecurl") &&
+    available && (blocked == null || category != blocked || id in ModelEffects3d) &&
         (layerKind == null || id != "absent.textphysics" || layerKind == "text")
 
 internal fun blockedCategory(layer: app.absentmotion.model.Layer?): String? = if (layer?.kind == "model") "3d" else null
@@ -697,14 +698,12 @@ private fun BrowserBody(state: EditorState, pickFile: () -> Unit) {
                         val download = { if (app.absentmotion.ui.home.sessionAllowed) openPack = group else askPack = group }
                         OfficialPackTile(group, 100f, slugs, shown, download) { if (folder != null) creator = folder else download() }
                     }
-                    val (late, early) = officialGroups.partition { it.name in LatePacks }
-                    items(early, key = { "pack-${it.name}" }) { packTile(it) }
+                    items(officialGroups, key = { "pack-${it.name}" }) { packTile(it) }
                     val handledFolders = groupFolders.values.mapNotNullTo(HashSet()) { it.first }
                     items(creatorTiles.filter { it.key !in handledFolders }, key = { "creator-${it.key}" }) { (slug, effects) ->
                         AddedCreatorTile(catalog, slug, creatorName(slug, effects), creatorPicture(effects, packCovers()), 100f) { creator = slug }
                     }
                     item(key = "add-effect") { AddEffectTile(100f, pickFile) }
-                    items(late, key = { "pack-${it.name}" }) { packTile(it) }
                     if (creators.isEmpty()) item(key = "added-empty", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { AddedEffectsEmpty() }
                 }
                 items(actions, key = { "ai-${it.name}" }) { action -> AiTile(action, layer, ai) }
@@ -1087,7 +1086,6 @@ internal fun officialEffectPacks(context: app.absentmotion.platform.Context): Li
 }.getOrDefault(emptyList())
 
 private val AePackNames = listOf("studio-fx", "compositor-fx", "classic-fx")
-internal val LatePacks = setOf("gold-motion-looks")
 
 private const val AeBundleName = "ae"
 private const val AeBundleTitle = "AE"

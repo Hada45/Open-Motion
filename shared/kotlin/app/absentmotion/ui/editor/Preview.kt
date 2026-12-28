@@ -2,6 +2,18 @@ package app.absentmotion.ui.editor
 
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.offset
+import app.absentmotion.editor.SpaceDrag
+import app.absentmotion.editor.SpaceTool
+import app.absentmotion.editor.draggedAlong
+import app.absentmotion.editor.draggedAround
+import app.absentmotion.editor.draggedWide
+import app.absentmotion.editor.gizmo
+import app.absentmotion.editor.gizmoShown
+import app.absentmotion.editor.hasSpaceCamera
+import app.absentmotion.editor.placeOnFloor
+import app.absentmotion.editor.seeFromCamera
+import app.absentmotion.editor.spaceDragText
+import app.absentmotion.editor.standsInSpace
 import app.absentmotion.editor.unplaced
 import androidx.compose.foundation.gestures.detectDragGestures
 import app.absentmotion.model.effectProperty
@@ -158,7 +170,7 @@ import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.HoldName
 
-internal val EditorState.livePanel get() = if (selectedId == null) EditorPanel.Tools else panel
+internal val EditorState.livePanel: EditorPanel get() = if (selectedId == null) EditorPanel.Tools else panel
 
 internal fun previewFrame(width: Float, height: Float, reserve: Float, sceneW: Float, sceneH: Float, zoom: Float, pan: Offset): Triple<Float, Float, Float> {
     val free = width - reserve.coerceAtMost(width / 2f)
@@ -220,6 +232,28 @@ internal class PlayPace {
     }
 }
 
+internal class ScrubPace {
+    var divisor by mutableIntStateOf(1)
+        private set
+    private var ready = 1
+    private var steps = 0
+    private var seen = Long.MIN_VALUE
+
+    fun moved(renders: Long, ms: Double) {
+        if (++steps < 3) return
+        if (seen == Long.MIN_VALUE || renders >= seen + 2) {
+            if (ms > 40 && ready < PreviewQuality.Quarter.divisor) ready *= 2 else if (steps == 3 && ms < 8 && ready > 1) ready /= 2
+            seen = renders
+        }
+        divisor = ready
+    }
+
+    fun rested() {
+        steps = 0
+        divisor = 1
+    }
+}
+
 internal class PreviewFacts(val divisor: Int, val cacheUsable: Boolean, val cachedPlaying: State<Boolean>, val live: LiveHandoff)
 
 @Composable
@@ -237,6 +271,19 @@ internal fun previewFacts(model: PreviewModel, refPx: Float): PreviewFacts = wit
             if (now == seen) continue
             seen = now
             pace.drawn(state.engine.lastRenderMs, state.scene.fps)
+        }
+    }
+    val scrub = remember(state) { ScrubPace() }
+    LaunchedEffect(state) {
+        var before: Int? = null
+        snapshotFlow { state.timeMs.takeUnless { state.playing } }.collectLatest { timeMs ->
+            val moved = before != null && timeMs != null
+            before = timeMs
+            if (moved) {
+                scrub.moved(state.engine.renders, state.engine.lastRenderMs)
+                kotlinx.coroutines.delay(300)
+            }
+            scrub.rested()
         }
     }
     val auto = state.settings.previewQuality == PreviewQuality.Auto
@@ -267,12 +314,13 @@ internal fun previewFacts(model: PreviewModel, refPx: Float): PreviewFacts = wit
             if (timeMs != null && moving == IDLE) { kotlinx.coroutines.delay(300); autoSettled = true }
         }
     }
-    val divisor = when {
+    val spared by state.engine.memoryDivisor.collectAsState()
+    val divisor = maxOf(spared, when {
         auto -> if (autoSettled) 1 else autoDivisor
         state.settings.quickerWhileMoving && (state.playing || gesture != IDLE) -> PreviewQuality.Quarter.divisor
         state.playing -> maxOf(state.settings.previewQuality.divisor, pace.divisor)
-        else -> state.settings.previewQuality.divisor
-    }
+        else -> maxOf(state.settings.previewQuality.divisor, scrub.divisor)
+    })
     val quality = 1f / divisor
     val selection = if (MultiSelect.ids.isNotEmpty()) MultiSelect.ids.toList() else listOfNotNull(state.selectedId)
 
@@ -465,7 +513,10 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         }
         Presence(model.hint) { SwipeHint(model.hintLabel, Modifier.align(Alignment.Center).presence()) }
         if (state.drawing == null) {
-            if (state.spaceView != null) SpaceHud(state, Modifier.align(Alignment.TopStart))
+            if (state.spaceView != null) Column(Modifier.align(Alignment.TopStart)) {
+                SpaceHud(state, Modifier)
+                SpaceTools(state, scope)
+            }
             else CanvasZoomHud(state, Modifier.align(Alignment.TopStart))
         }
         if (state.drawing == null && !editingText) {
@@ -481,6 +532,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         state.layerPoints?.let { points -> (model.world ?: FlatPlane.takeIf { points.scene })?.takeUnless { state.playing }?.let { LayerPointsOverlay(points, it, scale, Offset(dx, dy)) } }
         if (state.drawing == null && !editingText) ColliderOverlay(state, scale, Offset(dx, dy))
         if (state.settings.safeZones) SafeZoneOverlay(scene.width, scene.height, scale, Offset(dx, dy))
+        if (state.gizmoShown) Canvas(Modifier.fillMaxSize()) { drawGizmo(state, scale, Offset(dx, dy)) }
         if (state.spaceView != null && state.snapGuides.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawSpaceGuides(state, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f) }
         if (editingText && frame != null) Canvas(Modifier.fillMaxSize()) { drawTextFrame(state.selected, frame, scale, Offset(dx, dy)) }
     }
@@ -554,6 +606,14 @@ internal suspend fun PointerInputScope.previewGestures(model: PreviewModel, scop
         } else Offset.Zero
         val eye = state.spaceView?.takeIf { state.drawing == null }?.let { SpaceEye(it, state.scene.width, state.scene.height) }
         val startPivot = startLayer?.pivot?.let { Pt(it[0], it[1]) }?.let { p -> if (eye == null) onScreen(p) else world?.projected(p)?.let { Offset(it.x, it.y) * scale + offset } }
+        val gizmo = if (eye == null || handle in 0..9 || pointGrab >= 0) null else state.gizmo(GizmoLength.toPx() / scale)
+        val axis = gizmo?.let { g -> ((down.position - offset) / scale).let { g.grab(it.x, it.y, GizmoReach.toPx() / scale) } } ?: -1
+        if (gizmo != null && axis >= 0 && startLayer != null) {
+            gesture = HIDDEN
+            gizmoDrag(state, gizmo, axis, startLayer, down, tick) { (it - offset) / scale }
+            gesture = IDLE
+            return@awaitEachGesture
+        }
         val stuck = startQuad != null && handleStuck(
             handle, startQuad, startPivot?.takeUnless { startLayer.kind == "embedScene" || (frameQuad !== shownQuad && !inside(startQuad, it)) } ?: ((startQuad[0] + startQuad[2]) / 2f), 8.dp.toPx(),
         )
@@ -852,6 +912,31 @@ private fun SpaceHud(state: EditorState, modifier: Modifier) {
 }
 
 @Composable
+private fun SpaceTools(state: EditorState, scope: kotlinx.coroutines.CoroutineScope) {
+    Row(
+        Modifier.padding(horizontal = 8.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xCC1C2030)).horizontalScroll(rememberScrollState()).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for ((tool, icon, name) in listOf(
+            Triple(SpaceTool.Move, PanelIcons.TabMove, R.string.a11y_tab_move), Triple(SpaceTool.Turn, PanelIcons.TabRotate, R.string.a11y_tab_rotate),
+            Triple(SpaceTool.Size, PanelIcons.TabSize, R.string.panel_size),
+        )) SpaceToolButton(icon, stringResource(name), state.spaceTool == tool) { state.spaceTool = tool }
+        SpaceToolButton(PanelIcons.Magnet, stringResource(R.string.preview_3d_snap), state.settings.spaceSnap) { state.settings.spaceSnap = !state.settings.spaceSnap }
+        SpaceToolButton(PanelIcons.Floor, stringResource(R.string.preview_3d_floor), false, state.standsInSpace) { scope.launch { state.placeOnFloor() } }
+        SpaceToolButton(PanelIcons.Camera, stringResource(R.string.preview_3d_from_camera), false, state.hasSpaceCamera) { state.seeFromCamera() }
+        Box(Modifier.width(64.dp), Alignment.Center) { Text(state.spaceDragText.orEmpty(), color = Color.White, fontSize = 12.sp, maxLines = 1) }
+    }
+}
+
+@Composable
+private fun SpaceToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, name: String, on: Boolean, enabled: Boolean = true, action: () -> Unit) {
+    Box(Modifier.size(32.dp).alpha(if (enabled) 1f else 0.4f).clickable(enabled = enabled, onClick = action), Alignment.Center) {
+        Icon(icon, name, Modifier.size(18.dp), tint = if (on) Am.Accent else Color.White)
+        HoldName(name)
+    }
+}
+
+@Composable
 private fun CanvasZoomHud(state: EditorState, modifier: Modifier) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(state.zoomShown) {
@@ -959,6 +1044,85 @@ internal fun layerFace(world: Matrix, place: Place, skew: FloatArray, quad: List
 }
 
 private const val SEEN_FROM_THE_SIDE = 0.4f
+private val GizmoLength = 84.dp
+private val GizmoReach = 20.dp
+private val GizmoColors = listOf(Color(0xFFFF5A5F), Color(0xFF4CD07D), Color(0xFF4D96FF))
+private const val GIZMO_KEY = "preview-gizmo"
+
+private suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.gizmoDrag(
+    state: EditorState, gizmo: app.absentmotion.editor.SpaceGizmo, axis: Int, layer: Layer, down: androidx.compose.ui.input.pointer.PointerInputChange,
+    tick: (HapticFeedbackType) -> Unit, point: (Offset) -> Offset,
+) {
+    val from = point(down.position)
+    val ms = state.sampleMs
+    var finished = false
+    var last: Float? = null
+    down.consume()
+    try {
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+            if (!change.pressed) { finished = true; break }
+            if (change.isConsumed) break
+            val to = point(change.position)
+            val snap = state.settings.spaceSnap != event.keyboardModifiers.isShiftPressed
+            val (next, value) = when (gizmo.tool) {
+                SpaceTool.Move -> gizmo.moved(axis, from.x, from.y, to.x, to.y)?.let { state.scene.draggedAlong(layer, ms, axis, it, snap) }
+                SpaceTool.Turn -> gizmo.turned(axis, from.x, from.y, to.x, to.y)?.let { state.scene.draggedAround(layer, ms, axis, it, snap) }
+                SpaceTool.Size -> gizmo.sized(axis, from.x, from.y, to.x, to.y)?.let { layer.draggedWide(axis, it, snap) }
+            } ?: continue
+            if (snap && last != null && last != value) tick(HapticFeedbackType.SegmentTick)
+            last = value
+            state.spaceDrag = SpaceDrag(axis, value)
+            state.editSelected(GIZMO_KEY) { next }
+            change.consume()
+        }
+    } finally {
+        if (!finished) state.cancelGesture(GIZMO_KEY)
+        state.endGesture()
+        state.spaceDrag = null
+    }
+}
+
+internal fun DrawScope.drawGizmo(state: EditorState, scale: Float, offset: Offset) {
+    val gizmo = state.gizmo(GizmoLength.toPx() / scale) ?: return
+    val held = state.spaceDrag?.axis
+    fun FloatArray.at() = Offset(this[0], this[1]) * scale + offset
+    val middle = gizmo.middle?.at() ?: return
+    for (axis in gizmo.axes) {
+        val color = GizmoColors[axis].copy(alpha = if (held == null || held == axis) 1f else 0.35f)
+        val wide = if (held == axis) 4.dp.toPx() else 2.5.dp.toPx()
+        if (gizmo.tool == SpaceTool.Turn) {
+            val ring = Path().apply { gizmo.ring(axis).forEachIndexed { i, p -> p.at().let { if (i == 0) moveTo(it.x, it.y) else lineTo(it.x, it.y) } } }
+            drawPath(ring, Color.Black.copy(alpha = 0.45f * color.alpha), style = Stroke(wide + 2.dp.toPx()))
+            drawPath(ring, color, style = Stroke(wide))
+            continue
+        }
+        val tip = gizmo.tip(axis)?.at() ?: continue
+        drawLine(Color.Black.copy(alpha = 0.45f * color.alpha), middle, tip, wide + 2.dp.toPx(), StrokeCap.Round)
+        drawLine(color, middle, tip, wide, StrokeCap.Round)
+        val way = (tip - middle).let { it / it.getDistance().coerceAtLeast(1f) }
+        val side = Offset(way.y, -way.x)
+        val head = Path()
+        if (gizmo.tool == SpaceTool.Move) {
+            val end = tip + way * 9.dp.toPx()
+            val back = tip - way * 6.dp.toPx()
+            head.moveTo(end.x, end.y)
+            (back + side * 7.dp.toPx()).let { head.lineTo(it.x, it.y) }
+            (back - side * 7.dp.toPx()).let { head.lineTo(it.x, it.y) }
+        } else listOf(way + side, way - side, -way - side, side - way).forEachIndexed { i, v ->
+            (tip + v * 6.dp.toPx()).let { if (i == 0) head.moveTo(it.x, it.y) else head.lineTo(it.x, it.y) }
+        }
+        head.close()
+        drawPath(head, Color.Black.copy(alpha = 0.45f * color.alpha), style = Stroke(2.dp.toPx()))
+        drawPath(head, color)
+    }
+    if (gizmo.tool != SpaceTool.Turn) {
+        drawCircle(Color.Black.copy(alpha = 0.45f), 5.dp.toPx(), middle)
+        drawCircle(Color.White, 4.dp.toPx(), middle)
+    }
+}
+
 private val WholeBodies = setOf("model", "camera")
 
 private fun onFrame(quad: List<Offset>, at: Offset, reach: Float): Boolean = quad[0] != quad[2] && inside(quad, at) || (0..3).any { i ->
@@ -1001,7 +1165,7 @@ internal fun centreKept(corners: List<Offset>, pivot: Offset, start: FloatArray,
 internal fun grownScale(scale: Float, zoom: Float) = if (scale == 0f && zoom > 1f) 0.01f * zoom else scale * zoom
 
 internal const val MULTI_KEY = "preview-multi"
-private val GestureEditKeys = listOf<Any>("preview-gesture", "preview-handle", "gradient-handle", "text-wrap", "crop-drag", "turn", MULTI_KEY)
+private val GestureEditKeys = listOf<Any>("preview-gesture", "preview-handle", "gradient-handle", "text-wrap", "crop-drag", "turn", MULTI_KEY, GIZMO_KEY)
 
 internal fun roundRectResized(layer: Layer, scaled: FloatArray, startScale: FloatArray): Layer? {
     if (layer.kind != "shape" || layer.shape != ".roundrect") return null

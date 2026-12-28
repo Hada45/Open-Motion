@@ -64,6 +64,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
@@ -152,11 +153,11 @@ internal fun FullColorPicker(settings: app.absentmotion.library.AppSettings, req
             BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(vertical = if (deskLayout) 12.dp else 0.dp), Alignment.Center) {
                 val base = LocalDensity.current
                 val fit = minOf(1f, maxHeight / WHEEL.px, maxWidth / WHEEL.px).coerceAtLeast(.4f)
-                if (tab == 0) CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) { Wheel(hsva, request.start, argb, ::setHsva, end, ::enterHex, ::keepColour, sample?.let { { it(argb) } }) }
+                if (tab == 0) CompositionLocalProvider(LocalDensity provides Density(base.density * fit, base.fontScale)) { Wheel(hsva, request.start, argb, ::setHsva, end, ::enterHex, { setArgb(it, false) }, ::keepColour, sample?.let { { it(argb) } }) }
                 else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     ColourCard(request.start, argb, 394.px, 197.px, ::keepColour)
                     Spacer(Modifier.height(14.px))
-                    HexText(argb, ::enterHex)
+                    HexText(argb, ::enterHex) { setArgb(it, false) }
                 }
             }
             }
@@ -228,7 +229,7 @@ private fun TopTab(icon: ImageVector, description: String, active: Boolean, modi
 }
 
 @Composable
-private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, onEnd: () -> Unit, onHex: () -> Unit, onSave: () -> Unit, onSample: (() -> Unit)? = null) {
+private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, onEnd: () -> Unit, onHex: () -> Unit, onTyped: (Int) -> Unit, onSave: () -> Unit, onSample: (() -> Unit)? = null) {
     val u = with(LocalDensity.current) { 1.px.toPx() }
     Box(Modifier.size(WHEEL.px)) {
         Canvas(Modifier.fillMaxSize()) {
@@ -262,7 +263,7 @@ private fun Wheel(hsva: Hsva, start: Int, argb: Int, onChange: (Hsva) -> Unit, o
             Text("${hsva.h.roundToInt() % 360}°", color = Am.OnDark, fontSize = 30.sp, textAlign = TextAlign.Center)
         }
         Box(Modifier.offset(((WHEEL - 197) / 2).px, 405.px)) { ColourCard(start, argb, 197.px, 141.px, onSave) }
-        Box(Modifier.offset(0.dp, 560.px)) { HexText(argb, onHex) }
+        Box(Modifier.offset(0.dp, 560.px)) { HexText(argb, onHex, onTyped) }
         if (onSample != null) {
             val description = stringResource(R.string.a11y_eyedropper)
             Box(Modifier.align(Alignment.TopStart).size(150.px).clip(RoundedCornerShape(30.px)).background(Am.PanelInset).semantics { contentDescription = description }.clickable(onClick = onSample), Alignment.Center) {
@@ -282,9 +283,12 @@ private fun ColourCard(start: Int, now: Int, width: Dp, height: Dp, onSave: () -
 }
 
 @Composable
-private fun HexText(argb: Int, onClick: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(57.px).typeOnDoubleTap(onType = onClick), Alignment.Center) {
-        Text(colourText(argb), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, softWrap = false)
+private fun HexText(argb: Int, onKeypad: () -> Unit, onColour: (Int) -> Unit) {
+    var typing by remember { mutableStateOf(false) }
+    val keys = app.absentmotion.ui.adaptive.DeskLayout.keys
+    Box(Modifier.fillMaxWidth().height(57.px).typeOnDoubleTap { if (keys) typing = true else onKeypad() }, Alignment.Center) {
+        if (typing) HexField(colourText(argb).substringBefore(' '), argb, TextStyle(color = Am.OnDark, fontSize = 15.sp), Modifier.width(120.dp), onColour) { typing = false }
+        else Text(colourText(argb), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, softWrap = false)
     }
 }
 
