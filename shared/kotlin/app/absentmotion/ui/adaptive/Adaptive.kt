@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -26,10 +27,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import app.absentmotion.platform.LocalContext
+import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.editor.LocalWide
 import app.absentmotion.ui.theme.windowFadeIn
 
@@ -93,8 +97,18 @@ internal val LogoMark: ImageVector = ImageVector.Builder("AbsentMotionLogo", 108
 
 @Composable
 fun AppLogo(size: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.22f)).background(LogoOrange)) {
-        Image(LogoMark, null, Modifier.fillMaxSize())
+    val context = LocalContext.current
+    val logo = remember(context) {
+        runCatching {
+            context.assets.open("logo.png").use { android.graphics.BitmapFactory.decodeStream(it) }?.asImageBitmap()
+        }.getOrNull()
+    }
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.22f)).background(if (logo != null) Color.Black else LogoOrange)) {
+        if (logo != null) {
+            Image(logo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        } else {
+            Image(LogoMark, null, Modifier.fillMaxSize())
+        }
     }
 }
 

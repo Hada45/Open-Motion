@@ -21,11 +21,11 @@ struct Config {
 
 [[noreturn]] void Stop(const std::wstring& path, DWORD code) {
     std::wstring text = code == ERROR_FILE_NOT_FOUND || code == ERROR_PATH_NOT_FOUND
-                            ? L"AbsentMotion could not start because " + path + L" is missing."
-                            : L"AbsentMotion could not start because Windows could not open " + path + L": " + SystemMessage(code) + L".";
-    text += L"\n\nIf Windows Security or another antivirus removed or blocked it, allow it in Windows Security > Protection history. Installing AbsentMotion "
+                            ? L"Open Motion Native could not start because " + path + L" is missing."
+                            : L"Open Motion Native could not start because Windows could not open " + path + L": " + SystemMessage(code) + L".";
+    text += L"\n\nIf Windows Security or another antivirus removed or blocked it, allow it in Windows Security > Protection history. Installing Open Motion Native "
             L"again repairs the app.";
-    MessageBoxW(nullptr, text.c_str(), L"AbsentMotion", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    MessageBoxW(nullptr, text.c_str(), L"Open Motion Native", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
     ExitProcess(1);
 }
 
@@ -187,7 +187,7 @@ void GuardArchive(std::vector<std::wstring>& options, std::vector<std::wstring>&
 
     std::wstring key = archive;
     CharLowerBuffW(key.data(), (DWORD)key.size());
-    HANDLE writer = CreateMutexW(nullptr, FALSE, (L"Local\\AbsentMotion-cds-" + Hash(key)).c_str());
+    HANDLE writer = CreateMutexW(nullptr, FALSE, (L"Local\\OpenMotionNative-cds-" + Hash(key)).c_str());
     const DWORD waited = writer ? WaitForSingleObject(writer, 0) : WAIT_FAILED;
     if (waited != WAIT_OBJECT_0 && waited != WAIT_ABANDONED) {
         if (writer) CloseHandle(writer);

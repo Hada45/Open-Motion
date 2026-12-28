@@ -102,7 +102,7 @@ object DeskWindow {
 
     val icons: List<Image> by lazy {
         runCatching {
-            val bytes = DeskWindow::class.java.getResourceAsStream("/AbsentMotion.ico")!!.use { it.readBytes() }
+            val bytes = DeskWindow::class.java.getResourceAsStream("/OpenMotionNative.ico")!!.use { it.readBytes() }
             val head = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
             (0 until head.getShort(4).toInt()).mapNotNull { i -> ImageIO.read(ByteArrayInputStream(bytes, head.getInt(18 + 16 * i), head.getInt(14 + 16 * i))) }
         }.getOrDefault(emptyList())

@@ -29,11 +29,11 @@ import app.absentmotion.ui.theme.Am
 import kotlinx.coroutines.launch
 
 internal object TitleTrick {
-    const val WORD = "AbsentMotion"
-    const val SHORT = "ABM"
+    const val WORD = "Open Motion Native"
+    const val SHORT = "OMN"
     const val LENGTH_MS = 3700
     const val LOGO_DP = 32f
-    val Kept = listOf(0, 1, 6)
+    val Kept = listOf(0, 5, 12)
     val Arcs = listOf(floatArrayOf(200f, 130f), floatArrayOf(114f, 60f), floatArrayOf(64f, 24f))
     const val RADIUS = 24f / 55f
     const val STROKE = 7f / 55f

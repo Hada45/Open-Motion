@@ -13,12 +13,12 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "The AbsentMotion authors"
+            VALUE "CompanyName", "Open Motion"
             VALUE "FileDescription", "@AM_DESCRIPTION@"
             VALUE "FileVersion", "@AM_VERSION@"
             VALUE "InternalName", "@AM_TARGET@"
-            VALUE "LegalCopyright", "Copyright The AbsentMotion authors"
-            VALUE "ProductName", "AbsentMotion"
+            VALUE "LegalCopyright", "Copyright Open Motion / The AbsentMotion authors"
+            VALUE "ProductName", "Open Motion Native"
             VALUE "ProductVersion", "@AM_VERSION@"
             VALUE "OriginalFilename", "@AM_TARGET@.exe"
         END

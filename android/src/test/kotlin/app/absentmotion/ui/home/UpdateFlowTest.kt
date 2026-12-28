@@ -24,7 +24,7 @@ import java.nio.file.Files
 import java.util.Locale
 
 class UpdateFlowTest {
-    private val release = Release("4.1.4", HOME_PAGE, ApkAsset("AbsentMotion-4.1.4-foss.apk", "$HOME_PAGE/releases/download/v4.1.4/AbsentMotion-4.1.4-foss.apk", 1000, "a".repeat(64), null))
+    private val release = Release("4.1.4", HOME_PAGE, ApkAsset("OpenMotionNative-4.1.4-foss.apk", "$HOME_PAGE/releases/download/v4.1.4/OpenMotionNative-4.1.4-foss.apk", 1000, "a".repeat(64), null))
     private val downloading = UpdateStep.Downloading(release, 0, 1000)
 
     private fun run(vararg events: UpdateEvent, from: UpdateStep = UpdateStep.Idle) = events.fold(from, ::reduce)

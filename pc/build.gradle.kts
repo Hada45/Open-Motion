@@ -63,7 +63,7 @@ tasks.matching { it.name == "compileKotlin" }.configureEach { dependsOn(generate
 
 val toolVerificationOff = findProperty("toolVerificationOff")?.toString() == "true"
 val testerBuild = findProperty("testerBuild")?.toString() == "true"
-val macAppName = if (testerBuild) "AbsentMotion Tester" else "AbsentMotion"
+val macAppName = if (testerBuild) "Open Motion Native Tester" else "Open Motion Native"
 if (toolVerificationOff && gradle.startParameter.taskNames.any { name -> listOf("createDistributable", "package", "installMac", "Ampack", "setupStub", "createRelease").any { name.contains(it, ignoreCase = true) } }) {
     throw GradleException("toolVerificationOff is for ./gradlew run only: packaged builds always check tool signatures")
 }
@@ -77,7 +77,7 @@ val generateBuildConfig = tasks.register("generateBuildConfig") {
     inputs.property("testerBuild", testerBuild)
     outputs.file(out)
     doLast {
-        out.get().asFile.apply { parentFile.mkdirs(); writeText("package app.absentmotion\n\nobject BuildConfig {\n    const val APPLICATION_ID = \"app.absentmotion\"\n    const val FLAVOR = \"desktop\"\n    const val DEBUG = false\n    const val COMPATIBLE = false\n    const val TOOL_VERIFY_OFF = ${toolVerificationOff || testerBuild}\n    const val TESTER = $testerBuild\n    const val VERSION_NAME = \"${findProperty("amVersionName") ?: version["versionName"]}\"\n    const val VERSION_CODE = ${version["versionCode"] ?: "500"}\n}\n") }
+        out.get().asFile.apply { parentFile.mkdirs(); writeText("package app.absentmotion\n\nobject BuildConfig {\n    const val APPLICATION_ID = \"id.my.openmotion.app\"\n    const val FLAVOR = \"desktop\"\n    const val DEBUG = false\n    const val COMPATIBLE = false\n    const val TOOL_VERIFY_OFF = ${toolVerificationOff || testerBuild}\n    const val TESTER = $testerBuild\n    const val VERSION_NAME = \"${findProperty("amVersionName") ?: version["versionName"]}\"\n    const val VERSION_CODE = ${version["versionCode"] ?: "500"}\n}\n") }
     }
 }
 tasks.matching { it.name == "compileKotlin" }.configureEach { dependsOn(generateBuildConfig) }
@@ -143,7 +143,7 @@ compose.desktop {
         mainClass = "app.absentmotion.pc.MainKt"
         nativeDistributions {
             if (!isWindows) targetFormats(if (isMac) org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg else org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
-            packageName = if (isMac) macAppName else "AbsentMotion"
+            packageName = if (isMac) macAppName else "OpenMotionNative"
             packageVersion = rootDir.resolve("../version.properties").readLines().first { it.startsWith("versionName=") }.substringAfter('=').trim()
             jvmArgs += gcFlags + "-Dapple.awt.application.name=$macAppName"
             if (isMac && macArch == null) jvmArgs += "-XX:SharedArchiveFile=\$APPDIR/app.jsa"
@@ -160,9 +160,9 @@ compose.desktop {
                 fileAssociation("application/x-absentmotion-project", "amproj", "AbsentMotion project")
                 fileAssociation("text/xml", "xml", "AbsentMotion scene")
             }
-            if (!isMac) vendor = "AbsentMotion"
+            if (!isMac) vendor = "Open Motion"
             windows {
-                iconFile.set(file("../windows/AbsentMotion.ico"))
+                iconFile.set(file("../windows/OpenMotionNative.ico"))
             }
             linux {
                 packageName = "absentmotion"
@@ -192,7 +192,7 @@ val prepareResources = tasks.register<Sync>("prepareResources") {
 tasks.matching { it.name == "createDistributable" || it.name.startsWith("prepareAppResources") }.configureEach { dependsOn(prepareResources) }
 tasks.matching { Regex("create(Release)?Distributable|package(Release)?(Dmg|Msi|Deb|Exe|Pkg|Rpm)").matches(it.name) }.configureEach { outputs.upToDateWhen { false } }
 val setupDir = layout.buildDirectory.dir("setup-stub")
-val setupNameArgs = if (testerBuild) arrayOf("-DefaultName", "AbsentMotion Tester", "-UpgradeCode", "{8E1D4C27-6B3A-4F95-A0C8-7D2E9B5F1A64}") else emptyArray()
+val setupNameArgs = if (testerBuild) arrayOf("-DefaultName", "Open Motion Native Tester", "-UpgradeCode", "{B8D5F023-9C46-4A7E-AD32-6F9B2E4C7A15}") else arrayOf("-DefaultName", "Open Motion Native", "-UpgradeCode", "{A7C4E912-8B35-4F6D-9C21-5E8A1D3B6F04}")
 val appVersion = rootDir.resolve("../version.properties").readLines().first { it.startsWith("versionName=") }.substringAfter('=').trim()
 val setupStub = tasks.register<Exec>("setupStub") {
     onlyIf { isWindows }
@@ -202,15 +202,15 @@ val setupStub = tasks.register<Exec>("setupStub") {
 if (isWindows) tasks.withType<org.jetbrains.compose.desktop.application.tasks.AbstractJPackageTask>().configureEach {
     dependsOn(setupStub)
     if (targetFormat == org.jetbrains.compose.desktop.application.dsl.TargetFormat.AppImage) {
-        freeArgs.addAll("--app-content", setupDir.get().file("AbsentMotionSetup.exe").asFile.path)
-        doLast { setupDir.get().file("AbsentMotion.exe").asFile.copyTo(destinationDir.get().file("AbsentMotion/AbsentMotion.exe").asFile, overwrite = true) }
+        freeArgs.addAll("--app-content", setupDir.get().file("OpenMotionNativeSetup.exe").asFile.path)
+        doLast { setupDir.get().file("OpenMotionNative.exe").asFile.copyTo(destinationDir.get().file("OpenMotionNative/OpenMotionNative.exe").asFile, overwrite = true) }
     }
 }
 tasks.register<Exec>("packageAmpack") {
     onlyIf { isWindows }
     dependsOn("createDistributable")
     commandLine("powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "../windows/setup/build.ps1", "-Version", appVersion,
-        "-App", layout.buildDirectory.dir("compose/binaries/main/app/AbsentMotion").get().asFile.path, "-Out", layout.buildDirectory.dir("compose/binaries/main/ampack").get().asFile.path, *setupNameArgs)
+        "-App", layout.buildDirectory.dir("compose/binaries/main/app/OpenMotionNative").get().asFile.path, "-Out", layout.buildDirectory.dir("compose/binaries/main/ampack").get().asFile.path, *setupNameArgs)
 }
 tasks.matching { it.name == "createRuntimeImage" }.configureEach {
     inputs.property("javaHome", System.getProperty("java.home"))
@@ -334,7 +334,7 @@ tasks.test {
 }
 
 tasks.named<Jar>("jar") { from(runtimeStandins.output) }
-tasks.processResources { from("../windows/AbsentMotion.ico") }
+tasks.processResources { from("../windows/OpenMotionNative.ico") }
 
 tasks.register("installMac") {
     onlyIf { isMac }

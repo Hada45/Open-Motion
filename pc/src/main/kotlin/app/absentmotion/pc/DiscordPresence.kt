@@ -90,7 +90,7 @@ class DiscordClient(
     }
 
     private fun activity(show: Boolean?): String {
-        val body = if (show == true) "{\"type\":0,\"details\":${org.json.JSONObject.quote(details)},\"timestamps\":{\"start\":$startedAt},\"assets\":{\"large_image\":\"logo\",\"large_text\":\"AbsentMotion\"}}" else "null"
+        val body = if (show == true) "{\"type\":0,\"details\":${org.json.JSONObject.quote(details)},\"timestamps\":{\"start\":$startedAt},\"assets\":{\"large_image\":\"logo\",\"large_text\":\"Open Motion Native\"}}" else "null"
         return "{\"cmd\":\"SET_ACTIVITY\",\"args\":{\"pid\":$pid,\"activity\":$body},\"nonce\":\"${UUID.randomUUID()}\"}"
     }
 

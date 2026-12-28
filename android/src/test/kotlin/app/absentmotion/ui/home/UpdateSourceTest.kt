@@ -8,7 +8,7 @@ import org.junit.Test
 import java.net.URI
 
 class UpdateSourceTest {
-    private val asset = "$HOME_PAGE/releases/download/v4.1.3/AbsentMotion-4.1.3-foss.apk"
+    private val asset = "$HOME_PAGE/releases/download/v4.1.3/OpenMotionNative-4.1.3-foss.apk"
 
     @Test fun onlyTheReleaseListAndReleaseFilesOfThisRepositoryMayStartARequest() {
         assertTrue(GitHubSource.allows(URI(GitHubSource.releases), first = true))
@@ -57,10 +57,10 @@ class UpdateSourceTest {
     @Test fun checksumListsGiveTheLineOfTheExactFile() {
         val a = "1".repeat(64)
         val b = "2".repeat(64)
-        val sums = "$a  AbsentMotion-4.1.3-foss.apk\r\n$b *AbsentMotion-4.1.3-play.apk\n${"3".repeat(64)}  AbsentMotion-4.1.3-foss.apk.idsig\n"
-        assertEquals(a, parseSums(sums, "AbsentMotion-4.1.3-foss.apk"))
-        assertEquals(b, parseSums(sums, "AbsentMotion-4.1.3-play.apk"))
-        assertNull(parseSums(sums, "AbsentMotion-4.1.3-compatible.apk"))
+        val sums = "$a  OpenMotionNative-4.1.3-foss.apk\r\n$b *OpenMotionNative-4.1.3-play.apk\n${"3".repeat(64)}  OpenMotionNative-4.1.3-foss.apk.idsig\n"
+        assertEquals(a, parseSums(sums, "OpenMotionNative-4.1.3-foss.apk"))
+        assertEquals(b, parseSums(sums, "OpenMotionNative-4.1.3-play.apk"))
+        assertNull(parseSums(sums, "OpenMotionNative-4.1.3-compatible.apk"))
         assertNull(parseSums("$a  x.apk\n$b  x.apk\n", "x.apk"))
         assertEquals(a, parseSums("$a  x.apk\n$a  x.apk\n", "x.apk"))
         assertNull(parseSums("<html>not found</html>", "x.apk"))

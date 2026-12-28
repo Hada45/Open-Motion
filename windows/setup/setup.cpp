@@ -148,7 +148,7 @@ std::wstring KeyName(const std::wstring& name) {
     std::wstring k;
     for (wchar_t c : name)
         if (iswalnum(c)) k += c;
-    return k.empty() ? L"AbsentMotion" : k;
+    return k.empty() ? L"OpenMotionNative" : k;
 }
 
 std::wstring UninstallKey(const Options& o) { return L"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + KeyName(o.name); }
@@ -234,7 +234,7 @@ Payload ReadPayload(const std::wstring& self) {
     if (!h.Valid()) FailLast(L"Could not open the installer");
     Trailer t{};
     if (!FindTrailer(h.Get(), t))
-        Fail(PayloadEnd(h.Get()) > ImageEnd(h.Get()) ? L"The installer is incomplete. Download it again." : L"This installer has no AbsentMotion inside. Download it again.");
+        Fail(PayloadEnd(h.Get()) > ImageEnd(h.Get()) ? L"The installer is incomplete. Download it again." : L"This installer has no Open Motion Native inside. Download it again.");
     p.base = t.offset;
     p.size = t.size;
     memcpy(p.sha, t.sha256, sizeof p.sha);
@@ -546,7 +546,7 @@ Room RoomFor(const Payload& p, const std::wstring& root) {
 }
 
 std::wstring SpaceText(const Room& r) {
-    return Say(Id::NoSpace, {{L"name", Iso(L"AbsentMotion")}, {L"size", SizeText(r.need)}, {L"drive", Ltr(r.drive)}, {L"short", SizeText(r.need - std::min(r.need, r.free))}});
+    return Say(Id::NoSpace, {{L"name", Iso(L"Open Motion Native")}, {L"size", SizeText(r.need)}, {L"drive", Ltr(r.drive)}, {L"short", SizeText(r.need - std::min(r.need, r.free))}});
 }
 
 void NeedSpace(const Payload& p, const std::wstring& root) {
@@ -637,7 +637,7 @@ bool MoveRetry(const std::wstring& from, const std::wstring& to, DWORD ms) {
     }
 }
 
-constexpr const wchar_t* kListName = L"AbsentMotionSetup.files";
+constexpr const wchar_t* kListName = L"OpenMotionNativeSetup.files";
 
 std::wstring Lower(std::wstring s) {
     if (!s.empty()) CharLowerBuffW(s.data(), (DWORD)s.size());
@@ -915,7 +915,7 @@ void Launch(const std::wstring& folder) {
     std::wstring exe = Join(folder, kAppName), cmd = Quote(exe);
     STARTUPINFOW si{sizeof si};
     PROCESS_INFORMATION pi{};
-    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi)) FailLast(L"Could not open AbsentMotion");
+    if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &si, &pi)) FailLast(L"Could not open Open Motion Native");
     CloseHandle(pi.hThread);
     CloseHandle(pi.hProcess);
 }
@@ -1080,7 +1080,7 @@ bool RemoveMsi(const std::wstring& code, const std::wstring& root, const std::ws
 
 
 std::wstring InstalledVersion(const std::wstring& root) {
-    Handle h(CreateFileW(Long(Join(root, L"app\\AbsentMotion.cfg")).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
+    Handle h(CreateFileW(Long(Join(root, L"app\\OpenMotionNative.cfg")).c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr));
     if (!h.Valid()) return L"";
     std::string text(64 * 1024, '\0');
     DWORD n = 0;
@@ -1115,12 +1115,12 @@ void HideMsi(const std::wstring& code) {
 void Register(const Options& o, const std::wstring& version, uint64_t bytes) {
     HKEY k = nullptr;
     LSTATUS st = RegCreateKeyExW(HKEY_CURRENT_USER, UninstallKey(o).c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr);
-    if (st != ERROR_SUCCESS) Fail(L"Could not add AbsentMotion to Apps: " + SystemMessage((DWORD)st));
+    if (st != ERROR_SUCCESS) Fail(L"Could not add Open Motion Native to Apps: " + SystemMessage((DWORD)st));
     std::wstring setup = Join(o.dir, kSetupName), exe = Join(o.dir, kAppName);
-    std::wstring tail = L" --dir " + Quote(o.dir) + (o.name == L"AbsentMotion" ? L"" : L" --name " + Quote(o.name));
+    std::wstring tail = L" --dir " + Quote(o.dir) + (o.name == L"Open Motion Native" ? L"" : L" --name " + Quote(o.name));
     SetString(k, L"DisplayName", o.name);
     SetString(k, L"DisplayVersion", version);
-    SetString(k, L"Publisher", L"AbsentMotion");
+    SetString(k, L"Publisher", L"Open Motion");
     SetString(k, L"DisplayIcon", exe + L",0");
     SetString(k, L"InstallLocation", o.dir + L"\\");
     SetString(k, L"UninstallString", Quote(setup) + L" --uninstall" + tail);
@@ -1167,7 +1167,7 @@ void Associate(const Options& o) {
     for (const wchar_t* ext : kExtensions) {
         const std::wstring key = classes + ext;
         std::wstring current = ReadString(HKEY_CURRENT_USER, key.c_str(), nullptr);
-        if (KeyName(o.name) == L"AbsentMotion" && (current.empty() || current == id || !ClassExists(current))) SetKeyDefault(key, id);
+        if (KeyName(o.name) == L"OpenMotionNative" && (current.empty() || current == id || !ClassExists(current))) SetKeyDefault(key, id);
         HKEY k = nullptr;
         if (RegCreateKeyExW(HKEY_CURRENT_USER, (key + L"\\OpenWithProgids").c_str(), 0, nullptr, 0, KEY_SET_VALUE, nullptr, &k, nullptr) == ERROR_SUCCESS) {
             RegSetValueExW(k, id.c_str(), 0, REG_NONE, nullptr, 0);
@@ -1226,7 +1226,7 @@ bool MakeLink(const std::wstring& lnk, const std::wstring& folder) {
         link->SetPath(exe.c_str());
         link->SetWorkingDirectory(folder.c_str());
         link->SetIconLocation(exe.c_str(), 0);
-        link->SetDescription(L"AbsentMotion");
+        link->SetDescription(L"Open Motion Native");
         IPersistFile* file = nullptr;
         hr = link->QueryInterface(IID_PPV_ARGS(&file));
         if (SUCCEEDED(hr)) {
@@ -1628,7 +1628,7 @@ int Install(Options o, Shared& s, const Payload& p) {
             bool msiDesktop = false;
             int aside = 1;
             if (present && !msi.empty()) {
-                const std::wstring msiLink = Join(Known(FOLDERID_Desktop), std::wstring(L"AbsentMotion.lnk")), target = LinkTarget(msiLink);
+                const std::wstring msiLink = Join(Known(FOLDERID_Desktop), std::wstring(L"Open Motion Native.lnk")), target = LinkTarget(msiLink);
                 msiDesktop = Exists(msiLink) && (target.empty() || StartsWithFolder(Full(target), root));
                 aside = MoveRetry(root, old, 20000) ? 1 : 0;
                 if (aside) {
@@ -1813,7 +1813,7 @@ int Update(const Options& o, Shared& s) {
             s.Show(w);
             if (!msi.empty()) {
                 Stage(o, "msi");
-                const std::wstring msiLink = Join(Known(FOLDERID_Desktop), std::wstring(L"AbsentMotion.lnk")), target = LinkTarget(msiLink);
+                const std::wstring msiLink = Join(Known(FOLDERID_Desktop), std::wstring(L"Open Motion Native.lnk")), target = LinkTarget(msiLink);
                 desktop = Exists(msiLink) && (target.empty() || StartsWithFolder(Full(target), root));
                 if (!MoveRetry(root, old, 20000)) StopInUse(o, root, GetLastError());
                 moved = true;
@@ -1934,7 +1934,7 @@ std::wstring TempDir() {
 }
 
 std::wstring Park(const std::wstring& root) {
-    const std::wstring self = SelfPath(), name = L"AbsentMotionSetup-" + std::to_wstring(GetCurrentProcessId()) + L".tmp";
+    const std::wstring self = SelfPath(), name = L"OpenMotionNativeSetup-" + std::to_wstring(GetCurrentProcessId()) + L".tmp";
     if (!StartsWithFolder(self, root)) return {};
     for (const std::wstring& dir : {TempDir(), Parent(root)})
         if (MoveFileExW(Long(self).c_str(), Long(Join(dir, name)).c_str(), MOVEFILE_REPLACE_EXISTING)) return Join(dir, name);
@@ -1943,7 +1943,7 @@ std::wstring Park(const std::wstring& root) {
 }
 
 void Sweep(const std::wstring& root) {
-    const std::pair<std::wstring, const wchar_t*> places[] = {{TempDir(), L"AbsentMotionSetup-*.tmp"}, {TempDir(), L"AbsentMotionSetup-*.exe"}, {Parent(root), L"AbsentMotionSetup-*.tmp"}};
+    const std::pair<std::wstring, const wchar_t*> places[] = {{TempDir(), L"OpenMotionNativeSetup-*.tmp"}, {TempDir(), L"OpenMotionNativeSetup-*.exe"}, {Parent(root), L"OpenMotionNativeSetup-*.tmp"}};
     for (const auto& [dir, pattern] : places) {
         WIN32_FIND_DATAW fd;
         HANDLE f = FindFirstFileW(Join(dir, pattern).c_str(), &fd);
@@ -2041,7 +2041,7 @@ int Run(HINSTANCE instance) {
     if (o.probe) return 0;
     g_lang = o.mode == Mode::Install ? SystemLanguage() : AppLanguage();
     SetCurrentDirectoryW(Parent(SystemFile(L"x")).c_str());
-    g_log = o.log.empty() ? Join(TempDir(), L"AbsentMotion-setup.log") : o.log;
+    g_log = o.log.empty() ? Join(TempDir(), L"OpenMotionNative-setup.log") : o.log;
     USHORT process = 0, native = 0;
     if (IsWow64Process2(GetCurrentProcess(), &process, &native) && native != IMAGE_FILE_MACHINE_AMD64) Log(L"Windows runs this x64 setup on machine type " + std::to_wstring(native));
     Sweep(o.dir);
@@ -2060,7 +2060,7 @@ int Run(HINSTANCE instance) {
             broken = Tr(Id::Damaged);
         }
     }
-    Handle lock(CreateMutexW(nullptr, FALSE, (L"Local\\AbsentMotionSetup-" + KeyName(o.name)).c_str()));
+    Handle lock(CreateMutexW(nullptr, FALSE, (L"Local\\OpenMotionNativeSetup-" + KeyName(o.name)).c_str()));
     if (lock.Valid() && WaitForSingleObject(lock.Get(), o.mode == Mode::Install ? 0 : 120000) == WAIT_TIMEOUT) {
         if (o.mode == Mode::Update) {
             Log(L"another update of " + o.dir + L" was still running");
@@ -2068,7 +2068,7 @@ int Run(HINSTANCE instance) {
             CoUninitialize();
             return 1;
         }
-        HWND other = FindWindowW(L"AbsentMotionSetupWindow", nullptr);
+        HWND other = FindWindowW(L"OpenMotionNativeSetupWindow", nullptr);
         if (other) SetForegroundWindow(other);
         return 0;
     }

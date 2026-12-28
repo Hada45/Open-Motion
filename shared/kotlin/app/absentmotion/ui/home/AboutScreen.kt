@@ -61,11 +61,10 @@ import app.absentmotion.R
 import app.absentmotion.Tier
 import app.absentmotion.ui.HoldName
 
-internal const val HOME_PAGE ="https://github.com/Comett1225/AbsentMotion"
+internal const val UPSTREAM_HOME = "https://github.com/Comett1225/AbsentMotion"
+internal const val HOME_PAGE = "https://github.com/Hada45/Open-Motion-Native"
 internal val UPDATE_HOME = if (app.absentmotion.BuildConfig.TESTER) "$HOME_PAGE-Testing" else HOME_PAGE
-internal const val WEBSITE = "https://absentmotion.com/"
-internal const val TIKTOK = "https://www.tiktok.com/@absentmotionapp"
-internal const val YOUTUBE = "https://www.youtube.com/@absentmotion"
+internal const val WEBSITE = "https://openmotionapp.my.id/"
 
 internal const val LICENCES_ASSET = "licenses.txt"
 
@@ -100,7 +99,7 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
             val room = maxWidth
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.widthIn(max = room * 0.66f)) {
-                    Text("AbsentMotion", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("Open Motion Native", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version.keptLeftToRight()),
                         Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
                     if (notes != null) Box(
@@ -122,6 +121,8 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
             Body(stringResource(R.string.about_independent_note))
             Spacer(Modifier.height(12.dp))
             Body(stringResource(R.string.about_compatibility_note))
+            Spacer(Modifier.height(12.dp))
+            Body("Based on AbsentMotion by the AbsentMotion authors ($UPSTREAM_HOME).")
             compatibleNote()?.let {
                 Spacer(Modifier.height(12.dp))
                 Body(it)
@@ -139,12 +140,9 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
             Spacer(Modifier.height(24.dp))
             Link(stringResource(R.string.project_home_page), HOME_PAGE)
             Spacer(Modifier.height(16.dp))
+            Link("Upstream (AbsentMotion)", UPSTREAM_HOME)
+            Spacer(Modifier.height(16.dp))
             Link(stringResource(R.string.about_website), WEBSITE)
-            Spacer(Modifier.height(24.dp))
-            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                BrandButton("TikTok", HomeIcons.TikTok, androidx.compose.ui.graphics.Color.Black, TIKTOK, Modifier.weight(1f))
-                BrandButton("YouTube", HomeIcons.YouTube, YouTubeRed, YOUTUBE, Modifier.weight(1f))
-            }
             Spacer(Modifier.height(24.dp))
         }
         }
@@ -154,7 +152,6 @@ internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: 
 private val RowShape = RoundedCornerShape(7.dp)
 
 private val DiscordBlue = androidx.compose.ui.graphics.Color(0xFF5865F2)
-private val YouTubeRed = androidx.compose.ui.graphics.Color(0xFFE60000)
 
 @Composable
 internal fun DiscordButton(modifier: Modifier = Modifier) =

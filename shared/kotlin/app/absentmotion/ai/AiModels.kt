@@ -8,7 +8,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import app.absentmotion.R
 import app.absentmotion.i18n.AppText
-import app.absentmotion.ui.home.HOME_PAGE
+import app.absentmotion.ui.home.UPSTREAM_HOME
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -27,13 +27,13 @@ internal const val CUTOUT_SMALL_PARAM = "absent-cutout-s-512.param"
 
 internal class ModelFile(val name: String, val url: String, val bytes: Long, val sha256: String, val wrong: Int = R.string.ai_model_download_wrong, val follow: Boolean = true)
 
-internal const val MODEL_RELEASE = "$HOME_PAGE/releases/download/ai-models-1/"
-internal const val MODEL_RELEASE_3 = "$HOME_PAGE/releases/download/ai-models-3/"
-internal const val MODEL_RELEASE_5 = "$HOME_PAGE/releases/download/ai-models-5/"
-internal const val MODEL_RELEASE_7 = "$HOME_PAGE/releases/download/ai-models-7/"
-internal const val MODEL_RELEASE_8 = "$HOME_PAGE/releases/download/ai-models-8/"
-internal const val MODEL_RELEASE_9 = "$HOME_PAGE/releases/download/ai-models-9/"
-internal const val MODEL_RELEASE_10 = "$HOME_PAGE/releases/download/ai-models-10/"
+internal const val MODEL_RELEASE = "$UPSTREAM_HOME/releases/download/ai-models-1/"
+internal const val MODEL_RELEASE_3 = "$UPSTREAM_HOME/releases/download/ai-models-3/"
+internal const val MODEL_RELEASE_5 = "$UPSTREAM_HOME/releases/download/ai-models-5/"
+internal const val MODEL_RELEASE_7 = "$UPSTREAM_HOME/releases/download/ai-models-7/"
+internal const val MODEL_RELEASE_8 = "$UPSTREAM_HOME/releases/download/ai-models-8/"
+internal const val MODEL_RELEASE_9 = "$UPSTREAM_HOME/releases/download/ai-models-9/"
+internal const val MODEL_RELEASE_10 = "$UPSTREAM_HOME/releases/download/ai-models-10/"
 internal const val STEM_VOICE_PARAM = "spleeter-2stems-voice.param"
 internal const val STEM_VOICE_BIN = "spleeter-2stems-voice.bin"
 internal const val STEM_REST_PARAM = "spleeter-2stems-rest.param"
@@ -41,7 +41,7 @@ internal const val STEM_REST_BIN = "spleeter-2stems-rest.bin"
 internal const val NOISE_MODEL = "deepfilternet3.amdf"
 
 internal object AddonRelease {
-    @Volatile var base = "$HOME_PAGE/releases/download/ai-models-4/"
+    @Volatile var base = "$UPSTREAM_HOME/releases/download/ai-models-4/"
 }
 
 internal fun addon(name: String, bytes: Long, sha: String) = ModelFile(name, AddonRelease.base + name, bytes, sha)

@@ -180,7 +180,7 @@ internal fun webDavBackup(context: Context, folder: String, user: String, passwo
     val ai = context.getExternalFilesDir(null)?.resolve("ai")
     val needed = Backup.files(context.filesDir, includeMedia = true, ai).sumOf { it.second.length() }
     if (needed + (50L shl 20) > context.cacheDir.usableSpace) return listOf(txt(R.string.backup_no_space, formatBytes(needed)))
-    val name = "AbsentMotion-backup-${stamp()}.${Backup.EXTENSION}"
+    val name = "OpenMotionNative-backup-${stamp()}.${Backup.EXTENSION}"
     val temp = File.createTempFile("absentmotion-backup-", ".zip", context.cacheDir)
     try {
         temp.outputStream().use { output ->
@@ -197,7 +197,7 @@ internal fun isWeeklyBackupName(name: String?) = name != null && name.startsWith
 private fun displayName(context: Context, uri: Uri): String? =
     context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
 
-private const val WEEKLY_PREFIX = "AbsentMotion-weekly-"
+private const val WEEKLY_PREFIX = "OpenMotionNative-weekly-"
 
 internal fun stamp() = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HHmm"))
 
@@ -206,7 +206,7 @@ internal fun backUp(context: Context, task: BackupTask): List<UiText> {
     val ai = context.getExternalFilesDir(null)?.resolve("ai")
     val needed = Backup.files(root, includeMedia = true, ai).sumOf { it.second.length() }
     if (needed + (50L shl 20) > freeSpace()) return listOf(txt(R.string.backup_no_space, formatBytes(needed)))
-    val name = "AbsentMotion-backup-${stamp()}.${Backup.EXTENSION}"
+    val name = "OpenMotionNative-backup-${stamp()}.${Backup.EXTENSION}"
     val uri = MediaStoreExport(context).save(null, name, "application/octet-stream") { out ->
         Backup.write(root, out, includeMedia = true, ai) { done, total -> task.report(done.toFloat() / total) }
     }

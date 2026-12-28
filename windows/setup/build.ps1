@@ -1,11 +1,11 @@
-param([string]$App = '', [string]$Version = '', [string]$Out = '', [switch]$Xpress, [switch]$StubOnly, [switch]$SetupFromApp, [string]$UpgradeCode = '{5B0E7A52-3C1F-4D8E-9A6B-2F4C8D1E7A30}', [string]$DefaultName = 'AbsentMotion', [string]$Build = '')
+param([string]$App = '', [string]$Version = '', [string]$Out = '', [switch]$Xpress, [switch]$StubOnly, [switch]$SetupFromApp, [string]$UpgradeCode = '{A7C4E912-8B35-4F6D-9C21-5E8A1D3B6F04}', [string]$DefaultName = 'Open Motion Native', [string]$Build = '')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 if (-not $Version) { $Version = ((Get-Content (Join-Path $root 'version.properties')) | Where-Object { $_ -like 'versionName=*' } | Select-Object -First 1).Split('=')[1].Trim() }
-if (-not $App) { $App = Join-Path $root 'pc/build/compose/binaries/main/app/AbsentMotion' }
+if (-not $App) { $App = Join-Path $root 'pc/build/compose/binaries/main/app/OpenMotionNative' }
 if (-not $Out) { $Out = Join-Path $root 'pc/build/compose/binaries/main/setup' }
 if (-not $Build) { $Build = Join-Path $root 'pc/build/setup-win' }
-if (-not $StubOnly -and -not (Test-Path (Join-Path $App 'AbsentMotion.exe'))) { throw "No app image in $App; run gradlew createDistributable first" }
+if (-not $StubOnly -and -not (Test-Path (Join-Path $App 'OpenMotionNative.exe'))) { throw "No app image in $App; run gradlew createDistributable first" }
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $vs) { throw 'Visual C++ Build Tools were not found' }
@@ -20,18 +20,18 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 cmake --build $Build --parallel 6
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 New-Item -ItemType Directory -Force $Out | Out-Null
-Copy-Item (Join-Path $Build 'AbsentMotionSetup.exe') (Join-Path $Out 'AbsentMotionSetup.exe') -Force
+Copy-Item (Join-Path $Build 'OpenMotionNativeSetup.exe') (Join-Path $Out 'OpenMotionNativeSetup.exe') -Force
 if ($StubOnly) {
-    Copy-Item (Join-Path $Build 'AbsentMotion.exe') (Join-Path $Out 'AbsentMotion.exe') -Force
+    Copy-Item (Join-Path $Build 'OpenMotionNative.exe') (Join-Path $Out 'OpenMotionNative.exe') -Force
     exit 0
 }
-$exe = Join-Path $Out "AbsentMotion-$Version-windows-x64-setup.exe"
+$exe = Join-Path $Out "OpenMotionNative-$Version-windows-x64-setup.exe"
 $extra = @()
 if ($Xpress) { $extra += '--xpress' }
 if ($SetupFromApp) { $extra += '--setup-from-app' }
-& (Join-Path $Build 'ampack.exe') $App $Version (Join-Path $Build 'AbsentMotionSetup.exe') $exe @extra
+& (Join-Path $Build 'ampack.exe') $App $Version (Join-Path $Build 'OpenMotionNativeSetup.exe') $exe @extra
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-$pack = Join-Path $Out "AbsentMotion-$Version-windows-x64.ampack"
-& (Join-Path $Build 'ampack.exe') $App $Version (Join-Path $Build 'AbsentMotionSetup.exe') $pack @extra --payload-only
+$pack = Join-Path $Out "OpenMotionNative-$Version-windows-x64.ampack"
+& (Join-Path $Build 'ampack.exe') $App $Version (Join-Path $Build 'OpenMotionNativeSetup.exe') $pack @extra --payload-only
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 exit 0

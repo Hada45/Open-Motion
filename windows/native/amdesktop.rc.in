@@ -10,10 +10,10 @@ BEGIN
     BEGIN
         BLOCK "040904b0"
         BEGIN
-            VALUE "CompanyName", "The AbsentMotion authors"
-            VALUE "FileDescription", "AbsentMotion engine"
+            VALUE "CompanyName", "Open Motion"
+            VALUE "FileDescription", "Open Motion Native engine"
             VALUE "FileVersion", "@AM_VERSION@"
-            VALUE "ProductName", "AbsentMotion"
+            VALUE "ProductName", "Open Motion Native"
             VALUE "ProductVersion", "@AM_VERSION@"
             VALUE "OriginalFilename", "amdesktop.dll"
         END
