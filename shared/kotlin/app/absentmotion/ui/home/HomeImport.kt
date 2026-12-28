@@ -104,9 +104,12 @@ object NativeMenu {
 internal object ProjectLinkStart {
     var pictures: List<Uri> = emptyList()
     var text: String? = null
+    var resolverMode: app.absentmotion.library.AlightResolverMode = app.absentmotion.library.AlightResolverMode.Auto
 
     fun takePictures(): List<Uri> = pictures.also { pictures = emptyList() }
     fun takeText(): String? = text.also { text = null }
+    fun takeResolverMode(): app.absentmotion.library.AlightResolverMode =
+        resolverMode.also { resolverMode = app.absentmotion.library.AlightResolverMode.Auto }
 }
 
 private enum class LinkMenu { None, Main, ScanFrom }
@@ -129,6 +132,11 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
         if (picture != null) ProjectLinkStart.pictures = listOf(picture) else ProjectLinkStart.text = app.absentmotion.library.alightLinkIn(clipboard.getText()?.text.orEmpty())
         onLink()
     }
+    val cloudflareImport = {
+        ProjectLinkStart.resolverMode = app.absentmotion.library.AlightResolverMode.Official
+        ProjectLinkStart.text = app.absentmotion.library.alightLinkIn(clipboard.getText()?.text.orEmpty())
+        onLink()
+    }
     val scanFrom = { menu = LinkMenu.ScanFrom }
     val scanImage = { pickers.files() }
     val scanCamera = {
@@ -143,12 +151,14 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
     val items = if (desktop) {
         listOfNotNull(
             NativeMenuItem(stringResource(R.string.project_link_paste), "doc.on.clipboard", paste),
+            NativeMenuItem("Impor via Cloudflare", "link", cloudflareImport),
             NativeMenuItem(stringResource(R.string.project_link_scan_image), "photo", scanImage),
             NativeMenuItem(stringResource(R.string.project_link_import_from_phone), "iphone", fromDevice).takeIf { withDeviceSend },
         )
     } else {
         listOfNotNull(
             NativeMenuItem(stringResource(R.string.project_link_paste), "doc.on.clipboard", paste),
+            NativeMenuItem("Impor via Cloudflare", "link", cloudflareImport),
             NativeMenuItem(stringResource(R.string.project_link_scan_from), "photo", scanFrom, listOf(
                 NativeMenuItem(stringResource(R.string.project_link_qr_gallery), "photo.on.rectangle", { pickers.gallery() }),
                 NativeMenuItem(stringResource(R.string.project_link_qr_files), "folder", { pickers.files() }),
@@ -171,6 +181,7 @@ private fun LinkImportButton(size: androidx.compose.ui.unit.TextUnit, modifier: 
                         }
                         else -> Column {
                             LinkMenuRow(stringResource(R.string.project_link_paste), app.absentmotion.ui.editor.ChromeIcons.Paste, pick) { menu = LinkMenu.None; paste() }
+                            LinkMenuRow("Impor via Cloudflare", HomeIcons.Link, pick) { menu = LinkMenu.None; cloudflareImport() }
                             if (desktop) {
                                 LinkMenuRow(stringResource(R.string.project_link_scan_image), HomeIcons.Picture, pick) { menu = LinkMenu.None; scanImage() }
                                 if (withDeviceSend) LinkMenuRow(stringResource(R.string.project_link_import_from_phone), HomeIcons.Devices, pick) { menu = LinkMenu.None; fromDevice() }
