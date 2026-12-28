@@ -932,7 +932,7 @@
         <item quantity="other">%1$s de proiecte nu au fost restaurate pentru că dimensiunea sau rata de cadre nu e validă.</item>
     </plurals>
     <string name="about_version">Ver. %1$s</string>
-    <string name="about_licence_line">Gratuit și open source, sub licența Apache 2.0.</string>
+    <string name="about_licence_line">Gratuit și open source, sub GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion este un proiect independent. Nu este afiliat, aprobat sau sponsorizat de alți creatori de aplicații; numele altor produse aparțin proprietarilor lor.</string>
     <string name="about_compatibility_note">Open Motion poate deschide fișiere de scenă XML și pachete .amproj exportate din Alight Motion și exportă XML de scenă în același format. Își salvează propriile pachete ca .absproj.</string>
     <string name="about_loading">Se încarcă…</string>

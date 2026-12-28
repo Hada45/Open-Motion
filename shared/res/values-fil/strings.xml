@@ -923,7 +923,7 @@
         <item quantity="other">Hindi naibalik ang %1$s na proyekto dahil hindi wasto ang sukat o frame rate ng mga ito.</item>
     </plurals>
     <string name="about_version">Bersyon %1$s</string>
-    <string name="about_licence_line">Libre at open source, lisensyado sa ilalim ng Apache License 2.0.</string>
+    <string name="about_licence_line">Libre at open source, lisensyado sa ilalim ng GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Ang Open Motion ay isang independiyenteng proyekto. Wala itong kaugnayan, pag-endorso o pag-sponsor mula sa ibang gumagawa ng app; pag-aari ng mga may-ari nito ang mga pangalan ng ibang produkto.</string>
     <string name="about_compatibility_note">Mabubuksan ng Open Motion ang mga scene XML file at .amproj package na na-export mula sa Alight Motion, at nag-e-export ito ng scene XML sa parehong format. Ini-save nito ang sariling mga package bilang .absproj.</string>
     <string name="about_loading">Naglo-load…</string>

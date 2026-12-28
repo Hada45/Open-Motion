@@ -914,7 +914,7 @@
         <item quantity="other">ไม่ได้กู้คืน %1$s โปรเจกต์ เนื่องจากขนาดหรือเฟรมเรตไม่ถูกต้อง</item>
     </plurals>
     <string name="about_version">เวอร์ชัน %1$s</string>
-    <string name="about_licence_line">ฟรีและโอเพนซอร์ส เผยแพร่ภายใต้สัญญาอนุญาต Apache License 2.0</string>
+    <string name="about_licence_line">ฟรีและโอเพนซอร์ส เผยแพร่ภายใต้สัญญาอนุญาต GNU General Public License v3.0 (GPLv3)</string>
     <string name="about_independent_note">Open Motion เป็นโปรเจกต์อิสระ ไม่มีความเกี่ยวข้อง ไม่ได้รับการรับรอง และไม่ได้รับการสนับสนุนจากผู้พัฒนาแอปอื่นใด ชื่อผลิตภัณฑ์อื่นเป็นของผู้เป็นเจ้าของ</string>
     <string name="about_compatibility_note">Open Motion สามารถเปิดไฟล์ scene XML และแพ็กเกจ .amproj ที่ส่งออกจาก Alight Motion ได้ และส่งออก scene XML ในรูปแบบเดียวกัน แพ็กเกจของแอปจะถูกบันทึกเป็น .absproj</string>
     <string name="about_loading">กำลังโหลด…</string>

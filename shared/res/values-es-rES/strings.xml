@@ -932,7 +932,7 @@
         <item quantity="other">No se han restaurado %1$s proyectos porque tienen un tamaño o una velocidad de fotogramas no válidos.</item>
     </plurals>
     <string name="about_version">Versión %1$s</string>
-    <string name="about_licence_line">Gratis y de código abierto, con licencia Apache 2.0.</string>
+    <string name="about_licence_line">Gratis y de código abierto, con GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion es un proyecto independiente. No está afiliado, respaldado ni patrocinado por ningún otro creador de aplicaciones; los nombres de otros productos pertenecen a sus propietarios.</string>
     <string name="about_compatibility_note">Open Motion puede abrir archivos XML de escena y paquetes .amproj exportados desde Alight Motion, y exporta XML de escena en el mismo formato. Guarda sus propios paquetes como .absproj.</string>
     <string name="about_loading">Cargando…</string>

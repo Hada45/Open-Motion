@@ -914,7 +914,7 @@
         <item quantity="other">%1$s個專案的大小或影格速率無效，因此未還原。</item>
     </plurals>
     <string name="about_version">版本 %1$s</string>
-    <string name="about_licence_line">免費開放原始碼，採用Apache License 2.0授權。</string>
+    <string name="about_licence_line">免費開放原始碼，採用GNU General Public License v3.0 (GPLv3)授權。</string>
     <string name="about_independent_note">Open Motion是獨立專案，與其他應用程式開發者無關，亦未獲其認可或贊助；其他產品名稱歸其所有者所有。</string>
     <string name="about_compatibility_note">Open Motion可開啟從Alight Motion匯出的場景XML檔案和.amproj套件，也能以相同格式匯出場景XML。自身套件以.absproj格式儲存。</string>
     <string name="about_loading">載入中…</string>

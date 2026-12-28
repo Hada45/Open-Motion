@@ -923,7 +923,7 @@
         <item quantity="other">‏%1$s پروژه بازیابی نشدند چون اندازه یا نرخ فریم آن‌ها معتبر نیست.</item>
     </plurals>
     <string name="about_version">نسخه %1$s</string>
-    <string name="about_licence_line">رایگان و متن‌باز، با مجوز Apache نسخه 2.0.</string>
+    <string name="about_licence_line">رایگان و متن‌باز، با GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">‏Open Motion یک پروژه مستقل است. وابسته به هیچ سازنده اپ دیگری نیست و توسط آن‌ها تأیید یا حمایت نمی‌شود؛ نام محصولات دیگر متعلق به صاحبانشان است.</string>
     <string name="about_compatibility_note">‏Open Motion می‌تواند فایل‌های XML صحنه و بسته‌های .amproj خروجی‌گرفته‌شده از Alight Motion را باز کند و XML صحنه را در همان قالب خروجی می‌دهد. بسته‌های خودش را با پسوند .absproj ذخیره می‌کند.</string>
     <string name="about_loading">در حال بارگذاری…</string>

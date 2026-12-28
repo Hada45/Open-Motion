@@ -923,7 +923,7 @@
         <item quantity="other">%1$s প্রজেক্ট পুনরুদ্ধার করা হয়নি, কারণ সেগুলোর সাইজ বা ফ্রেম রেট বৈধ নয়।</item>
     </plurals>
     <string name="about_version">ভার্সন %1$s</string>
-    <string name="about_licence_line">বিনামূল্যের ও ওপেন সোর্স, Apache License 2.0 লাইসেন্সের অধীনে।</string>
+    <string name="about_licence_line">বিনামূল্যের ও ওপেন সোর্স, GNU General Public License v3.0 (GPLv3) লাইসেন্সের অধীনে।</string>
     <string name="about_independent_note">Open Motion একটি স্বতন্ত্র প্রজেক্ট। এটি অন্য কোনো অ্যাপ নির্মাতার সাথে সম্পর্কিত, তাদের অনুমোদিত বা স্পনসরকৃত নয়; অন্য পণ্যের নামগুলো তাদের নিজ নিজ মালিকদের।</string>
     <string name="about_compatibility_note">Open Motion Alight Motion থেকে এক্সপোর্ট করা scene XML ফাইল ও .amproj প্যাকেজ খুলতে পারে এবং একই ফরম্যাটে scene XML এক্সপোর্ট করে। এটি নিজের প্যাকেজ .absproj হিসেবে সেভ করে।</string>
     <string name="about_loading">লোড হচ্ছে…</string>

@@ -923,7 +923,7 @@
         <item quantity="other">அளவு அல்லது ஃப்ரேம் ரேட் செல்லாததால் %1$s ப்ராஜெக்ட்கள் மீட்டெடுக்கப்படவில்லை.</item>
     </plurals>
     <string name="about_version">பதிப்பு %1$s</string>
-    <string name="about_licence_line">இலவச ஓப்பன் சோர்ஸ், Apache License 2.0 உரிமத்தில்.</string>
+    <string name="about_licence_line">இலவச ஓப்பன் சோர்ஸ், GNU General Public License v3.0 (GPLv3) உரிமத்தில்.</string>
     <string name="about_independent_note">Open Motion ஒரு தனித்த ப்ராஜெக்ட். வேறு எந்த ஆப் நிறுவனத்துடனும் தொடர்போ, அங்கீகாரமோ, ஸ்பான்சர்ஷிப்போ இல்லை; பிற பொருள் பெயர்கள் அவற்றின் உரிமையாளர்களுடையவை.</string>
     <string name="about_compatibility_note">Open Motion, Alight Motion-லிருந்து எக்ஸ்போர்ட் செய்த சீன் XML ஃபைல்களையும் .amproj பேக்கேஜ்களையும் திறக்கும், அதே ஃபார்மேட்டில் சீன் XML எக்ஸ்போர்ட் செய்யும். தன் பேக்கேஜ்களை .absproj ஆகச் சேமிக்கும்.</string>
     <string name="about_loading">ஏற்றுகிறது…</string>

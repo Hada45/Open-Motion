@@ -914,7 +914,7 @@
         <item quantity="other">Không khôi phục %1$s dự án vì kích thước hoặc tốc độ khung hình không hợp lệ.</item>
     </plurals>
     <string name="about_version">Phiên bản %1$s</string>
-    <string name="about_licence_line">Miễn phí và mã nguồn mở, được cấp phép theo Apache License 2.0.</string>
+    <string name="about_licence_line">Miễn phí và mã nguồn mở, được cấp phép theo GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion là một dự án độc lập. Ứng dụng không liên kết, không được chứng thực hay tài trợ bởi bất kỳ nhà phát triển ứng dụng nào khác; tên của các sản phẩm khác thuộc về chủ sở hữu của chúng.</string>
     <string name="about_compatibility_note">Open Motion có thể mở tệp XML cảnh và gói .amproj xuất từ Alight Motion, và xuất XML cảnh theo cùng định dạng đó. Ứng dụng lưu gói của riêng mình dưới dạng .absproj.</string>
     <string name="about_loading">Đang tải…</string>

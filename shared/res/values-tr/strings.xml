@@ -923,7 +923,7 @@
         <item quantity="other">%1$s proje, boyutları veya kare hızları geçerli olmadığı için geri yüklenmedi.</item>
     </plurals>
     <string name="about_version">Sürüm %1$s</string>
-    <string name="about_licence_line">Ücretsiz ve açık kaynak, Apache Lisansı 2.0 ile lisanslanmıştır.</string>
+    <string name="about_licence_line">Ücretsiz ve açık kaynak, GNU General Public License v3.0 (GPLv3) ile lisanslanmıştır.</string>
     <string name="about_independent_note">Open Motion bağımsız bir projedir. Başka hiçbir uygulama üreticisiyle bağlantılı değildir, onlar tarafından onaylanmamış veya desteklenmemiştir; diğer ürünlerin adları sahiplerine aittir.</string>
     <string name="about_compatibility_note">Open Motion, Alight Motion\'dan dışa aktarılan sahne XML dosyalarını ve .amproj paketlerini açabilir ve sahne XML\'ini aynı biçimde dışa aktarır. Kendi paketlerini .absproj olarak kaydeder.</string>
     <string name="about_loading">Yükleniyor…</string>

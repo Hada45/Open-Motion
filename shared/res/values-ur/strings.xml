@@ -923,7 +923,7 @@
         <item quantity="other">‏%1$s پروجیکٹس بحال نہیں کیے گئے کیونکہ ان کا سائز یا فریم ریٹ درست نہیں ہے۔</item>
     </plurals>
     <string name="about_version">ورژن %1$s</string>
-    <string name="about_licence_line">مفت اور اوپن سورس، Apache License 2.0 کے تحت لائسنس یافتہ۔</string>
+    <string name="about_licence_line">مفت اور اوپن سورس، GNU General Public License v3.0 (GPLv3) کے تحت لائسنس یافتہ۔</string>
     <string name="about_independent_note">‏Open Motion ایک آزاد پروجیکٹ ہے۔ یہ کسی دوسرے ایپ بنانے والے سے وابستہ نہیں، نہ ان کی توثیق یا سرپرستی حاصل ہے؛ دیگر مصنوعات کے نام ان کے مالکان کے ہیں۔</string>
     <string name="about_compatibility_note">‏Open Motion، Alight Motion سے ایکسپورٹ کی گئی scene XML فائلیں اور .amproj پیکجز کھول سکتا ہے، اور scene XML اسی فارمیٹ میں ایکسپورٹ کرتا ہے۔ یہ اپنے پیکجز .absproj کے طور پر محفوظ کرتا ہے۔</string>
     <string name="about_loading">لوڈ ہو رہا ہے…</string>

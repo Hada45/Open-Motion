@@ -959,7 +959,7 @@
         <item quantity="other">لم تتم استعادة %1$s مشروع لأن حجمه أو معدل إطاره غير صالح.</item>
     </plurals>
     <string name="about_version">الإصدار %1$s</string>
-    <string name="about_licence_line">مجاني ومفتوح المصدر، ومرخّص بموجب رخصة Apache الإصدار 2.0.</string>
+    <string name="about_licence_line">مجاني ومفتوح المصدر، ومرخّص بموجب GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">‏Open Motion مشروع مستقل، وهو غير تابع لأي صانع تطبيقات آخر ولا يحظى بتأييده أو رعايته؛ وأسماء المنتجات الأخرى ملك لأصحابها.</string>
     <string name="about_compatibility_note">يمكن لـ Open Motion فتح ملفات scene XML وحزم .amproj المصدّرة من Alight Motion، ويصدّر scene XML بالصيغة نفسها. ويحفظ حزمه الخاصة بامتداد .absproj.</string>
     <string name="about_loading">جارٍ التحميل…</string>

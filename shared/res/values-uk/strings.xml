@@ -941,7 +941,7 @@
         <item quantity="other">%1$s проєкту не відновлено, бо їхній розмір або частота кадрів недійсні.</item>
     </plurals>
     <string name="about_version">Версія %1$s</string>
-    <string name="about_licence_line">Вільне програмне забезпечення з відкритим кодом за ліцензією Apache 2.0.</string>
+    <string name="about_licence_line">Вільне програмне забезпечення з відкритим кодом за GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion — незалежний проєкт. Він не пов\'язаний з іншими розробниками застосунків, не схвалений і не спонсорований ними; назви інших продуктів належать їхнім власникам.</string>
     <string name="about_compatibility_note">Open Motion відкриває XML-файли сцен і пакети .amproj, експортовані з Alight Motion, а також експортує XML сцен у тому самому форматі. Власні пакети він зберігає як .absproj.</string>
     <string name="about_loading">Завантаження…</string>

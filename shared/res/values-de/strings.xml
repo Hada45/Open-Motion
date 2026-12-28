@@ -923,7 +923,7 @@
         <item quantity="other">%1$s Projekte wurden nicht wiederhergestellt, da ihre Größe oder Bildrate ungültig ist.</item>
     </plurals>
     <string name="about_version">Version %1$s</string>
-    <string name="about_licence_line">Kostenlos und quelloffen, lizenziert unter der Apache License 2.0.</string>
+    <string name="about_licence_line">Kostenlos und quelloffen, lizenziert unter der GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion ist ein unabhängiges Projekt. Es ist mit keinem anderen App-Hersteller verbunden und wird von keinem anderen App-Hersteller unterstützt oder gesponsert; die Namen anderer Produkte gehören ihren jeweiligen Eigentümern.</string>
     <string name="about_compatibility_note">Open Motion kann aus Alight Motion exportierte Szenen-XML-Dateien und .amproj-Pakete öffnen und exportiert Szenen-XML im selben Format. Eigene Pakete werden als .absproj gespeichert.</string>
     <string name="about_loading">Wird geladen…</string>

@@ -923,7 +923,7 @@
         <item quantity="other">సైజ్ లేదా ఫ్రేమ్ రేట్ చెల్లకపోవడంతో %1$s ప్రాజెక్ట్‌లు పునరుద్ధరించలేదు.</item>
     </plurals>
     <string name="about_version">వెర్షన్ %1$s</string>
-    <string name="about_licence_line">ఉచితం, ఓపెన్ సోర్స్; Apache License 2.0 కింద లైసెన్స్ పొందింది.</string>
+    <string name="about_licence_line">ఉచితం, ఓపెన్ సోర్స్; GNU General Public License v3.0 (GPLv3) కింద లైసెన్స్ పొందింది.</string>
     <string name="about_independent_note">Open Motion స్వతంత్ర ప్రాజెక్ట్. ఏ ఇతర యాప్ తయారీదారుతోనూ దీనికి సంబంధం, ఆమోదం లేదా స్పాన్సర్‌షిప్ లేదు; ఇతర ఉత్పత్తుల పేర్లు వాటి యజమానులవి.</string>
     <string name="about_compatibility_note">Open Motion, Alight Motion నుండి ఎక్స్‌పోర్ట్ చేసిన సీన్ XML ఫైల్‌లు, .amproj ప్యాకేజీలను తెరవగలదు, అదే ఫార్మాట్‌లో సీన్ XML ఎక్స్‌పోర్ట్ చేస్తుంది. తన ప్యాకేజీలను .absprojగా సేవ్ చేస్తుంది.</string>
     <string name="about_loading">లోడ్ అవుతోంది…</string>

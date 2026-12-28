@@ -21,7 +21,7 @@
   ·
   <a href="https://github.com/Hada45/Open-Motion">Open Motion (Web)</a>
   ·
-  <a href="LICENSE">Apache License 2.0</a>
+  <a href="LICENSE">GPLv3</a>
 </p>
 
 ## Project Status
@@ -76,7 +76,7 @@ FCPXML, EDL, and OTIO).
 
 ### Free & Open Source
 
-Open Motion is released as open-source software under the Apache License 2.0.
+Open Motion is released as open-source software under the GNU General Public License v3.0 (GPLv3).
 
 ---
 
@@ -107,8 +107,10 @@ Issue or contribute to the repository.
 
 ## License & Attribution
 
-Open Motion is licensed under the [Apache License 2.0](LICENSE).
+Open Motion is distributed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
 
 This project is based on [AbsentMotion](https://github.com/Comett1225/AbsentMotion)
-by Comett1225 and its contributors. See [LICENSE](LICENSE) and [NOTICE](NOTICE)
-for full license details and attribution.
+by Comett1225 and its contributors. The original upstream AbsentMotion code remains
+under the [Apache License 2.0](LICENSE-APACHE). See [LICENSE](LICENSE),
+[LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE), and
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license details and attribution.

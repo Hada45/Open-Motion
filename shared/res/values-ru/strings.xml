@@ -941,7 +941,7 @@
         <item quantity="other">%1$s проекта не восстановлены: недопустимый размер или частота кадров.</item>
     </plurals>
     <string name="about_version">Версия %1$s</string>
-    <string name="about_licence_line">Бесплатно и с открытым исходным кодом, лицензия Apache 2.0.</string>
+    <string name="about_licence_line">Бесплатно и с открытым исходным кодом, GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion — независимый проект. Он не связан с другими разработчиками приложений, не поддерживается и не спонсируется ими; названия других продуктов принадлежат их владельцам.</string>
     <string name="about_compatibility_note">Open Motion открывает XML-файлы сцен и пакеты .amproj, экспортированные из Alight Motion, и экспортирует сцену XML в том же формате. Свои пакеты он сохраняет как .absproj.</string>
     <string name="about_loading">Загрузка…</string>

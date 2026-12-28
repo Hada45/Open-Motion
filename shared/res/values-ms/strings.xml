@@ -914,7 +914,7 @@
         <item quantity="other">%1$s projek tidak dipulihkan kerana saiz atau kadar bingkainya tidak sah.</item>
     </plurals>
     <string name="about_version">Versi %1$s</string>
-    <string name="about_licence_line">Percuma dan sumber terbuka, dilesenkan di bawah Apache License 2.0.</string>
+    <string name="about_licence_line">Percuma dan sumber terbuka, dilesenkan di bawah GNU General Public License v3.0 (GPLv3).</string>
     <string name="about_independent_note">Open Motion ialah projek bebas. Ia tidak bergabung dengan, disokong oleh atau ditaja oleh mana-mana pembuat aplikasi lain; nama produk lain milik pemiliknya masing-masing.</string>
     <string name="about_compatibility_note">Open Motion boleh membuka fail XML scene dan pakej .amproj yang dieksport daripada Alight Motion, dan ia mengeksport XML scene dalam format yang sama. Ia menyimpan pakejnya sendiri sebagai .absproj.</string>
     <string name="about_loading">Memuatkan…</string>

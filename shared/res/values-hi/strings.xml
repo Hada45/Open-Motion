@@ -923,7 +923,7 @@
         <item quantity="other">%1$s प्रोजेक्ट रीस्टोर नहीं हुए क्योंकि उनका साइज़ या फ़्रेम रेट मान्य नहीं है।</item>
     </plurals>
     <string name="about_version">वर्ज़न %1$s</string>
-    <string name="about_licence_line">मुफ़्त और ओपन सोर्स, Apache License 2.0 के तहत लाइसेंस प्राप्त।</string>
+    <string name="about_licence_line">मुफ़्त और ओपन सोर्स, GNU General Public License v3.0 (GPLv3) के तहत लाइसेंस प्राप्त।</string>
     <string name="about_independent_note">Open Motion एक स्वतंत्र प्रोजेक्ट है। इसका किसी अन्य ऐप निर्माता से कोई संबंध नहीं है, न ही वे इसका समर्थन या प्रायोजन करते हैं; अन्य उत्पादों के नाम उनके स्वामियों के हैं।</string>
     <string name="about_compatibility_note">Open Motion, Alight Motion से एक्सपोर्ट की गई सीन XML फ़ाइलें और .amproj पैकेज खोल सकता है, और सीन XML उसी फ़ॉर्मैट में एक्सपोर्ट करता है। यह अपने पैकेज .absproj के रूप में सेव करता है।</string>
     <string name="about_loading">लोड हो रहा है…</string>
