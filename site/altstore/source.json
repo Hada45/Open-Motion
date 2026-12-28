@@ -27,6 +27,15 @@
       ],
       "versions": [
         {
+          "version": "6.1.0",
+          "buildVersion": "1",
+          "date": "2026-12-28",
+          "localizedDescription": "Much smoother and lighter: heavy projects play and scrub faster, and phones, iPhones and iPads need far less memory. Plus new 3D tools, shadows and better sound when you change pitch or speed.",
+          "downloadURL": "https://github.com/Comett1225/AbsentMotion/releases/download/v6.1.0/AbsentMotion-6.1.0-ios.ipa",
+          "size": 136106717,
+          "minOSVersion": "17.0"
+        },
+        {
           "version": "6.0.0",
           "buildVersion": "1",
           "date": "2026-12-27",
