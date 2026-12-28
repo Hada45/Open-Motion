@@ -1,0 +1,75 @@
+name: Build Windows x64 Setup
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'pc/**'
+      - 'shared/**'
+      - 'windows/**'
+      - 'version.properties'
+      - '.github/workflows/build-windows.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: powershell
+    env:
+      APP: pc/build/compose/binaries/main/app/OpenMotionNative
+      INSTALLERS: pc/build/compose/binaries/main/windows
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Read version and toolchain
+        id: version
+        run: |
+          $version = ((Get-Content version.properties) | Where-Object { $_ -like 'versionName=*' } | Select-Object -First 1).Split('=')[1].Trim()
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "version=$version"
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "llvm=$((Select-String -Path windows/ci_build.ps1 -Pattern 'llvmorg-[0-9.]+').Matches[0].Value)"
+          git log -1 --format='%H %s'
+      - id: skia
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}\amw\skia
+          key: windows-skia-${{ steps.version.outputs.llvm }}-${{ hashFiles('tools/build_skia.sh', 'tools/build_gn.sh', 'tools/skia_sync.py', 'tools/skia-patches/*.patch', 'windows/skia-args.gn') }}
+      - id: ffamp
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}\amw\ffamp-libraries
+          key: windows-ffamp-${{ steps.version.outputs.llvm }}-${{ hashFiles('third_party/FFamp/third_party/build_windows.sh') }}
+      - name: Build Skia
+        run: ./windows/ci_build.ps1 -Step skia -Work "$env:RUNNER_TEMP\amw"
+      - if: steps.skia.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\amw\skia
+          key: ${{ steps.skia.outputs.cache-primary-key }}
+      - name: Build FFamp libraries
+        run: ./windows/ci_build.ps1 -Step libraries -Work "$env:RUNNER_TEMP\amw"
+      - if: steps.ffamp.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}\amw\ffamp-libraries
+          key: ${{ steps.ffamp.outputs.cache-primary-key }}
+      - name: Build Windows app folder
+        run: ./windows/ci_build.ps1 -Step app -Work "$env:RUNNER_TEMP\amw"
+      - name: Build Windows setup and ampack
+        run: ./windows/ci_build.ps1 -Step installers -Work "$env:RUNNER_TEMP\amw"
+      - name: Upload Windows setup artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64-setup
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            ${{ env.INSTALLERS }}/OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64-setup.exe
+            ${{ env.INSTALLERS }}/OpenMotionNative-${{ steps.version.outputs.version }}-windows-x64.ampack
