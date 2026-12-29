@@ -11262,11 +11262,25 @@
       "Lama",
       "Standar"
      ]
+    },
+    "tracking": {
+     "label": "Jarak Huruf"
+    },
+    "skew": {
+     "label": "Kemiringan"
+    },
+    "blur": {
+     "label": "Buram"
     }
    },
    "presets": {
     "spin-cascade": "Putaran Beruntun",
-    "wave": "Gelombang"
+    "wave": "Gelombang",
+    "blur-fade-in": "Buram Muncul",
+    "cinematic-tracking": "Tracking Sinematik",
+    "typewriter-pop": "Pop Ketik",
+    "random-scatter": "Sebar Acak",
+    "kinetic-skew-slide": "Geser Miring"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "Pangkas"
+    },
+    "outWidth": {
+     "label": "Lebar Output"
+    },
+    "outHeight": {
+     "label": "Tinggi Output"
+    },
+    "phase": {
+     "label": "Fase"
+    },
+    "phaseHorizontal": {
+     "label": "Geser Fase Horizontal"
+    },
+    "tileOrigin": {
+     "label": "Asal Ubin"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "Geser Bata",
+    "mirror-wide-400": "Cermin Lebar 400%"
    }
   },
   "tileshift": {

@@ -11262,11 +11262,25 @@
       "Eski",
       "Standart"
      ]
+    },
+    "tracking": {
+     "label": "Tracking"
+    },
+    "skew": {
+     "label": "Skew"
+    },
+    "blur": {
+     "label": "Blur"
     }
    },
    "presets": {
     "spin-cascade": "Sıralı Dönüş",
-    "wave": "Dalga"
+    "wave": "Dalga",
+    "blur-fade-in": "Blur Fade In",
+    "cinematic-tracking": "Cinematic Tracking",
+    "typewriter-pop": "Typewriter Pop",
+    "random-scatter": "Random Scatter",
+    "kinetic-skew-slide": "Kinetic Skew Slide"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "Kırp"
+    },
+    "outWidth": {
+     "label": "Output Width"
+    },
+    "outHeight": {
+     "label": "Output Height"
+    },
+    "phase": {
+     "label": "Phase"
+    },
+    "phaseHorizontal": {
+     "label": "Horizontal Phase Shift"
+    },
+    "tileOrigin": {
+     "label": "Tile Origin"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "Brick Shift",
+    "mirror-wide-400": "Mirror Wide 400%"
    }
   },
   "tileshift": {

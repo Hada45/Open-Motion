@@ -3998,10 +3998,25 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
             const float diag = std::hypot(sw, sh);
             const float sx = std::max(std::fabs(wp.scale.fX), 0.25f);
             const float sy = std::max(std::fabs(wp.scale.fY), 0.25f);
-            const float targetW = std::max(sw * 2.5f, diag * 1.4f) / sx;
-            const float targetH = std::max(sh * 2.5f, diag * 1.4f) / sy;
-            const float capW = std::max({sw, rawBox.width(), diag}) * 3.0f;
-            const float capH = std::max({sh, rawBox.height(), diag}) * 3.0f;
+            float tileOutW = 1.0f;
+            float tileOutH = 1.0f;
+            const float tileT = l.localTime(timeMs);
+            for (const LayerEffect& e : l.effects) {
+                if (!e.hidden && e.id == "absent.tiles") {
+                    tileOutW = std::max(tileOutW, std::clamp(e.value("outWidth", tileT, 1.0f), 0.25f, 5.0f));
+                    tileOutH = std::max(tileOutH, std::clamp(e.value("outHeight", tileT, 1.0f), 0.25f, 5.0f));
+                }
+            }
+            float targetW = std::max(sw * 2.5f, diag * 1.4f) / sx;
+            float targetH = std::max(sh * 2.5f, diag * 1.4f) / sy;
+            float capW = std::max({sw, rawBox.width(), diag}) * 3.0f;
+            float capH = std::max({sh, rawBox.height(), diag}) * 3.0f;
+            if (tileOutW > 1.001f || tileOutH > 1.001f) {
+                targetW = std::max(targetW, rawBox.width() * tileOutW);
+                targetH = std::max(targetH, rawBox.height() * tileOutH);
+                capW = std::max(capW, rawBox.width() * tileOutW * 1.15f);
+                capH = std::max(capH, rawBox.height() * tileOutH * 1.15f);
+            }
             const float wantW = std::clamp(targetW, rawBox.width(), capW);
             const float wantH = std::clamp(targetH, rawBox.height(), capH);
             padX = std::max(basePad, std::max(0.0f, (wantW - rawBox.width()) * 0.5f));

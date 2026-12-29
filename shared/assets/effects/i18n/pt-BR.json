@@ -11262,11 +11262,25 @@
       "Antigo",
       "Padrão"
      ]
+    },
+    "tracking": {
+     "label": "Espaçamento"
+    },
+    "skew": {
+     "label": "Inclinação"
+    },
+    "blur": {
+     "label": "Desfoque"
     }
    },
    "presets": {
     "spin-cascade": "Cascata giratória",
-    "wave": "Onda"
+    "wave": "Onda",
+    "blur-fade-in": "Surgir desfocado",
+    "cinematic-tracking": "Tracking cinematográfico",
+    "typewriter-pop": "Pop digitação",
+    "random-scatter": "Dispersão aleatória",
+    "kinetic-skew-slide": "Deslize inclinado"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "Corte"
+    },
+    "outWidth": {
+     "label": "Largura de saída"
+    },
+    "outHeight": {
+     "label": "Altura de saída"
+    },
+    "phase": {
+     "label": "Fase"
+    },
+    "phaseHorizontal": {
+     "label": "Deslocamento horizontal"
+    },
+    "tileOrigin": {
+     "label": "Origem do bloco"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "Deslocamento tijolo",
+    "mirror-wide-400": "Espelho largo 400%"
    }
   },
   "tileshift": {

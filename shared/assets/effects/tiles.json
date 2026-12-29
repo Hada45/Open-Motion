@@ -81,7 +81,82 @@
     0
    ],
    "hidden": true
+  },
+  {
+   "id": "outWidth",
+   "label": "Output Width",
+   "type": "float",
+   "default": 1,
+   "min": 0.25,
+   "max": 5,
+   "step": 0.05,
+   "percent": true
+  },
+  {
+   "id": "outHeight",
+   "label": "Output Height",
+   "type": "float",
+   "default": 1,
+   "min": 0.25,
+   "max": 5,
+   "step": 0.05,
+   "percent": true
+  },
+  {
+   "id": "phase",
+   "label": "Phase",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 1
+  },
+  {
+   "id": "phaseHorizontal",
+   "label": "Horizontal Phase Shift",
+   "type": "switch",
+   "default": false
+  },
+  {
+   "id": "tileOrigin",
+   "label": "Tile Origin",
+   "type": "point",
+   "default": [
+    0,
+    0
+   ],
+   "min": -4000,
+   "max": 4000,
+   "step": 1,
+   "pixels": true
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\nuniform float zoom;\nuniform float sizing;\nuniform float sampleInset;\nuniform float2 growth;\nuniform float offset;\nuniform float mirror;\nuniform float vertical;\nuniform float angle;\nuniform float cropped;\nuniform float pixel;\nhalf4 pick(float2 s, bool turned) {\n    if (!turned) return image.eval(s);\n    float3 g = fromLayer * float3(s, 1.0);\n    return image.eval(g.xy / g.z);\n}\nhalf4 main(float2 coord) {\n    bool turned = cropped > 0.5 || abs(fromLayer[0].y) + abs(fromLayer[1].x) + abs(fromLayer[0].z) + abs(fromLayer[1].z) > 0.0001;\n    float2 q = coord;\n    float2 full = size;\n    if (turned) {\n        float3 w = toLayer * float3(coord, 1.0);\n        if (w.z <= 0.0) return half4(0);\n        q = w.xy / w.z;\n        full = layer;\n    }\n    float near = 1.5 / clamp(pixel, 0.0001, 1.0);\n    float2 edge = turned ? 0.5 + 1.5 * near / max(float2(length(fromLayer[0].xy), length(fromLayer[1].xy)), float2(0.0001)) : float2(near);\n    float2 lo = min(edge, full * 0.5);\n    float2 hi = max(full - edge, full * 0.5);\n    float2 c = full * 0.5;\n    float a = radians(angle);\n    float cs = cos(a);\n    float sn = sin(a);\n    float2 p = q - c;\n    float2 box = max(full, float2(1.0));\n    if (sizing > 1.5) {\n        float2 h = p / box + 0.5;\n        if (vertical > 0.5) h.y -= offset * mod(floor(h.x), 2.0);\n        else h.x += offset * mod(floor(h.y), 2.0);\n        float2 m = floor(h);\n        float2 u = h - m;\n        if (mirror > 0.5) u = mix(u, 1.0 - u, mod(m, 2.0));\n        float2 l = (u - 0.5) * box;\n        float2 s = float2(cs * l.x + sn * l.y, -sn * l.x + cs * l.y) / (max(zoom, 0.005) + growth) + c;\n        if (s.x < 0.0 || s.y < 0.0 || s.x > full.x || s.y > full.y) return half4(0);\n        float2 at = c + (s - c) * (1.0 - clamp(2.0 * sampleInset / box, 0.0, 1.0));\n        return pick(clamp(at, lo, hi), turned);\n    }\n    p = float2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y);\n    if (sizing > 0.5) p /= max(zoom, 0.005);\n    else p *= max(zoom, 0.005);\n    float2 g = p / box + 0.5;\n    if (vertical > 0.5) g.y -= offset * floor(g.x);\n    else g.x -= offset * floor(g.y);\n    float2 n = floor(g);\n    float2 t = g - n;\n    if (mirror > 0.5) t = mix(t, 1.0 - t, mod(n, 2.0));\n    return pick(clamp(t * full, lo, hi), turned);\n}\n"
+ "presets": [
+  {
+   "name": "Motion Tile 300%",
+   "params": {
+    "mirror": true,
+    "outWidth": 3,
+    "outHeight": 3
+   }
+  },
+  {
+   "name": "Brick Shift",
+   "params": {
+    "mirror": false,
+    "phase": 180,
+    "outWidth": 2,
+    "outHeight": 2
+   }
+  },
+  {
+   "name": "Mirror Wide 400%",
+   "params": {
+    "mirror": true,
+    "outWidth": 4,
+    "outHeight": 2
+   }
+  }
+ ],
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 layer;\nuniform float3x3 toLayer;\nuniform float3x3 fromLayer;\nuniform float zoom;\nuniform float sizing;\nuniform float sampleInset;\nuniform float2 growth;\nuniform float offset;\nuniform float mirror;\nuniform float vertical;\nuniform float angle;\nuniform float outWidth;\nuniform float outHeight;\nuniform float phase;\nuniform float phaseHorizontal;\nuniform float2 tileOrigin;\nuniform float cropped;\nuniform float pixel;\nhalf4 pick(float2 s, bool turned) {\n    if (!turned) return image.eval(s);\n    float3 g = fromLayer * float3(s, 1.0);\n    return image.eval(g.xy / g.z);\n}\nhalf4 main(float2 coord) {\n    bool turned = cropped > 0.5 || abs(fromLayer[0].y) + abs(fromLayer[1].x) + abs(fromLayer[0].z) + abs(fromLayer[1].z) > 0.0001;\n    float2 q = coord;\n    float2 full = size;\n    if (turned) {\n        float3 w = toLayer * float3(coord, 1.0);\n        if (w.z <= 0.0) return half4(0);\n        q = w.xy / w.z;\n        full = layer;\n    }\n    float near = 1.5 / clamp(pixel, 0.0001, 1.0);\n    float2 edge = turned ? 0.5 + 1.5 * near / max(float2(length(fromLayer[0].xy), length(fromLayer[1].xy)), float2(0.0001)) : float2(near);\n    float2 lo = min(edge, full * 0.5);\n    float2 hi = max(full - edge, full * 0.5);\n    float2 c = full * 0.5;\n    float a = radians(angle);\n    float cs = cos(a);\n    float sn = sin(a);\n    float2 box = max(full, float2(1.0));\n    float ow = max(outWidth, 0.01);\n    float oh = max(outHeight, 0.01);\n    if (abs(ow - 1.0) > 0.001 || abs(oh - 1.0) > 0.001) {\n        float2 rel = (q - c) / box;\n        if (abs(rel.x) > ow * 0.5 || abs(rel.y) > oh * 0.5) return half4(0);\n    }\n    float2 p = q - c - tileOrigin;\n    float ph = phase / 360.0;\n    if (sizing > 1.5) {\n        float2 h = p / box + 0.5;\n        if (vertical > 0.5) h.y -= offset * mod(floor(h.x), 2.0);\n        else h.x += offset * mod(floor(h.y), 2.0);\n        if (abs(ph) > 0.0001) {\n            if (phaseHorizontal > 0.5) h.x += ph * mod(floor(h.y), 2.0);\n            else h.y += ph * mod(floor(h.x), 2.0);\n        }\n        float2 m = floor(h);\n        float2 u = h - m;\n        if (mirror > 0.5) u = mix(u, 1.0 - u, mod(m, 2.0));\n        float2 l = (u - 0.5) * box;\n        float2 s = float2(cs * l.x + sn * l.y, -sn * l.x + cs * l.y) / (max(zoom, 0.005) + growth) + c;\n        if (s.x < 0.0 || s.y < 0.0 || s.x > full.x || s.y > full.y) return half4(0);\n        float2 at = c + (s - c) * (1.0 - clamp(2.0 * sampleInset / box, 0.0, 1.0));\n        return pick(clamp(at, lo, hi), turned);\n    }\n    p = float2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y);\n    if (sizing > 0.5) p /= max(zoom, 0.005);\n    else p *= max(zoom, 0.005);\n    float2 g = p / box + 0.5;\n    if (vertical > 0.5) g.y -= offset * floor(g.x);\n    else g.x -= offset * floor(g.y);\n    if (abs(ph) > 0.0001) {\n        if (phaseHorizontal > 0.5) g.x += ph * mod(floor(g.y), 2.0);\n        else g.y += ph * mod(floor(g.x), 2.0);\n    }\n    float2 n = floor(g);\n    float2 t = g - n;\n    if (mirror > 0.5) t = mix(t, 1.0 - t, mod(n, 2.0));\n    return pick(clamp(t * full, lo, hi), turned);\n}\n"
 }

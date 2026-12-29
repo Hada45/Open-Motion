@@ -430,7 +430,7 @@ const std::unordered_map<std::string_view, std::vector<std::string_view>>& ZoomS
         {"absent.stretch", {"span", "shift", "spread"}}, {"absent.stretchaxis", {}}, {"absent.stripes", {}}, {"absent.strokecolor", {}},
         {"absent.stroketaper", {}}, {"absent.swing", {}}, {"absent.temperature", {}}, {"absent.textblips", {}}, {"absent.textpath", {}},
         {"absent.textprogress", {}}, {"absent.textrandomizer", {}}, {"absent.textshake", {}}, {"absent.textspacing", {}},
-        {"absent.texttransform", {}}, {"absent.threshold", {}}, {"absent.tile", {}}, {"absent.tilerotate", {"offset"}}, {"absent.tiles", {}},
+        {"absent.texttransform", {}}, {"absent.threshold", {}}, {"absent.tile", {}}, {"absent.tilerotate", {"offset"}}, {"absent.tiles", {"tileOrigin"}},
         {"absent.timecode", {}}, {"absent.timequant", {}}, {"absent.tint", {}}, {"absent.tunnel", {"position"}}, {"absent.turbulence", {"offset", "parallax"}},
         {"absent.turbulentdisplace", {"offset", "parallax"}}, {"absent.twirl", {}}, {"absent.unsharpmask", {}}, {"absent.vignette", {}}, {"absent.voronoicells", {}},
         {"absent.box", {"position"}}, {"absent.cross", {"position"}}, {"absent.deepglow", {"blur"}}, {"absent.denoise", {"radius"}}, {"absent.differencematte", {}}, {"absent.directionalecho", {}}, {"absent.electricedges", {"blur", "maskScale"}},

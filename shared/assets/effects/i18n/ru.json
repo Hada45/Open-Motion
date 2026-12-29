@@ -11262,11 +11262,25 @@
       "Старый",
       "Стандартный"
      ]
+    },
+    "tracking": {
+     "label": "Трекинг"
+    },
+    "skew": {
+     "label": "Наклон"
+    },
+    "blur": {
+     "label": "Размытие"
     }
    },
    "presets": {
     "spin-cascade": "Каскад вращения",
-    "wave": "Волна"
+    "wave": "Волна",
+    "blur-fade-in": "Появление из размытия",
+    "cinematic-tracking": "Кинотрекинг",
+    "typewriter-pop": "Печатный поп",
+    "random-scatter": "Случайный разброс",
+    "kinetic-skew-slide": "Наклонный сдвиг"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "Обрезка"
+    },
+    "outWidth": {
+     "label": "Ширина вывода"
+    },
+    "outHeight": {
+     "label": "Высота вывода"
+    },
+    "phase": {
+     "label": "Фаза"
+    },
+    "phaseHorizontal": {
+     "label": "Горизонтальный сдвиг"
+    },
+    "tileOrigin": {
+     "label": "Начало плитки"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "Сдвиг кирпичом",
+    "mirror-wide-400": "Широкое зеркало 400%"
    }
   },
   "tileshift": {

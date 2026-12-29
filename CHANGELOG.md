@@ -3,6 +3,13 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.8.0] - 2026-12-29
+
+### Added
+- **Per-Character Text Animator Pro (`absent.texttransform`):** Added `tracking`, `skew`, and `blur` parameters with native C++ per-unit rendering (`shared/cpp/text.cpp`) and 5 After Effects style presets (`Blur Fade In`, `Cinematic Tracking`, `Typewriter Pop`, `Random Scatter`, `Kinetic Skew Slide`).
+- **Motion Tile Pro (`absent.tiles`):** Added `Output Width` (`25%–500%`), `Output Height` (`25%–500%`), `Phase` (alternating row/column brick shift), `Horizontal Phase Shift`, and `Tile Origin` with 3 presets (`Motion Tile 300%`, `Brick Shift`, `Mirror Wide 400%`), dynamic GPU 3D wrap bounds expansion in `styles.cpp`, and `ZoomSafe` scaling for `tileOrigin`.
+- **Full 29-Language Effect Translations:** Updated all 29 non-English `shared/assets/effects/i18n/*.json` files with localized labels for all new parameters and presets.
+
 ## [1.7.0] - 2026-12-29
 
 ### Added

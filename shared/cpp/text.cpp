@@ -824,7 +824,7 @@ std::vector<int> Units(const std::vector<Glyph>& glyphs, const textanim::Segment
 
 struct Look {
     SkVector move = {0, 0};
-    float scale = 1, verticalStretch = 1, rotation = 0, alpha = 1, blur = 0;
+    float scale = 1, verticalStretch = 1, rotation = 0, skew = 0, alpha = 1, blur = 0;
     SkColor4f tint = {0, 0, 0, 0};
 };
 
@@ -854,6 +854,8 @@ Look Transform(const Layer& l, const LayerEffect& e, float t, float w) {
     k.scale = 1 + e.value("scaleBy", t, 0) * w;
     k.verticalStretch = std::max(0.0f, 1 + e.value("stretch", t, 0) * w);
     k.rotation = e.value("rotation", t, 0) * w;
+    k.skew = std::clamp(e.value("skew", t, 0) * w, -75.0f, 75.0f);
+    k.blur = std::max(0.0f, e.value("blur", t, 0) * std::fabs(w));
     const float alpha = std::clamp(e.value("alpha", t, 0), -1.0f, 1.0f);
     float faded = alpha < 0 ? -alpha * w : l.alight || e.value("fade", t, 0) >= 0.5f ? alpha * (1 - w) : 0.0f;
     if (l.alight) faded /= std::max(std::clamp(l.opacity.get(0, t, 1), 0.0f, 1.0f), 1e-4f);
@@ -944,16 +946,26 @@ void Apply(const Layer& l, float t, float seconds, const std::string& shown, con
                 looks[u].move = {g.x * w, g.y * w};
                 looks[u].rotation = g.angle * w;
             } else {
+                const float rangeW = progress ? 0.0f : (alight ? AlightWeight(e, t, shape, rank[u], count)
+                                                               : textanim::RangeWeight(shape, rank[u], count, start + offset, end + offset));
                 looks[u] = progress ? Progress(e, t, textanim::Reveal(amount, rank[u], steps, softness) *
                                                          (1 - textanim::Reveal(std::clamp(start, 0.0f, 1.0f), rank[u], steps, softness)))
-                                    : Transform(l, e, t, alight ? AlightWeight(e, t, shape, rank[u], count)
-                                                             : textanim::RangeWeight(shape, rank[u], count, start + offset, end + offset));
+                                    : Transform(l, e, t, rangeW);
+                if (!progress && count > 1) {
+                    const float track = e.value("tracking", t, 0);
+                    if (std::fabs(track) > 1e-4f) {
+                        looks[u].move.fX += track * rangeW * (static_cast<float>(u) - static_cast<float>(count - 1) * 0.5f);
+                    }
+                }
                 if (alight && l.alight && e.value("style", t, 0) >= 0.5f) looks[u].alpha = std::sqrt(std::max(looks[u].alpha, 0.0f));
             }
             const SkPoint c = !progress && Choice(e, "anchorTo", t, 1, 1) == 0 ? SkPoint{0, 0}
                               : box[u].isEmpty() ? fallback[u] : box[u].center();
             matrices[u] = SkMatrix::Translate(-c.fX, -c.fY);
             matrices[u].postScale(looks[u].scale, looks[u].scale * looks[u].verticalStretch);
+            if (std::fabs(looks[u].skew) > 1e-4f) {
+                matrices[u].postSkew(-std::tan(looks[u].skew * 3.14159265f / 180.0f), 0.0f);
+            }
             matrices[u].postRotate(looks[u].rotation);
             matrices[u].postTranslate(c.fX + looks[u].move.fX, c.fY * looks[u].verticalStretch + looks[u].move.fY);
         }

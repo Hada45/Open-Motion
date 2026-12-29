@@ -11262,11 +11262,25 @@
       "旧方式",
       "標準"
      ]
+    },
+    "tracking": {
+     "label": "トラッキング"
+    },
+    "skew": {
+     "label": "スキュー"
+    },
+    "blur": {
+     "label": "ぼかし"
     }
    },
    "presets": {
     "spin-cascade": "スピンカスケード",
-    "wave": "ウェーブ"
+    "wave": "ウェーブ",
+    "blur-fade-in": "ブラーフェードイン",
+    "cinematic-tracking": "シネマティック間隔",
+    "typewriter-pop": "タイプポップ",
+    "random-scatter": "ランダム散布",
+    "kinetic-skew-slide": "スキュー移動"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "クロップ"
+    },
+    "outWidth": {
+     "label": "出力幅"
+    },
+    "outHeight": {
+     "label": "出力高さ"
+    },
+    "phase": {
+     "label": "位相"
+    },
+    "phaseHorizontal": {
+     "label": "水平位相シフト"
+    },
+    "tileOrigin": {
+     "label": "タイル原点"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "レンガシフト",
+    "mirror-wide-400": "ワイドミラー 400%"
    }
   },
   "tileshift": {

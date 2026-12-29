@@ -11262,11 +11262,25 @@
       "قديم",
       "قياسي"
      ]
+    },
+    "tracking": {
+     "label": "تباعد الأحرف"
+    },
+    "skew": {
+     "label": "ميل"
+    },
+    "blur": {
+     "label": "تمويه"
     }
    },
    "presets": {
     "spin-cascade": "تعاقب الدوران",
-    "wave": "موجة"
+    "wave": "موجة",
+    "blur-fade-in": "ظهور مموه",
+    "cinematic-tracking": "تباعد سينمائي",
+    "typewriter-pop": "قفزة الآلة الكاتبة",
+    "random-scatter": "تشتت عشوائي",
+    "kinetic-skew-slide": "انزلاق مائل"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "اقتصاص"
+    },
+    "outWidth": {
+     "label": "عرض الإخراج"
+    },
+    "outHeight": {
+     "label": "ارتفاع الإخراج"
+    },
+    "phase": {
+     "label": "الطور"
+    },
+    "phaseHorizontal": {
+     "label": "إزاحة الطور الأفقية"
+    },
+    "tileOrigin": {
+     "label": "أصل البلاط"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "إزاحة الطوب",
+    "mirror-wide-400": "مرآة عريضة 400%"
    }
   },
   "tileshift": {

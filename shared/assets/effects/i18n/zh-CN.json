@@ -11262,11 +11262,25 @@
       "旧版",
       "标准"
      ]
+    },
+    "tracking": {
+     "label": "字间距"
+    },
+    "skew": {
+     "label": "倾斜"
+    },
+    "blur": {
+     "label": "模糊"
     }
    },
    "presets": {
     "spin-cascade": "依次旋入",
-    "wave": "波浪"
+    "wave": "波浪",
+    "blur-fade-in": "模糊淡入",
+    "cinematic-tracking": "电影感字距",
+    "typewriter-pop": "打字弹出",
+    "random-scatter": "随机散布",
+    "kinetic-skew-slide": "倾斜滑入"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "裁剪"
+    },
+    "outWidth": {
+     "label": "输出宽度"
+    },
+    "outHeight": {
+     "label": "输出高度"
+    },
+    "phase": {
+     "label": "相位"
+    },
+    "phaseHorizontal": {
+     "label": "水平相位偏移"
+    },
+    "tileOrigin": {
+     "label": "平铺原点"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "砖块错位",
+    "mirror-wide-400": "宽幅镜像 400%"
    }
   },
   "tileshift": {

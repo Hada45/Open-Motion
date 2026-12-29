@@ -11262,11 +11262,25 @@
       "이전 방식",
       "표준"
      ]
+    },
+    "tracking": {
+     "label": "자간"
+    },
+    "skew": {
+     "label": "기울기"
+    },
+    "blur": {
+     "label": "흐림"
     }
    },
    "presets": {
     "spin-cascade": "회전 캐스케이드",
-    "wave": "물결"
+    "wave": "물결",
+    "blur-fade-in": "블러 페이드 인",
+    "cinematic-tracking": "시네마틱 자간",
+    "typewriter-pop": "타자기 팝",
+    "random-scatter": "무작위 흩뿌리기",
+    "kinetic-skew-slide": "기울기 슬라이드"
    }
   },
   "threshold": {
@@ -11399,7 +11413,27 @@
     },
     "zoom": {
      "label": "자르기"
+    },
+    "outWidth": {
+     "label": "출력 너비"
+    },
+    "outHeight": {
+     "label": "출력 높이"
+    },
+    "phase": {
+     "label": "위상"
+    },
+    "phaseHorizontal": {
+     "label": "수평 위상 이동"
+    },
+    "tileOrigin": {
+     "label": "타일 원점"
     }
+   },
+   "presets": {
+    "motion-tile-300": "Motion Tile 300%",
+    "brick-shift": "벽돌 이동",
+    "mirror-wide-400": "와이드 미러 400%"
    }
   },
   "tileshift": {
