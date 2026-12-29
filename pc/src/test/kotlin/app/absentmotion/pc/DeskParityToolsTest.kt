@@ -128,14 +128,14 @@ class DeskParityToolsTest {
         assertEquals("openmotion_5.0.0-1_amd64.deb", installerName(names, "5.0.0", "Linux", "amd64", deb))
         assertNull(installerName(names + "OpenMotion-5.0.0-linux-x64.AppImage", "5.0.0", "Linux", "amd64", null))
         assertNull(installerName(listOf("OpenMotion-5.0.0-foss.apk"), "5.0.0", "Linux", "amd64", deb))
-        val json = """{"tag_name":"v5.0.0","html_url":"https://github.com/Hada45/Open-Motion-Native/releases/tag/v5.0.0","assets":[
-            {"name":"OpenMotion-5.0.0-macos-arm64.dmg","browser_download_url":"https://github.com/Hada45/Open-Motion-Native/releases/download/v5.0.0/OpenMotion-5.0.0-macos-arm64.dmg","size":123456789},
-            {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/Hada45/Open-Motion-Native/releases/download/v5.0.0/SHA256SUMS.txt","size":300}]}"""
+        val json = """{"tag_name":"v5.0.0","html_url":"https://github.com/Hada45/Open-Motion/releases/tag/v5.0.0","assets":[
+            {"name":"OpenMotion-5.0.0-macos-arm64.dmg","browser_download_url":"https://github.com/Hada45/Open-Motion/releases/download/v5.0.0/OpenMotion-5.0.0-macos-arm64.dmg","size":123456789},
+            {"name":"SHA256SUMS.txt","browser_download_url":"https://github.com/Hada45/Open-Motion/releases/download/v5.0.0/SHA256SUMS.txt","size":300}]}"""
         val release = parseRelease(json, "desktop")
         assertNotNull(release)
         if (DeskOs.mac && System.getProperty("os.arch") == "aarch64") {
             assertEquals("OpenMotion-5.0.0-macos-arm64.dmg", release!!.apk!!.name)
-            assertEquals("https://github.com/Hada45/Open-Motion-Native/releases/download/v5.0.0/SHA256SUMS.txt", release.apk!!.sums)
+            assertEquals("https://github.com/Hada45/Open-Motion/releases/download/v5.0.0/SHA256SUMS.txt", release.apk!!.sums)
         }
         assertNull(parseRelease(json.replace("https://github.com/", "https://example.com/"), "desktop")?.apk)
     }

@@ -57,4 +57,4 @@ The app is not directed at children and collects nothing from anyone.
 ## Changes and contact
 
 If this policy changes, the new text appears in this file with the release that changes it. Questions can be asked through
-the issues page of the repository: https://github.com/Hada45/Open-Motion-Native/issues
+the issues page of the repository: https://github.com/Hada45/Open-Motion/issues

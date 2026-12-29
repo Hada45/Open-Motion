@@ -62,7 +62,7 @@ import app.absentmotion.Tier
 import app.absentmotion.ui.HoldName
 
 internal const val UPSTREAM_HOME = "https://github.com/Comett1225/AbsentMotion"
-internal const val HOME_PAGE = "https://github.com/Hada45/Open-Motion-Native"
+internal const val HOME_PAGE = "https://github.com/Hada45/Open-Motion"
 internal val UPDATE_HOME = if (app.absentmotion.BuildConfig.TESTER) "$HOME_PAGE-Testing" else HOME_PAGE
 internal const val WEBSITE = "https://openmotionapp.my.id/"
 

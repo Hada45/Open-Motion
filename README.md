@@ -13,13 +13,15 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hada45/Open-Motion-Native/releases">Releases</a>
+  <a href="https://github.com/Hada45/Open-Motion/releases">Releases</a>
   ·
   <a href="https://openmotionapp.my.id">Website</a>
   ·
   <a href="https://discord.gg/6bDSSGKF2z">Discord</a>
   ·
-  <a href="https://github.com/Hada45/Open-Motion">Open Motion (Web)</a>
+  <a href="https://hada45.github.io/Open-Motion/">Web Version</a>
+  ·
+  <a href="https://github.com/Hada45/Open-Motion/tree/web">Web Branch</a>
   ·
   <a href="LICENSE">GPLv3</a>
 </p>
