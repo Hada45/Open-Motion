@@ -286,8 +286,13 @@ fun EditorState.resetTransform(tabs: List<Int>) {
 }
 
 internal fun Layer.resetValue(ref: PropRef, value: String): Layer {
-    val element = element(ref) ?: XmlNode(ref.name)
-    return withElement(ref, element.copy(children = element.children.filterNot { it.name == "kf" }).with("value", value))
+    val base = when (ref) {
+        PropRef.Location -> PropRef.LocationAxes.fold(this) { acc, r -> acc.removeTransform(r.name) }
+        PropRef.Tilt -> PropRef.TiltAxes.fold(this) { acc, r -> acc.removeTransform(r.name) }
+        else -> this
+    }
+    val element = base.element(ref) ?: XmlNode(ref.name)
+    return base.withElement(ref, element.copy(children = element.children.filterNot { it.name == "kf" }).with("value", value))
 }
 
 internal fun Scene.resetTransform(layer: Layer, timeMs: Int, tabs: List<Int>): Layer =
@@ -354,7 +359,14 @@ fun EditorState.hasStretch(direction: Int): Boolean = stretchFrame(direction) !=
 private fun EditorState.stretchFrame(direction: Int): Int? {
     val ref = keyTarget?.ref ?: return null
     val layer = keyLayer ?: return null
-    val keys = layer.keyframes(ref)
+    val keys = if (ref == app.absentmotion.model.PathRef) {
+        layer.keyframes(ref)
+    } else {
+        val element = layer.splitRefsFor(ref)?.firstNotNullOfOrNull { r -> layer.element(r)?.takeIf { it.stretchAt(layer.snap) >= 0 } }
+            ?: layer.effectiveElement(ref)
+            ?: return null
+        element.keyframes
+    }
     val here = keys.stretchAt(layer.snap)
     val end = here + direction
     if (here < 0 || end < 1 || end > keys.lastIndex) return null

@@ -80,7 +80,7 @@ internal val Categories: List<Pair<Int, List<Mode>>> = listOf(
     R.string.blend_cat_contrast to listOf(Mode("overlay", R.string.blend_overlay), Mode("soft-light", R.string.blend_soft_light), Mode("hard-light", R.string.blend_hard_light), Mode("soft-overlay", R.string.blend_soft_overlay), Mode("vivid-light", R.string.blend_vivid_light), Mode("linear-light", R.string.blend_linear_light), Mode("pin-light", R.string.blend_pin_light)),
     R.string.blend_cat_difference to listOf(Mode("diff", R.string.blend_difference), Mode("exclusion", R.string.blend_exclusion), Mode("subtract", R.string.blend_subtract), Mode("divide", R.string.blend_divide)),
     R.string.blend_cat_color to listOf(Mode("hue", R.string.blend_hue), Mode("saturation", R.string.blend_saturation), Mode("color", R.string.blend_color), Mode("luminance", R.string.blend_luminance)),
-    R.string.blend_cat_mask to listOf(Mode("mask", R.string.blend_mask), Mode("exclude", R.string.blend_exclude)),
+    R.string.blend_cat_mask to listOf(Mode("mask", R.string.blend_mask), Mode("exclude", R.string.blend_exclude), Mode("luma-mask", R.string.blend_luma_mask), Mode("luma-exclude", R.string.blend_luma_exclude)),
 )
 
 private val RowFill get() = Am.Button

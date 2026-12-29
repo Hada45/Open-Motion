@@ -75,6 +75,7 @@ import app.absentmotion.model.orbits
 import app.absentmotion.model.spot
 import app.absentmotion.model.withSpot
 import app.absentmotion.editor.steered
+import app.absentmotion.model.isKeyframed
 import app.absentmotion.ui.editor.PanelIcons
 import app.absentmotion.ui.editor.rememberHaptic
 import app.absentmotion.ui.editor.TransformTargets
@@ -131,8 +132,44 @@ internal fun movePadAxisGuide(pad: MovePadState): MovePadAxisGuide = when {
 }
 
 internal fun movePadKeyTarget(pad: MovePadState, turn: Turn): app.absentmotion.editor.KeyTarget =
-    if (pad.group == MovePadGroup.Rotation) turn.target(if (pad.z) 2 else if (pad.y && !pad.x) 1 else 0)
-    else TransformTargets[0]
+    if (pad.group == MovePadGroup.Rotation) {
+        when {
+            pad.z -> turn.target(2)
+            turn.effect >= 0 -> turn.target(if (pad.y && !pad.x) 1 else 0)
+            pad.x && !pad.y -> app.absentmotion.editor.KeyTarget(app.absentmotion.model.PropRef.TiltX, "0.000000")
+            !pad.x && pad.y -> app.absentmotion.editor.KeyTarget(app.absentmotion.model.PropRef.TiltY, "0.000000")
+            else -> TransformTargets[app.absentmotion.ui.editor.TILT_TAB]
+        }
+    } else {
+        when {
+            pad.z -> app.absentmotion.editor.KeyTarget(app.absentmotion.model.PropRef.LocationZ, "0.000000")
+            pad.x && !pad.y -> app.absentmotion.editor.KeyTarget(app.absentmotion.model.PropRef.LocationX, "0.000000")
+            !pad.x && pad.y -> app.absentmotion.editor.KeyTarget(app.absentmotion.model.PropRef.LocationY, "0.000000")
+            else -> TransformTargets[0]
+        }
+    }
+
+private fun writeLocation(
+    layer: Layer,
+    useX: Boolean,
+    useY: Boolean,
+    useZ: Boolean,
+    x: Float,
+    y: Float,
+    z: Float,
+): Layer {
+    val active = (if (useX) 1 else 0) + (if (useY) 1 else 0) + (if (useZ) 1 else 0)
+    if (active == 0) return layer
+    if (layer.hasSplitLocation || (active == 1 && layer.element(app.absentmotion.model.PropRef.Location)?.isKeyframed == true)) {
+        var next = layer
+        if (useX) next = next.withLocationAxis(0, x)
+        if (useY) next = next.withLocationAxis(1, y)
+        if (useZ) next = next.withLocationAxis(2, z)
+        return next
+    }
+    val cur = layer.location
+    return layer.withTransform("location", if (useX) x else cur[0], if (useY) y else cur[1], if (useZ) z else cur[2])
+}
 
 @Composable
 internal fun MoveTransformPanel(
@@ -170,7 +207,19 @@ private fun PositionTab(state: EditorState, layer: Layer, onFlip: (() -> Unit)?,
     val canTilt = layer.kind != "camera" || state.scene.depthOrder
     fun openKeypad(active: Int) {
         val fields = listOf(KeypadField("X", at[0], sign), KeypadField("Y", at[1], sign), KeypadField("Z", at[2]))
-        state.keypad = KeypadRequest(fields, active) { v -> state.editSelected { it.withSpot(v[0], v[1], v[2]) } }
+        state.keypad = KeypadRequest(fields, active) { v ->
+            state.editSelected {
+                if (it.orbits) {
+                    it.withSpot(v[0], v[1], v[2])
+                } else {
+                    val cur = it.location
+                    val cx = abs(v[0] - cur[0]) >= 1e-4f
+                    val cy = abs(v[1] - cur[1]) >= 1e-4f
+                    val cz = abs(v[2] - cur[2]) >= 1e-4f
+                    writeLocation(it, cx, cy, cz, v[0], v[1], v[2])
+                }
+            }
+        }
     }
     fun openRotKeypad(active: Int) {
         val t = moveTurn ?: return
@@ -960,7 +1009,10 @@ internal class MoveDrag(val state: EditorState, layer: Layer, private val tick: 
             if (if (activeTurn == null) deep else padNow.z) {
                 travel += drag / density * scale
                 val next = state.scene.steered(from, origin, 0f, 0f, -travel.y, free)
-                state.editSelected(key = "move-z") { l -> l.withSpot(next[0], next[1], next[2]) }
+                state.editSelected(key = "move-z") { l ->
+                    if (l.orbits) l.withSpot(next[0], next[1], next[2])
+                    else writeLocation(l, free && abs(next[0] - l.location[0]) >= 1e-4f, free && abs(next[1] - l.location[1]) >= 1e-4f, true, next[0], next[1], next[2])
+                }
                 return@detectDragGestures
             }
             val useX = activeTurn == null || padNow.x
@@ -970,7 +1022,10 @@ internal class MoveDrag(val state: EditorState, layer: Layer, private val tick: 
             val dy = if (useY) travel.y else 0f
             if (free) {
                 val next = state.scene.steered(from, origin, dx, dy, 0f, true)
-                state.editSelected(key = "move") { l -> l.withSpot(next[0], next[1], next[2]) }
+                state.editSelected(key = "move") { l ->
+                    if (l.orbits) l.withSpot(next[0], next[1], next[2])
+                    else writeLocation(l, useX, useY, false, next[0], next[1], next[2])
+                }
                 return@detectDragGestures
             }
             val snapped = if (state.playing) Offset(dx, dy) else Offset(if (useX) axes.first.map(dx) else 0f, if (useY) axes.second.map(dy) else 0f)
@@ -981,8 +1036,11 @@ internal class MoveDrag(val state: EditorState, layer: Layer, private val tick: 
             if (guides.any { it !in state.snapGuides }) tick(HapticFeedbackType.SegmentTick)
             state.snapGuides = if (state.playing) emptyList() else guides
             if (step != Offset.Zero) state.editSelected(key = "move") { l ->
-                l.withTransform(
-                    "location",
+                writeLocation(
+                    l,
+                    useX,
+                    useY,
+                    false,
                     if (useX) origin[0] + snapped.x else l.location[0],
                     if (useY) origin[1] + snapped.y else l.location[1],
                     l.location[2],

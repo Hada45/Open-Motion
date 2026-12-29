@@ -31,6 +31,7 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.mediaUris
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.Keyframe
+import app.absentmotion.model.PropRef
 import app.absentmotion.model.Easing
 import app.absentmotion.model.floats
 import app.absentmotion.model.formatFloats
@@ -171,6 +172,25 @@ fun EditorState.addEmptyGroup() {
     addAndSelect(scene.groupNode(attrs, emptyList(), attrs.getValue("endTime").toInt() - attrs.getValue("startTime").toInt()))
 }
 
+fun EditorState.addAdjustmentLayer() {
+    val attrs = newLayerAttrs(numbered(AppText.get(R.string.object_adjustment_layer)))
+    attrs["s"] = ".rect"
+    attrs["fillType"] = "color"
+    attrs["adjustment"] = "true"
+    val node = XmlNode("shape", attrs, listOf(
+        XmlNode("transform", children = listOf(XmlNode("location", mapOf("value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f, 0f)))))),
+        XmlNode("fillColor", mapOf("value" to "#ffffffff")),
+        XmlNode("property", mapOf("name" to "size", "type" to "vec2", "value" to formatFloats(floatArrayOf(scene.width / 2f, scene.height / 2f)))),
+        XmlNode("effect", mapOf("id" to "absent.backdrop")),
+    ))
+    val layer = Layer(node)
+    edit { it.add(layer) }
+    selectedId = layer.id
+    effectIndex = -1
+    panel = EditorPanel.Effects
+    addOpen = false
+}
+
 fun EditorState.groupLayers(ids: Set<Long>, blend: String? = null, anchor: Pair<Float, Float>? = null) {
     val id = Layer.newId()
     val label = numbered(AppText.get(R.string.model_layer_group))
@@ -269,6 +289,52 @@ fun EditorState.toggleIgnoreCamera() {
 val EditorState.canIgnoreCamera: Boolean get() = selectedId?.let { id -> scene.layers.any { it.kind == "camera" } && scene.layers.any { it.id == id && it.kind != "camera" && it.kind != "light" && it.kind != "audio" } } == true
 
 val EditorState.canClip: Boolean get() = selectedId?.let { id -> scene.layers.indexOfFirst { it.id == id } > 0 } == true
+
+val TrackMatteModes: List<String> = listOf("", "alpha", "alpha-inv", "luma", "luma-inv")
+
+fun Scene.trackMatteOf(layer: Layer): Layer? {
+    if (layer.kind in setOf("camera", "light", "nullobj", "audio") || layer.node["clippingMask"] == "true") return null
+    val list = layers
+    val idx = list.indexOfFirst { it.id == layer.id }
+    if (idx < 0) return null
+    var end = idx + 1
+    while (end < list.size && list[end].node["clippingMask"] == "true") end++
+    if (end >= list.size) return null
+    val candidate = list[end]
+    if (candidate.kind in setOf("camera", "light", "nullobj", "audio") || candidate.node["clippingMask"] == "true") return null
+    return candidate
+}
+
+val EditorState.canTrackMatte: Boolean get() = selected?.let { scene.trackMatteOf(it) != null || it.trackMatte.isNotEmpty() } == true
+
+fun EditorState.setTrackMatte(mode: String) {
+    val layer = selected ?: return
+    if (mode.isNotEmpty() && scene.trackMatteOf(layer) == null) return
+    editSelected { it.withTrackMatte(mode) }
+}
+
+fun EditorState.toggleLayerShy(id: Long? = selectedId) {
+    val targetId = id ?: return
+    val targetIds = if (MultiSelect.active && MultiSelect.ids.size > 1 && targetId in MultiSelect.ids) MultiSelect.ids else setOf(targetId)
+    val shouldShy = targetIds.any { lid -> scene.layer(lid)?.shy == false }
+    edit { s ->
+        var next = s
+        for (lid in targetIds) {
+            next = next.update(lid) { it.withShy(shouldShy) }
+        }
+        next
+    }
+}
+
+fun EditorState.toggleShyFilter() {
+    shyActive = !shyActive
+    hint(if (shyActive) R.string.timeline_shy_on else R.string.timeline_shy_off)
+}
+
+fun EditorState.toggleKeyframedFilter() {
+    keyframedOnly = !keyframedOnly
+    hint(if (keyframedOnly) R.string.timeline_keyframed_on else R.string.timeline_keyframed_off)
+}
 
 internal data class Place(val x: Float, val y: Float, val px: Float, val py: Float, val sx: Float, val sy: Float, val rot: Float, val z: Float = 0f) {
     fun part(name: String): FloatArray = when (name) {
@@ -498,11 +564,39 @@ private fun XmlNode.movedBy(by: FloatArray): XmlNode {
     return if (isKeyframed) withKeyframes(keyframes.map { it.copy(v = moved(it.v)) }) else with("value", moved(this["value"]))
 }
 
-private fun XmlNode.shifted(name: String, by: FloatArray): XmlNode = withMoved(name, (child("transform")?.child(name) ?: XmlNode(name)).movedBy(by))
+private fun XmlNode.shifted(name: String, by: FloatArray): XmlNode {
+    if (name == "tilt" && PropRef.TiltAxes.any { child("transform")?.child(it.name) != null }) {
+        return PropRef.TiltAxes.foldIndexed(this) { i, acc, ref ->
+            val el = acc.child("transform")?.child(ref.name) ?: XmlNode(ref.name, linkedMapOf("value" to "0.000000"))
+            val d = by.getOrElse(i) { 0f }
+            if (d == 0f && acc.child("transform")?.child(ref.name) == null) acc else acc.withMoved(ref.name, el.movedBy(floatArrayOf(d)))
+        }
+    }
+    return withMoved(name, (child("transform")?.child(name) ?: XmlNode(name)).movedBy(by))
+}
+
+private fun Layer.withCombinedLocation(): Layer {
+    if (!hasSplitLocation) return this
+    val transform = node.child("transform")
+    val axisNodes = PropRef.LocationAxes.mapNotNull { transform?.child(it.name) }
+    val times = axisNodes.flatMap { it.keyframes }.map { it.t }.sorted().distinct()
+    val merged = if (times.isEmpty()) {
+        XmlNode("location", linkedMapOf("value" to formatFloats(location)))
+    } else {
+        XmlNode("location").withKeyframes(times.map { kt ->
+            val sampled = copy(t = kt)
+            val ease = axisNodes.firstNotNullOfOrNull { n -> n.keyframes.firstOrNull { abs(it.t - kt) <= 1e-5f }?.e }
+            Keyframe(kt, formatFloats(sampled.location), ease)
+        })
+    }
+    val cleared = PropRef.LocationAxes.fold(this) { acc, r -> acc.removeTransform(r.name) }
+    return cleared.copy(node = cleared.node.withMoved("location", merged))
+}
 
 private fun Layer.converted(own: Place, convert: (Place) -> Place?): Layer? {
-    val transform = node.child("transform")
-    var out = node
+    val prepared = withCombinedLocation()
+    val transform = prepared.node.child("transform")
+    var out = prepared.node
     for (name in MOVED) {
         val element = transform?.child(name) ?: XmlNode(name)
         val keys = element.keyframes

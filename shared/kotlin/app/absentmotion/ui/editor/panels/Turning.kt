@@ -42,6 +42,7 @@ import app.absentmotion.model.PropRef
 import app.absentmotion.model.effectProperty
 import app.absentmotion.model.effects
 import app.absentmotion.model.formatFloats
+import app.absentmotion.model.isKeyframed
 import app.absentmotion.model.valueAt
 import app.absentmotion.model.withEffect
 import app.absentmotion.model.withEffectProperty
@@ -64,8 +65,14 @@ internal data class Turn(val effect: Int = -1, private val axes: List<EffectPara
         val old = values(layer)
         val changed = BooleanArray(3) { abs(next[it] - old[it]) >= 1e-4f }
         if (effect < 0) {
-            val tilted = if (changed[0] || changed[1]) layer.withTilt(next[0], next[1]) else layer
-            return if (changed[2]) tilted.withRotation(next[2]) else tilted
+            var cur = layer
+            if (cur.hasSplitTilt || (cur.element(PropRef.Tilt)?.isKeyframed == true && (changed[0] != changed[1]))) {
+                if (changed[0]) cur = cur.withTiltAxis(0, next[0])
+                if (changed[1]) cur = cur.withTiltAxis(1, next[1])
+            } else if (changed[0] || changed[1]) {
+                cur = cur.withTilt(next[0], next[1])
+            }
+            return if (changed[2]) cur.withRotation(next[2]) else cur
         }
         if (effect !in layer.effects.indices) return layer
         return layer.withEffect(effect) { node ->
@@ -83,7 +90,8 @@ internal data class Turn(val effect: Int = -1, private val axes: List<EffectPara
 
     fun reset(layer: Layer): Layer {
         val values = FloatArray(3) { if (effect < 0) 0f else axes[it].default.finiteFloat() ?: 0f }
-        val next = withValues(layer, values)
+        val cleared = if (effect < 0) PropRef.TiltAxes.fold(layer) { acc, r -> acc.removeTransform(r.name) } else layer
+        val next = withValues(cleared, values)
         val refs = if (effect < 0) listOf(PropRef.Tilt, PropRef.Rotation) else axes.map { PropRef.effect(effect, it.id) }
         return refs.foldIndexed(next) { i, l, ref ->
             if (l.element(ref)?.children?.none { it.name == "kf" } != false) l

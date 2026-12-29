@@ -16,15 +16,19 @@ class CopiedKey(val path: List<Int>, val names: List<String>, val key: Keyframe,
 private val XmlNode.tag: String get() = listOfNotNull(name, this["name"], this["id"]).joinToString(":")
 
 internal fun Layer.keysAtPlayhead(scope: KeyScope?): List<CopiedKey> {
-    val only = scope?.let { s -> s.ref?.let(::element) ?: effects.getOrNull(s.effectIndex) ?: return emptyList() }
+    val targets = scope?.let { s ->
+        s.ref?.let { r ->
+            (splitRefsFor(r)?.mapNotNull(::element) ?: listOfNotNull(effectiveElement(r))).ifEmpty { return emptyList() }.toSet()
+        } ?: setOf(effects.getOrNull(s.effectIndex) ?: return emptyList())
+    }
     val out = mutableListOf<CopiedKey>()
     fun walk(n: XmlNode, path: List<Int>, names: List<String>, inside: Boolean) {
         if (n.name == "speedMap" || n.name == "scene") return
-        val here = inside || n === only
+        val here = inside || (targets != null && targets.any { it === n })
         if (here) n.keyframes.firstOrNull { it.t in snap }?.let { out += CopiedKey(path, names, it, XmlNode(n.name, n.attrs.filterKeys { k -> k == "name" || k == "type" || k == "id" })) }
         n.children.forEachIndexed { i, child -> if (child.name != "kf") walk(child, path + i, names + child.tag, here) }
     }
-    walk(node, emptyList(), emptyList(), only == null)
+    walk(node, emptyList(), emptyList(), targets == null)
     return out
 }
 

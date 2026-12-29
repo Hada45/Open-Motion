@@ -192,6 +192,23 @@ static const std::string& CanonicalBlend(const std::string& id) {
     return hit == aliases.end() ? id : hit->second;
 }
 
+static sk_sp<SkBlender> LumaBlender(bool inverted) {
+    static sk_sp<SkRuntimeEffect> fxNormal = SkRuntimeEffect::MakeForBlender(SkString(
+        "half4 main(half4 src, half4 dst) {"
+        "  float m = clamp(dot(float3(src.rgb), float3(0.299, 0.587, 0.114)), 0.0, 1.0);"
+        "  return dst * half(m);"
+        "}"
+    )).effect;
+    static sk_sp<SkRuntimeEffect> fxInv = SkRuntimeEffect::MakeForBlender(SkString(
+        "half4 main(half4 src, half4 dst) {"
+        "  float m = clamp(dot(float3(src.rgb), float3(0.299, 0.587, 0.114)), 0.0, 1.0);"
+        "  return dst * half(1.0 - m);"
+        "}"
+    )).effect;
+    auto& fx = inverted ? fxInv : fxNormal;
+    return fx ? fx->makeBlender(nullptr) : nullptr;
+}
+
 void SetBlend(SkPaint* paint, const Layer& l, float opacity) {
     const std::string& id = CanonicalBlend(l.blending);
     static const std::set<std::string> kSquaredOnImport = {"multiply", "lighten", "darken", "subtract"};
@@ -200,6 +217,8 @@ void SetBlend(SkPaint* paint, const Layer& l, float opacity) {
     if (id == "screen") paint->setBlendMode(SkBlendMode::kScreen);
     else if (id == "mask") paint->setBlendMode(SkBlendMode::kDstIn);
     else if (id == "exclude") paint->setBlendMode(SkBlendMode::kDstOut);
+    else if (id == "luma-mask") { if (auto b = LumaBlender(false)) paint->setBlender(b); else paint->setBlendMode(SkBlendMode::kDstIn); }
+    else if (id == "luma-exclude") { if (auto b = LumaBlender(true)) paint->setBlender(b); else paint->setBlendMode(SkBlendMode::kDstOut); }
     else if (id == "clipping-mask") paint->setBlendMode(SkBlendMode::kSrcATop);
     else if (sk_sp<SkRuntimeEffect> premul = l.premulBlend || below ? ShaderBlend(id, true, below) : nullptr) paint->setBlender(premul->makeBlender(SkData::MakeWithCopy(&opacity, sizeof opacity)));
     else if (auto blender = ShaderBlender(id)) paint->setBlender(blender);
@@ -274,12 +293,12 @@ SkM44 Tilted(float x, float y) { return SkM44::Rotate({0, 1, 0}, -y * kRadians) 
 Placement OwnAt(const Layer& l, double timeMs) {
     if (Placement seen; SeenPlacement(l, timeMs, &seen)) return seen;
     const float t = l.localTime(timeMs);
-    Placement p{{l.location.get(0, t, 0), l.location.get(1, t, 0)},
+    Placement p{{l.locationAxis(0, t), l.locationAxis(1, t)},
                 {l.pivot.get(0, t, 0), l.pivot.get(1, t, 0)},
                 {l.scale.get(0, t, 1), l.scale.get(1, t, 1)},
                 l.rotation.get(0, t, 0),
-                l.location.get(2, t, 0)};
-    const float tx = l.tilt.get(0, t, 0), ty = l.tilt.get(1, t, 0);
+                l.locationAxis(2, t)};
+    const float tx = l.tiltAxis(0, t), ty = l.tiltAxis(1, t);
     if (tx != 0 || ty != 0) p.tilt = Tilted(tx, ty);
     ApplyMotion(l, timeMs, &p);
     return p;
@@ -748,7 +767,7 @@ thread_local const PageScope* gPage = nullptr;
 
 int Fps() { return gScene ? gScene->fps : 30; }
 
-bool CutsBelow(const Layer& l) { return l.clippingMask || l.blending == "mask" || l.blending == "exclude" || l.blending == "clipping-mask"; }
+bool CutsBelow(const Layer& l) { return l.clippingMask || l.blending == "mask" || l.blending == "exclude" || l.blending == "luma-mask" || l.blending == "luma-exclude" || l.blending == "clipping-mask"; }
 
 thread_local const std::vector<Layer>* gEffectList = nullptr;
 
@@ -3125,6 +3144,7 @@ void ParseStyle(const XmlNode& n, Layer* l) {
     l->blending = AttrOf(n, "blending");
     l->premulBlend = AttrOf(n, "blendSource") == "premul";
     l->clippingMask = AttrOf(n, "clippingMask") == "true";
+    l->trackMatte = AttrOf(n, "trackMatte");
     l->ignoresCamera = AttrOf(n, "ignoreCamera") == "true";
     l->parent = strtoll(AttrOf(n, "parent").c_str(), nullptr, 10);
     l->pathLayer = strtoll(AttrOf(n, "pathLayer").c_str(), nullptr, 10);
@@ -3623,7 +3643,7 @@ Gpu3dBlendSpec BlendSpecForLayer(const Layer& l, double timeMs) {
     const std::string& id = CanonicalBlend(l.blending);
     if (id.empty() || id == "normal") return {true, 0, 0, 1.0f};
     if (id == "screen") return {true, 2, 0, 1.0f};
-    if (id == "mask" || id == "exclude" || id == "clipping-mask") return {false, 0, 0, 1.0f};
+    if (id == "mask" || id == "exclude" || id == "luma-mask" || id == "luma-exclude" || id == "clipping-mask") return {false, 0, 0, 1.0f};
     static const std::set<std::string> kSquaredOnImport = {"multiply", "lighten", "darken", "subtract"};
     const bool below = l.alight && !l.premulBlend && !kSquaredOnImport.count(id) &&
                        std::none_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; });
@@ -3645,6 +3665,7 @@ Gpu3dBlendSpec BlendSpecForLayer(const Layer& l, double timeMs) {
 
 bool CanGpu3dLayer(const std::vector<Layer>& layers, const Layer& l, double timeMs) {
     if (l.kind == "model") return false;
+    if (IsTrackMatteMode(l.trackMatte)) return false;
     if (!l.placed || !l.sight.layers || !l.sight.layer) return false;
     Echo echo;
     ShutterBlur shutter;
@@ -3804,10 +3825,20 @@ Layer MakeFlatCopy(const Layer& src) {
     flat.projected = false;
     flat.sight = Sight();
     flat.location = Anim();
+    flat.locationX = Anim();
+    flat.locationY = Anim();
+    flat.locationZ = Anim();
+    flat.hasLocationX = false;
+    flat.hasLocationY = false;
+    flat.hasLocationZ = false;
     flat.pivot = Anim();
     flat.rotation = Anim();
     flat.skew = Anim();
     flat.tilt = Anim();
+    flat.tiltX = Anim();
+    flat.tiltY = Anim();
+    flat.hasTiltX = false;
+    flat.hasTiltY = false;
     flat.scale = Anim();
     flat.scale.value = {1.0f, 1.0f};
     flat.opacity = Anim();
@@ -3823,11 +3854,7 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
                   const MediaPictures& pictures, bool shaded, const LightSet& lights, bool depthOrdered = true) {
     if (!gpu3d::Available(canvas)) return false;
 
-    const auto after = [&](size_t i) {
-        size_t end = i + 1;
-        while (end < layers.size() && layers[end].clippingMask) end++;
-        return end;
-    };
+    const auto after = [&](size_t i) { return StackEnd(layers, i); };
 
     int planeCount = 0;
     int particularLayerCount = 0;
@@ -4195,6 +4222,8 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
     const bool shaded = std::any_of(lights.lights.begin(), lights.lights.end(), [](const Light& l) { return l.shadow; });
     const auto drawStackOf = [&](size_t i, size_t end) {
         const Layer& base = layers[i];
+        const bool hasMatte = IsTrackMatteMode(base.trackMatte) && end > i + 1 && !layers[end - 1].clippingMask;
+        const size_t clipEnd = hasMatte ? end - 1 : end;
         const std::vector<Shade> shades = shaded ? ShadesOn(layers, lights, base, timeMs) : std::vector<Shade>();
         if (end == i + 1 && shades.empty()) {
             DrawOne(canvas, layers, base, timeMs, pictures, Override());
@@ -4202,6 +4231,7 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
             return;
         }
         if (!base.activeAt(timeMs)) return;
+        if (hasMatte && base.hidden) return;
         const float t = base.localTime(timeMs);
         SkPaint stack;
         stack.setAlphaf(std::clamp(base.opacity.get(0, t, 1) * MotionOpacity(base, timeMs), 0.0f, 1.0f));
@@ -4224,7 +4254,7 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         clipped.mode = SkBlendMode::kSrcATop;
         SkPaint atop;
         atop.setBlendMode(SkBlendMode::kSrcATop);
-        for (size_t k = i + 1; k < end; k++) {
+        for (size_t k = i + 1; k < clipEnd; k++) {
             if (IsNormal(layers[k].blending)) {
                 DrawOne(canvas, layers, layers[k], timeMs, pictures, clipped);
                 continue;
@@ -4235,6 +4265,23 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
             canvas->restore();
         }
         DrawShades(canvas, layers, shades, timeMs, pictures);
+        if (hasMatte) {
+            SkPaint mattePaint;
+            const bool inv = base.trackMatte == "alpha-inv" || base.trackMatte == "luma-inv";
+            if (base.trackMatte == "luma" || base.trackMatte == "luma-inv") {
+                if (auto b = LumaBlender(inv)) mattePaint.setBlender(b);
+                else mattePaint.setBlendMode(inv ? SkBlendMode::kDstOut : SkBlendMode::kDstIn);
+            } else {
+                mattePaint.setBlendMode(inv ? SkBlendMode::kDstOut : SkBlendMode::kDstIn);
+            }
+            Layer matteCopy = layers[end - 1];
+            matteCopy.hidden = false;
+            matteCopy.blending.clear();
+            matteCopy.trackMatte.clear();
+            canvas->saveLayer(nullptr, &mattePaint);
+            DrawOne(canvas, layers, matteCopy, timeMs, pictures, Override());
+            canvas->restore();
+        }
         canvas->restore();
     };
     const auto drawStack = [&](size_t i, size_t end) {
@@ -4245,11 +4292,7 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         drawStackOf(i, end);
         canvas->restore();
     };
-    const auto after = [&](size_t i) {
-        size_t end = i + 1;
-        while (end < layers.size() && layers[end].clippingMask) end++;
-        return end;
-    };
+    const auto after = [&](size_t i) { return StackEnd(layers, i); };
     const bool mixing = seen && pieces && !only;
     const auto isIdle = [](const Layer& l) {
         return l.kind == "camera" || l.kind == "nullobj" || l.kind == "light";

@@ -179,7 +179,10 @@ std::pair<float, float> Depths(const View& v, const Layer& l, const Placement& p
 }
 
 bool Spatial(const Layer& l, const Placement& p, double timeMs) {
-    if (l.force3d || p.z != 0 || Solid(l, p) || HasComponent(l.location, 2) || HasComponent(l.tilt, 0) || HasComponent(l.tilt, 1)) return true;
+    const bool zAnim = l.hasLocationZ ? HasComponent(l.locationZ, 0) : HasComponent(l.location, 2);
+    const bool txAnim = l.hasTiltX ? HasComponent(l.tiltX, 0) : HasComponent(l.tilt, 0);
+    const bool tyAnim = l.hasTiltY ? HasComponent(l.tiltY, 0) : HasComponent(l.tilt, 1);
+    if (l.force3d || p.z != 0 || Solid(l, p) || zAnim || txAnim || tyAnim) return true;
     return Deep(l, timeMs);
 }
 
@@ -837,8 +840,9 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
     }
 
     std::vector<size_t> starts;
-    for (size_t i = 0; i < copies.size(); i++) {
-        if (i == 0 || !copies[i].clippingMask) starts.push_back(i);
+    for (size_t i = 0; i < copies.size();) {
+        starts.push_back(i);
+        i = StackEnd(copies, i);
     }
     std::vector<size_t> order(starts.size());
     std::iota(order.begin(), order.end(), 0);
@@ -899,6 +903,10 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
     for (size_t k : order) {
         const size_t first = starts[k], end = k + 1 < starts.size() ? starts[k + 1] : copies.size();
         if (dropped[first]) continue;
+        if (end > first + 1 && IsTrackMatteMode(copies[first].trackMatte) && !copies[end - 1].clippingMask && dropped[end - 1]) {
+            if (copies[first].trackMatte == "alpha" || copies[first].trackMatte == "luma") continue;
+            copies[first].trackMatte.clear();
+        }
         for (size_t i = first; i < end; i++) {
             if (!dropped[i]) seen->push_back(std::move(copies[i]));
         }

@@ -3942,4 +3942,23 @@
     <string name="missing_font_installed">Installed</string>
     <string name="missing_font_no_results">No matching fonts found. Try editing the search or importing a file.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="object_adjustment_layer">Adjustment Layer</string>
+    <string name="blend_luma_mask">Luma Mask</string>
+    <string name="blend_luma_exclude">Luma Exclude</string>
+    <string name="menu_track_matte">Track Matte</string>
+    <string name="track_matte_none">None</string>
+    <string name="track_matte_alpha">Alpha Matte</string>
+    <string name="track_matte_alpha_inv">Alpha Inverted</string>
+    <string name="track_matte_luma">Luma Matte</string>
+    <string name="track_matte_luma_inv">Luma Inverted</string>
+    <string name="menu_shy_layer">Mark as Shy</string>
+    <string name="menu_unshy_layer">Unmark Shy</string>
+    <string name="timeline_hide_shy">Hide Shy Layers</string>
+    <string name="timeline_filter_keyframed">Keyframed Layers Only</string>
+    <string name="timeline_shy_on">Shy layers hidden</string>
+    <string name="timeline_shy_off">All shy layers shown</string>
+    <string name="timeline_keyframed_on">Showing keyframed layers only</string>
+    <string name="timeline_keyframed_off">Showing all layers</string>
+    <string name="timeline_filter_empty">No layers match the active filter</string>
+    <string name="timeline_filter_show_all">Show all</string>
 </resources>

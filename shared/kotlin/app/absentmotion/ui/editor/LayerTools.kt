@@ -770,7 +770,9 @@ internal val TransformTargets = listOf(
 internal fun transformTabs(basic: Boolean, desktop: Boolean = true) = if (basic || !desktop) listOf(0, ROTATE_TAB, SIZE_TAB, SKEW_TAB) else (0..PIVOT_TAB).toList()
 
 internal fun app.absentmotion.model.Layer.hasTilt(): Boolean =
-    tilt.any { kotlin.math.abs(it) > 1e-4f } || element(PropRef.Tilt)?.children?.any { it.name == "kf" } == true
+    tilt.any { kotlin.math.abs(it) > 1e-4f } ||
+        element(PropRef.Tilt)?.children?.any { it.name == "kf" } == true ||
+        PropRef.TiltAxes.any { element(it)?.children?.any { c -> c.name == "kf" } == true }
 
 internal const val ROTATE_TAB = 1
 internal const val SIZE_TAB = 2

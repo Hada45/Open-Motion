@@ -78,4 +78,43 @@ class MotionPathTest {
         assertEquals(385f, nums[1], 0.01f)
         assertEquals(-10f, nums[2], 0.01f)
     }
+
+    @Test fun samplesAndMovesSplitLocationKeyframes() {
+        val scene = Scene.parse(
+            """<scene title="T" width="1080" height="1920" fps="60" totalTime="2000">
+                <shape id="1" startTime="0" endTime="1000" s=".rect">
+                    <transform>
+                        <locationX>
+                            <kf t="0.000000" v="100"/>
+                            <kf t="1.000000" v="500" e="cubicBezier 0.42 0.0 0.58 1.0"/>
+                        </locationX>
+                        <locationY>
+                            <kf t="0.000000" v="200"/>
+                            <kf t="0.500000" v="600"/>
+                        </locationY>
+                    </transform>
+                </shape>
+            </scene>""",
+        )
+        val layer = scene.layers[0]
+        assertTrue(layer.hasSplitLocation)
+        val data = motionPathData(scene, layer, 500, samples = 16)
+        assertNotNull(data)
+        val (_, points) = data!!
+        assertEquals(3, points.size)
+        assertEquals(0.0f, points[0].t, 1e-4f)
+        assertEquals(0.5f, points[1].t, 1e-4f)
+        assertEquals(1.0f, points[2].t, 1e-4f)
+        assertTrue(points[1].active)
+
+        val moved = moveLocationKeyframe(layer, 2, 30f, -20f, atT = 1.0f)
+        assertTrue(moved.hasSplitLocation)
+        val xKeys = moved.element(PropRef.LocationX)!!.keyframes
+        assertEquals(2, xKeys.size)
+        assertEquals("cubicBezier 0.42 0.0 0.58 1.0", xKeys[1].e)
+        assertEquals(530f, xKeys[1].v.toFloat(), 0.01f)
+        val yKeys = moved.element(PropRef.LocationY)!!.keyframes
+        assertEquals(3, yKeys.size)
+        assertEquals(580f, yKeys.last().v.toFloat(), 0.01f)
+    }
 }

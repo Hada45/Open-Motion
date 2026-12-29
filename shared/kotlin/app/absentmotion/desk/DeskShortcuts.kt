@@ -49,6 +49,8 @@ import app.absentmotion.editor.canPaste
 import app.absentmotion.editor.resetTransform
 import app.absentmotion.editor.split
 import app.absentmotion.editor.toggleClippingMask
+import app.absentmotion.editor.toggleKeyframedFilter
+import app.absentmotion.editor.toggleShyFilter
 import app.absentmotion.editor.trimStart
 import app.absentmotion.editor.trimEnd
 import app.absentmotion.editor.trimChosen
@@ -182,6 +184,8 @@ enum class Shortcut(val group: Int, val label: Int, val defaults: List<MenuKey>,
     GraphEditor(R.string.desk_menu_view, R.string.desk_key_graph_editor, emptyList()),
     Presets(R.string.desk_menu_view, R.string.presets, emptyList()),
     ToggleGrid(R.string.desk_menu_view, R.string.desk_key_toggle_grid, emptyList()),
+    ShowKeyframed(R.string.desk_menu_view, R.string.timeline_filter_keyframed, listOf(plain(Key.U))),
+    ToggleShy(R.string.desk_menu_view, R.string.timeline_hide_shy, listOf(plain(Key.H, shift = true))),
     CanvasZoomIn(R.string.desk_menu_view, R.string.desk_key_canvas_zoom_in, emptyList(), repeats = true),
     CanvasZoomOut(R.string.desk_menu_view, R.string.desk_key_canvas_zoom_out, emptyList(), repeats = true),
     CanvasReset(R.string.desk_menu_view, R.string.desk_key_canvas_reset, emptyList()),
@@ -475,6 +479,8 @@ object DeskShortcuts {
                 state.presetsOpen = true
             }
             Shortcut.ToggleGrid -> state.gridMode = !state.gridMode
+            Shortcut.ShowKeyframed -> state.toggleKeyframedFilter()
+            Shortcut.ToggleShy -> state.toggleShyFilter()
             Shortcut.CanvasZoomIn -> state.zoomStep(true)
             Shortcut.CanvasZoomOut -> state.zoomStep(false)
             Shortcut.CanvasReset -> state.resetCanvasView()

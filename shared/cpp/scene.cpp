@@ -50,13 +50,16 @@ bool PlacementLink(const Anim& anim) {
     return true;
 }
 
-enum LinkSlot { kNoSlot, kLocation, kScale, kRotation, kOpacity, kPivot, kTilt, kSkew, kEffectSlot };
+enum LinkSlot { kNoSlot, kLocation, kLocationX, kLocationY, kLocationZ, kScale, kRotation, kOpacity, kPivot, kTilt, kTiltX, kTiltY, kSkew, kEffectSlot };
 
 int SlotOf(const std::string& kind, const std::string& property) {
     if (kind == "effect") return kEffectSlot;
     if (kind != "transform") return kNoSlot;
-    static const std::pair<const char*, int> names[] = {{"location", kLocation}, {"scale", kScale}, {"rotation", kRotation}, {"opacity", kOpacity},
-                                                        {"pivot", kPivot}, {"tilt", kTilt}, {"skew", kSkew}};
+    static const std::pair<const char*, int> names[] = {
+        {"location", kLocation}, {"locationX", kLocationX}, {"locationY", kLocationY}, {"locationZ", kLocationZ},
+        {"scale", kScale}, {"rotation", kRotation}, {"opacity", kOpacity}, {"pivot", kPivot},
+        {"tilt", kTilt}, {"tiltX", kTiltX}, {"tiltY", kTiltY}, {"skew", kSkew},
+    };
     for (const auto& [name, slot] : names) if (property == name) return slot;
     return kNoSlot;
 }
@@ -69,11 +72,16 @@ const Anim* LinkAnim(const Layer& l, const ValueLink& link) {
             return p ? &p->anim : nullptr;
         }
         case kLocation: return &l.location;
+        case kLocationX: return &l.locationX;
+        case kLocationY: return &l.locationY;
+        case kLocationZ: return &l.locationZ;
         case kScale: return &l.scale;
         case kRotation: return &l.rotation;
         case kOpacity: return &l.opacity;
         case kPivot: return &l.pivot;
         case kTilt: return &l.tilt;
+        case kTiltX: return &l.tiltX;
+        case kTiltY: return &l.tiltY;
         case kSkew: return &l.skew;
         default: return nullptr;
     }
@@ -635,11 +643,30 @@ bool ParseLayer(const XmlNode& node, int fps, Layer* out) {
     if (const XmlNode* t = n->child("transform")) {
         l.location = ParseAnim(t->child("location"));
         if (l.endTime > l.startTime) LeadIn(&l.location, 1000.0f / fps / (l.endTime - l.startTime));
+        auto parseLocAxis = [&](const char* name, Anim* out, bool* flag) {
+            if (const XmlNode* c = t->child(name)) {
+                *flag = true;
+                *out = ParseAnim(c);
+                out->extend = true;
+                if (l.endTime > l.startTime) LeadIn(out, 1000.0f / fps / (l.endTime - l.startTime));
+            }
+        };
+        parseLocAxis("locationX", &l.locationX, &l.hasLocationX);
+        parseLocAxis("locationY", &l.locationY, &l.hasLocationY);
+        parseLocAxis("locationZ", &l.locationZ, &l.hasLocationZ);
         l.pivot = ParseAnim(t->child("pivot"));
         l.scale = ParseAnim(t->child("scale"));
         l.rotation = ParseAnim(t->child("rotation"));
         l.location.extend = l.scale.extend = l.rotation.extend = 1;
         l.tilt = ParseAnim(t->child("tilt"));
+        if (const XmlNode* c = t->child("tiltX")) {
+            l.hasTiltX = true;
+            l.tiltX = ParseAnim(c);
+        }
+        if (const XmlNode* c = t->child("tiltY")) {
+            l.hasTiltY = true;
+            l.tiltY = ParseAnim(c);
+        }
         l.skew = ParseAnim(t->child("skew"));
         l.opacity = ParseAnim(t->child("opacity"));
     }
@@ -1030,7 +1057,7 @@ SkPath OutlineAt(const Layer& layer, float t) {
 }
 
 SkMatrix LayerMatrix(const Layer& l, float t) {
-    SkMatrix m = SkMatrix::Translate(l.location.get(0, t, 0), l.location.get(1, t, 0));
+    SkMatrix m = SkMatrix::Translate(l.locationAxis(0, t), l.locationAxis(1, t));
     m.preRotate(l.rotation.get(0, t, 0));
     m.preSkew(tanf(l.skew.get(0, t, 0)), tanf(l.skew.get(1, t, 0)));
     m.preScale(l.scale.get(0, t, 1), l.scale.get(1, t, 1));

@@ -3858,4 +3858,23 @@
     <string name="missing_font_installed">Terpasang</string>
     <string name="missing_font_no_results">Font tidak ditemukan. Coba ubah kata kunci atau impor file manual.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="object_adjustment_layer">Lapisan Penyesuaian</string>
+    <string name="blend_luma_mask">Masker Luma</string>
+    <string name="blend_luma_exclude">Kecualikan Luma</string>
+    <string name="menu_track_matte">Track Matte</string>
+    <string name="track_matte_none">Tidak Ada</string>
+    <string name="track_matte_alpha">Alpha Matte</string>
+    <string name="track_matte_alpha_inv">Alpha Terbalik</string>
+    <string name="track_matte_luma">Luma Matte</string>
+    <string name="track_matte_luma_inv">Luma Terbalik</string>
+    <string name="menu_shy_layer">Tandai Shy</string>
+    <string name="menu_unshy_layer">Hapus Tanda Shy</string>
+    <string name="timeline_hide_shy">Sembunyikan Lapisan Shy</string>
+    <string name="timeline_filter_keyframed">Hanya Lapisan Ber-Keyframe</string>
+    <string name="timeline_shy_on">Lapisan shy disembunyikan</string>
+    <string name="timeline_shy_off">Semua lapisan shy ditampilkan</string>
+    <string name="timeline_keyframed_on">Hanya menampilkan lapisan ber-keyframe</string>
+    <string name="timeline_keyframed_off">Menampilkan semua lapisan</string>
+    <string name="timeline_filter_empty">Tidak ada lapisan sesuai filter aktif</string>
+    <string name="timeline_filter_show_all">Tampilkan semua</string>
 </resources>

@@ -75,13 +75,26 @@ static void DrawMotionPath(SkCanvas* canvas, const Scene& scene, const Layer& la
     };
     std::vector<SkPoint> points;
     int here = -1;
-    for (const Keyframe& k : layer.location.keys) {
-        if (k.v.size() < 2) continue;
-        const double keyMs = layer.startTime + (double)k.t * (layer.endTime - layer.startTime);
-        if (FrameOf(keyMs, fps) == FrameOf(timeMs, fps)) here = (int)points.size();
-        points.push_back(place(keyMs, {k.v[0], k.v[1]}));
+    if (layer.hasLocationX || layer.hasLocationY) {
+        std::vector<float> keyTs;
+        for (const Keyframe& k : layer.locationX.keys) keyTs.push_back(k.t);
+        for (const Keyframe& k : layer.locationY.keys) keyTs.push_back(k.t);
+        std::sort(keyTs.begin(), keyTs.end());
+        keyTs.erase(std::unique(keyTs.begin(), keyTs.end(), [](float a, float b) { return std::fabs(a - b) < 1e-6f; }), keyTs.end());
+        for (float kt : keyTs) {
+            const double keyMs = layer.startTime + (double)kt * (layer.endTime - layer.startTime);
+            if (FrameOf(keyMs, fps) == FrameOf(timeMs, fps)) here = (int)points.size();
+            points.push_back(place(keyMs, {layer.locationAxis(0, kt), layer.locationAxis(1, kt)}));
+        }
+    } else {
+        for (const Keyframe& k : layer.location.keys) {
+            if (k.v.size() < 2) continue;
+            const double keyMs = layer.startTime + (double)k.t * (layer.endTime - layer.startTime);
+            if (FrameOf(keyMs, fps) == FrameOf(timeMs, fps)) here = (int)points.size();
+            points.push_back(place(keyMs, {k.v[0], k.v[1]}));
+        }
     }
-    if (points.empty()) points.push_back(place(timeMs, {layer.location.get(0, t, 0), layer.location.get(1, t, 0)}));
+    if (points.empty()) points.push_back(place(timeMs, {layer.locationAxis(0, t), layer.locationAxis(1, t)}));
     paint.setStyle(SkPaint::kStroke_Style);
     paint.setStrokeWidth(3 * px);
     canvas->drawPath(SkPath::Polygon({points.data(), points.size()}, false), paint);

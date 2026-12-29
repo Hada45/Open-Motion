@@ -553,7 +553,17 @@ fun Layer.withKeyframesMoved(from: Int, to: Int, scene: Scene, scope: KeyScope? 
 
 private fun Layer.withScopedKeys(scope: KeyScope?, change: (XmlNode) -> XmlNode): Layer = when {
     scope == null -> copy(node = change(node))
-    scope.ref != null -> element(scope.ref)?.let { withElement(scope.ref, change(it)) } ?: this
+    scope.ref != null -> {
+        splitRefsFor(scope.ref)?.let { refs ->
+            return refs.fold(this) { acc, r -> acc.element(r)?.let { acc.withElement(r, change(it)) } ?: acc }
+        }
+        val base = when {
+            scope.ref in PropRef.LocationAxes && !hasSplitLocation -> splitLocation()
+            scope.ref in PropRef.TiltAxes && !hasSplitTilt -> splitTilt()
+            else -> this
+        }
+        base.element(scope.ref)?.let { base.withElement(scope.ref, change(it)) } ?: base
+    }
     else -> withEffect(scope.effectIndex, change)
 }
 

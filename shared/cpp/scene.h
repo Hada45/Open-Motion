@@ -229,6 +229,8 @@ struct Layer {
     int startTime = 0, endTime = 0;
     bool hidden = false, video = false, force3d = false, mixPieces = true, alight = false, follows = false, leads = false;
     Anim location, pivot, scale, rotation, skew, opacity, fillColor, tilt;
+    Anim locationX, locationY, locationZ, tiltX, tiltY;
+    bool hasLocationX = false, hasLocationY = false, hasLocationZ = false, hasTiltX = false, hasTiltY = false;
     std::vector<Property> props;
     std::shared_ptr<const LiveBoneDynamics> liveBones;
     std::shared_ptr<const SpriteController> sprite;
@@ -243,6 +245,7 @@ struct Layer {
     std::string blending;
     bool premulBlend = false;
     bool clippingMask = false;
+    std::string trackMatte;
     bool ignoresCamera = false;
     int64_t parent = 0;
     int64_t pathLayer = 0;
@@ -292,7 +295,33 @@ struct Layer {
     float localTime(double timeMs) const {
         return endTime > startTime ? (float)((steppedMs(timeMs) - startTime) / (endTime - startTime)) : 0.0f;
     }
+    float locationAxis(int axis, float t) const {
+        if (axis == 0 && hasLocationX) return locationX.get(0, t, 0);
+        if (axis == 1 && hasLocationY) return locationY.get(0, t, 0);
+        if (axis == 2 && hasLocationZ) return locationZ.get(0, t, 0);
+        return location.get(axis, t, 0);
+    }
+    float tiltAxis(int axis, float t) const {
+        if (axis == 0 && hasTiltX) return tiltX.get(0, t, 0);
+        if (axis == 1 && hasTiltY) return tiltY.get(0, t, 0);
+        return tilt.get(axis, t, 0);
+    }
 };
+
+inline bool IsTrackMatteMode(const std::string& mode) {
+    return mode == "alpha" || mode == "alpha-inv" || mode == "luma" || mode == "luma-inv";
+}
+
+inline bool CanServeAsTrackMatte(const Layer& l) {
+    return !l.clippingMask && l.kind != "camera" && l.kind != "nullobj" && l.kind != "light" && l.kind != "audio";
+}
+
+inline size_t StackEnd(const std::vector<Layer>& layers, size_t i) {
+    size_t end = i + 1;
+    while (end < layers.size() && layers[end].clippingMask) end++;
+    if (IsTrackMatteMode(layers[i].trackMatte) && end < layers.size() && CanServeAsTrackMatte(layers[end])) end++;
+    return end;
+}
 
 inline const std::vector<Layer>& Layer::inner() const {
     static const std::vector<Layer> none;

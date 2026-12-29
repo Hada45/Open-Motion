@@ -314,7 +314,7 @@ internal fun List<Layer>.isMask(index: Int): Boolean = index > 0 && this[index].
 
 internal val Layer.bookPages: Int
     get() = nested?.layers?.count {
-        !it.hidden && it.node["clippingMask"] != "true" && it.blend !in setOf("mask", "exclude", "clipping-mask") && it.kind !in setOf("camera", "light", "nullobj", "audio")
+        !it.hidden && it.node["clippingMask"] != "true" && it.blend !in setOf("mask", "exclude", "luma-mask", "luma-exclude", "clipping-mask") && it.kind !in setOf("camera", "light", "nullobj", "audio")
     } ?: 1
 
 internal fun XmlNode.followsBelow(text: Boolean): Boolean = this["hidden"] != "true" && (this["id"] in FOLLOWS_BELOW ||
@@ -358,10 +358,35 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     val timingLocked: Boolean get() = node["lock"] == "all" || node["lock"] == "timing"
     val mixesPieces: Boolean get() = node["mixPieces"] != "false"
     fun withMixPieces(on: Boolean) = copy(node = node.with("mixPieces", if (on) null else "false"))
+    val isAdjustment: Boolean get() = node["adjustment"] == "true"
+    val trackMatte: String get() = node["trackMatte"].orEmpty()
+    fun withTrackMatte(mode: String) = copy(node = node.with("trackMatte", mode.ifEmpty { null }))
+    val shy: Boolean get() = node["shy"] == "true"
+    fun withShy(on: Boolean) = copy(node = node.with("shy", if (on) "true" else null))
+    fun hasAnyKeyframes(): Boolean {
+        fun walk(n: XmlNode): Boolean {
+            if (n.name == "scene") return false
+            if (n.name == "kf") return true
+            return n.children.any(::walk)
+        }
+        return node.children.any(::walk)
+    }
     val fillType: String get() = node["fillType"] ?: "none"
     val fillColor: Int get() = parseColor(element(PropRef.FillColor)?.valueAt(t)) ?: 0xFFFFFFFF.toInt()
 
-    val location: FloatArray get() = transform("location", 0f, 0f, 0f)
+    val hasSplitLocation: Boolean get() = PropRef.LocationAxes.any { element(it) != null }
+    val hasSplitTilt: Boolean get() = PropRef.TiltAxes.any { element(it) != null }
+
+    val location: FloatArray
+        get() {
+            val base = transform("location", 0f, 0f, 0f)
+            if (!hasSplitLocation) return base
+            return floatArrayOf(
+                element(PropRef.LocationX)?.valueAt(t)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
+                element(PropRef.LocationY)?.valueAt(t)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
+                element(PropRef.LocationZ)?.valueAt(t)?.let { floats(it, floatArrayOf(base[2]))[0] } ?: base[2],
+            )
+        }
     val pivot: FloatArray get() = transform("pivot", 0f, 0f, 0f)
     val scale: FloatArray get() = transform("scale", 1f, 1f)
     val opacity: Float get() = transform("opacity", 1f)[0]
@@ -370,7 +395,15 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
 
     val skew: FloatArray get() = transform("skew", 0f, 0f).let { floatArrayOf(Math.toDegrees(it[0].toDouble()).toFloat(), Math.toDegrees(it[1].toDouble()).toFloat()) }
 
-    val tilt: FloatArray get() = transform("tilt", 0f, 0f)
+    val tilt: FloatArray
+        get() {
+            val base = transform("tilt", 0f, 0f)
+            if (!hasSplitTilt) return base
+            return floatArrayOf(
+                element(PropRef.TiltX)?.valueAt(t)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
+                element(PropRef.TiltY)?.valueAt(t)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
+            )
+        }
 
     fun transform(name: String, vararg defaults: Float): FloatArray =
         floats(node.child("transform")?.child(name)?.valueAt(t), defaults)
@@ -409,7 +442,53 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     fun withFill(type: String, color: Int? = null): Layer =
         copy(node = node.with("fillType", type)).let { if (color == null) it else it.withValue(PropRef.FillColor, formatColor(color)) }
 
-    fun withTransform(name: String, vararg values: Float) = withValue(PropRef(PropRef.Kind.Transform, name), formatFloats(values))
+    internal fun removeTransform(name: String): Layer =
+        node.child("transform")?.let { tr -> copy(node = node.withChild("transform", tr.withChild(name, null))) } ?: this
+
+    fun splitLocation(): Layer {
+        if (hasSplitLocation) return this
+        val old = element(PropRef.Location)
+        val defaults = floatArrayOf(0f, 0f, 0f)
+        val base = removeTransform("location")
+        return PropRef.LocationAxes.foldIndexed(base) { i, acc, ref ->
+            val axisNode = old?.splitAxisNode(ref.name, i, defaults[i])
+                ?: XmlNode(ref.name, linkedMapOf("value" to formatFloats(floatArrayOf(defaults[i]))))
+            acc.withElement(ref, axisNode)
+        }
+    }
+
+    fun splitTilt(): Layer {
+        if (hasSplitTilt) return this
+        val old = element(PropRef.Tilt)
+        val base = removeTransform("tilt")
+        return PropRef.TiltAxes.foldIndexed(base) { i, acc, ref ->
+            val axisNode = old?.splitAxisNode(ref.name, i, 0f)
+                ?: XmlNode(ref.name, linkedMapOf("value" to formatFloats(floatArrayOf(0f))))
+            acc.withElement(ref, axisNode)
+        }
+    }
+
+    fun withLocationAxis(axis: Int, value: Float): Layer =
+        splitLocation().withValue(PropRef.LocationAxes[axis], formatFloats(floatArrayOf(value)))
+
+    fun withTiltAxis(axis: Int, value: Float): Layer =
+        splitTilt().withValue(PropRef.TiltAxes[axis], formatFloats(floatArrayOf(value)))
+
+    fun withTransform(name: String, vararg values: Float): Layer = when {
+        name == "location" && hasSplitLocation -> {
+            val cur = location
+            (0..minOf(2, values.lastIndex)).fold(this) { acc, i ->
+                if (kotlin.math.abs(values[i] - cur[i]) >= 1e-4f) acc.withLocationAxis(i, values[i]) else acc
+            }
+        }
+        name == "tilt" && hasSplitTilt -> {
+            val cur = tilt
+            (0..minOf(1, values.lastIndex)).fold(this) { acc, i ->
+                if (kotlin.math.abs(values[i] - cur[i]) >= 1e-4f) acc.withTiltAxis(i, values[i]) else acc
+            }
+        }
+        else -> withValue(PropRef(PropRef.Kind.Transform, name), formatFloats(values))
+    }
 
     fun withRotation(degrees: Float) = withTransform("rotation", -degrees)
 
@@ -456,16 +535,49 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     fun withValue(ref: PropRef, value: String): Layer =
         withElement(ref, (element(ref) ?: XmlNode(ref.name)).withValueAt(t, value, snap))
 
-    fun keyframes(ref: PropRef): List<Keyframe> =
-        if (ref == PathRef) shapeKeys.map { Keyframe(it.t, "", it.e) } else element(ref)?.keyframes ?: emptyList()
+    internal fun effectiveElement(ref: PropRef): XmlNode? = element(ref) ?: when {
+        ref in PropRef.LocationAxes && !hasSplitLocation -> element(PropRef.Location)
+        ref in PropRef.TiltAxes && !hasSplitTilt -> element(PropRef.Tilt)
+        else -> null
+    }
 
-    fun onKeyframe(ref: PropRef): Boolean =
-        if (ref == PathRef) shapeKeyIndex() >= 0 else (element(ref)?.keyframeAt(snap) ?: -1) >= 0
+    internal fun splitRefsFor(ref: PropRef): List<PropRef>? = when {
+        ref == PropRef.Location && hasSplitLocation -> PropRef.LocationAxes
+        ref == PropRef.Tilt && hasSplitTilt -> PropRef.TiltAxes
+        else -> null
+    }
+
+    fun keyframes(ref: PropRef): List<Keyframe> = when {
+        ref == PathRef -> shapeKeys.map { Keyframe(it.t, "", it.e) }
+        else -> splitRefsFor(ref)?.let { refs ->
+            refs.flatMap { element(it)?.keyframes ?: emptyList() }.sortedBy { it.t }.distinctBy { it.t }
+        } ?: effectiveElement(ref)?.keyframes ?: emptyList()
+    }
+
+    fun onKeyframe(ref: PropRef): Boolean = when {
+        ref == PathRef -> shapeKeyIndex() >= 0
+        else -> splitRefsFor(ref)?.let { refs ->
+            refs.any { (element(it)?.keyframeAt(snap) ?: -1) >= 0 }
+        } ?: ((effectiveElement(ref)?.keyframeAt(snap) ?: -1) >= 0)
+    }
 
     fun withKeyframeToggled(ref: PropRef, fallback: String): Layer {
         if (ref == PathRef) return withShapeKeyToggled()
-        val element = element(ref) ?: XmlNode(ref.name, mapOf("value" to fallback))
-        return withElement(ref, element.withKeyframeToggled(t, snap))
+        splitRefsFor(ref)?.let { refs ->
+            val anyOn = refs.any { (element(it)?.keyframeAt(snap) ?: -1) >= 0 }
+            return refs.fold(this) { acc, r ->
+                val el = acc.element(r) ?: XmlNode(r.name, mapOf("value" to "0.000000"))
+                val on = el.keyframeAt(snap) >= 0
+                if (anyOn && !on) acc else acc.withElement(r, el.withKeyframeToggled(t, snap))
+            }
+        }
+        val base = when {
+            ref in PropRef.LocationAxes -> splitLocation()
+            ref in PropRef.TiltAxes -> splitTilt()
+            else -> this
+        }
+        val element = base.element(ref) ?: XmlNode(ref.name, mapOf("value" to fallback))
+        return base.withElement(ref, element.withKeyframeToggled(t, snap))
     }
 
     fun withoutKeyframes(ref: PropRef): Layer {
@@ -475,20 +587,59 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     }
 
     fun easing(ref: PropRef): Easing? {
-        val keys = keyframes(ref)
-        val index = keys.stretchAt(snap)
-        return if (index < 0) null else Easing.parse(keys[index].e)
+        if (ref == PathRef) {
+            val keys = keyframes(ref)
+            val index = keys.stretchAt(snap)
+            return if (index < 0) null else Easing.parse(keys[index].e)
+        }
+        val refs = splitRefsFor(ref)
+        if (refs != null) {
+            return refs.firstNotNullOfOrNull { r ->
+                val el = element(r) ?: return@firstNotNullOfOrNull null
+                val index = el.stretchAt(snap)
+                if (index < 0) null else Easing.parse(el.keyframes[index].e)
+            }
+        }
+        val element = effectiveElement(ref) ?: return null
+        val index = element.stretchAt(snap)
+        return if (index < 0) null else Easing.parse(element.keyframes[index].e)
     }
 
     fun nearestStretchMiddle(ref: PropRef): Float? {
-        val keys = keyframes(ref)
+        if (ref == PathRef) {
+            val keys = keyframes(ref)
+            if (keys.size < 2) return null
+            val end = if (t < keys.first().t) 1 else keys.lastIndex
+            return (keys[end - 1].t + keys[end].t) / 2
+        }
+        val refs = splitRefsFor(ref)
+        if (refs != null) {
+            return refs.firstNotNullOfOrNull { r ->
+                val keys = element(r)?.keyframes ?: emptyList()
+                if (keys.size < 2) null else {
+                    val end = if (t < keys.first().t) 1 else keys.lastIndex
+                    (keys[end - 1].t + keys[end].t) / 2
+                }
+            }
+        }
+        val keys = effectiveElement(ref)?.keyframes ?: emptyList()
         if (keys.size < 2) return null
         val end = if (t < keys.first().t) 1 else keys.lastIndex
         return (keys[end - 1].t + keys[end].t) / 2
     }
 
     fun stretchProgress(ref: PropRef): Float? {
-        val keys = keyframes(ref)
+        val keys = if (ref == PathRef) {
+            keyframes(ref)
+        } else {
+            val refs = splitRefsFor(ref)
+            val element = if (refs != null) {
+                refs.firstNotNullOfOrNull { r -> element(r)?.takeIf { it.stretchAt(snap) >= 0 } } ?: return null
+            } else {
+                effectiveElement(ref) ?: return null
+            }
+            element.keyframes
+        }
         val index = keys.stretchAt(snap)
         if (index < 0) return null
         val span = keys[index].t - keys[index - 1].t
@@ -503,10 +654,23 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
             if (index < 0) return this
             return withShapeKeys(keys.toMutableList().also { it[index] = it[index].copy(e = text) })
         }
-        val element = element(ref) ?: return this
+        splitRefsFor(ref)?.let { refs ->
+            return refs.fold(this) { acc, r ->
+                val el = acc.element(r) ?: return@fold acc
+                val index = el.stretchAt(snap)
+                if (index < 0) acc
+                else acc.withElement(r, el.withKeyframes(el.keyframes.toMutableList().also { it[index] = it[index].copy(e = text) }))
+            }
+        }
+        val base = when {
+            ref in PropRef.LocationAxes -> splitLocation()
+            ref in PropRef.TiltAxes -> splitTilt()
+            else -> this
+        }
+        val element = base.element(ref) ?: return base
         val index = element.stretchAt(snap)
-        if (index < 0) return this
-        return withElement(ref, element.withKeyframes(element.keyframes.toMutableList().also { it[index] = it[index].copy(e = text) }))
+        if (index < 0) return base
+        return base.withElement(ref, element.withKeyframes(element.keyframes.toMutableList().also { it[index] = it[index].copy(e = text) }))
     }
 
     fun withEasingEverywhere(ref: PropRef, easing: Easing): Layer {
@@ -516,8 +680,20 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
             if (keys.isEmpty()) return this
             return withShapeKeys(keys.mapIndexed { i, k -> if (i == 0) k else k.copy(e = text) })
         }
-        val element = element(ref) ?: return this
-        return withElement(ref, element.withKeyframes(element.keyframes.mapIndexed { i, k -> if (i == 0) k else k.copy(e = text) }))
+        splitRefsFor(ref)?.let { refs ->
+            return refs.fold(this) { acc, r ->
+                val el = acc.element(r) ?: return@fold acc
+                if (!el.isKeyframed) acc
+                else acc.withElement(r, el.withKeyframes(el.keyframes.mapIndexed { i, k -> if (i == 0) k else k.copy(e = text) }))
+            }
+        }
+        val base = when {
+            ref in PropRef.LocationAxes -> splitLocation()
+            ref in PropRef.TiltAxes -> splitTilt()
+            else -> this
+        }
+        val element = base.element(ref) ?: return base
+        return base.withElement(ref, element.withKeyframes(element.keyframes.mapIndexed { i, k -> if (i == 0) k else k.copy(e = text) }))
     }
 
     fun keyframeTimes(scope: KeyScope? = null): List<Int> {
@@ -529,6 +705,16 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
                 n.keyframes.forEach { out.add(startTime + timing.localMs(it.t.toDouble() / 1_000_000).roundToInt()) }
             } else if (n.name == "kf") n["t"]?.finiteFloat()?.let { out.add(timeOf(it)) }
             else if (n.name != "scene") n.children.forEach(::walk)
+        }
+        val targetRef = scope?.ref
+        if (targetRef != null) {
+            val refs = splitRefsFor(targetRef)
+            if (refs != null) {
+                refs.forEach { r -> element(r)?.let(::walk) }
+                return out.toList()
+            }
+            walk(effectiveElement(targetRef) ?: return emptyList())
+            return out.toList()
         }
         walk(if (scope == null) node else scopeNode(scope) ?: return emptyList())
         return out.toList()
@@ -549,6 +735,26 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
 internal fun floats(text: String?, defaults: FloatArray): FloatArray {
     val parsed = text?.split(',')?.map { it.trim().finiteFloat() }?.dropLastWhile { it == null } ?: emptyList()
     return FloatArray(maxOf(parsed.size, defaults.size)) { parsed.getOrNull(it) ?: defaults.getOrElse(it) { 0f } }
+}
+
+private fun XmlNode.splitAxisNode(name: String, component: Int, defaultValue: Float): XmlNode {
+    val static = floats(this["value"], FloatArray(component + 1) { defaultValue })[component]
+    val keys = keyframes
+    val links = children.filter { it.name == "valueLink" && (it["component"]?.toIntOrNull() ?: 0) == component }
+        .map { it.with("component", "0") }
+    val attrs = linkedMapOf<String, String>()
+    this["loop"]?.let { attrs["loop"] = it }
+    this["loopPause"]?.let { attrs["loopPause"] = it }
+    return if (keys.isNotEmpty()) {
+        val axisKeys = keys.map { k ->
+            val v = floats(k.v, FloatArray(component + 1) { defaultValue })[component]
+            Keyframe(k.t, formatFloats(floatArrayOf(v)), k.e, k.gen, k.extra)
+        }
+        XmlNode(name, attrs, links).withKeyframes(axisKeys)
+    } else {
+        attrs["value"] = formatFloats(floatArrayOf(static))
+        XmlNode(name, attrs, links)
+    }
 }
 
 fun formatFloats(values: FloatArray): String = values.joinToString(",") { String.format(Locale.US, "%.6f", if (it.isFinite()) it else 0f) }

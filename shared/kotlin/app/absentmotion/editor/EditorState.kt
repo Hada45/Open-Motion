@@ -390,6 +390,10 @@ class EditorState(
     var pixelMode by mutableStateOf(false)
     var gridMode by mutableStateOf(false)
 
+    var shyActive by mutableStateOf(false)
+
+    var keyframedOnly by mutableStateOf(false)
+
     val gridSpacing = 40
 
     var soloMode by mutableIntStateOf(0)

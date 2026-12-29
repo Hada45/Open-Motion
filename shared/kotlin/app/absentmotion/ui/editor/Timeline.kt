@@ -190,6 +190,13 @@ import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.toggleHidden
 import app.absentmotion.editor.toggleLock
 import app.absentmotion.editor.setLock
+import app.absentmotion.editor.setTrackMatte
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.shape.RoundedCornerShape
+import app.absentmotion.editor.toggleKeyframedFilter
+import app.absentmotion.editor.toggleLayerShy
+import app.absentmotion.editor.toggleShyFilter
+import app.absentmotion.editor.trackMatteOf
 import app.absentmotion.editor.selectAll
 import app.absentmotion.editor.deselectLayer
 import app.absentmotion.editor.clearSelection
@@ -335,6 +342,8 @@ private val TextBar get() = Am.TextBar
 private val TextStripe get() = Am.TextBarStripe
 private val CameraBar = Color(0xFF241F35)
 private val CameraStripe = Color(0xFF2C2640)
+private val AdjustmentBar = Color(0xFF2A213F)
+private val AdjustmentStripe = Color(0xFF352A50)
 private val BarShadow get() = Am.PreviewBg
 private val GripColor get() = Am.Inactive
 private val HandleColor get() = Am.Inactive
@@ -489,6 +498,7 @@ fun Timeline(state: EditorState, modifier: Modifier = Modifier) {
         TimingStrip(view)
         LockMenu(view)
         MarkSheet(view)
+        TimelineFilterOverlay(view)
         if (deskLayout) {
             DesktopTimelineMenu(view)
             DesktopTimelineRename(view)
@@ -635,11 +645,31 @@ private fun DesktopTimelineMenu(view: TimelineView) {
                         onClick = { close { state.playing = false; state.midiMarkersOpen = true } })
                 }
                 if (!MultiSelect.active) DropdownMenuItem(colors = menuColors, text = { Text(stringResource(if (state.soloActive(id)) R.string.layer_solo_off else R.string.layer_solo), fontSize = 14.sp) }, onClick = { close { state.toggleSolo(id) } })
+                DropdownMenuItem(colors = menuColors, text = { Text(stringResource(if (layer?.shy == true) R.string.menu_unshy_layer else R.string.menu_shy_layer), fontSize = 14.sp) }, onClick = { close { state.toggleLayerShy(id) } })
+                if (!MultiSelect.active && layer != null && (state.scene.trackMatteOf(layer) != null || layer.trackMatte.isNotEmpty())) {
+                    HorizontalDivider(color = Am.OnDark.copy(alpha = 0.12f))
+                    val curMatte = layer.trackMatte
+                    app.absentmotion.editor.TrackMatteModes.forEach { mode ->
+                        val labelId = when (mode) {
+                            "alpha" -> R.string.track_matte_alpha
+                            "alpha-inv" -> R.string.track_matte_alpha_inv
+                            "luma" -> R.string.track_matte_luma
+                            "luma-inv" -> R.string.track_matte_luma_inv
+                            else -> R.string.track_matte_none
+                        }
+                        val mark = if (curMatte == mode) "✓ " else ""
+                        DropdownMenuItem(colors = menuColors, text = { Text(mark + stringResource(R.string.menu_track_matte) + ": " + stringResource(labelId), fontSize = 13.sp) }, onClick = { close { state.selectedId = id; state.setTrackMatte(mode) } })
+                    }
+                }
             } else {
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.timeline_add_bookmark), fontSize = 14.sp) }, onClick = { close { if (state.scene.bookmarks.none { state.scene.frameAt(it) == state.frame }) state.toggleBookmark() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.menu_remove_all_bookmarks), fontSize = 14.sp) }, enabled = state.scene.bookmarks.isNotEmpty(), onClick = { close { state.removeAllBookmarks() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.menu_select_all_layers), fontSize = 14.sp) }, onClick = { close { state.selectAll() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.menu_remove_empty_gaps), fontSize = 14.sp) }, enabled = state.hasEmptyGaps, onClick = { close { state.removeEmptyGaps() } })
+                HorizontalDivider(color = Am.OnDark.copy(alpha = 0.12f))
+                DropdownMenuItem(colors = menuColors, text = { Text((if (state.shyActive) "✓ " else "") + stringResource(R.string.timeline_hide_shy), fontSize = 14.sp) }, onClick = { close { state.toggleShyFilter() } })
+                DropdownMenuItem(colors = menuColors, text = { Text((if (state.keyframedOnly) "✓ " else "") + stringResource(R.string.timeline_filter_keyframed), fontSize = 14.sp) }, onClick = { close { state.toggleKeyframedFilter() } })
+                HorizontalDivider(color = Am.OnDark.copy(alpha = 0.12f))
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.range_set_in), fontSize = 14.sp) }, onClick = { close { state.setRangeIn() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.range_set_out), fontSize = 14.sp) }, onClick = { close { state.setRangeOut() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.range_clear), fontSize = 14.sp) }, enabled = app.absentmotion.export.ExportMarks.inMs != null || app.absentmotion.export.ExportMarks.outMs != null, onClick = { close { state.clearRange() } })
@@ -650,6 +680,64 @@ private fun DesktopTimelineMenu(view: TimelineView) {
 
 internal fun Modifier.placedAt(offset: androidx.compose.ui.unit.Density.() -> IntOffset): Modifier =
     fillMaxSize().wrapContentSize(AbsoluteAlignment.TopLeft).absoluteOffset(offset)
+
+@Composable
+private fun TimelineFilterOverlay(view: TimelineView) {
+    val state = view.state
+    if (!state.shyActive && !state.keyframedOnly) return
+    val all = state.scene.layers
+    val visible = view.layers
+    Box(Modifier.fillMaxSize()) {
+        Row(
+            Modifier
+                .align(Alignment.TopEnd)
+                .padding(top = 4.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (state.shyActive) {
+                val shyCount = all.count { it.shy }
+                Box(
+                    Modifier
+                        .background(Am.Accent.copy(alpha = 0.9f), RoundedCornerShape(10.dp))
+                        .clickable { state.toggleShyFilter() }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text("Shy ($shyCount) ×", color = Color.Black, fontSize = 11.sp)
+                }
+            }
+            if (state.keyframedOnly) {
+                Box(
+                    Modifier
+                        .background(Am.Accent.copy(alpha = 0.9f), RoundedCornerShape(10.dp))
+                        .clickable { state.toggleKeyframedFilter() }
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text("KF (${visible.size}/${all.size}) ×", color = Color.Black, fontSize = 11.sp)
+                }
+            }
+        }
+        if (visible.isEmpty() && all.isNotEmpty()) {
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .background(Am.Field.copy(alpha = 0.94f), RoundedCornerShape(10.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(stringResource(R.string.timeline_filter_empty), color = Am.OnDark, fontSize = 13.sp)
+                Box(
+                    Modifier
+                        .background(Am.Accent, RoundedCornerShape(8.dp))
+                        .clickable { state.shyActive = false; state.keyframedOnly = false }
+                        .padding(horizontal = 12.dp, vertical = 4.dp),
+                ) {
+                    Text(stringResource(R.string.timeline_filter_show_all), color = Color.Black, fontSize = 12.sp)
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun LockMenu(view: TimelineView) {
@@ -1153,14 +1241,23 @@ internal class TimelineView(val state: EditorState, density: Density, private va
 
     val liftMoved: Boolean get() = liftArmed || moveArmed
 
-    private val layersState = derivedStateOf(referentialEqualityPolicy()) { state.scene.layers }
+    private val layersState = derivedStateOf(referentialEqualityPolicy()) {
+        val all = state.scene.layers
+        if (!state.shyActive && !state.keyframedOnly) all
+        else all.filter { layer ->
+            if (layer.id == liftId) return@filter true
+            if (state.shyActive && layer.shy) return@filter false
+            if (state.keyframedOnly && !layer.hasAnyKeyframes()) return@filter false
+            true
+        }
+    }
 
     val layers: List<Layer> get() = layersState.value
     val fps: Int get() = state.scene.fps.coerceAtLeast(1)
 
     private var heldTracks by mutableStateOf<TimelineTracks?>(null)
     private val tracksState = derivedStateOf(referentialEqualityPolicy()) {
-        if (state.project.tracksTimeline) heldTracks?.refreshed(state.scene) ?: TimelineTracks.pack(state.scene) else null
+        if (state.project.tracksTimeline) heldTracks?.refreshed(state.scene, layers) ?: TimelineTracks.pack(state.scene, layers) else null
     }
 
     val tracks: TimelineTracks? get() = tracksState.value
@@ -2210,13 +2307,15 @@ internal class TimelineView(val state: EditorState, density: Density, private va
     fun timeFor(id: Long, time: TimeScale) = if (id == moveId || id in moveGroupIds) time.slid(moveSlide) else time
 
     private fun reorderTo(y: Float) {
-        val layers = layers
-        if (layers.isEmpty()) return
-        val index = layers.lastIndex - rowAt(y).coerceIn(0, layers.lastIndex)
+        val shown = layers
+        if (shown.isEmpty()) return
+        val visibleIndex = shown.lastIndex - rowAt(y).coerceIn(0, shown.lastIndex)
+        val targetId = shown[visibleIndex].id
+        val realIndex = state.scene.layers.indexOfFirst { it.id == targetId }.takeIf { it >= 0 } ?: return
         val id = dragId
         val group = if (MultiSelect.active && id in MultiSelect.ids) MultiSelect.ids.toSet() else emptySet()
-        if (group.size > 1) { if (state.scene.reorderBlock(group, id, index).layers.map { it.id } != layers.map { it.id }) state.edit("reorder") { it.reorderBlock(group, id, index) } }
-        else if (layers[index].id != id) state.edit("reorder") { it.reorder(id, index) }
+        if (group.size > 1) { if (state.scene.reorderBlock(group, id, realIndex).layers.map { it.id } != state.scene.layers.map { it.id }) state.edit("reorder") { it.reorderBlock(group, id, realIndex) } }
+        else if (targetId != id) state.edit("reorder") { it.reorder(id, realIndex) }
     }
 
     fun rowOf(id: Long): Int? = if (tracks != null) tracks?.rowOf(id) else layers.indexOfFirst { it.id == id }.takeIf { it >= 0 }?.let { layers.lastIndex - it }
@@ -2311,18 +2410,20 @@ internal class TimelineView(val state: EditorState, density: Density, private va
             if (aim != liftRow) { liftRow = aim; onTick() }
             return
         }
-        val layers = layers
-        val index = layers.indexOfFirst { it.id == id }
+        val shown = layers
+        val index = shown.indexOfFirst { it.id == id }
         if (index < 0) return
-        liftTop = RowDrag.clampTop(liftFinger - liftGrab, rowH, rulerH, rowsBottom, scroll, layers.size)
-        val from = layers.lastIndex - index
-        val to = RowDrag.slot(liftTop, rowH, rulerH, scroll, layers.size)
+        liftTop = RowDrag.clampTop(liftFinger - liftGrab, rowH, rulerH, rowsBottom, scroll, shown.size)
+        val from = shown.lastIndex - index
+        val to = RowDrag.slot(liftTop, rowH, rulerH, scroll, shown.size)
         if (to == from) return
+        val targetId = shown.getOrNull(shown.lastIndex - to)?.id ?: return
+        val realTo = state.scene.layers.indexOfFirst { it.id == targetId }.takeIf { it >= 0 } ?: return
         val now = SystemClock.uptimeMillis()
-        val before = layers.withIndex().associate { it.value.id to it.index }
+        val before = shown.withIndex().associate { it.value.id to it.index }
         val group = moveGroupIds
-        state.edit(MOVE_EDIT) { if (group.isEmpty()) it.reorder(id, layers.lastIndex - to) else it.reorderBlock(group + id, id, layers.lastIndex - to) }
-        for ((i, layer) in state.scene.layers.withIndex()) {
+        state.edit(MOVE_EDIT) { if (group.isEmpty()) it.reorder(id, realTo) else it.reorderBlock(group + id, id, realTo) }
+        for ((i, layer) in layers.withIndex()) {
             val shift = (before[layer.id] ?: continue) - i
             if (shift == 0) continue
             val left = slides[layer.id]?.let { it.from * (1 - progress(now - it.at, SLIDE_MS)) } ?: 0f
@@ -3032,12 +3133,23 @@ private fun DrawScope.drawRow(
     if (!track && layer.kind == "camera" && layer.id == scene.defaultCameraId) drawRect(CameraBar.copy(alpha = 0.1f), Offset(0f, top), Size(size.width, TrackHeight.toPx()))
     if (deskLayout && !track && chosen) drawRect(Color.Black, Offset(headerWidth, top), Size(size.width - headerWidth, TrackHeight.toPx()), alpha = SelectedRowShade)
     if (layer.kind == "audio") drawAudioBar(outline, layer, left, right, barTop, barBottom, time.pxPerMs)
-    else drawBar(outline, left, right, barTop, barBottom, stripe, picture, layer.startTime, time.pxPerMs, layer.kind == "text", layer.kind == "camera")
+    else drawBar(outline, left, right, barTop, barBottom, stripe, picture, layer.startTime, time.pxPerMs, layer.kind == "text", layer.kind == "camera", layer.isAdjustment)
     layer.labelColour?.let { drawTagCorner(outline, left, barTop, (barBottom - barTop) / 2, Color(it.start)) }
     val mediaLabel = picture != null
     val labelStyle = if (mediaLabel || missing) styles.mediaLabel else if (layer.kind == "audio") styles.audioLabel else styles.label
     val labelLeft = if (deskLayout) max(left, headerWidth) else left
-    if (missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames) drawLabel(layer.shownName(), measurer, if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft, right, barTop, barBottom, labelStyle, mediaLabel)
+    val displayLabel = buildString {
+        append(layer.shownName())
+        if (layer.isAdjustment) append(" [ADJ]")
+        when (layer.trackMatte) {
+            "alpha" -> append(" [α]")
+            "alpha-inv" -> append(" [ᾱ]")
+            "luma" -> append(" [◐]")
+            "luma-inv" -> append(" [◑]")
+        }
+        if (layer.shy) append(" [S]")
+    }
+    if (missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames) drawLabel(displayLabel, measurer, if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft, right, barTop, barBottom, labelStyle, mediaLabel)
     drawOtherKeys(otherKeys, scene, time, left, right, centre, outline)
     drawKeyframes(keyFrames, scene, selected, frame, time, left, right, centre, outline, appear, held, hoverKey)
     if (track) {
@@ -3053,7 +3165,7 @@ private fun DrawScope.drawRow(
         }
     } else if (deskLayout) {
         drawDeskClipFrame(left, right, barTop, barBottom, headerWidth, chosen, hovered, limit)
-        drawDeskHeader(layer.shownName(), layer.hidden, layer.locked || layer.timingLocked, layer.labelColour, chosen, hovered, top, headerWidth, eye, lock, measurer, styles, layer.node["clippingMask"] == "true")
+        drawDeskHeader(displayLabel, layer.hidden, layer.locked || layer.timingLocked, layer.labelColour, chosen, hovered, top, headerWidth, eye, lock, measurer, styles, layer.node["clippingMask"] == "true")
     } else {
         if (chosen) {
             drawGrip(outline, left, barTop, barBottom, start = true, appear, limit == true)
@@ -3134,7 +3246,7 @@ internal fun DrawScope.drawNoEntry(c: Offset, r: Float) {
     drawLine(Color.White, Offset(c.x - r * 1.2f, c.y + r * 1.2f), Offset(c.x + r * 1.2f, c.y - r * 1.2f), w, StrokeCap.Round)
 }
 
-private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Float, bottom: Float, stripe: Float, picture: StripPicture?, startTime: Int, pxPerMs: Float, text: Boolean = false, camera: Boolean = false) {
+private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Float, bottom: Float, stripe: Float, picture: StripPicture?, startTime: Int, pxPerMs: Float, text: Boolean = false, camera: Boolean = false, adjustment: Boolean = false) {
     val radius = BarRadius.toPx()
     val from = max(left, -2 * radius)
     val to = min(right, size.width + 2 * radius)
@@ -3143,7 +3255,7 @@ private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Flo
     outline.rewind()
     outline.addRoundRect(RoundRect(from, top, to, bottom, CornerRadius(radius)))
     clipPath(outline) {
-        drawRect(if (camera) CameraBar else if (text) TextBar else Am.LayerBar, Offset(from, top), Size(to - from, bottom - top))
+        drawRect(if (camera) CameraBar else if (adjustment) AdjustmentBar else if (text) TextBar else Am.LayerBar, Offset(from, top), Size(to - from, bottom - top))
         if (picture != null) {
             val tileHeight = (bottom - top).roundToInt().coerceAtLeast(1)
             val tileWidth = (tileHeight.toFloat() * picture.size.width / picture.size.height).roundToInt().coerceAtLeast(1)
@@ -3160,12 +3272,13 @@ private fun DrawScope.drawBar(outline: Path, left: Float, right: Float, top: Flo
         } else if (stripe >= 2f) {
             var x = left + stripe * (2 * floor((from - left) / (2 * stripe)) + 1)
             while (x < to) {
-                drawRect(if (camera) CameraStripe else if (text) TextStripe else BarStripe, Offset(x, top), Size(stripe, bottom - top))
+                drawRect(if (camera) CameraStripe else if (adjustment) AdjustmentStripe else if (text) TextStripe else BarStripe, Offset(x, top), Size(stripe, bottom - top))
                 x += 2 * stripe
             }
         }
         val railColor = when {
             camera -> Am.BrandViolet
+            adjustment -> Color(0xFFA78BFA)
             text -> Am.Gold
             else -> Am.Accent
         }

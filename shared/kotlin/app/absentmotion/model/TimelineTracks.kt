@@ -43,10 +43,9 @@ internal class TimelineTracks private constructor(val rows: List<Track>, val pic
 
     fun number(row: Int): Int = if (row < pictures) pictures - row else row - pictures + 1
 
-    fun refreshed(scene: Scene): TimelineTracks {
-        val now = scene.layers
-        if (now.size != rowById.size || now.any { it.id !in rowById }) return pack(scene)
-        val byId = now.associateBy { it.id }
+    fun refreshed(scene: Scene, subset: List<Layer> = scene.layers): TimelineTracks {
+        if (subset.size != rowById.size || subset.any { it.id !in rowById }) return pack(scene, subset)
+        val byId = subset.associateBy { it.id }
         return TimelineTracks(rows.map { track -> Track(track.layers.map { byId.getValue(it.id) }) }, pictures)
     }
 
@@ -103,10 +102,10 @@ internal class TimelineTracks private constructor(val rows: List<Track>, val pic
     companion object {
         private fun IntRange.meets(other: IntRange) = first <= other.last && other.first <= last
 
-        fun pack(scene: Scene): TimelineTracks {
+        fun pack(scene: Scene, subset: List<Layer> = scene.layers): TimelineTracks {
             val pictures = ArrayList<Line>()
             val sounds = ArrayList<Line>()
-            for (layer in scene.layers) {
+            for (layer in subset) {
                 val span = scene.shownFrames(layer)
                 val lines = if (layer.kind == "audio") sounds else pictures
                 val row = lines.indexOfLast { !it.fits(span) } + 1

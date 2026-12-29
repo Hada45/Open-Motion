@@ -33,6 +33,8 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.withKeyframes
+import app.absentmotion.model.floats
+import app.absentmotion.model.valueAt
 import app.absentmotion.ui.theme.Am
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -54,12 +56,25 @@ internal fun motionPathData(
 ): Pair<List<Offset>, List<MotionPathPoint>>? {
     val span = layer.endTime - layer.startTime
     if (span <= 0) return null
-    val locNode = layer.element(PropRef.Location) ?: return null
-    val keys = locNode.keyframes
-    if (keys.size < 2) return null
+    val keyTimes: List<Float> = if (layer.hasSplitLocation) {
+        val raw = buildList {
+            layer.element(PropRef.LocationX)?.keyframes?.forEach { add(it.t) }
+            layer.element(PropRef.LocationY)?.keyframes?.forEach { add(it.t) }
+            layer.element(PropRef.LocationZ)?.keyframes?.forEach { add(it.t) }
+        }.sorted()
+        val deduped = ArrayList<Float>()
+        for (kt in raw) {
+            if (deduped.isEmpty() || abs(kt - deduped.last()) > 1e-5f) deduped += kt
+        }
+        deduped
+    } else {
+        val locNode = layer.element(PropRef.Location) ?: return null
+        locNode.keyframes.map { it.t }
+    }
+    if (keyTimes.size < 2) return null
 
-    val minT = keys.first().t
-    val maxT = keys.last().t
+    val minT = keyTimes.first()
+    val maxT = keyTimes.last()
     val steps = samples.coerceAtLeast(8)
     val curve = ArrayList<Offset>(steps + 1)
     for (i in 0..steps) {
@@ -72,19 +87,55 @@ internal fun motionPathData(
     if (curve.size < 2) return null
 
     val tolMs = maxOf(17, 1000 / maxOf(scene.fps, 1))
-    val points = keys.mapIndexedNotNull { idx, kf ->
-        val nums = kf.v.split(',').mapNotNull { it.trim().toFloatOrNull() }
-        val z = nums.getOrElse(2) { 0f }
-        val ms = layer.startTime + (kf.t * span).roundToInt()
+    val points = keyTimes.mapIndexedNotNull { idx, kt ->
+        val at = layer.copy(t = kt).location
+        val z = at.getOrElse(2) { 0f }
+        val ms = layer.startTime + (kt * span).roundToInt()
         val placed = scene.place(layer, ms)
         if (!placed.x.isFinite() || !placed.y.isFinite()) return@mapIndexedNotNull null
-        MotionPathPoint(idx, kf.t, ms, Offset(placed.x, placed.y), z, abs(ms - sampleMs) <= tolMs)
+        MotionPathPoint(idx, kt, ms, Offset(placed.x, placed.y), z, abs(ms - sampleMs) <= tolMs)
     }
     if (points.size < 2) return null
     return curve to points
 }
 
-internal fun moveLocationKeyframe(layer: Layer, kfIndex: Int, dx: Float, dy: Float): Layer {
+private fun updateAxisKeyframeAt(layer: Layer, ref: PropRef, kt: Float, delta: Float): Layer {
+    if (delta == 0f) return layer
+    val node = layer.element(ref)
+    val keys = node?.keyframes.orEmpty()
+    val curVal = node?.valueAt(kt)?.let { floats(it, floatArrayOf(0f)).getOrElse(0) { 0f } } ?: 0f
+    val nextVal = formatFloats(floatArrayOf(curVal + delta))
+    val updated = if (node == null || keys.isEmpty()) {
+        app.absentmotion.model.XmlNode(ref.name, linkedMapOf("value" to nextVal))
+    } else {
+        val hit = keys.indexOfFirst { abs(it.t - kt) <= 1e-5f }
+        val nextKeys = keys.toMutableList()
+        if (hit >= 0) {
+            val old = nextKeys[hit]
+            nextKeys[hit] = Keyframe(old.t, nextVal, old.e, old.gen, old.extra)
+        } else {
+            nextKeys += Keyframe(kt, nextVal, null)
+            nextKeys.sortBy { it.t }
+        }
+        node.withKeyframes(nextKeys)
+    }
+    return layer.withElement(ref, updated)
+}
+
+internal fun moveLocationKeyframe(layer: Layer, kfIndex: Int, dx: Float, dy: Float, atT: Float? = null): Layer {
+    if (layer.hasSplitLocation) {
+        val kt = atT ?: run {
+            val raw = buildList {
+                layer.element(PropRef.LocationX)?.keyframes?.forEach { add(it.t) }
+                layer.element(PropRef.LocationY)?.keyframes?.forEach { add(it.t) }
+                layer.element(PropRef.LocationZ)?.keyframes?.forEach { add(it.t) }
+            }.sorted()
+            val deduped = ArrayList<Float>()
+            for (v in raw) if (deduped.isEmpty() || abs(v - deduped.last()) > 1e-5f) deduped += v
+            deduped.getOrNull(kfIndex) ?: return layer
+        }
+        return updateAxisKeyframeAt(updateAxisKeyframeAt(layer, PropRef.LocationX, kt, dx), PropRef.LocationY, kt, dy)
+    }
     val locNode = layer.element(PropRef.Location) ?: return layer
     val keys = locNode.keyframes
     val kf = keys.getOrNull(kfIndex) ?: return layer
@@ -105,13 +156,14 @@ internal fun dragMotionPathKeyframe(
     kfMs: Int,
     screenDelta: Offset,
     scale: Float,
+    atT: Float? = null,
 ) {
     if (scale <= 0f) return
     val step = state.scene.screenStepToOwn(layer, kfMs)
     val (dx, dy) = step(screenDelta.x / scale, screenDelta.y / scale)
     if (!dx.isFinite() || !dy.isFinite() || (dx == 0f && dy == 0f)) return
     state.editSelected("motion-path-$kfIndex") { current ->
-        moveLocationKeyframe(current, kfIndex, dx, dy)
+        moveLocationKeyframe(current, kfIndex, dx, dy, atT)
     }
 }
 
@@ -166,7 +218,7 @@ internal fun MotionPathOverlay(state: EditorState, scale: Float, offset: Offset)
                         onDragCancel = { state.endGesture() },
                     ) { change, delta ->
                         change.consume()
-                        dragMotionPathKeyframe(state, heldLayer, pt.kfIndex, heldMs, delta, heldZoom)
+                        dragMotionPathKeyframe(state, heldLayer, pt.kfIndex, heldMs, delta, heldZoom, pt.t)
                     }
                 },
             contentAlignment = Alignment.Center,

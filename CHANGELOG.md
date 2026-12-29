@@ -3,6 +3,14 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.6.0] - 2026-12-29
+
+### Added
+- **Separate Dimensions (Independent X / Y / Z Keyframes):** Split Position (`locationX`, `locationY`, `locationZ`) and 3D Tilt (`tiltX`, `tiltY`) into independent per-axis animation curves with full GPU 3D pre-rasterization parity and split-axis interactive Motion Path support.
+- **One-Tap Adjustment Layer:** Added an Adjustment Layer tile in the Objects add menu that creates a full-canvas layer pre-attached with `absent.backdrop` and displays a distinct purple timeline bar and `[ADJ]` badge.
+- **Complete Track Matte System:** Added `luma-mask` and `luma-exclude` blend modes in the Mask category plus isolated per-layer Track Matte modes (`Alpha`, `Alpha Inverted`, `Luma`, `Luma Inverted`) in Layer and Timeline menus that mask only the host layer without cutting layers beneath, even when the matte layer eyeball is hidden.
+- **Shy Layers & Keyframed Filter (`U`):** Added per-layer Shy tagging, timeline filtering for Hide Shy Layers (`Shift+H`) and Keyframed Layers Only (`U`) with visible filter indicator chips and an empty-filter reset card, plus safe index mapping for drag reordering while filtered.
+
 ## [1.5.0] - 2026-12-29
 
 ### Added

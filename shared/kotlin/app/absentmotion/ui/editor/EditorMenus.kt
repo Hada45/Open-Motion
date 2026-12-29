@@ -69,8 +69,14 @@ import app.absentmotion.editor.clearRange
 import app.absentmotion.editor.removeEmptyGaps
 import app.absentmotion.audio.soundUri
 import app.absentmotion.editor.canClip
+import app.absentmotion.editor.canTrackMatte
+import app.absentmotion.editor.setTrackMatte
+import app.absentmotion.editor.TrackMatteModes
 import app.absentmotion.editor.toggleClippingMask
 import app.absentmotion.editor.toggleIgnoreCamera
+import app.absentmotion.editor.toggleKeyframedFilter
+import app.absentmotion.editor.toggleLayerShy
+import app.absentmotion.editor.toggleShyFilter
 import app.absentmotion.editor.canIgnoreCamera
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -266,8 +272,47 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
                 onDismiss()
             }
             val group = state.selectedLayer?.isPlainGroup == true && !MultiSelect.active
-            MenuRow(stringResource(if (state.selectedLayer?.node?.get("clippingMask") == "true") R.string.menu_release_clipping_mask else R.string.menu_create_clipping_mask), enabled = state.canClip, divider = !group) {
+            MenuRow(stringResource(if (state.selectedLayer?.node?.get("clippingMask") == "true") R.string.menu_release_clipping_mask else R.string.menu_create_clipping_mask), enabled = state.canClip, divider = false) {
                 state.toggleClippingMask()
+                onDismiss()
+            }
+            var matteOpen by remember { mutableStateOf(false) }
+            val currentMatte = state.selectedLayer?.trackMatte.orEmpty()
+            val matteLabel = when (currentMatte) {
+                "alpha" -> R.string.track_matte_alpha
+                "alpha-inv" -> R.string.track_matte_alpha_inv
+                "luma" -> R.string.track_matte_luma
+                "luma-inv" -> R.string.track_matte_luma_inv
+                else -> R.string.track_matte_none
+            }
+            MenuRow(
+                stringResource(R.string.menu_track_matte) + ": " + stringResource(matteLabel),
+                enabled = state.canTrackMatte,
+                divider = false,
+            ) {
+                matteOpen = !matteOpen
+            }
+            if (matteOpen && state.canTrackMatte) {
+                TrackMatteModes.forEach { mode ->
+                    val labelId = when (mode) {
+                        "alpha" -> R.string.track_matte_alpha
+                        "alpha-inv" -> R.string.track_matte_alpha_inv
+                        "luma" -> R.string.track_matte_luma
+                        "luma-inv" -> R.string.track_matte_luma_inv
+                        else -> R.string.track_matte_none
+                    }
+                    val prefix = if (currentMatte == mode) "✓ " else "   "
+                    MenuRow(prefix + stringResource(labelId), divider = mode == TrackMatteModes.last()) {
+                        state.setTrackMatte(mode)
+                        onDismiss()
+                    }
+                }
+            }
+            MenuRow(
+                stringResource(if (state.selectedLayer?.shy == true) R.string.menu_unshy_layer else R.string.menu_shy_layer),
+                divider = !group,
+            ) {
+                state.toggleLayerShy()
                 onDismiss()
             }
             if (group) MenuRow(stringResource(R.string.layer_tool_ungroup), enabled = state.selectedLayer?.canUngroup == true, divider = true) { onDismiss(); state.askUngroup() }
@@ -468,6 +513,14 @@ internal fun CopyPasteMenu(state: EditorState, below: Boolean = false, onDismiss
             if (state.scene.isElement || state.inGroup) {
                 MenuRow(stringResource(R.string.menu_set_intro_end), divider = true) { state.markIntroEnd(); onDismiss() }
                 MenuRow(stringResource(R.string.menu_set_outro_start)) { state.markOutroStart(); onDismiss() }
+            }
+            MenuRow((if (state.shyActive) "✓ " else "") + stringResource(R.string.timeline_hide_shy), divider = true) {
+                state.toggleShyFilter()
+                onDismiss()
+            }
+            MenuRow((if (state.keyframedOnly) "✓ " else "") + stringResource(R.string.timeline_filter_keyframed)) {
+                state.toggleKeyframedFilter()
+                onDismiss()
             }
             val videos = remember(state.project.node) { state.project.videoUris() }
             if (videos.isNotEmpty()) MenuRow(stringResource(R.string.menu_create_all_proxies), divider = true) {
