@@ -37,11 +37,7 @@ Features, project formats, UI behavior, and internal systems may continue to cha
 
 ## About Open Motion
 
-**Open Motion** originally started as a web-based editor (still available on
-the [`web`](https://github.com/Hada45/Open-Motion/tree/web) branch and live at
-[hada45.github.io/Open-Motion](https://hada45.github.io/Open-Motion/)) and is
-now available as a native edition for Android and Windows, based on
-[AbsentMotion](https://github.com/Comett1225/AbsentMotion) by Comett1225.
+**Open Motion** originally started as a [web-based editor](https://hada45.github.io/Open-Motion/) and is now available as a native edition for Android and Windows, based on [AbsentMotion](https://github.com/Comett1225/AbsentMotion) by Comett1225.
 
 ---
 
