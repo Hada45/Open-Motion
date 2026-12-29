@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateVerifyTest {
-    private val key = "5faf3479" + "0".repeat(56)
+    private val key = "63b065e7" + "0".repeat(56)
     private val other = "27acf757" + "0".repeat(56)
     private val installed = InstalledApp("app.absentmotion", 40, "4.1.3", "foss", setOf(key))
     private val good = ApkFacts("app.absentmotion", 41, "4.1.4", "foss", setOf(key), setOf(key))
