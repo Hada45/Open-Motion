@@ -88,6 +88,7 @@ import app.absentmotion.R
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.export.formatBytes
+import app.absentmotion.library.CommunityOrigin
 import app.absentmotion.library.CommunityClient
 import app.absentmotion.library.communityThemeText
 import app.absentmotion.ui.theme.ThemeError
@@ -467,7 +468,40 @@ internal class ActiveDownload(
     val cancelled: AtomicBoolean
 )
 
-internal const val COMMUNITY_FORM = "https://forms.gle/Xyn4TiKNJ9kUPQ7x8"
+internal const val COMMUNITY_FORM = "https://submit.openmotionapp.my.id"
+
+private enum class CommunityOriginFilter(val label: String) {
+    All("Semua"),
+    OpenMotion("Open Motion"),
+    AbsentMotion("AbsentMotion"),
+}
+
+@Composable
+private fun CommunityOriginFilterRow(selected: CommunityOriginFilter, onSelect: (CommunityOriginFilter) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (option in CommunityOriginFilter.entries) {
+            val active = option == selected
+            val shape = RoundedCornerShape(999.dp)
+            Box(
+                Modifier
+                    .clip(shape)
+                    .background(if (active) Am.AccentDeep else Am.Card)
+                    .border(1.dp, if (active) Am.Accent else Am.HomeLine, shape)
+                    .clickable(role = Role.RadioButton) { onSelect(option) }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    option.label,
+                    color = if (active) Am.Accent else Am.HomeMid,
+                    fontSize = 12.sp,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun CommunityShareCard(modifier: Modifier) {
@@ -528,6 +562,7 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
     var failed by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     var selected by remember { mutableStateOf<CommunityItem?>(null) }
+    var originFilter by remember { mutableStateOf(CommunityOriginFilter.All) }
     var toolReview by remember { mutableStateOf<app.absentmotion.tools.custom.Review?>(null) }
     val thumbs = remember { mutableStateMapOf<String, ImageBitmap?>() }
     val files = remember { mutableStateMapOf<String, String>() }
@@ -568,6 +603,8 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
     val header: @Composable (List<CommunityItem>, Boolean) -> Unit = { items, sortable ->
         Spacer(Modifier.height(if (isDesktop) 16.dp else 8.dp))
         CommunityShareCard(Modifier.padding(horizontal = pad).fillMaxWidth())
+        Spacer(Modifier.height(8.dp))
+        CommunityOriginFilterRow(originFilter, { originFilter = it }, Modifier.padding(horizontal = pad).fillMaxWidth())
         Spacer(Modifier.height(8.dp))
         CommunityBrowseControls(browse, items, Modifier.padding(horizontal = pad).fillMaxWidth(), sortable)
         Spacer(Modifier.height(8.dp))
@@ -618,8 +655,15 @@ fun CommunityTab(modifier: Modifier, engine: (() -> EngineThread)? = null, onThe
         )
 
         else -> {
-            val itemsByKind = remember(current.items) { current.items.groupBy { it.kind } }
-            fun itemsOf(category: CommunityCategory) = category.kind?.let { itemsByKind[it].orEmpty() } ?: current.items.filter { it.kind != CommunityKind.Brush }
+            val visibleItems = remember(current.items, originFilter) {
+                when (originFilter) {
+                    CommunityOriginFilter.All -> current.items
+                    CommunityOriginFilter.OpenMotion -> current.items.filter { it.origin == CommunityOrigin.OpenMotion }
+                    CommunityOriginFilter.AbsentMotion -> current.items.filter { it.origin == CommunityOrigin.AbsentMotion }
+                }
+            }
+            val itemsByKind = remember(visibleItems) { visibleItems.groupBy { it.kind } }
+            fun itemsOf(category: CommunityCategory) = category.kind?.let { itemsByKind[it].orEmpty() } ?: visibleItems.filter { it.kind != CommunityKind.Brush }
             Column(modifier.fillMaxSize()) {
                 header(itemsOf(CommunityCategory.entries[pager.currentPage]), CommunityCategory.entries[pager.currentPage].kind != null)
                 HorizontalPager(
@@ -1178,7 +1222,7 @@ private fun CommunityItemDetails(item: CommunityItem, count: Long?, client: Comm
             Spacer(Modifier.height(2.dp))
         }
         Text(
-            text = formatBytes(item.bytes),
+            text = formatBytes(item.bytes) + " · " + if (item.origin == CommunityOrigin.OpenMotion) "Open Motion" else "AbsentMotion",
             color = Am.HomeDim,
             fontSize = 13.sp
         )

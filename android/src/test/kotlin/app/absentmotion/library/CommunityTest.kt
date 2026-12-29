@@ -665,4 +665,45 @@ class CommunityTest {
         assertTrue(newest.exists())
     }
 
+    @Test fun openMotionCommunitySourcesValidateAndRouteByOrigin() {
+        val index = "${OPEN_MOTION_COMMUNITY_RAW}index.json"
+        assertTrue(OpenMotionCommunitySource.allows(URI.create(OPEN_MOTION_COMMUNITY_RAW), true))
+        assertTrue(OpenMotionCommunitySource.allows(URI.create(index), true))
+        assertFalse(OpenMotionCommunitySource.allows(URI.create("https://raw.githubusercontent.com/Comett1225/AbsentMotion-Community/main/index.json"), true))
+        assertFalse(OpenMotionCommunitySource.allows(URI.create(index.replace("https://", "http://")), true))
+        assertFalse(OpenMotionCommunitySource.allows(URI.create("${OPEN_MOTION_COMMUNITY_RAW}bundles/../secret"), true))
+
+        val relUrl = "https://github.com/Hada45/Open-Motion-Community/releases/download/items/preset-demo.absproj"
+        assertTrue(OpenMotionCommunityReleaseSource.allows(URI.create(relUrl), first = true))
+        assertFalse(OpenMotionCommunityReleaseSource.allows(URI.create("https://github.com/Comett1225/AbsentMotion-Community/releases/download/items/preset-demo.absproj"), first = true))
+        assertTrue(OpenMotionCommunityReleaseSource.allows(URI.create("https://objects.githubusercontent.com/asset?sig=1"), first = false))
+        assertFalse(OpenMotionCommunityReleaseSource.allows(URI.create("https://objects.githubusercontent.com/asset?sig=1"), first = true))
+
+        val omRaw = parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[{"kind":"preset","name":"demo","title":"OM Demo","file":"presets/demo/demo.absproj","bytes":10,"sha256":"$shaA"}]}""", 83, CommunityOrigin.OpenMotion).items.single()
+        val omAsset = parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[{"kind":"preset","name":"demo","title":"OM Asset","file":"presets/demo/demo.absproj","bytes":10,"sha256":"$shaA","asset":"preset-demo.absproj"}]}""", 83, CommunityOrigin.OpenMotion).items.single()
+        val amRaw = parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[{"kind":"preset","name":"demo","title":"AM Demo","file":"presets/demo/demo.absproj","bytes":10,"sha256":"$shaA"}]}""", 83, CommunityOrigin.AbsentMotion).items.single()
+
+        assertEquals(OPEN_MOTION_COMMUNITY_RAW + omRaw.file, communityDownloadUrl(omRaw))
+        assertEquals(relUrl, communityDownloadUrl(omAsset))
+        assertEquals(COMMUNITY_RAW + amRaw.file, communityDownloadUrl(amRaw))
+    }
+
+    @Test fun mergeCommunityIndicesPrefersOpenMotionOnCollisionAndUnionsRevoked() {
+        val om = CommunityIndex(
+            items = listOf(
+                parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[{"kind":"preset","name":"shared","title":"From Open Motion","file":"presets/shared/shared.absproj","bytes":10,"sha256":"$shaA"}]}""", 83, CommunityOrigin.OpenMotion).items.single(),
+            ),
+            revokedTools = setOf(shaA),
+        )
+        val am = CommunityIndex(
+            items = parseCommunityIndex("""{"format":"absentmotion-community","version":2,"items":[{"kind":"preset","name":"shared","title":"From AbsentMotion","file":"presets/shared/shared.absproj","bytes":10,"sha256":"$shaA"},{"kind":"preset","name":"unique","title":"Only Upstream","file":"presets/unique/unique.absproj","bytes":10,"sha256":"$shaA"}]}""", 83, CommunityOrigin.AbsentMotion).items,
+            revokedTools = setOf(shaB),
+        )
+        val merged = mergeCommunityIndices(om, am)
+        assertEquals(listOf("From Open Motion", "Only Upstream"), merged.items.map { it.title })
+        assertEquals(listOf(CommunityOrigin.OpenMotion, CommunityOrigin.AbsentMotion), merged.items.map { it.origin })
+        assertEquals(setOf(shaA, shaB), merged.revokedTools)
+        assertFalse(merged.tooNew)
+    }
+
 }

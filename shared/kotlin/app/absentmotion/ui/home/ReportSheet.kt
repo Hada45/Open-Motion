@@ -65,7 +65,7 @@ internal data class ReportLinks(val issues: String, val discord: String, val for
     }
 
     companion object {
-        val BuiltIn = ReportLinks("$HOME_PAGE/issues", "https://discord.gg/6bDSSGKF2z", "https://forms.gle/6bY8KBPMKc2iUypV6", BuiltInFeature)
+        val BuiltIn = ReportLinks("$HOME_PAGE/issues", "https://discord.gg/6bDSSGKF2z", "https://submit.openmotionapp.my.id/bug", BuiltInFeature)
         private const val PREFS = "report_links"
         @Volatile private var fetched: ReportLinks? = null
 
@@ -107,7 +107,7 @@ internal data class ReportLinks(val issues: String, val discord: String, val for
     }
 }
 
-private const val BuiltInFeature = "https://forms.gle/5ZohVpB2eBPvzhu4A"
+private const val BuiltInFeature = "https://submit.openmotionapp.my.id/feature"
 
 @Composable
 internal fun rememberReportLinks(): ReportLinks {
@@ -132,7 +132,7 @@ internal object ReadmeSource : UpdateSource {
 }
 
 private val DiscordLink = Regex("""https://(?:discord\.gg|discord\.com/invite)/[A-Za-z0-9_-]+""")
-private val FormLink = Regex("""https://(?:forms\.gle/[A-Za-z0-9_-]+|docs\.google\.com/forms/d/(?:e/)?[A-Za-z0-9_-]+/viewform)""")
+private val FormLink = Regex("""https://(?:submit\.openmotionapp\.my\.id(?:/[a-z0-9-]+)?|forms\.gle/[A-Za-z0-9_-]+|docs\.google\.com/forms/d/(?:e/)?[A-Za-z0-9_-]+/viewform)""")
 private val BugLine = Regex("""(?i)report[\s%20+-]*a[\s%20+-]*bug|bug report""")
 private val FeatureLine = Regex("""(?i)suggest[\s%20+-]*a[\s%20+-]*feature|feature request""")
 

@@ -73,6 +73,11 @@ class ReportLinksTest {
         assertFalse(isDiscordLink("http://discord.gg/xXEHj8Sx8X"))
         assertFalse(isDiscordLink("https://evil.example/https://discord.gg/a"))
         assertTrue(isFormLink("https://forms.gle/6bY8KBPMKc2iUypV6"))
+        assertTrue(isFormLink(ReportLinks.BuiltIn.form))
+        assertTrue(isFormLink(ReportLinks.BuiltIn.feature))
+        assertTrue(isFormLink("https://submit.openmotionapp.my.id"))
+        assertFalse(isFormLink("https://submit.openmotionapp.my.id.evil.example/bug"))
+        assertFalse(isFormLink("http://submit.openmotionapp.my.id/bug"))
         assertFalse(isFormLink("https://forms.gle/a/../b"))
     }
 

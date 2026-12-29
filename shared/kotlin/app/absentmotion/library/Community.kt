@@ -16,6 +16,7 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.mapMediaUris
 import app.absentmotion.platform.encodeRgba
 import app.absentmotion.ui.home.GitHubReleaseAssetHosts
+import app.absentmotion.ui.home.HOME_PAGE
 import app.absentmotion.ui.home.UPSTREAM_HOME
 import app.absentmotion.ui.home.TrustedHttp
 import app.absentmotion.ui.home.UpdateSource
@@ -40,6 +41,10 @@ import app.absentmotion.ui.editor.matchesSearch
 
 private val COMMUNITY_OWNER = UPSTREAM_HOME.removePrefix("https://github.com/").substringBefore('/')
 val COMMUNITY_RAW = "https://raw.githubusercontent.com/$COMMUNITY_OWNER/AbsentMotion-Community/main/"
+private val OPEN_MOTION_COMMUNITY_OWNER = HOME_PAGE.removePrefix("https://github.com/").substringBefore('/')
+val OPEN_MOTION_COMMUNITY_RAW = "https://raw.githubusercontent.com/$OPEN_MOTION_COMMUNITY_OWNER/Open-Motion-Community/main/"
+
+enum class CommunityOrigin { OpenMotion, AbsentMotion }
 
 private const val INDEX_MAX_BYTES = 4L shl 20
 private const val THUMB_MAX_BYTES = 4L shl 20
@@ -118,13 +123,81 @@ private object CommunityCountsSource : UpdateSource by CommunityReleaseSource {
         standardHttps(url) && url.toString().equals(releases, ignoreCase = true)
 }
 
+internal object OpenMotionCommunitySource : UpdateSource {
+    private const val HOST = "raw.githubusercontent.com"
+    private val PREFIX = "/${OPEN_MOTION_COMMUNITY_OWNER.lowercase(Locale.ROOT)}/open-motion-community/main/"
+
+    override val releases: String = OPEN_MOTION_COMMUNITY_RAW
+
+    override fun asset(tag: String, name: String): String =
+        "$OPEN_MOTION_COMMUNITY_RAW${name.trimStart('/')}"
+
+    override fun allows(url: URI, first: Boolean): Boolean {
+        if (!url.isAbsolute || url.isOpaque || !url.scheme.equals("https", ignoreCase = true)) return false
+        val authority = url.rawAuthority ?: return false
+        if ('@' in authority || '\\' in authority) return false
+        if (url.rawUserInfo != null || url.userInfo != null) return false
+        if (url.rawFragment != null || url.fragment != null) return false
+        if (url.port != -1 && url.port != 443) return false
+        val host = url.host?.lowercase(Locale.ROOT) ?: return false
+        if (host != HOST) return false
+        val rawPath = url.rawPath ?: return false
+        val path = url.path ?: return false
+        if ('\\' in rawPath || '\\' in path) return false
+        if (!rawPath.lowercase(Locale.ROOT).startsWith(PREFIX) || !path.lowercase(Locale.ROOT).startsWith(PREFIX)) return false
+        if (rawPath.split('/').any { it == "." || it == ".." }) return false
+        if (path.split('/').any { it == "." || it == ".." }) return false
+        return true
+    }
+}
+
+internal object OpenMotionCommunityReleaseSource : UpdateSource {
+    private val repository = "$OPEN_MOTION_COMMUNITY_OWNER/Open-Motion-Community"
+    private val releasePath = "/$repository/releases/download/$COMMUNITY_RELEASE/"
+    override val releases = "https://api.github.com/repos/$repository/releases/tags/$COMMUNITY_RELEASE"
+
+    override fun asset(tag: String, name: String) = "https://github.com$releasePath$name"
+
+    override fun allows(url: URI, first: Boolean): Boolean {
+        if (!standardHttps(url)) return false
+        val host = url.host?.lowercase(Locale.ROOT) ?: return false
+        val path = url.rawPath.orEmpty()
+        if (host == "github.com" && path.startsWith(releasePath, ignoreCase = true)) {
+            return validCommunityAsset(path.substring(releasePath.length))
+        }
+        return !first && host in GitHubReleaseAssetHosts &&
+            '\\' !in path && path.split('/').none { it == "." || it == ".." }
+    }
+}
+
+private object OpenMotionCommunityCountsSource : UpdateSource by OpenMotionCommunityReleaseSource {
+    override fun allows(url: URI, first: Boolean): Boolean =
+        standardHttps(url) && url.toString().equals(releases, ignoreCase = true)
+}
+
 private fun validCommunityAsset(name: String) = ASSET_REGEX.matches(name) && name != "." && name != ".."
 
-internal fun communityDownloadSource(item: CommunityItem): UpdateSource =
-    if (item.asset?.let(::validCommunityAsset) == true) CommunityReleaseSource else CommunityFeed.source
+internal fun isCommunityReleaseSource(source: UpdateSource): Boolean =
+    source === CommunityReleaseSource || source === OpenMotionCommunityReleaseSource
+
+internal fun communityRawSource(item: CommunityItem): UpdateSource =
+    if (CommunityFeed.source !== CommunitySource) CommunityFeed.source
+    else if (item.origin == CommunityOrigin.OpenMotion) OpenMotionCommunitySource
+    else CommunitySource
+
+internal fun communityDownloadSource(item: CommunityItem): UpdateSource {
+    if (CommunityFeed.source !== CommunitySource) {
+        return if (item.asset?.let(::validCommunityAsset) == true) CommunityReleaseSource else CommunityFeed.source
+    }
+    return if (item.origin == CommunityOrigin.OpenMotion) {
+        if (item.asset?.let(::validCommunityAsset) == true) OpenMotionCommunityReleaseSource else OpenMotionCommunitySource
+    } else {
+        if (item.asset?.let(::validCommunityAsset) == true) CommunityReleaseSource else CommunitySource
+    }
+}
 
 internal fun communityDownloadUrl(item: CommunityItem, source: UpdateSource = communityDownloadSource(item)): String =
-    if (source == CommunityReleaseSource) source.asset(COMMUNITY_RELEASE, requireNotNull(item.asset)) else source.asset("", item.file)
+    if (isCommunityReleaseSource(source)) source.asset(COMMUNITY_RELEASE, requireNotNull(item.asset)) else source.asset("", item.file)
 
 internal fun parseCommunityDownloadCounts(text: String): Map<String, Long> {
     val assets = JSONObject(text).getJSONArray("assets")
@@ -246,6 +319,7 @@ data class CommunityItem(
     val official: Boolean = false,
     val tooNew: Set<String> = emptySet(),
     val cover: String? = null,
+    val origin: CommunityOrigin = CommunityOrigin.AbsentMotion,
 )
 
 internal fun CommunityItem.coverContent(): CommunityEffectContent? = contents.firstOrNull { it.id == cover } ?: contents.firstOrNull()
@@ -299,7 +373,7 @@ fun safeCommunityPath(path: String, folder: String): Boolean {
 
 private val BuiltInCommunityTools = setOf("frame-grab")
 
-fun parseCommunityIndex(text: String, versionCode: Int): CommunityIndex {
+fun parseCommunityIndex(text: String, versionCode: Int, origin: CommunityOrigin = CommunityOrigin.AbsentMotion): CommunityIndex {
     val root = JSONObject(text)
     val format = root.optString("format", "")
     val version = root.optInt("version", -1)
@@ -388,6 +462,7 @@ fun parseCommunityIndex(text: String, versionCode: Int): CommunityIndex {
                 official = official,
                 tooNew = tooNew,
                 cover = (obj.opt("cover") as? String)?.takeIf { cover -> contents.any { it.id == cover } },
+                origin = origin,
             )
         )
     }
@@ -395,24 +470,83 @@ fun parseCommunityIndex(text: String, versionCode: Int): CommunityIndex {
     return CommunityIndex(items, unavailableEffects = unavailableEffects, revokedTools = revoked)
 }
 
+internal fun mergeCommunityIndices(vararg indices: CommunityIndex): CommunityIndex {
+    if (indices.isEmpty()) return CommunityIndex(emptyList())
+    val items = ArrayList<CommunityItem>()
+    val seen = HashSet<Pair<CommunityKind, String>>()
+    val unavailable = ArrayList<CommunityItem>()
+    val seenUnavailable = HashSet<Pair<CommunityKind, String>>()
+    val revoked = HashSet<String>()
+    for (idx in indices) {
+        for (item in idx.items) {
+            if (seen.add(item.kind to item.name)) items.add(item)
+        }
+        for (item in idx.unavailableEffects) {
+            if (seenUnavailable.add(item.kind to item.name)) unavailable.add(item)
+        }
+        revoked.addAll(idx.revokedTools)
+    }
+    val tooNew = indices.all { it.tooNew }
+    return CommunityIndex(items, tooNew = tooNew, unavailableEffects = unavailable, revokedTools = revoked)
+}
+
 internal class CommunityClient(
     private val cacheDir: File,
     private val http: (UpdateSource) -> TrustedHttp = { TrustedHttp(it) }
 ) {
     fun index(): CommunityIndex {
-        val source = CommunityFeed.source
-        val text = app.absentmotion.ui.home.HttpCache(File(cacheDir, "http")).get(http(source), source.asset("", "index.json"), INDEX_MAX_BYTES.toInt())
-            ?.toString(Charsets.UTF_8) ?: throw IOException("Community index unavailable")
-        return parseCommunityIndex(text, BuildConfig.VERSION_CODE)
+        val current = CommunityFeed.source
+        if (current !== CommunitySource) {
+            val text = app.absentmotion.ui.home.HttpCache(File(cacheDir, "http")).get(http(current), current.asset("", "index.json"), INDEX_MAX_BYTES.toInt())
+                ?.toString(Charsets.UTF_8) ?: throw IOException("Community index unavailable")
+            return parseCommunityIndex(text, BuildConfig.VERSION_CODE, CommunityOrigin.AbsentMotion)
+        }
+        val sources = listOf(
+            OpenMotionCommunitySource to CommunityOrigin.OpenMotion,
+            CommunitySource to CommunityOrigin.AbsentMotion,
+        )
+        val cache = app.absentmotion.ui.home.HttpCache(File(cacheDir, "http"))
+        val fetched = inParallel(sources.size, sources.size) { i ->
+            val (source, origin) = sources[i]
+            try {
+                val text = cache.get(http(source), source.asset("", "index.json"), INDEX_MAX_BYTES.toInt())
+                    ?.toString(Charsets.UTF_8) ?: return@inParallel null
+                parseCommunityIndex(text, BuildConfig.VERSION_CODE, origin)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+        }.filterNotNull()
+        if (fetched.isEmpty()) throw IOException("Community index unavailable")
+        return mergeCommunityIndices(*fetched.toTypedArray())
     }
 
     fun downloadCounts(): Map<String, Long> {
         val file = File(cacheDir, "community/download-counts.json")
         return countCaches.computeIfAbsent(file.absolutePath) { CommunityCountsCache(file) }.counts {
-            http(CommunityCountsSource).get(CommunityCountsSource.releases, mapOf("Accept" to "application/vnd.github+json")) { conn ->
-                if (conn.responseCode != 200 || conn.contentLengthLong > COUNTS_MAX_BYTES) throw IOException()
-                parseCommunityDownloadCounts(conn.inputStream.use { readBounded(it, COUNTS_MAX_BYTES).toString(Charsets.UTF_8) })
+            val sources = if (CommunityFeed.source === CommunitySource) {
+                listOf(CommunityCountsSource, OpenMotionCommunityCountsSource)
+            } else {
+                listOf(CommunityCountsSource)
             }
+            val merged = linkedMapOf<String, Long>()
+            var anyOk = false
+            for (src in sources) {
+                try {
+                    val map = http(src).get(src.releases, mapOf("Accept" to "application/vnd.github+json")) { conn ->
+                        if (conn.responseCode != 200 || conn.contentLengthLong > COUNTS_MAX_BYTES) throw IOException()
+                        parseCommunityDownloadCounts(conn.inputStream.use { readBounded(it, COUNTS_MAX_BYTES).toString(Charsets.UTF_8) })
+                    }
+                    merged.putAll(map)
+                    anyOk = true
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+            if (!anyOk) throw IOException()
+            merged
         }
     }
 
@@ -468,7 +602,7 @@ internal class CommunityClient(
                 }
                 cached.delete()
             }
-            val source = CommunityFeed.source
+            val source = communityRawSource(item)
             val bytes = http(source).get(source.asset("", rel)) { conn ->
                 if (conn.responseCode !in 200..299) return@get null
                 val length = conn.contentLengthLong
@@ -562,8 +696,8 @@ internal class CommunityClient(
         ) {
             throw CommunityDamagedException("Invalid community item metadata")
         }
-        val source = if (preview) CommunityFeed.source else communityDownloadSource(item)
-        val dir = File(cacheDir, if (source == CommunityReleaseSource) "community/release-files" else "community/files")
+        val source = if (preview) communityRawSource(item) else communityDownloadSource(item)
+        val dir = File(cacheDir, if (isCommunityReleaseSource(source)) "community/release-files" else "community/files")
         cacheWrite { if (!dir.isDirectory && !dir.mkdirs()) throw IOException() }
         val target = if (item.kind == CommunityKind.Effect || item.kind == CommunityKind.Brush || item.kind == CommunityKind.Tool || item.kind == CommunityKind.Theme) File(dir, "${item.kind.id}-${item.sha256}.${item.file.substringAfterLast('.')}")
             else File(dir, "${item.name}.${if (item.file.endsWith(".absproj")) "absproj" else "xml"}")
