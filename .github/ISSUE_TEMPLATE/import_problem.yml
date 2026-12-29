@@ -1,5 +1,5 @@
 name: Import problem
-description: An Alight Motion project (XML) opens in AbsentMotion but looks or moves differently
+description: An Alight Motion project (XML / .amproj) opens in Open Motion but looks or moves differently
 labels: ["import"]
 body:
   - type: markdown
@@ -10,8 +10,8 @@ body:
   - type: textarea
     id: xml
     attributes:
-      label: The project XML
-      description: In Alight Motion, export the project as XML and drag the file (or a zip of it) here.
+      label: The project XML or package
+      description: In Alight Motion, export the project as XML or .amproj and drag the file (or a zip of it) here.
     validations:
       required: true
   - type: textarea
@@ -22,26 +22,26 @@ body:
     validations:
       required: true
   - type: textarea
-    id: absent
+    id: actual
     attributes:
-      label: How it looks in AbsentMotion
-      description: A screenshot or short screen recording of the same moment in AbsentMotion, and what is different (an effect, a blending mode, a keyframe, text ...).
+      label: How it looks in Open Motion
+      description: A screenshot or short screen recording of the same moment in Open Motion, and what is different (an effect, a blending mode, a keyframe, text ...).
     validations:
       required: true
   - type: textarea
     id: report
     attributes:
       label: The import report
-      description: If AbsentMotion showed an import report listing effects it cannot run, copy that list here.
+      description: If Open Motion showed an import report listing effects it cannot run, copy that list here.
   - type: input
     id: version
     attributes:
-      label: AbsentMotion version
-      placeholder: "e.g. 4.4.0"
+      label: Open Motion version
+      placeholder: "e.g. 1.0.0"
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: Device and Android version
-      placeholder: "e.g. Pixel 8, Android 16"
+      label: Device and OS version
+      placeholder: "e.g. POCO F6 (Android 15) or Windows 11 24H2"

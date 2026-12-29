@@ -1,10 +1,30 @@
 # Changelog
 
-All notable changes to AbsentMotion are listed here, newest first. The format follows
+All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
-Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stands for the feature set as it stood on
-2026-10-12.
+## [1.0.0] - 2026-12-29
+
+First `1.0.0` native release of **Open Motion** for Android and Windows, based on
+[AbsentMotion](https://github.com/Comett1225/AbsentMotion) v6.1.0 and licensed under GPLv3.
+
+### Added
+- **Particular 3D:** Procedural 3D particle system effect with 11 built-in presets, 8 shapes, box/sphere emitters, turbulence, velocity stretch, and per-particle glow.
+- **Value & Speed Curve Editor:** Docked curve graph editor for X, Y, Z, and Rotation curves with interactive bezier handles and saved custom curves.
+- **Dual-Source Community:** Browse presets, projects, effects, tools, and themes from both the Open Motion and AbsentMotion communities with source filter chips and link-only web submission forms (`submit.openmotionapp.my.id`).
+- **Open Motion Link Resolver:** Pasted links, scanned images, and camera QR imports route directly through `resolver.openmotionapp.my.id` with no Firebase downloads.
+- **Official Android Release Signing:** Signed with the permanent Open Motion release key (`RSA 4096`).
+
+### Changed
+- **Obsidian Cyan Studio UI & Soft Charcoal Timeline:** Refreshed visual palette, clean white playhead without a top cap, and slimmer continuous stereo L/R audio level meter.
+- **Windows Installer:** Updated with the upright Open Motion logo, pulsing cyan installation halo, Obsidian Cyan theme, and fixed Start Menu shortcut & automatic launch (`OpenMotion.exe`).
+- **Licensing:** Distributed under GPLv3 while retaining upstream Apache License 2.0 attribution and notices.
+
+---
+
+## Upstream AbsentMotion History
+
+Versions below reflect the upstream AbsentMotion changelog prior to Open Motion `1.0.0`.
 
 ## [6.1.0]
 

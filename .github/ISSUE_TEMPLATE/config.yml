@@ -1,14 +1,17 @@
 blank_issues_enabled: false
 contact_links:
   - name: Bug report form (no GitHub account needed)
-    url: https://forms.gle/6bY8KBPMKc2iUypV6
-    about: Send a bug report through a simple form if you can't or don't want to use GitHub issues.
+    url: https://submit.openmotionapp.my.id/bug
+    about: Send a bug report through our web form if you can't or don't want to use GitHub issues.
   - name: Feature request form (no GitHub account needed)
-    url: https://forms.gle/5ZohVpB2eBPvzhu4A
-    about: Suggest a feature or a new tool. Check the roadmap first, it might already be planned.
+    url: https://submit.openmotionapp.my.id/feature
+    about: Suggest a feature, effect, or new tool without needing a GitHub account.
   - name: Security vulnerability
-    url: https://github.com/Comett1225/AbsentMotion/security/advisories/new
+    url: https://github.com/Hada45/Open-Motion/security/advisories/new
     about: Report privately, please don't open a public issue.
-  - name: Guide and docs
-    url: https://absentmotion.com/guide.html
-    about: Check the guide first if you're not sure how something works.
+  - name: Discord Community
+    url: https://discord.gg/6bDSSGKF2z
+    about: Join the Open Motion Discord server for help, feedback, and sharing edits.
+  - name: Website & Downloads
+    url: https://openmotionapp.my.id
+    about: Official Open Motion website and latest Android / Windows downloads.

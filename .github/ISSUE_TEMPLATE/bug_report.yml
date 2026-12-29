@@ -27,25 +27,26 @@ body:
   - type: input
     id: version
     attributes:
-      label: AbsentMotion version
-      placeholder: "e.g. 4.2.0"
+      label: Open Motion version
+      placeholder: "e.g. 1.0.0"
     validations:
       required: true
   - type: dropdown
-    id: build
+    id: platform
     attributes:
-      label: Build
+      label: Platform
       options:
-        - foss
-        - compatible
+        - Android (FOSS)
+        - Windows (x64)
+        - Web
         - Not sure
     validations:
       required: true
   - type: input
     id: device
     attributes:
-      label: Device and Android version
-      placeholder: "e.g. Pixel 8, Android 16"
+      label: Device and OS version
+      placeholder: "e.g. POCO F6 (Android 15) or Windows 11 24H2"
     validations:
       required: true
   - type: textarea
