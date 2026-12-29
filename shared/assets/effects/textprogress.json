@@ -95,6 +95,26 @@
    "step": 1
   },
   {
+   "id": "cursor",
+   "label": "Cursor",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "None",
+    "Bar |",
+    "Underscore _",
+    "Block █",
+    "Dot •",
+    "Plus +"
+   ]
+  },
+  {
+   "id": "blink",
+   "label": "Blink Cursor",
+   "type": "switch",
+   "default": false
+  },
+  {
    "id": "style",
    "label": "Style",
    "type": "choice",

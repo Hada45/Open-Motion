@@ -786,14 +786,174 @@ private fun ImportButtons(onDismiss: () -> Unit, onOpen: () -> Unit) {
 
 @Composable
 internal fun ImportReports(reports: List<ImportReport>) {
+    var activeFont by remember { mutableStateOf<String?>(null) }
+    var installedFonts by remember { mutableStateOf(emptySet<String>()) }
+    val missingFontsHeading = app.absentmotion.i18n.txt(R.string.library_report_fonts)
     for (report in reports) {
         report.community?.let { CommunityCard(it) }
         if (reports.size > 1 && report.community == null) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         for ((heading, lines) in report.sections) {
             Text(heading.text(), Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            for (line in lines) Text("\u2022 ${line.text()}", color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
+            if (heading == missingFontsHeading) {
+                for (line in lines) {
+                    val fontName = line.text()
+                    val done = fontName in installedFonts
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(enabled = !done) { activeFont = fontName }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("\u2022 $fontName", Modifier.weight(1f), color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
+                        Text(
+                            stringResource(if (done) R.string.missing_font_installed else R.string.missing_font_tap_action),
+                            color = if (done) Color(0xFF22C55E) else Am.Accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background((if (done) Color(0xFF22C55E) else Am.Accent).copy(alpha = 0.14f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp),
+                        )
+                    }
+                }
+            } else {
+                for (line in lines) Text("\u2022 ${line.text()}", color = Am.Navy, fontSize = 14.sp, lineHeight = 19.sp)
+            }
         }
     }
+    activeFont?.let { target ->
+        MissingFontActionDialog(
+            fontName = target,
+            onInstalled = { installedFonts = installedFonts + target },
+            onDismiss = { activeFont = null },
+        )
+    }
+}
+
+@Composable
+internal fun MissingFontActionDialog(fontName: String, onInstalled: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val library = remember(context) { app.absentmotion.fonts.FontLibrary(context) }
+    var query by remember(fontName) { mutableStateOf(app.absentmotion.fonts.daFontQueries(fontName).firstOrNull() ?: fontName.substringBeforeLast('.')) }
+    var loading by remember { mutableStateOf(true) }
+    var failed by remember { mutableStateOf(false) }
+    var installing by remember { mutableStateOf<String?>(null) }
+    var items by remember { mutableStateOf<List<app.absentmotion.fonts.DaFontItem>>(emptyList()) }
+    var statusError by remember { mutableStateOf<String?>(null) }
+
+    fun search(q: String) {
+        scope.launch {
+            loading = true
+            failed = false
+            statusError = null
+            runCatching { app.absentmotion.fonts.daFontSearch(q.trim().ifEmpty { null }, 1) }
+                .onSuccess { items = it.items }
+                .onFailure { failed = true; items = emptyList() }
+            loading = false
+        }
+    }
+
+    LaunchedEffect(fontName) { search(query) }
+
+    val picker = app.absentmotion.platform.rememberDocumentPicker { uri ->
+        if (uri == null) return@rememberDocumentPicker
+        scope.launch {
+            installing = "__file__"
+            statusError = null
+            val (imported, problem) = app.absentmotion.ui.editor.importFontFiles(library, listOf(uri))
+            installing = null
+            if (imported.isNotEmpty()) {
+                onInstalled()
+                onDismiss()
+            } else {
+                statusError = problem?.let { context.getString(it.body, it.detail) }
+                    ?: context.getString(R.string.font_load_failed_body)
+            }
+        }
+    }
+
+    app.absentmotion.ui.AppDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Am.Card,
+        titleContentColor = Am.Navy,
+        textContentColor = Am.Navy,
+        title = { Text(stringResource(R.string.missing_font_dialog_title, fontName), fontWeight = FontWeight.SemiBold, fontSize = 17.sp) },
+        text = {
+            Column(Modifier.fillMaxWidth().heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    androidx.compose.material3.OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        placeholder = { Text(stringResource(R.string.missing_font_search_hint), fontSize = 13.sp) },
+                        modifier = Modifier.weight(1f),
+                    )
+                    BigButton(stringResource(R.string.home_search), Modifier.heightIn(min = 44.dp), primary = false) { search(query) }
+                }
+                BigButton(stringResource(R.string.missing_font_import_file), Modifier.fillMaxWidth(), primary = false) { picker.launch() }
+                statusError?.let { Text(it, color = Color(0xFFEF4444), fontSize = 12.sp) }
+                Box(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                    when {
+                        loading -> Box(Modifier.fillMaxWidth().padding(vertical = 20.dp), Alignment.Center) {
+                            androidx.compose.material3.CircularProgressIndicator(Modifier.size(28.dp), color = Am.Accent)
+                        }
+                        failed || items.isEmpty() -> Text(
+                            stringResource(R.string.missing_font_no_results),
+                            Modifier.padding(vertical = 12.dp),
+                            color = Am.Navy.copy(alpha = 0.7f),
+                            fontSize = 13.sp,
+                        )
+                        else -> Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            for (item in items.take(12)) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(Am.SheetBg)
+                                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(item.name, color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                        val meta = listOf(item.author, item.licence).filter { it.isNotBlank() }.joinToString(" · ")
+                                        if (meta.isNotEmpty()) Text(meta, color = Am.Navy.copy(alpha = 0.65f), fontSize = 12.sp)
+                                    }
+                                    val busy = installing == item.slug
+                                    BigButton(
+                                        if (busy) "..." else stringResource(R.string.missing_font_install),
+                                        Modifier.heightIn(min = 36.dp),
+                                        primary = true,
+                                        enabled = installing == null,
+                                    ) {
+                                        scope.launch {
+                                            installing = item.slug
+                                            statusError = null
+                                            val fetched = app.absentmotion.ui.editor.fetchDaFont(library, java.io.File(context.cacheDir, "dafont"), item.slug)
+                                            installing = null
+                                            if (fetched.name != null) {
+                                                onInstalled()
+                                                onDismiss()
+                                            } else {
+                                                statusError = fetched.problem?.let { context.getString(it.body, it.detail) }
+                                                    ?: context.getString(R.string.font_load_failed_body)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { BigButton(stringResource(R.string.action_close), Modifier, primary = false, onClick = onDismiss) },
+    )
 }
 
 @Composable

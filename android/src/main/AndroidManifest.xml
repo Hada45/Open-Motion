@@ -67,10 +67,15 @@
                 <data android:scheme="https" />
                 <data android:host="alightcreative.com" />
                 <data android:host="www.alightcreative.com" />
-                <data android:pathPrefix="/am/share/u/" />
+                <data android:pathPrefix="/am/share/" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.PROCESS_TEXT" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>

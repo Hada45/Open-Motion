@@ -3898,4 +3898,12 @@
     <string name="curve_mode_value">மதிப்பு</string>
     <string name="curve_mode_speed">வேகம்</string>
     <string name="curve_open_easing">மென்மையாக்கம்</string>
+    <string name="settings_open_links_default">திட்ட இணைப்புகளை இயல்புநிலையாகத் திற</string>
+    <string name="missing_font_dialog_title">எழுத்துருவைப் பெறு: %1$s</string>
+    <string name="missing_font_search_hint">DaFont இல் தேடு…</string>
+    <string name="missing_font_import_file">எழுத்துரு கோப்பை இறக்குமதி செய் (.ttf / .otf)</string>
+    <string name="missing_font_install">நிறுவு</string>
+    <string name="missing_font_installed">நிறுவப்பட்டது</string>
+    <string name="missing_font_no_results">பொருந்தும் எழுத்துருக்கள் இல்லை. தேடலை மாற்றவும் அல்லது கோப்பை இறக்குமதி செய்யவும்.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

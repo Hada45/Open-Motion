@@ -3850,4 +3850,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">프로젝트 링크를 기본으로 열기</string>
+    <string name="missing_font_dialog_title">글꼴 받기: %1$s</string>
+    <string name="missing_font_search_hint">DaFont에서 검색…</string>
+    <string name="missing_font_import_file">글꼴 파일 가져오기 (.ttf / .otf)</string>
+    <string name="missing_font_install">설치</string>
+    <string name="missing_font_installed">설치됨</string>
+    <string name="missing_font_no_results">일치하는 글꼴을 찾을 수 없습니다. 검색어를 수정하거나 파일을 가져오세요.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

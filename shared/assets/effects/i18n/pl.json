@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Szerokość"
+    },
+    "innerRadius": {
+     "label": "Promień wewnętrzny"
+    },
+    "outerRadius": {
+     "label": "Promień zewnętrzny"
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "radialFeather": {
+     "label": "Wtapianie promieniowe"
+    },
+    "bendStrength": {
+     "label": "Wygięcie"
+    },
+    "bendFrequency": {
+     "label": "Częstotliwość wygięcia"
+    },
+    "bendPhase": {
+     "label": "Faza wygięcia"
+    },
+    "blendMode": {
+     "label": "Tryb mieszania",
+     "options": [
+      "Normalny",
+      "Pomnóż",
+      "Ekran",
+      "Nakładka",
+      "Dodaj",
+      "Maska"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Słowo",
       "Wiersz"
      ]
+    },
+    "cursor": {
+     "label": "Kursor",
+     "options": [
+      "Brak",
+      "Pasek |",
+      "Podkreślenie _",
+      "Blok █",
+      "Kropka •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Migający kursor"
     }
    },
    "presets": {

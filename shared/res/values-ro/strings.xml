@@ -3946,4 +3946,12 @@
     <string name="curve_mode_value">VALOARE</string>
     <string name="curve_mode_speed">VITEZĂ</string>
     <string name="curve_open_easing">Atenuare</string>
+    <string name="settings_open_links_default">Deschide implicit linkurile de proiect</string>
+    <string name="missing_font_dialog_title">Obține fontul: %1$s</string>
+    <string name="missing_font_search_hint">Caută pe DaFont…</string>
+    <string name="missing_font_import_file">Importă fișier font (.ttf / .otf)</string>
+    <string name="missing_font_install">Instalează</string>
+    <string name="missing_font_installed">Instalat</string>
+    <string name="missing_font_no_results">Nu s-au găsit fonturi potrivite. Modifică căutarea sau importă un fișier.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

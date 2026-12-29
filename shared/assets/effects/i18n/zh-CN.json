@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "宽度"
+    },
+    "innerRadius": {
+     "label": "内半径"
+    },
+    "outerRadius": {
+     "label": "外半径"
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "radialFeather": {
+     "label": "径向羽化"
+    },
+    "bendStrength": {
+     "label": "弯曲"
+    },
+    "bendFrequency": {
+     "label": "弯曲频率"
+    },
+    "bendPhase": {
+     "label": "弯曲相位"
+    },
+    "blendMode": {
+     "label": "混合模式",
+     "options": [
+      "正常",
+      "正片叠底",
+      "滤色",
+      "叠加",
+      "添加",
+      "遮罩"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "单词",
       "行"
      ]
+    },
+    "cursor": {
+     "label": "光标",
+     "options": [
+      "无",
+      "竖线 |",
+      "下划线 _",
+      "方块 █",
+      "圆点 •",
+      "加号 +"
+     ]
+    },
+    "blink": {
+     "label": "光标闪烁"
     }
    },
    "presets": {

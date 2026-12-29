@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Ancho"
+    },
+    "innerRadius": {
+     "label": "Radio interior"
+    },
+    "outerRadius": {
+     "label": "Radio exterior"
+    },
+    "feather": {
+     "label": "Difuminado"
+    },
+    "radialFeather": {
+     "label": "Difuminado radial"
+    },
+    "bendStrength": {
+     "label": "Curvatura"
+    },
+    "bendFrequency": {
+     "label": "Frecuencia de curvatura"
+    },
+    "bendPhase": {
+     "label": "Fase de curvatura"
+    },
+    "blendMode": {
+     "label": "Modo de fusión",
+     "options": [
+      "Normal",
+      "Multiplicar",
+      "Trama",
+      "Superponer",
+      "Añadir",
+      "Máscara"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Palabra",
       "Línea"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Ninguno",
+      "Barra |",
+      "Guion bajo _",
+      "Bloque █",
+      "Punto •",
+      "Más +"
+     ]
+    },
+    "blink": {
+     "label": "Cursor parpadeante"
     }
    },
    "presets": {

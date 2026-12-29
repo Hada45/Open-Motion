@@ -531,6 +531,7 @@ fun Preview(state: EditorState, modifier: Modifier = Modifier, reserveEnd: Dp = 
         CropAutoView(state, quad.takeUnless { state.playing }, size, with(LocalDensity.current) { reserveEnd.toPx() }, touching)
         state.layerPoints?.let { points -> (model.world ?: FlatPlane.takeIf { points.scene })?.takeUnless { state.playing }?.let { LayerPointsOverlay(points, it, scale, Offset(dx, dy)) } }
         if (state.drawing == null && !editingText) ColliderOverlay(state, scale, Offset(dx, dy))
+        if (!state.playing && state.drawing == null && !editingText && state.spaceView == null && state.selected != null) MotionPathOverlay(state, scale, Offset(dx, dy))
         if (state.settings.safeZones) SafeZoneOverlay(scene.width, scene.height, scale, Offset(dx, dy))
         if (state.gizmoShown) Canvas(Modifier.fillMaxSize()) { drawGizmo(state, scale, Offset(dx, dy)) }
         if (state.spaceView != null && state.snapGuides.isNotEmpty()) Canvas(Modifier.fillMaxSize()) { drawSpaceGuides(state, scale, Offset(dx, dy), if (refPx > 0f) refPx else size.width / 1080f) }

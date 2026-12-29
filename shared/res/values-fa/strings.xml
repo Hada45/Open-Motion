@@ -3898,4 +3898,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">باز کردن پیوند پروژه‌ها به‌طور پیش‌فرض</string>
+    <string name="missing_font_dialog_title">دریافت فونت: %1$s</string>
+    <string name="missing_font_search_hint">جستجو در DaFont…</string>
+    <string name="missing_font_import_file">ایمپورت فایل فونت (.ttf / .otf)</string>
+    <string name="missing_font_install">نصب</string>
+    <string name="missing_font_installed">نصب شد</string>
+    <string name="missing_font_no_results">فونت منطبقی پیدا نشد. عبارت جستجو را تغییر دهید یا فایل را ایمپورت کنید.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

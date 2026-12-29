@@ -3850,4 +3850,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">เปิดลิงก์โปรเจกต์เป็นค่าเริ่มต้น</string>
+    <string name="missing_font_dialog_title">ดาวน์โหลดฟอนต์: %1$s</string>
+    <string name="missing_font_search_hint">ค้นหาใน DaFont…</string>
+    <string name="missing_font_import_file">นำเข้าไฟล์ฟอนต์ (.ttf / .otf)</string>
+    <string name="missing_font_install">ติดตั้ง</string>
+    <string name="missing_font_installed">ติดตั้งแล้ว</string>
+    <string name="missing_font_no_results">ไม่พบฟอนต์ที่ตรงกัน ลองแก้คำค้นหาหรือนำเข้าไฟล์แทน</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

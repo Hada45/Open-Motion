@@ -720,6 +720,9 @@ internal fun DeskConfirm(title: String, name: String?, body: String?, confirm: S
 
 @Composable
 private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit, onOpen: () -> Unit) {
+    var activeFont by remember { mutableStateOf<String?>(null) }
+    var installedFonts by remember { mutableStateOf(emptySet<String>()) }
+    val missingFontsHeading = app.absentmotion.i18n.txt(R.string.library_report_fonts)
     DeskModal(onDismiss, onEnter = onOpen) {
         DeskDialogHeader(stringResource(R.string.import_complete), onDismiss)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
@@ -728,7 +731,31 @@ private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit,
                 if (reports.size > 1 && report.community == null) Text(report.title, Modifier.padding(top = 8.dp), color = Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 for ((heading, lines) in report.sections) {
                     Text(heading.text(), Modifier.padding(top = 10.dp), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                    for (line in lines) Text("• ${line.text()}", color = Am.HomeInk, fontSize = 13.sp, lineHeight = 18.sp)
+                    if (heading == missingFontsHeading) {
+                        for (line in lines) {
+                            val fontName = line.text()
+                            val done = fontName in installedFonts
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(enabled = !done) { activeFont = fontName }
+                                    .padding(vertical = 3.dp, horizontal = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text("• $fontName", Modifier.weight(1f), color = Am.HomeInk, fontSize = 13.sp, lineHeight = 18.sp)
+                                Text(
+                                    stringResource(if (done) R.string.missing_font_installed else R.string.missing_font_tap_action),
+                                    color = if (done) Color(0xFF22C55E) else Am.Accent,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    } else {
+                        for (line in lines) Text("• ${line.text()}", color = Am.HomeInk, fontSize = 13.sp, lineHeight = 18.sp)
+                    }
                 }
             }
         }
@@ -737,6 +764,13 @@ private fun DeskImportReport(reports: List<ImportReport>, onDismiss: () -> Unit,
             DeskButton(stringResource(R.string.ok), onDismiss, minWidth = 92.dp)
             DeskButton(stringResource(R.string.open), onOpen, primary = true, minWidth = 92.dp)
         }
+    }
+    activeFont?.let { target ->
+        MissingFontActionDialog(
+            fontName = target,
+            onInstalled = { installedFonts = installedFonts + target },
+            onDismiss = { activeFont = null },
+        )
     }
 }
 

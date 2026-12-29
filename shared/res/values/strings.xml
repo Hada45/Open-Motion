@@ -3934,4 +3934,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">Open project links by default</string>
+    <string name="missing_font_dialog_title">Get font: %1$s</string>
+    <string name="missing_font_search_hint">Search DaFont…</string>
+    <string name="missing_font_import_file">Import font file (.ttf / .otf)</string>
+    <string name="missing_font_install">Install</string>
+    <string name="missing_font_installed">Installed</string>
+    <string name="missing_font_no_results">No matching fonts found. Try editing the search or importing a file.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

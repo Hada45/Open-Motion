@@ -3898,4 +3898,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">Buksan ang mga link ng proyekto bilang default</string>
+    <string name="missing_font_dialog_title">Kunin ang font: %1$s</string>
+    <string name="missing_font_search_hint">Maghanap sa DaFont…</string>
+    <string name="missing_font_import_file">Mag-import ng font file (.ttf / .otf)</string>
+    <string name="missing_font_install">I-install</string>
+    <string name="missing_font_installed">Naka-install</string>
+    <string name="missing_font_no_results">Walang nahanap na tugmang font. Subukang baguhin ang paghahanap o mag-import ng file.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

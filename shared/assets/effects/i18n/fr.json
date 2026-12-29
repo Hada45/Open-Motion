@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Largeur"
+    },
+    "innerRadius": {
+     "label": "Rayon interne"
+    },
+    "outerRadius": {
+     "label": "Rayon externe"
+    },
+    "feather": {
+     "label": "Contour progressif"
+    },
+    "radialFeather": {
+     "label": "Contour radial"
+    },
+    "bendStrength": {
+     "label": "Courbure"
+    },
+    "bendFrequency": {
+     "label": "Fréquence de courbure"
+    },
+    "bendPhase": {
+     "label": "Phase de courbure"
+    },
+    "blendMode": {
+     "label": "Mode de fusion",
+     "options": [
+      "Normal",
+      "Produit",
+      "Superposition",
+      "Incrustation",
+      "Addition",
+      "Masque"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Mot",
       "Ligne"
      ]
+    },
+    "cursor": {
+     "label": "Curseur",
+     "options": [
+      "Aucun",
+      "Barre |",
+      "Tiret bas _",
+      "Bloc █",
+      "Point •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Curseur clignotant"
     }
    },
    "presets": {

@@ -539,7 +539,17 @@ internal fun ProjectsSettings(settings: AppSettings, onDemoMode: (Boolean) -> Un
 @Composable
 internal fun ProjectFileRows(settings: AppSettings) {
     if (!DESK) {
+        val context = LocalContext.current
         SwitchRow(stringResource(R.string.settings_open_xml), settings.xmlUpload, enabled = true) { settings.xmlUpload = it }
+        Divider(16.dp)
+        LinkRow(stringResource(R.string.settings_open_links_default)) {
+            val pkg = android.net.Uri.fromParts("package", context.packageName, null)
+            runCatching {
+                context.startActivity(android.content.Intent("android.settings.APP_OPEN_BY_DEFAULT_SETTINGS", pkg))
+            }.onFailure {
+                runCatching { context.startActivity(android.content.Intent("android.settings.APPLICATION_DETAILS_SETTINGS", pkg)) }
+            }
+        }
         Divider(16.dp)
     }
     SwitchRow(stringResource(R.string.settings_keep_media_copies), settings.keepMediaCopies, enabled = true) { settings.keepMediaCopies = it }

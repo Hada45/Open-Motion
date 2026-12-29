@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Genişlik"
+    },
+    "innerRadius": {
+     "label": "İç Yarıçap"
+    },
+    "outerRadius": {
+     "label": "Dış Yarıçap"
+    },
+    "feather": {
+     "label": "Yumuşatma"
+    },
+    "radialFeather": {
+     "label": "Radyal Yumuşatma"
+    },
+    "bendStrength": {
+     "label": "Eğim"
+    },
+    "bendFrequency": {
+     "label": "Eğim Frekansı"
+    },
+    "bendPhase": {
+     "label": "Eğim Fazı"
+    },
+    "blendMode": {
+     "label": "Karışım Modu",
+     "options": [
+      "Normal",
+      "Çarpma",
+      "Ekran",
+      "Kaplama",
+      "Ekle",
+      "Maske"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Sözcük",
       "Satır"
      ]
+    },
+    "cursor": {
+     "label": "İmleç",
+     "options": [
+      "Yok",
+      "Çubuk |",
+      "Alt çizgi _",
+      "Blok █",
+      "Nokta •",
+      "Artı +"
+     ]
+    },
+    "blink": {
+     "label": "Yanıp Sönen İmleç"
     }
    },
    "presets": {

@@ -386,7 +386,7 @@ void Scattered(const Layer& l, const LayerEffect& e, float t, std::vector<Spot>*
         Spot s;
         const double a = kTau * (Unit(base, i * 3) + evolution * (Unit(base, i * 3 + 1) * 2 - 1));
         const double r = radius * std::sqrt(Unit(base, i * 3 + 2));
-        s.at = {(float)(std::cos(a) * r), (float)(std::sin(a) * r)};
+        s.outer = SkMatrix::Translate((float)(std::cos(a) * r), (float)(std::sin(a) * r));
         s.u = n > 1 ? (float)i / (n - 1) : 0;
         spots->push_back(s);
     }

@@ -75,6 +75,8 @@ inline std::wstring SizeText(uint64_t bytes) {
     return Iso(Say(gb ? Id::Gb : Id::Mb, {{L"n", n}}));
 }
 
+void SetupLog(const std::wstring& line);
+
 class Shared {
 public:
     void Show(const Screen& s) {

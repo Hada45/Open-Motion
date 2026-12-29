@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Độ rộng"
+    },
+    "innerRadius": {
+     "label": "Bán kính trong"
+    },
+    "outerRadius": {
+     "label": "Bán kính ngoài"
+    },
+    "feather": {
+     "label": "Làm mềm"
+    },
+    "radialFeather": {
+     "label": "Làm mềm tỏa tròn"
+    },
+    "bendStrength": {
+     "label": "Độ cong"
+    },
+    "bendFrequency": {
+     "label": "Tần số cong"
+    },
+    "bendPhase": {
+     "label": "Pha cong"
+    },
+    "blendMode": {
+     "label": "Chế độ hòa trộn",
+     "options": [
+      "Bình thường",
+      "Nhân",
+      "Màn hình",
+      "Phủ",
+      "Cộng",
+      "Mặt nạ"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Từ",
       "Dòng"
      ]
+    },
+    "cursor": {
+     "label": "Con trỏ",
+     "options": [
+      "Không có",
+      "Thanh |",
+      "Gạch dưới _",
+      "Khối █",
+      "Chấm •",
+      "Cộng +"
+     ]
+    },
+    "blink": {
+     "label": "Con trỏ nhấp nháy"
     }
    },
    "presets": {

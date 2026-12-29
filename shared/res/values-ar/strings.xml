@@ -4090,4 +4090,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">فتح روابط المشاريع افتراضيًا</string>
+    <string name="missing_font_dialog_title">الحصول على الخط: %1$s</string>
+    <string name="missing_font_search_hint">ابحث في DaFont…</string>
+    <string name="missing_font_import_file">استيراد ملف خط (.ttf / .otf)</string>
+    <string name="missing_font_install">تثبيت</string>
+    <string name="missing_font_installed">تم التثبيت</string>
+    <string name="missing_font_no_results">لم يتم العثور على خطوط مطابقة. جرّب تعديل البحث أو استيراد ملف.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

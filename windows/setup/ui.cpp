@@ -58,8 +58,8 @@ class Window {
 public:
     explicit Window(Shared& s) : s_(s) {}
     ~Window() {
+        Drop(logoBrush_);
         Drop(logoBmp_);
-        Drop(logoLayer_);
         Drop(taskbar_);
         Drop(glow_);
         Drop(fill_);
@@ -358,8 +358,8 @@ private:
             LoadLogoBitmap();
             return true;
         }
+        Drop(logoBrush_);
         Drop(logoBmp_);
-        Drop(logoLayer_);
         Drop(glow_);
         Drop(fill_);
         Drop(sheenBrush_);
@@ -369,35 +369,77 @@ private:
     }
 
     void LoadLogoBitmap() {
+        Drop(logoBrush_);
         Drop(logoBmp_);
-        Drop(logoLayer_);
         if (!target_ || !instance_) return;
-        target_->CreateLayer(&logoLayer_);
-        HRSRC res = FindResourceW(instance_, MAKEINTRESOURCEW(2), RT_RCDATA);
-        if (!res) return;
-        DWORD size = SizeofResource(instance_, res);
-        HGLOBAL glob = LoadResource(instance_, res);
-        void* data = glob ? LockResource(glob) : nullptr;
-        if (!data || size == 0) return;
 
         IWICImagingFactory* wic = nullptr;
-        IWICStream* stream = nullptr;
-        IWICBitmapDecoder* decoder = nullptr;
-        IWICBitmapFrameDecode* frame = nullptr;
-        IWICFormatConverter* conv = nullptr;
-        if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))) &&
-            SUCCEEDED(wic->CreateStream(&stream)) &&
-            SUCCEEDED(stream->InitializeFromMemory(reinterpret_cast<BYTE*>(data), size)) &&
-            SUCCEEDED(wic->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder)) &&
-            SUCCEEDED(decoder->GetFrame(0, &frame)) &&
-            SUCCEEDED(wic->CreateFormatConverter(&conv)) &&
-            SUCCEEDED(conv->Initialize(frame, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) {
-            target_->CreateBitmapFromWicBitmap(conv, nullptr, &logoBmp_);
+        HRESULT hr = CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic));
+        if (FAILED(hr) || !wic) {
+            SetupLog(L"setup logo: CoCreateInstance(WIC) failed hr=" + std::to_wstring((long)hr));
+            return;
         }
-        Drop(conv);
-        Drop(frame);
-        Drop(decoder);
-        Drop(stream);
+
+        auto makeFromSource = [&](IWICBitmapSource* source) -> bool {
+            IWICFormatConverter* conv = nullptr;
+            HRESULT chr = wic->CreateFormatConverter(&conv);
+            if (SUCCEEDED(chr)) chr = conv->Initialize(source, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom);
+            if (SUCCEEDED(chr)) chr = target_->CreateBitmapFromWicBitmap(conv, nullptr, &logoBmp_);
+            if (SUCCEEDED(chr) && logoBmp_) {
+                chr = target_->CreateBitmapBrush(
+                    logoBmp_,
+                    D2D1::BitmapBrushProperties(D2D1_EXTEND_MODE_CLAMP, D2D1_EXTEND_MODE_CLAMP, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR),
+                    &logoBrush_);
+            }
+            if (FAILED(chr)) SetupLog(L"setup logo: bitmap/brush creation failed hr=" + std::to_wstring((long)chr));
+            Drop(conv);
+            return logoBmp_ != nullptr && logoBrush_ != nullptr;
+        };
+
+        // Primary: decode embedded PNG (RT_RCDATA ID 2)
+        HRSRC res = FindResourceW(instance_, MAKEINTRESOURCEW(2), RT_RCDATA);
+        if (!res) {
+            SetupLog(L"setup logo: FindResourceW(2, RT_RCDATA) failed err=" + std::to_wstring(GetLastError()));
+        } else {
+            DWORD size = SizeofResource(instance_, res);
+            HGLOBAL glob = LoadResource(instance_, res);
+            void* data = glob ? LockResource(glob) : nullptr;
+            if (data && size > 0) {
+                IWICStream* stream = nullptr;
+                IWICBitmapDecoder* decoder = nullptr;
+                IWICBitmapFrameDecode* frame = nullptr;
+                HRESULT phr = wic->CreateStream(&stream);
+                if (SUCCEEDED(phr)) phr = stream->InitializeFromMemory(reinterpret_cast<BYTE*>(data), size);
+                if (SUCCEEDED(phr)) phr = wic->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder);
+                if (SUCCEEDED(phr)) phr = decoder->GetFrame(0, &frame);
+                if (SUCCEEDED(phr) && frame) makeFromSource(frame);
+                else SetupLog(L"setup logo: WIC PNG decode failed hr=" + std::to_wstring((long)phr));
+                Drop(frame);
+                Drop(decoder);
+                Drop(stream);
+            } else {
+                SetupLog(L"setup logo: RT_RCDATA ID 2 empty size=" + std::to_wstring(size));
+            }
+        }
+
+        // Fallback: load embedded application icon (ICON ID 1)
+        if (!logoBmp_ || !logoBrush_) {
+            Drop(logoBrush_);
+            Drop(logoBmp_);
+            HICON icon = (HICON)LoadImageW(instance_, MAKEINTRESOURCEW(1), IMAGE_ICON, 256, 256, LR_DEFAULTCOLOR);
+            if (!icon) icon = LoadIconW(instance_, MAKEINTRESOURCEW(1));
+            if (icon) {
+                IWICBitmap* iconBmp = nullptr;
+                HRESULT ihr = wic->CreateBitmapFromHICON(icon, &iconBmp);
+                if (SUCCEEDED(ihr) && iconBmp) makeFromSource(iconBmp);
+                else SetupLog(L"setup logo: CreateBitmapFromHICON failed hr=" + std::to_wstring((long)ihr));
+                Drop(iconBmp);
+                DestroyIcon(icon);
+            } else {
+                SetupLog(L"setup logo: HICON fallback failed err=" + std::to_wstring(GetLastError()));
+            }
+        }
+
         Drop(wic);
     }
 
@@ -465,15 +507,11 @@ private:
         D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(D2D1::RectF(x, y, x + size, y + size), 14.f, 14.f);
         brush_->SetColor(Color(0x0B0D14));
         target_->FillRoundedRectangle(rr, brush_);
-        if (logoBmp_) {
-            ID2D1RoundedRectangleGeometry* clip = nullptr;
-            if (logoLayer_ && SUCCEEDED(factory_->CreateRoundedRectangleGeometry(rr, &clip))) {
-                target_->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), clip), logoLayer_);
-                target_->DrawBitmap(logoBmp_, D2D1::RectF(x, y, x + size, y + size), 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
-                target_->PopLayer();
-                clip->Release();
-            } else {
-                target_->DrawBitmap(logoBmp_, D2D1::RectF(x, y, x + size, y + size), 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+        if (logoBmp_ && logoBrush_) {
+            D2D1_SIZE_F bs = logoBmp_->GetSize();
+            if (bs.width > 0.f && bs.height > 0.f) {
+                logoBrush_->SetTransform(D2D1::Matrix3x2F::Scale(size / bs.width, size / bs.height) * D2D1::Matrix3x2F::Translation(x, y));
+                target_->FillRoundedRectangle(rr, logoBrush_);
             }
         }
         D2D1_ROUNDED_RECT border = D2D1::RoundedRect(D2D1::RectF(x + 0.75f, y + 0.75f, x + size - 0.75f, y + size - 0.75f), 13.5f, 13.5f);
@@ -594,8 +632,8 @@ private:
         if (!screen_.primary.empty()) Button(primary_, screen_.primary, true, 2, screen_.primaryOff);
         if (!screen_.secondary.empty()) Button(secondary_, screen_.secondary, false, 3);
         if (target_->EndDraw() == D2DERR_RECREATE_TARGET) {
+            Drop(logoBrush_);
             Drop(logoBmp_);
-            Drop(logoLayer_);
             Drop(glow_);
             Drop(fill_);
             Drop(sheenBrush_);
@@ -617,7 +655,7 @@ private:
     ID2D1LinearGradientBrush* fill_ = nullptr;
     ID2D1LinearGradientBrush* sheenBrush_ = nullptr;
     ID2D1Bitmap* logoBmp_ = nullptr;
-    ID2D1Layer* logoLayer_ = nullptr;
+    ID2D1BitmapBrush* logoBrush_ = nullptr;
     ID2D1StrokeStyle* round_ = nullptr;
     IDWriteTextFormat* titleFont_ = nullptr;
     IDWriteTextFormat* versionFont_ = nullptr;

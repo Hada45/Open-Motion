@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Breite"
+    },
+    "innerRadius": {
+     "label": "Innenradius"
+    },
+    "outerRadius": {
+     "label": "Außenradius"
+    },
+    "feather": {
+     "label": "Weiche Kante"
+    },
+    "radialFeather": {
+     "label": "Radiale Weichheit"
+    },
+    "bendStrength": {
+     "label": "Biegung"
+    },
+    "bendFrequency": {
+     "label": "Biegefrequenz"
+    },
+    "bendPhase": {
+     "label": "Biegephase"
+    },
+    "blendMode": {
+     "label": "Mischmodus",
+     "options": [
+      "Normal",
+      "Multiplizieren",
+      "Negativ multiplizieren",
+      "Ineinanderkopieren",
+      "Addieren",
+      "Maske"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Wort",
       "Zeile"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Keiner",
+      "Strich |",
+      "Unterstrich _",
+      "Block █",
+      "Punkt •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Cursor blinkt"
     }
    },
    "presets": {

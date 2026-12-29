@@ -3,6 +3,19 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.2.0] - 2026-12-29
+
+### Added
+- **Interactive Motion Path Overlay:** Editor preview draws a thin motion trajectory curve and draggable position keyframe dots for the selected layer (editor preview only, never exported).
+- **Open Project Links from Text Selection:** Added `Intent.ACTION_PROCESS_TEXT` (`text/plain`) and broadened `pathPrefix` to `/am/share/`, plus a Settings shortcut to Android's "Open by default" links page.
+- **Quick DaFont Search & Font Import on Missing Fonts:** Missing custom fonts in the import report dialog are now clickable to search and install from DaFont or pick a font file from the device.
+- **Unit Tests:** Added `MotionPathTest` covering curve sampling, easing preservation, and keyframe dragging.
+
+### Changed
+- **Scatter Repeat Canvas-Space Radius:** Moved scatter offsets into canvas space (`c.outer`) so `radius` no longer shrinks by layer scale.
+- **Radial Rays & Text Progress Parameters:** Added `innerRadius`, `outerRadius`, `feather`, `radialFeather`, `bendStrength`, `bendFrequency`, `bendPhase`, and `blendMode` to Radial Rays (clean-room SkSL), plus `cursor` and `blink` to Text Progress (`text.cpp`), mapped in `foreign.json` and translated across all 30+ locales.
+- **Windows Setup Logo Fix:** Replaced `ID2D1Layer` clipping in `windows/setup/ui.cpp` with `ID2D1BitmapBrush`, added `HRESULT` logging, and added an `HICON` fallback from the embedded icon resource.
+
 ## [1.1.0] - 2026-12-29
 
 ### Added

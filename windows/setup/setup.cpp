@@ -2101,6 +2101,7 @@ int Run(HINSTANCE instance) {
 }
 
 }
+void SetupLog(const std::wstring& line) { Log(line); }
 }
 
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {

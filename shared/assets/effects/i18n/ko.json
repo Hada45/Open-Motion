@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "너비"
+    },
+    "innerRadius": {
+     "label": "안쪽 반지름"
+    },
+    "outerRadius": {
+     "label": "바깥쪽 반지름"
+    },
+    "feather": {
+     "label": "페더"
+    },
+    "radialFeather": {
+     "label": "방사형 페더"
+    },
+    "bendStrength": {
+     "label": "휘어짐"
+    },
+    "bendFrequency": {
+     "label": "휘어짐 빈도"
+    },
+    "bendPhase": {
+     "label": "휘어짐 위상"
+    },
+    "blendMode": {
+     "label": "혼합 모드",
+     "options": [
+      "보통",
+      "곱하기",
+      "스크린",
+      "오버레이",
+      "추가",
+      "마스크"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "단어",
       "줄"
      ]
+    },
+    "cursor": {
+     "label": "커서",
+     "options": [
+      "없음",
+      "막대 |",
+      "밑줄 _",
+      "블록 █",
+      "점 •",
+      "더하기 +"
+     ]
+    },
+    "blink": {
+     "label": "커서 깜박임"
     }
    },
    "presets": {

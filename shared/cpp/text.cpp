@@ -704,17 +704,36 @@ std::string Shown(const Layer& l, float t, int fps, std::string text, bool* tabu
             const double clock = Choice(e, "source", t, 0, 1) == 1 ? now / 1000.0 : local;
             text = textanim::FormatTimecode(clock * e.value("speed", t, 1) + e.value("offset", t, 0), fps, Choice(e, "format", t, 0, 6));
             *tabular = true;
-        } else if (e.id == "absent.textprogress" && e.value("style", t, 0) >= 0.5f) {
-            const textanim::Segments parts = textanim::Split(text);
-            const int n = parts.characters;
-            const int from = std::clamp((int)std::lround(e.value("start", t, 0) * n), 0, n);
-            const int to = std::clamp((int)std::lround(e.value("progress", t, 1) * n), from, n);
-            std::string kept;
-            for (size_t b = 0; b < text.size(); b++) {
-                const int c = parts.character[b];
-                if ((c >= from && c < to) || (c < from && text[b] == '\n')) kept += text[b];
+        } else if (e.id == "absent.textprogress") {
+            static const char* const kCursors[] = {"", "|", "_", "\xE2\x96\x88", "\xE2\x80\xA2", "+"};
+            const int cur = Choice(e, "cursor", t, 0, 5);
+            const bool blinkOn = e.value("blink", t, 0) < 0.5f || std::fmod(std::max(0.0, local), 1.0) < 0.5;
+            const bool showCur = cur > 0 && blinkOn;
+            if (e.value("style", t, 0) >= 0.5f) {
+                const textanim::Segments parts = textanim::Split(text);
+                const int n = parts.characters;
+                const int from = std::clamp((int)std::lround(e.value("start", t, 0) * n), 0, n);
+                const int to = std::clamp((int)std::lround(e.value("progress", t, 1) * n), from, n);
+                std::string kept;
+                for (size_t b = 0; b < text.size(); b++) {
+                    const int c = parts.character[b];
+                    if ((c >= from && c < to) || (c < from && text[b] == '\n')) kept += text[b];
+                }
+                if (showCur && (to < n || to > from)) kept += kCursors[cur];
+                text = kept;
+            } else if (showCur) {
+                const textanim::Segments parts = textanim::Split(text);
+                const int n = parts.characters;
+                const int to = std::clamp((int)std::lround(std::clamp(e.value("progress", t, 1), 0.0f, 1.0f) * n), 0, n);
+                size_t pos = text.size();
+                for (size_t b = 0; b < text.size(); b++) {
+                    if (parts.character[b] >= to) {
+                        pos = b;
+                        break;
+                    }
+                }
+                text.insert(pos, kCursors[cur]);
             }
-            text = kept;
         } else if (e.id == "absent.textrandomizer") {
             const Property* custom = e.prop("characters");
             const int64_t tick = (int64_t)std::floor(local * std::max(0.0f, e.value("speed", t, 12)) + 1e-6);

@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Largura"
+    },
+    "innerRadius": {
+     "label": "Raio interno"
+    },
+    "outerRadius": {
+     "label": "Raio externo"
+    },
+    "feather": {
+     "label": "Suavização"
+    },
+    "radialFeather": {
+     "label": "Suavização radial"
+    },
+    "bendStrength": {
+     "label": "Curvatura"
+    },
+    "bendFrequency": {
+     "label": "Frequência da curva"
+    },
+    "bendPhase": {
+     "label": "Fase da curva"
+    },
+    "blendMode": {
+     "label": "Modo de mesclagem",
+     "options": [
+      "Normal",
+      "Multiplicar",
+      "Tela",
+      "Sobrepor",
+      "Adicionar",
+      "Máscara"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Palavra",
       "Linha"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Nenhum",
+      "Barra |",
+      "Sublinhado _",
+      "Bloco █",
+      "Ponto •",
+      "Mais +"
+     ]
+    },
+    "blink": {
+     "label": "Cursor piscando"
     }
    },
    "presets": {

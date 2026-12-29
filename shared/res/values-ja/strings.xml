@@ -3850,4 +3850,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">プロジェクトリンクを既定で開く</string>
+    <string name="missing_font_dialog_title">フォントを取得: %1$s</string>
+    <string name="missing_font_search_hint">DaFont で検索…</string>
+    <string name="missing_font_import_file">フォントファイルを読み込む (.ttf / .otf)</string>
+    <string name="missing_font_install">インストール</string>
+    <string name="missing_font_installed">インストール済み</string>
+    <string name="missing_font_no_results">一致するフォントが見つかりません。検索語を変えるかファイルを読み込んでください。</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

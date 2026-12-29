@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Lățime"
+    },
+    "innerRadius": {
+     "label": "Rază interioară"
+    },
+    "outerRadius": {
+     "label": "Rază exterioară"
+    },
+    "feather": {
+     "label": "Estompare"
+    },
+    "radialFeather": {
+     "label": "Estompare radială"
+    },
+    "bendStrength": {
+     "label": "Curbură"
+    },
+    "bendFrequency": {
+     "label": "Frecvență curbură"
+    },
+    "bendPhase": {
+     "label": "Fază curbură"
+    },
+    "blendMode": {
+     "label": "Mod de amestec",
+     "options": [
+      "Normal",
+      "Înmulțire",
+      "Ecran",
+      "Suprapunere",
+      "Adăugare",
+      "Mască"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Cuvânt",
       "Linie"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Fără",
+      "Bară |",
+      "Subliniere _",
+      "Bloc █",
+      "Punct •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Cursor clipitor"
     }
    },
    "presets": {

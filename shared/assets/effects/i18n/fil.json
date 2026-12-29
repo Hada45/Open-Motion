@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Lapad"
+    },
+    "innerRadius": {
+     "label": "Panloob na Radius"
+    },
+    "outerRadius": {
+     "label": "Panlabas na Radius"
+    },
+    "feather": {
+     "label": "Feather"
+    },
+    "radialFeather": {
+     "label": "Radial Feather"
+    },
+    "bendStrength": {
+     "label": "Baluktot"
+    },
+    "bendFrequency": {
+     "label": "Dalas ng Baluktot"
+    },
+    "bendPhase": {
+     "label": "Yugto ng Baluktot"
+    },
+    "blendMode": {
+     "label": "Blend Mode",
+     "options": [
+      "Normal",
+      "Multiply",
+      "Screen",
+      "Overlay",
+      "Idagdag",
+      "Mask"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Salita",
       "Linya"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Wala",
+      "Bar |",
+      "Underscore _",
+      "Block █",
+      "Dot •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Kumikislap na Cursor"
     }
    },
    "presets": {

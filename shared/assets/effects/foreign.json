@@ -1980,10 +1980,18 @@
     "max": 1
    },
    "cursor": {
-    "neutral": 0
+    "to": "cursor",
+    "values": {
+     "0": 0,
+     "1": 1,
+     "2": 2,
+     "3": 3,
+     "4": 4,
+     "5": 5
+    }
    },
    "blink": {
-    "neutral": "false"
+    "to": "blink"
    }
   },
   "set": {
@@ -4115,28 +4123,50 @@
     "max": 1
    },
    "blendMode": {
-    "neutral": 0
+    "to": "blendMode",
+    "values": {
+     "0": 0,
+     "1": 1,
+     "2": 2,
+     "3": 3,
+     "4": 4,
+     "5": 5
+    }
    },
    "innerRadius": {
-    "neutral": 0
+    "to": "innerRadius",
+    "min": 0,
+    "max": 2
    },
    "outerRadius": {
-    "neutral": 1
+    "to": "outerRadius",
+    "min": 0,
+    "max": 3
    },
    "feather": {
-    "neutral": 1
+    "to": "feather",
+    "min": 1,
+    "max": 500
    },
    "radialFeather": {
-    "neutral": 1
+    "to": "radialFeather",
+    "min": 1,
+    "max": 500
    },
    "bendStrength": {
-    "neutral": 0
+    "to": "bendStrength",
+    "min": 0,
+    "max": 10
    },
    "bendFrequency": {
-    "neutral": 50
+    "to": "bendFrequency",
+    "min": 0,
+    "max": 500
    },
    "bendPhase": {
-    "neutral": 0
+    "to": "bendPhase",
+    "min": -100,
+    "max": 100
    }
   },
   "set": {

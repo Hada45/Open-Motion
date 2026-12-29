@@ -3898,4 +3898,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">प्रोजेक्ट लिंक डिफ़ॉल्ट रूप से खोलें</string>
+    <string name="missing_font_dialog_title">फ़ॉन्ट प्राप्त करें: %1$s</string>
+    <string name="missing_font_search_hint">DaFont पर खोजें…</string>
+    <string name="missing_font_import_file">फ़ॉन्ट फ़ाइल इम्पोर्ट करें (.ttf / .otf)</string>
+    <string name="missing_font_install">इंस्टॉल करें</string>
+    <string name="missing_font_installed">इंस्टॉल है</string>
+    <string name="missing_font_no_results">कोई मेल खाने वाला फ़ॉन्ट नहीं मिला। खोज बदलें या फ़ाइल इम्पोर्ट करें।</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

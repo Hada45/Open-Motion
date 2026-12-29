@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "幅"
+    },
+    "innerRadius": {
+     "label": "内側半径"
+    },
+    "outerRadius": {
+     "label": "外側半径"
+    },
+    "feather": {
+     "label": "ぼかし"
+    },
+    "radialFeather": {
+     "label": "放射ぼかし"
+    },
+    "bendStrength": {
+     "label": "湾曲"
+    },
+    "bendFrequency": {
+     "label": "湾曲周波数"
+    },
+    "bendPhase": {
+     "label": "湾曲位相"
+    },
+    "blendMode": {
+     "label": "描画モード",
+     "options": [
+      "通常",
+      "乗算",
+      "スクリーン",
+      "オーバーレイ",
+      "加算",
+      "マスク"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "単語",
       "行"
      ]
+    },
+    "cursor": {
+     "label": "カーソル",
+     "options": [
+      "なし",
+      "バー |",
+      "アンダースコア _",
+      "ブロック █",
+      "ドット •",
+      "プラス +"
+     ]
+    },
+    "blink": {
+     "label": "カーソル点滅"
     }
    },
    "presets": {

@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Breedte"
+    },
+    "innerRadius": {
+     "label": "Binnenstraal"
+    },
+    "outerRadius": {
+     "label": "Buitenstraal"
+    },
+    "feather": {
+     "label": "Zachtheid"
+    },
+    "radialFeather": {
+     "label": "Radiale zachtheid"
+    },
+    "bendStrength": {
+     "label": "Buiging"
+    },
+    "bendFrequency": {
+     "label": "Buigfrequentie"
+    },
+    "bendPhase": {
+     "label": "Buigfase"
+    },
+    "blendMode": {
+     "label": "Overvloeimodus",
+     "options": [
+      "Normaal",
+      "Vermenigvuldigen",
+      "Bleken",
+      "Bedekken",
+      "Optellen",
+      "Masker"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Woord",
       "Regel"
      ]
+    },
+    "cursor": {
+     "label": "Cursor",
+     "options": [
+      "Geen",
+      "Streep |",
+      "Onderstreping _",
+      "Blok █",
+      "Punt •",
+      "Plus +"
+     ]
+    },
+    "blink": {
+     "label": "Knipperende cursor"
     }
    },
    "presets": {

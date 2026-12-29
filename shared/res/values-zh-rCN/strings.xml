@@ -3850,4 +3850,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">默认打开项目链接</string>
+    <string name="missing_font_dialog_title">获取字体：%1$s</string>
+    <string name="missing_font_search_hint">在 DaFont 搜索…</string>
+    <string name="missing_font_import_file">导入字体文件 (.ttf / .otf)</string>
+    <string name="missing_font_install">安装</string>
+    <string name="missing_font_installed">已安装</string>
+    <string name="missing_font_no_results">未找到匹配字体，请修改搜索词或直接导入文件。</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

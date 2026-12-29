@@ -3946,4 +3946,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">Apri i link di progetto per impostazione predefinita</string>
+    <string name="missing_font_dialog_title">Ottieni font: %1$s</string>
+    <string name="missing_font_search_hint">Cerca su DaFont…</string>
+    <string name="missing_font_import_file">Importa file font (.ttf / .otf)</string>
+    <string name="missing_font_install">Installa</string>
+    <string name="missing_font_installed">Installato</string>
+    <string name="missing_font_no_results">Nessun font corrispondente trovato. Modifica la ricerca o importa un file.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

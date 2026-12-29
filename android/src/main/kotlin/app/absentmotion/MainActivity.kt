@@ -535,6 +535,7 @@ class MainActivity : ComponentActivity() {
         val text = when (intent.action) {
             Intent.ACTION_VIEW -> intent.dataString
             Intent.ACTION_SEND -> runCatching { intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() }.getOrNull()
+            Intent.ACTION_PROCESS_TEXT -> runCatching { intent.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString() }.getOrNull()
             else -> null
         } ?: return
         val link = app.absentmotion.library.externalAlightLink(text) ?: return

@@ -3898,4 +3898,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">ডিফল্টরূপে প্রজেক্ট লিংক খুলুন</string>
+    <string name="missing_font_dialog_title">ফন্ট নিন: %1$s</string>
+    <string name="missing_font_search_hint">DaFont-এ খুঁজুন…</string>
+    <string name="missing_font_import_file">ফন্ট ফাইল ইমপোর্ট করুন (.ttf / .otf)</string>
+    <string name="missing_font_install">ইনস্টল</string>
+    <string name="missing_font_installed">ইনস্টল হয়েছে</string>
+    <string name="missing_font_no_results">কোনো মিল থাকা ফন্ট পাওয়া যায়নি। অনুসন্ধান বদলান বা ফাইল ইমপোর্ট করুন।</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>

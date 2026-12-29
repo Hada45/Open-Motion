@@ -8226,6 +8226,38 @@
     },
     "width": {
      "label": "Lebar"
+    },
+    "innerRadius": {
+     "label": "Jejari Dalam"
+    },
+    "outerRadius": {
+     "label": "Jejari Luar"
+    },
+    "feather": {
+     "label": "Feather"
+    },
+    "radialFeather": {
+     "label": "Feather Jejarian"
+    },
+    "bendStrength": {
+     "label": "Lengkungan"
+    },
+    "bendFrequency": {
+     "label": "Kekerapan Lengkungan"
+    },
+    "bendPhase": {
+     "label": "Fasa Lengkungan"
+    },
+    "blendMode": {
+     "label": "Mod Campuran",
+     "options": [
+      "Normal",
+      "Darab",
+      "Skrin",
+      "Overlay",
+      "Tambah",
+      "Topeng"
+     ]
     }
    }
   },
@@ -10976,6 +11008,20 @@
       "Perkataan",
       "Baris"
      ]
+    },
+    "cursor": {
+     "label": "Kursor",
+     "options": [
+      "Tiada",
+      "Bar |",
+      "Garis bawah _",
+      "Blok █",
+      "Titik •",
+      "Tambah +"
+     ]
+    },
+    "blink": {
+     "label": "Kursor Berkelip"
     }
    },
    "presets": {

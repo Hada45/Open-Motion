@@ -50,6 +50,71 @@
    "step": 0.5
   },
   {
+   "id": "innerRadius",
+   "label": "Inner Radius",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 2,
+   "step": 0.001,
+   "percent": true
+  },
+  {
+   "id": "outerRadius",
+   "label": "Outer Radius",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 3,
+   "step": 0.001,
+   "percent": true
+  },
+  {
+   "id": "feather",
+   "label": "Feather",
+   "type": "float",
+   "default": 1,
+   "min": 1,
+   "max": 500,
+   "step": 1
+  },
+  {
+   "id": "radialFeather",
+   "label": "Radial Feather",
+   "type": "float",
+   "default": 1,
+   "min": 1,
+   "max": 500,
+   "step": 1
+  },
+  {
+   "id": "bendStrength",
+   "label": "Bend",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 10,
+   "step": 0.001
+  },
+  {
+   "id": "bendFrequency",
+   "label": "Bend Frequency",
+   "type": "float",
+   "default": 50,
+   "min": 0,
+   "max": 500,
+   "step": 0.1
+  },
+  {
+   "id": "bendPhase",
+   "label": "Bend Phase",
+   "type": "float",
+   "default": 0,
+   "min": -100,
+   "max": 100,
+   "step": 0.01
+  },
+  {
    "id": "color",
    "label": "Color",
    "type": "color",
@@ -69,6 +134,21 @@
    "section": "colorblend"
   },
   {
+   "id": "blendMode",
+   "label": "Blend Mode",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Normal",
+    "Multiply",
+    "Screen",
+    "Overlay",
+    "Add",
+    "Mask"
+   ],
+   "section": "colorblend"
+  },
+  {
    "id": "alight",
    "label": "Layout",
    "type": "choice",
@@ -84,5 +164,5 @@
    }
   }
  ],
- "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float count;\nuniform float width;\nuniform float angle;\nlayout(color) uniform half4 color;\nuniform float alpha;\nuniform float alight;\nhalf4 main(float2 coord) {\n    half4 src = image.eval(coord);\n    if (src.a <= 0.0) return src;\n    float2 d = coord - center * size;\n    float n = max(floor(count + 0.5), 1.0);\n    float direction = dot(d, d) > 0.0 ? atan(d.y, d.x) : 0.0;\n    float t = (direction - (alight > 0.5 ? 1.5707963 : 0.0) - radians(angle)) / 6.2831853 * n;\n    float e = abs(fract(t) - 0.5);\n    float px = max(length(d), 1.0) * 6.2831853 / n;\n    float s = width > 0.0 ? clamp((width * 0.5 - e) * px + 0.5, 0.0, 1.0) : 0.0;\n    float3 base = float3(src.rgb) / float(src.a);\n    float3 rgb = mix(base, float3(color.rgb), s * float(color.a) * clamp(alpha, 0.0, 1.0));\n    return half4(half3(rgb) * src.a, src.a);\n}\n"
+ "sksl": "uniform shader image;\nuniform float2 size;\nuniform float time;\nuniform float2 center;\nuniform float count;\nuniform float width;\nuniform float angle;\nuniform float innerRadius;\nuniform float outerRadius;\nuniform float feather;\nuniform float radialFeather;\nuniform float bendStrength;\nuniform float bendFrequency;\nuniform float bendPhase;\nlayout(color) uniform half4 color;\nuniform float alpha;\nuniform float blendMode;\nuniform float alight;\nhalf4 main(float2 coord) {\n    half4 src = image.eval(coord);\n    if (src.a <= 0.0) return src;\n    float2 d = coord - center * size;\n    float dist = length(d);\n    float refR = max(0.5 * min(size.x, size.y), 1.0);\n    float rn = dist / refR;\n    float n = max(floor(count + 0.5), 1.0);\n    float direction = dot(d, d) > 0.0 ? atan(d.y, d.x) : 0.0;\n    if (bendStrength > 0.0) {\n        direction += bendStrength * 0.1 * sin(rn * bendFrequency * 0.25 + bendPhase * 6.2831853);\n    }\n    float t = (direction - (alight > 0.5 ? 1.5707963 : 0.0) - radians(angle)) / 6.2831853 * n;\n    float e = abs(fract(t) - 0.5);\n    float px = max(dist, 1.0) * 6.2831853 / n;\n    float edgeSoft = max(feather, 1.0);\n    float s = width > 0.0 ? smoothstep(-0.5 * edgeSoft, 0.5 * edgeSoft, (width * 0.5 - e) * px) : 0.0;\n    float rSoft = max(radialFeather, 1.0);\n    float inPx = innerRadius * refR;\n    float outPx = outerRadius * refR;\n    float inMask = innerRadius > 0.0001 ? smoothstep(inPx - 0.5 * rSoft, inPx + 0.5 * rSoft, dist) : 1.0;\n    float outMask = (outerRadius < 0.9999 || radialFeather > 1.01) ? (1.0 - smoothstep(outPx - 0.5 * rSoft, outPx + 0.5 * rSoft, dist)) : 1.0;\n    float m = s * inMask * outMask * float(color.a) * clamp(alpha, 0.0, 1.0);\n    int mode = int(floor(blendMode + 0.5));\n    if (mode == 5) {\n        half ma = half(m);\n        return half4(src.rgb * ma, src.a * ma);\n    }\n    float3 base = float3(src.rgb) / float(src.a);\n    float3 c = float3(color.rgb);\n    float3 rgb;\n    if (mode == 1) rgb = mix(base, base * c, m);\n    else if (mode == 2) rgb = mix(base, 1.0 - (1.0 - base) * (1.0 - c), m);\n    else if (mode == 3) {\n        float3 ov = mix(2.0 * base * c, 1.0 - 2.0 * (1.0 - base) * (1.0 - c), step(0.5, base));\n        rgb = mix(base, ov, m);\n    } else if (mode == 4) rgb = clamp(base + c * m, 0.0, 1.0);\n    else rgb = mix(base, c, m);\n    return half4(half3(rgb) * src.a, src.a);\n}\n"
 }

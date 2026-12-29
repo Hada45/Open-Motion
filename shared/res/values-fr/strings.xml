@@ -3946,4 +3946,12 @@
     <string name="curve_mode_value">VALUE</string>
     <string name="curve_mode_speed">SPEED</string>
     <string name="curve_open_easing">Easing</string>
+    <string name="settings_open_links_default">Ouvrir les liens de projet par défaut</string>
+    <string name="missing_font_dialog_title">Obtenir la police : %1$s</string>
+    <string name="missing_font_search_hint">Rechercher sur DaFont…</string>
+    <string name="missing_font_import_file">Importer un fichier de police (.ttf / .otf)</string>
+    <string name="missing_font_install">Installer</string>
+    <string name="missing_font_installed">Installée</string>
+    <string name="missing_font_no_results">Aucune police correspondante trouvée. Modifiez la recherche ou importez un fichier.</string>
+    <string name="missing_font_tap_action">DaFont / .ttf</string>
 </resources>
