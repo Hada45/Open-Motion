@@ -90,7 +90,7 @@ class McpTools(private val p: McpProjects) {
 
     val all: List<Tool> by lazy {
         listOf(
-            Tool("list_projects", "List the projects in AbsentMotion.", schema(emptyList()), true, false) { _, _ -> list() },
+            Tool("list_projects", "List the projects in Open Motion.", schema(emptyList()), true, false) { _, _ -> list() },
             Tool("get_project", "Show a project's settings and its layers, bottom layer first.", schema(listOf("project"), "project" to project()), true, false) { a, _ -> summary(a.getString("project")) },
             Tool("create_project", "Make a new empty project.", schema(listOf("title"),
                 "title" to str("The project name.", max = 120), "width" to int("Width in pixels.", 16, 8192), "height" to int("Height in pixels.", 16, 8192),
@@ -131,7 +131,7 @@ class McpTools(private val p: McpProjects) {
                 "max_side" to int("The longest side in pixels. Default 960.", 16, 1280)), true, false) { a, _ -> render(a) },
             Tool("undo", "Undo the last change this server made to a project. Up to 50 steps are kept while the server runs.", schema(listOf("project"), "project" to project()), false, true) { a, _ -> undo(a) },
             Tool("add_marker", "Add a marker to the timeline.", schema(listOf("project", "time"), "project" to project(), "time" to ms("The time in milliseconds."), "beat" to flag("Make it a beat marker.")), false, false) { a, _ -> marker(a) },
-            Tool("export_video", "Export the project as a video into the AbsentMotion export folder and return the path.", schema(listOf("project"), "project" to project(),
+            Tool("export_video", "Export the project as a video into the Open Motion export folder and return the path.", schema(listOf("project"), "project" to project(),
                 "name" to str("The file name without the ending.", max = 80), "resolution" to int("Short side in pixels, one of ${VideoResolutions.joinToString { "${it.shortSide}" }}.", 100, 4320),
                 "fps" to int("Frames per second, one of ${VideoFrameRates.joinToString()}.", 1, 120), "format" to str("The file type.", listOf("mp4", "mov", "webm"))), false, false, slow = true) { a, c -> export(a, c) },
         )
@@ -223,7 +223,7 @@ class McpTools(private val p: McpProjects) {
         if (file.length() > (if (kind == "image") 256L shl 20 else 8L shl 30)) throw ToolError("That file is too big.")
         val uri = Uri.fromFile(file)
         val found = runBlocking { when (kind) { "image" -> imageDeclaration(p.context, uri); "video" -> videoDeclaration(p.context, uri); else -> audioDeclaration(p.context, uri) } }
-            ?.takeIf { kind != "audio" || it.duration > 0 } ?: throw ToolError("AbsentMotion cannot read that file.")
+            ?.takeIf { kind != "audio" || it.duration > 0 } ?: throw ToolError("Open Motion cannot read that file.")
         val kept = runBlocking { keepCopy(p.context, settings, p.store, id, found, null, always = true) }
         if (!p.store.inMediaFolder(kept.uri)) throw ToolError("The file could not be copied into the project.")
         return kept
@@ -266,7 +266,7 @@ class McpTools(private val p: McpProjects) {
                 }
                 "null" -> Layer(XmlNode("nullobj", linkedMapOf("id" to "${Layer.newId()}", "label" to label(i, "Null"), "startTime" to "$start", "endTime" to "$end"))).withTransform("location", centre.first, centre.second, 0f)
                 else -> {
-                    val made = when (kind) { "image" -> before.imageLayer(media!!, frame, 1); "video" -> before.videoLayer(media!!, frame); else -> before.audioLayer(media!!, frame) } ?: throw ToolError("AbsentMotion cannot use that file.")
+                    val made = when (kind) { "image" -> before.imageLayer(media!!, frame, 1); "video" -> before.videoLayer(media!!, frame); else -> before.audioLayer(media!!, frame) } ?: throw ToolError("Open Motion cannot use that file.")
                     var m = if (kind == "image") timed(made) else made
                     if (kind != "audio") a.pairAt("position")?.let { m = m.withTransform("location", it.first, it.second, 0f) }
                     if (kind != "audio" && size != null) m = m.withProp("size", "vec2", size.first / 2f, size.second / 2f)

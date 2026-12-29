@@ -58,7 +58,7 @@ class McpProjects(val context: Context, val store: ProjectStore = ProjectStore(c
     fun scene(id: String): Scene = store.load(check(id)) ?: throw ToolError("The project could not be read. It may be damaged.")
 
     fun assertClosed(id: String) {
-        if (McpLocks.openElsewhere(id)) throw ToolError("This project is open in AbsentMotion. Close it first.")
+        if (McpLocks.openElsewhere(id)) throw ToolError("This project is open in Open Motion. Close it first.")
     }
 
     @Synchronized

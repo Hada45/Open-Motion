@@ -242,7 +242,7 @@ class EngineThread(private val background: Int, private val context: Context? = 
             val now = System.nanoTime()
             if (lostAt != 0L && now - lostAt < 60_000_000_000L && app.absentmotion.pc.engine.DesktopNative.gpuState() == 1) {
                 GpuGuard.useProcessor(true)
-                runCatching { app.absentmotion.desk.DeskNotify.show("AbsentMotion", AppText.get(R.string.gpu_lost_software)) }
+                runCatching { app.absentmotion.desk.DeskNotify.show("Open Motion", AppText.get(R.string.gpu_lost_software)) }
             }
             lostAt = now
             closeVideos()

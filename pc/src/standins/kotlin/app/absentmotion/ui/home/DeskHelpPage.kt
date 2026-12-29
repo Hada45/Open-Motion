@@ -280,7 +280,8 @@ internal fun DeskHelpReader(start: String, onTitle: ((String) -> Unit)?, onClose
             if (history.size > 1) DeskIconButton(app.absentmotion.ui.export.ExportIcons.Back, stringResource(R.string.home_back), { history.removeAt(history.lastIndex) }, tooltip = null)
             Text(if (windowed) title else helpName, Modifier.padding(start = if (history.size > 1) 4.dp else 0.dp).weight(1f), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             if (history.size > 1) DeskButton(stringResource(R.string.desk_help_contents), { history.clear(); history += "index.html" })
-            DeskButton(stringResource(R.string.desk_help_browser), { fileFor(page)?.let { f -> runCatching { java.awt.Desktop.getDesktop().browse(f.toURI()) } } }, Modifier.padding(start = 8.dp))
+            // Hidden until the online Open Motion browser guide is ready.
+            // DeskButton(stringResource(R.string.desk_help_browser), { fileFor(page)?.let { f -> runCatching { java.awt.Desktop.getDesktop().browse(f.toURI()) } } }, Modifier.padding(start = 8.dp))
             if (windowed) DeskIconButton(app.absentmotion.ui.home.HomeIcons.Close, stringResource(R.string.action_close), onClose, Modifier.padding(start = 8.dp), tooltip = "Esc")
         }
         val shown = blocks

@@ -53,7 +53,7 @@ fun HelpScreen(page: String = "index.html", onClose: () -> Unit) {
     val clean = page.substringBefore('#').takeIf { !it.startsWith("/") && !it.contains("..") } ?: "index.html"
     var title by remember { mutableStateOf("") }
     DialogWindow(
-        onCloseRequest = onClose, state = state, title = title.ifEmpty { "AbsentMotion" },
+        onCloseRequest = onClose, state = state, title = title.ifEmpty { "Open Motion" },
         onPreviewKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && run { onClose(); true } },
     ) {
         remember(window) { window.minimumSize = java.awt.Dimension(420, 320) }

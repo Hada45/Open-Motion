@@ -226,7 +226,7 @@ internal const val LOG_KEEP_MS = 10 * 60_000L
 
 internal fun sweepUpdates(dir: File, installed: String, keepLog: Boolean, now: Long = System.currentTimeMillis()) {
     val have = Version.parse(installed) ?: return
-    val named = Regex("^AbsentMotion-(\\d+\\.\\d+\\.\\d+)")
+    val named = Regex("^(?:OpenMotion|AbsentMotion)-(\\d+\\.\\d+\\.\\d+)")
     dir.listFiles().orEmpty().filter { it.isFile }.forEach { file ->
         val version = named.find(file.name)?.groupValues?.get(1)?.let { Version.parse(it) }
         val oldLog = !keepLog && file.name == INSTALL_LOG && now - file.lastModified() > LOG_KEEP_MS

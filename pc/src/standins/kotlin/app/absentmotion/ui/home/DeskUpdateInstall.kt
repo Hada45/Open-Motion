@@ -119,7 +119,7 @@ Leftovers | Stop-Process -Force
 ${'$'}run = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('"' + ${'$'}msi + '"'), ('INSTALLDIR="' + ${'$'}folder.TrimEnd('\') + '"'), '/passive', '/norestart', '/L*v', ('"' + ${'$'}log + '"')) -Wait -PassThru
 Set-Content -LiteralPath ${'$'}result -Value ('exit ' + ${'$'}run.ExitCode)
 if (-not (Test-Path -LiteralPath ${'$'}launcher)) {
-    ${'$'}entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { ${'$'}_.DisplayName -eq 'AbsentMotion' -and ${'$'}_.InstallLocation } | Select-Object -First 1
+    ${'$'}entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { (${'$'}_.DisplayName -eq 'Open Motion' -or ${'$'}_.DisplayName -eq 'AbsentMotion') -and ${'$'}_.InstallLocation } | Select-Object -First 1
     if (${'$'}entry) { ${'$'}launcher = Join-Path ${'$'}entry.InstallLocation (Split-Path -Leaf ${'$'}launcher) }
 }
 if (Test-Path -LiteralPath ${'$'}launcher) { Start-Process -FilePath ${'$'}launcher } else { Set-Content -LiteralPath ${'$'}result -Value 'fail the app was installed but could not be found to open' }

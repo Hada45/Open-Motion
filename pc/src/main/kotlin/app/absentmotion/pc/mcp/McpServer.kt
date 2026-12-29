@@ -112,7 +112,7 @@ class McpServer(private val tools: List<Tool>, private val enabled: () -> Boolea
         return JSONObject().put("protocolVersion", if (asked in VERSIONS) asked else VERSIONS.last())
             .put("capabilities", JSONObject().put("tools", JSONObject().put("listChanged", false)))
             .put("serverInfo", JSONObject().put("name", "absentmotion").put("version", version))
-            .put("instructions", "Edit AbsentMotion projects. Times are in milliseconds, positions in project pixels. Projects open in the AbsentMotion window cannot be edited.")
+            .put("instructions", "Edit Open Motion projects. Times are in milliseconds, positions in project pixels. Projects open in the Open Motion window cannot be edited.")
     }
 
     private fun call(id: Any, params: JSONObject) {
@@ -152,7 +152,7 @@ class McpServer(private val tools: List<Tool>, private val enabled: () -> Boolea
     companion object {
         const val LINE_LIMIT = 4 shl 20
         val VERSIONS = listOf("2024-11-05", "2025-03-26", "2025-06-18")
-        const val OFF = "AI app access is switched off. In AbsentMotion open Settings, then Playback, and turn on \"Let AI apps edit projects (MCP)\"."
+        const val OFF = "AI app access is switched off. In Open Motion open Settings, then Playback, and turn on \"Let AI apps edit projects (MCP)\"."
 
         fun check(schema: JSONObject, value: Any?, at: String) {
             val label = at.ifEmpty { "arguments" }
