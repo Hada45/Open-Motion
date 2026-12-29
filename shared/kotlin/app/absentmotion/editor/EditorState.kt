@@ -591,6 +591,8 @@ class EditorState(
 
     var valueCurveOpen by mutableStateOf(false)
 
+    var expressionRef by mutableStateOf<app.absentmotion.model.PropRef?>(null)
+
     var loopOpen by mutableStateOf(false)
 
     var beatMarkersOpen by mutableStateOf(false)

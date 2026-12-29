@@ -157,6 +157,7 @@ internal fun EditorUpkeep(state: EditorState) {
     LaunchedEffect(state.panel, state.selectedId) {
         state.easingOpen = false
         state.valueCurveOpen = false
+        state.expressionRef = null
         state.keypad = null
         if (state.panel == EditorPanel.Tools && state.drawing !is app.absentmotion.editor.PointMode) state.keyTarget = null
     }
@@ -249,6 +250,13 @@ private fun EditorMain(state: EditorState, onExit: () -> Unit) {
         if (state.midiMarkersOpen) MidiMarkersDialog(state) { state.midiMarkersOpen = false }
         state.soundTrackPick?.let { SoundTracksDialog(it) }
         if (state.beatLinkOpen) state.selectedLayer?.takeIf { it.soundUri != null }?.let { BeatLinkSheet(state, it) { state.beatLinkOpen = false } }
+        state.expressionRef?.let { exprRef ->
+            state.selected?.let { exprLayer ->
+                app.absentmotion.ui.editor.panels.ExpressionEditorSheet(state, exprLayer, exprRef) {
+                    state.expressionRef = null
+                }
+            }
+        }
         LiveEditorLink(state)
     }
 }

@@ -56,8 +56,10 @@ struct Anim {
     int64_t linkOwner = 0;
     int loopMode = 0;
     float loopPause = 0;
+    std::string expr;
 
-    bool empty() const { return value.empty() && keys.empty() && links.empty(); }
+    bool empty() const { return value.empty() && keys.empty() && links.empty() && expr.empty(); }
+    float baseGet(int i, float t, float fallback) const;
     float get(int i, float t, float fallback) const;
     bool steady(float from, float to) const;
 };

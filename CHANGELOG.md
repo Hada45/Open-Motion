@@ -3,6 +3,13 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.7.0] - 2026-12-29
+
+### Added
+- **Multi-Keyframe Speed Graph & Value Graph:** Upgraded `ValueCurvePanel` with dynamic channel discovery (split `LocationX/Y/Z`, `TiltX/Y`, `Scale X/Y`, `Opacity`, and effect properties), multi-keyframe selection and clamped group shifting, one-tap easing presets (`Linear`, `Easy Ease`, `Ease In`, `Ease Out`, `Snappy`, `Overshoot`) across selected segments, direct keyframe deletion, `1× / 2× / 4×` playhead-centered zoom window, and peak speed readouts.
+- **Lightweight Expressions Engine (C++ & Kotlin Parity):** Added a deterministic, safe expression evaluator (`shared/cpp/expr.h` & `Expressions.kt`) supporting `wiggle`, `loopOut` (`cycle` / `pingpong` / `offset` / `continue`), `bounce`, `delay`, `valueAtTime`, `time`, `t`, `duration`, `value`, `index`, `pi`, and core math functions (`sin`, `cos`, `tan`, `abs`, `min`, `max`, `clamp`, `smoothstep`, `linear`, `pow`, `sqrt`, `floor`, `ceil`, `round`, `mod`) stored via `expr` XML attribute on any property.
+- **Expression Editor Sheet (`fx`) with One-Tap Presets:** Added `ExpressionEditorSheet` with 10 tap-to-fill preset chips, monospace input, live syntax validation and preview value readout, accessible from the Graph Editor toolbar, Easing menu, and Transform More menu.
+
 ## [1.6.0] - 2026-12-29
 
 ### Added

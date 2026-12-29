@@ -1,5 +1,6 @@
 #include "scene.h"
 #include "bones.h"
+#include "expr.h"
 
 #include <algorithm>
 #include <cmath>
@@ -161,7 +162,37 @@ const Anim* LinkAnim(const Layer& l, const ValueLink& link) {
 }
 }
 
+thread_local int gExprDepth = 0;
+
 float Anim::get(int i, float t, float fallback) const {
+    const float base = baseGet(i, t, fallback);
+    if (expr.empty() || gExprDepth >= 8 || !std::isfinite(t)) return base;
+    ExprContext ctx;
+    ctx.t = t;
+    ctx.durationSec = (linkEnd > linkStart) ? std::max(0.001f, static_cast<float>(linkEnd - linkStart) / 1000.0f) : 1.0f;
+    ctx.baseValue = base;
+    ctx.component = i;
+    ctx.seed = linkOwner;
+    ctx.keyCount = static_cast<int>(keys.size());
+    if (!keys.empty()) {
+        ctx.firstKeyT = keys.front().t;
+        ctx.lastKeyT = keys.back().t;
+        if (keys.size() >= 2) {
+            for (const Keyframe& k : keys) {
+                if (k.t <= t) ctx.prevKeyT = k.t;
+                else break;
+            }
+        }
+    }
+    ctx.sampleAt = [&](float nt) { return baseGet(i, nt, fallback); };
+    gExprDepth++;
+    float out = base;
+    const bool ok = EvalExpression(expr, ctx, &out);
+    gExprDepth--;
+    return ok && std::isfinite(out) ? out : base;
+}
+
+float Anim::baseGet(int i, float t, float fallback) const {
     float linked;
     if (!links.empty() && PlacementLink(*this) && LinkedValue(*this, i, t, &linked)) return linked;
     auto at = [&](const std::vector<float>& v) { return i < (int)v.size() ? v[i] : fallback; };
@@ -226,7 +257,7 @@ bool PropertyNumbers(const Layer& layer, int effect, const std::string& name, do
 }
 
 bool Anim::steady(float from, float to) const {
-    if (!links.empty()) return false;
+    if (!links.empty() || !expr.empty()) return false;
     if (loopMode && keys.size() > 1 && keys.back().t - keys.front().t > 1e-6f && to >= keys.front().t) return false;
     if (keys.empty()) return true;
     if (!std::isfinite(from) || !std::isfinite(to) || from > to) return false;
@@ -342,6 +373,8 @@ Anim ParseAnim(const XmlNode* node) {
         const float value = strtof(loopPause, nullptr);
         if (std::isfinite(value)) a.loopPause = std::clamp(value, 0.0f, 0.95f);
     }
+    const char* exprAttr = node->attr("expr");
+    if (exprAttr && *exprAttr) a.expr = exprAttr;
     for (const auto& c : node->children) {
         if (c->name != "kf") continue;
         const char* t = c->attr("t");
@@ -485,6 +518,14 @@ void LinkAnims(Layer& l, const std::function<void(Anim&)>& visit) {
         a->linkRole = role++;
         a->linkOwner = l.id;
         visit(*a);
+    }
+    for (Anim* a : {&l.locationX, &l.locationY, &l.locationZ, &l.tiltX, &l.tiltY}) {
+        a->linkOwner = l.id;
+        visit(*a);
+    }
+    for (auto& p : l.props) {
+        p.anim.linkOwner = l.id;
+        visit(p.anim);
     }
     for (auto& e : l.effects) for (auto& p : e.props) {
         p.anim.linkRole = e.id == "absent.spin" || e.id == "absent.swing" ? 14 : e.id == "absent.pulsesize" ? 13 : e.id == "absent.timequant" ? 18 : 11;

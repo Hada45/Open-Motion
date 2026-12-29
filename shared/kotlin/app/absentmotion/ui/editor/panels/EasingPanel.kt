@@ -499,6 +499,14 @@ private fun OverflowMenu(state: EditorState, bezier: Boolean, overshoot: Boolean
                 MenuRow(stringResource(R.string.easing_paste_curve), state.canPasteCurve, true) { state.pasteCurve(); onDismiss() }
                 MenuRow(stringResource(R.string.easing_apply_to_all), state.canPasteCurve, true) { state.pasteCurveToAll(); onDismiss() }
                 MenuRow(stringResource(R.string.curve_editor_title), true, true) { state.easingOpen = false; state.valueCurveOpen = true; onDismiss() }
+                MenuRow(stringResource(R.string.expr_button), state.keyTarget != null, true) {
+                    val ref = state.keyTarget?.ref
+                    if (ref != null) {
+                        state.easingOpen = false
+                        state.expressionRef = ref
+                    }
+                    onDismiss()
+                }
                 if (bezier && state.panel != EditorPanel.Speed) MenuRow(stringResource(if (overshoot) R.string.easing_disable_overshoot else R.string.easing_enable_overshoot), true, true) {
                     toggleOvershoot()
                     onDismiss()

@@ -353,6 +353,7 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     val shape: String get() = node["s"] ?: ""
     val startTime: Int get() = node["startTime"]?.toIntOrNull() ?: 0
     val endTime: Int get() = maxOf(startTime, node["endTime"]?.toIntOrNull() ?: 0)
+    val durationSec: Float get() = ((endTime - startTime).coerceAtLeast(1)) / 1000f
     val hidden: Boolean get() = node["hidden"] == "true"
     val locked: Boolean get() = node["lock"] == "all"
     val timingLocked: Boolean get() = node["lock"] == "all" || node["lock"] == "timing"
@@ -382,9 +383,9 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
             val base = transform("location", 0f, 0f, 0f)
             if (!hasSplitLocation) return base
             return floatArrayOf(
-                element(PropRef.LocationX)?.valueAt(t)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
-                element(PropRef.LocationY)?.valueAt(t)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
-                element(PropRef.LocationZ)?.valueAt(t)?.let { floats(it, floatArrayOf(base[2]))[0] } ?: base[2],
+                element(PropRef.LocationX)?.valueAt(t, durationSec, id)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
+                element(PropRef.LocationY)?.valueAt(t, durationSec, id)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
+                element(PropRef.LocationZ)?.valueAt(t, durationSec, id)?.let { floats(it, floatArrayOf(base[2]))[0] } ?: base[2],
             )
         }
     val pivot: FloatArray get() = transform("pivot", 0f, 0f, 0f)
@@ -400,15 +401,15 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
             val base = transform("tilt", 0f, 0f)
             if (!hasSplitTilt) return base
             return floatArrayOf(
-                element(PropRef.TiltX)?.valueAt(t)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
-                element(PropRef.TiltY)?.valueAt(t)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
+                element(PropRef.TiltX)?.valueAt(t, durationSec, id)?.let { floats(it, floatArrayOf(base[0]))[0] } ?: base[0],
+                element(PropRef.TiltY)?.valueAt(t, durationSec, id)?.let { floats(it, floatArrayOf(base[1]))[0] } ?: base[1],
             )
         }
 
     fun transform(name: String, vararg defaults: Float): FloatArray =
-        floats(node.child("transform")?.child(name)?.valueAt(t), defaults)
+        floats(node.child("transform")?.child(name)?.valueAt(t, durationSec, id), defaults)
 
-    fun propText(name: String): String? = element(PropRef.shape(name))?.valueAt(t)
+    fun propText(name: String): String? = element(PropRef.shape(name))?.valueAt(t, durationSec, id)
 
     fun prop(name: String): FloatArray? = propText(name)?.let { floats(it, FloatArray(0)) }
 

@@ -567,6 +567,10 @@ fun LayerPanel(state: EditorState, modifier: Modifier = Modifier) {
             state.valueCurveOpen = true
             close()
         }
+        MenuRow(stringResource(R.string.expr_button), enabled = target != null, divider = true) {
+            if (target != null) state.expressionRef = target.ref
+            close()
+        }
         if (!desk && shown == ROTATE_TAB && (selected.kind != "camera" || state.scene.depthOrder)) {
             MenuRow(stringResource(R.string.transform_3d_rotation), enabled = !layer.hasTilt() && (turn?.effect ?: -1) < 0, trailing = if (state.settings.rotate3d || turn != null) PanelIcons.Check else null, divider = turn == null) { state.settings.rotate3d = !state.settings.rotate3d; close() }
             if (turn != null) MenuRow(stringResource(R.string.transform_free_rotate), trailing = if (state.settings.rotateFree) PanelIcons.Check else null, divider = true) { state.settings.rotateFree = !state.settings.rotateFree; close() }

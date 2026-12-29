@@ -126,7 +126,19 @@ fun XmlNode.withKeyframes(keys: List<Keyframe>): XmlNode = copy(
     },
 )
 
-fun XmlNode.valueAt(time: Float): String? {
+fun XmlNode.valueAt(time: Float): String? = valueAt(time, 1f, 0L)
+
+fun XmlNode.valueAt(time: Float, durationSec: Float, seed: Long = 0L): String? {
+    val base = baseValueAt(time) ?: return null
+    val expr = this["expr"]?.trim()
+    if (expr.isNullOrEmpty() || !time.isFinite()) return base
+    return Expressions.evalVector(expr, base, time, durationSec, seed, keyframes) { nt, comp ->
+        val raw = baseValueAt(nt) ?: return@evalVector 0f
+        raw.split(',').getOrNull(comp)?.trim()?.toFloatOrNull() ?: 0f
+    }
+}
+
+private fun XmlNode.baseValueAt(time: Float): String? {
     val keys = keyframes
     if (keys.isEmpty()) return this["value"]
     if (!time.isFinite()) return if (time > 0f) keys.last().v else keys.first().v
