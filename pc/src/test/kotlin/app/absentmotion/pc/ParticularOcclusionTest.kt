@@ -295,4 +295,141 @@ class ParticularOcclusionTest {
             assertTrue("Tiles bottom-right quadrant must not be clipped (red=$bottomRightRed)", bottomRightRed > 180)
         }
     }
+
+    @Test
+    fun mixPiecesOffKeepsTilesConsistentAndUnclipped() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val template = """<scene width="400" height="400" fps="30" totalTime="2000" bgcolor="#ff000000" depthOrder="true">
+                <camera id="9" startTime="0" endTime="2000" type="perspective">
+                    <transform><location value="200,200,-620"/><tilt value="0,28"/></transform>
+                    <fov value="60"/>
+                </camera>
+                <shape id="1" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,0"/></transform>
+                    <property name="size" type="vec2" value="220,220"/>
+                    <fillColor value="#ffff0000"/>
+                    <effect id="absent.tile">
+                        <property name="scale" type="float" value="0.5"/>
+                        <property name="offset" type="vec2" value="0,0"/>
+                        <property name="mirror" type="bool" value="false"/>
+                    </effect>
+                </shape>
+                <shape id="2" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true" mixPieces="%s">
+                    <transform><location value="200,200,250"/></transform>
+                    <property name="size" type="vec2" value="20,20"/>
+                    <fillColor value="#ffffffff"/>
+                    ${particularEffect(rate = 500, size = 44)}
+                </shape>
+            </scene>"""
+            engine.setScene(Scene.parse(template.format("true")), null)
+            val onImg = engine.render(500, 400, 400)
+            assertEquals("mixPieces=true must occlude Particular behind tilted tile plane", 0, countGreen(onImg, 80..320, 80..320))
+
+            engine.setScene(Scene.parse(template.format("false")), null)
+            val offImg = engine.render(500, 400, 400)
+            assertTrue("mixPieces=false must keep Particular un-mixed without ejecting scene", countGreen(offImg, 80..320, 80..320) > 200)
+
+            var onRed = 0
+            var offRed = 0
+            for (y in 0 until 400) for (x in 0 until 400) {
+                val pOn = onImg.getRGB(x, y)
+                val pOff = offImg.getRGB(x, y)
+                if (((pOn shr 16) and 0xff) > 150) onRed++
+                if (((pOff shr 16) and 0xff) > 150) offRed++
+            }
+            assertTrue("mixPieces=true tile plane must render cleanly (red=$onRed)", onRed > 15000)
+            val ratio = offRed.toDouble() / onRed.coerceAtLeast(1).toDouble()
+            assertTrue("tile coverage must stay consistent when mixPieces toggles (on=$onRed, off=$offRed)", ratio in 0.7..1.05)
+        }
+    }
+
+    @Test
+    fun singleLayerTiledPlaneUnderCameraUsesUnifiedPipeline() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val xml = """<scene width="400" height="400" fps="30" totalTime="1000" bgcolor="#ff000000" depthOrder="false">
+                <camera id="9" startTime="0" endTime="1000" type="perspective">
+                    <transform><location value="200,200,-600"/></transform>
+                    <fov value="60"/>
+                </camera>
+                <shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,0"/><rotation value="45"/></transform>
+                    <property name="size" type="vec2" value="220,220"/>
+                    <fillColor value="#ffff0000"/>
+                    <effect id="absent.tile">
+                        <property name="scale" type="float" value="0.5"/>
+                        <property name="offset" type="vec2" value="0,0"/>
+                        <property name="mirror" type="bool" value="true"/>
+                    </effect>
+                </shape>
+            </scene>"""
+            engine.setScene(Scene.parse(xml), null)
+            val img = engine.render(0, 400, 400)
+            for ((x, y) in listOf(20 to 20, 380 to 20, 20 to 380, 380 to 380, 200 to 200)) {
+                val red = (img.getRGB(x, y) shr 16) and 0xff
+                assertTrue("single rotated tiled layer under camera must cover ($x,$y) (red=$red)", red > 180)
+            }
+        }
+    }
+
+    @Test
+    fun advancedBlendModesStayInGpu3dWithDepthOcclusion() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val xml = """<scene width="400" height="400" fps="30" totalTime="2000" bgcolor="#ff000000" depthOrder="true">
+                <shape id="1" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,100"/></transform>
+                    <property name="size" type="vec2" value="320,320"/>
+                    <fillColor value="#ff8080ff"/>
+                </shape>
+                <shape id="2" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true" blending="diff">
+                    <transform><location value="200,200,0"/></transform>
+                    <property name="size" type="vec2" value="260,260"/>
+                    <fillColor value="#ffffffff"/>
+                </shape>
+                <shape id="3" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,250"/></transform>
+                    <property name="size" type="vec2" value="20,20"/>
+                    <fillColor value="#ffffffff"/>
+                    ${particularEffect(rate = 500, size = 40)}
+                </shape>
+            </scene>"""
+            engine.setScene(Scene.parse(xml), null)
+            val img = engine.render(500, 400, 400)
+            val center = img.getRGB(200, 200)
+            val cr = (center shr 16) and 0xff
+            val cg = (center shr 8) and 0xff
+            val cb = center and 0xff
+            assertTrue("diff blend over #8080ff must produce ~#7f7f00 (got $cr,$cg,$cb)", cr in 95..160 && cg in 95..160 && cb < 40)
+            assertEquals("particles behind opaque base plane must remain occluded", 0, countGreen(img, 120..280, 120..280, minG = 200))
+        }
+    }
+
+    @Test
+    fun copyBackgroundBarrierCompositesOverGpu3dSegment() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val xml = """<scene width="400" height="400" fps="30" totalTime="2000" bgcolor="#ff000000" depthOrder="true">
+                <shape id="1" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,0"/><tilt value="0,20"/></transform>
+                    <property name="size" type="vec2" value="280,280"/>
+                    <fillColor value="#ffff0000"/>
+                </shape>
+                <shape id="2" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,250"/></transform>
+                    <property name="size" type="vec2" value="20,20"/>
+                    <fillColor value="#ffffffff"/>
+                    ${particularEffect(rate = 500, size = 40)}
+                </shape>
+                <shape id="3" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="false">
+                    <transform><location value="200,200,-200"/></transform>
+                    <property name="size" type="vec2" value="120,120"/>
+                    <fillColor value="#ffffffff"/>
+                    <effect id="absent.backdrop"/>
+                </shape>
+            </scene>"""
+            engine.setScene(Scene.parse(xml), null)
+            val img = engine.render(500, 400, 400)
+            val centerRed = (img.getRGB(200, 200) shr 16) and 0xff
+            assertTrue("Copy Background barrier must read red GPU 3D segment (red=$centerRed)", centerRed > 180)
+            assertEquals("GPU 3D segment below Copy Background must still occlude rear particles", 0, countGreen(img, 120..280, 120..280))
+        }
+    }
 }

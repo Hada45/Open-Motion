@@ -611,7 +611,7 @@ void Draw(SkCanvas* canvas, const Scene* scene, const std::vector<Layer>& siblin
 void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
                   const Layer& layer, const LayerEffect& e, double timeMs, float t,
                   const SkRect& localBounds, float alpha, const SkRect& clipBounds,
-                  gpu3d::Pass* outPass) {
+                  gpu3d::Pass* outPass, bool depthMix, float layerDepth, int order) {
     if (!outPass || !(alpha > 0.001f)) return;
     const Settings s = ReadSettings(e, t);
     std::vector<RenderedParticle> list;
@@ -632,6 +632,9 @@ void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
         glow.scaleMul = 1.0f + s.glowRadius;
         glow.alphaMul = std::min(1.0f, s.glowIntensity * 0.65f);
         glow.addMode = s.addMode;
+        glow.depthMix = depthMix;
+        glow.layerDepth = layerDepth;
+        glow.order = order;
         outPass->particles.push_back(std::move(glow));
     }
 
@@ -641,6 +644,9 @@ void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
     core.scaleMul = 1.0f;
     core.alphaMul = 1.0f;
     core.addMode = s.addMode;
+    core.depthMix = depthMix;
+    core.layerDepth = layerDepth;
+    core.order = order;
     outPass->particles.push_back(std::move(core));
 }
 

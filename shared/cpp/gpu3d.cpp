@@ -95,8 +95,14 @@
 #ifndef GL_TEXTURE0
 #define GL_TEXTURE0 0x84C0
 #endif
+#ifndef GL_TEXTURE1
+#define GL_TEXTURE1 0x84C1
+#endif
 #ifndef GL_MAX_SAMPLES
 #define GL_MAX_SAMPLES 0x8D57
+#endif
+#ifndef GL_MAX_RENDERBUFFER_SIZE
+#define GL_MAX_RENDERBUFFER_SIZE 0x84E8
 #endif
 #ifndef WGL_CONTEXT_MAJOR_VERSION_ARB
 #define WGL_CONTEXT_MAJOR_VERSION_ARB 0x2091
@@ -430,6 +436,81 @@ const char* kPlaneFrag =
     "    outColor = c;\n"
     "}\n";
 
+const char* kPlaneBlendFrag =
+    AM_SHADER_HEAD
+    "uniform sampler2D uTex;\n"
+    "uniform sampler2D uDstTex;\n"
+    "uniform float uOpacity;\n"
+    "uniform int uBlendMode;\n"
+    "uniform int uBlendFlags;\n"
+    "uniform float uAgain;\n"
+    "uniform int uFbW;\n"
+    "uniform int uFbH;\n"
+    "in vec2 vUv;\n"
+    "out vec4 outColor;\n"
+    "float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\n"
+    "float hiOf(vec3 c) { return max(c.r, max(c.g, c.b)); }\n"
+    "float loOf(vec3 c) { return min(c.r, min(c.g, c.b)); }\n"
+    "vec3 hueShape(vec3 c) {\n"
+    "    float hi = hiOf(c), lo = loOf(c);\n"
+    "    return hi > lo ? (c - lo) / (hi - lo) : vec3(1.0);\n"
+    "}\n"
+    "float hardChannel(float light, float base) {\n"
+    "    return light <= 0.5 ? base * 2.0 * light : 1.0 - (1.0 - base) * (2.0 - 2.0 * light);\n"
+    "}\n"
+    "float mixChannel(float s, float b, int mode) {\n"
+    "    if (mode == 3) return s * b;\n"
+    "    if (mode == 4) return abs(b - s);\n"
+    "    if (mode == 5) return s + b - 2.0 * s * b;\n"
+    "    if (mode == 6) return max(s, b);\n"
+    "    if (mode == 7) return min(s, b);\n"
+    "    if (mode == 10) return b >= 1.0 ? 1.0 : 1.0 - min(1.0, (1.0 - b) / max(s, 1e-6));\n"
+    "    if (mode == 11) return s + b - 1.0;\n"
+    "    if (mode == 12) return b <= 0.0 ? 0.0 : min(1.0, b / max(1.0 - s, 1e-6));\n"
+    "    if (mode == 13) return s + b;\n"
+    "    if (mode == 14) return hardChannel(b, s);\n"
+    "    if (mode == 15) return 0.5 * (b + hardChannel(s, b));\n"
+    "    if (mode == 16) return hardChannel(s, b);\n"
+    "    if (mode == 17) return 0.5 * (b + hardChannel(b, s));\n"
+    "    if (mode == 18) return s <= 0.5 ? (b >= 1.0 ? 1.0 : 1.0 - min(1.0, (1.0 - b) / max(2.0 * s, 1e-6))) : (b <= 0.0 ? 0.0 : min(1.0, b / max(2.0 - 2.0 * s, 1e-6)));\n"
+    "    if (mode == 19) return b + 2.0 * s - 1.0;\n"
+    "    if (mode == 20) return s <= 0.5 ? min(b, 2.0 * s) : max(b, 2.0 * s - 1.0);\n"
+    "    if (mode == 25) return b - s;\n"
+    "    if (mode == 26) return b / max(s, 1e-6);\n"
+    "    return s;\n"
+    "}\n"
+    "vec3 mixColor(vec3 s, vec3 b, int mode) {\n"
+    "    if (mode == 8) return luma(s) > luma(b) ? s : b;\n"
+    "    if (mode == 9) return luma(s) < luma(b) ? s : b;\n"
+    "    if (mode == 21) { float hi = hiOf(b), lo = loOf(b); return lo + (hi - lo) * hueShape(s); }\n"
+    "    if (mode == 22) { float hi = hiOf(s); float sat = hi > 0.0 ? (hi - loOf(s)) / hi : 0.0; return hiOf(b) * (1.0 - sat * (1.0 - hueShape(b))); }\n"
+    "    if (mode == 23) return s + (luma(b) - luma(s));\n"
+    "    if (mode == 24) return b + (luma(s) - luma(b));\n"
+    "    return vec3(mixChannel(s.r, b.r, mode), mixChannel(s.g, b.g, mode), mixChannel(s.b, b.b, mode));\n"
+    "}\n"
+    "void main() {\n"
+    "    vec4 src = texture(uTex, vUv) * uOpacity;\n"
+    "    float sa = src.a;\n"
+    "    if (sa <= 0.002) discard;\n"
+    "    ivec2 px = clamp(ivec2(gl_FragCoord.xy), ivec2(0), ivec2(uFbW - 1, uFbH - 1));\n"
+    "    vec4 dst = texelFetch(uDstTex, px, 0);\n"
+    "    float da = dst.a;\n"
+    "    bool isPremul = (uBlendFlags & 1) != 0;\n"
+    "    bool isBelow = (uBlendFlags & 2) != 0;\n"
+    "    bool straightDodge = (uBlendFlags & 4) != 0;\n"
+    "    bool straightBurn = (uBlendFlags & 8) != 0;\n"
+    "    vec3 s = clamp(straightDodge ? src.rgb : (straightBurn ? (vec3(1.0 - sa) + src.rgb) : (isPremul ? src.rgb : (src.rgb / sa))), 0.0, 1.0);\n"
+    "    vec3 b = da > 0.0 ? clamp(dst.rgb / da, 0.0, 1.0) : vec3(0.0);\n"
+    "    vec3 mixed = clamp(mixColor(s, b, uBlendMode) * (isBelow ? sa : 1.0), 0.0, 1.0);\n"
+    "    float w = sa * (isPremul ? uAgain : 1.0);\n"
+    "    float v = isBelow ? uAgain : w;\n"
+    "    float alpha = sa + da * (1.0 - sa);\n"
+    "    vec3 rgb = (straightDodge || straightBurn)\n"
+    "        ? ((1.0 - da) * src.rgb + da * mixed)\n"
+    "        : ((1.0 - da) * src.rgb + (1.0 - w) * dst.rgb + v * da * mixed);\n"
+    "    outColor = vec4(min(rgb, vec3(alpha)), alpha);\n"
+    "}\n";
+
 const char* kParticleVert =
     AM_VERT_HEAD
     "layout(location=0) in vec3 aPos;\n"
@@ -521,14 +602,21 @@ struct GlBucket {
     AmCtxHandle context = kNoCtx;
     GLuint planeProg = 0;
     GLint locProjView = -1, locPlaneTex = -1, locOpacity = -1, locAlphaMode = -1;
+    GLuint planeBlendProg = 0;
+    GLint locBlendProjView = -1, locBlendTex = -1, locBlendDstTex = -1, locBlendOpacity = -1;
+    GLint locBlendMode = -1, locBlendFlags = -1, locBlendAgain = -1, locBlendFbW = -1, locBlendFbH = -1;
     GLuint partProg = 0;
     GLint locPartTex = -1;
 
     GLuint fbo = 0;
     GLuint depthRb = 0;
     GLuint offColorTex = 0;
+    GLuint backdropTex = 0;
     int depthW = 0, depthH = 0;
     int colorW = 0, colorH = 0;
+    int backdropW = 0, backdropH = 0;
+    int maxTexSize = 2048;
+    int maxFboSize = 2048;
 
     GLuint msaaFbo = 0;
     GLuint msaaColorRb = 0;
@@ -549,10 +637,14 @@ struct GlBucket {
 
     void resetHandles() {
         context = kNoCtx;
-        planeProg = partProg = 0;
+        planeProg = planeBlendProg = partProg = 0;
         locProjView = locPlaneTex = locOpacity = locAlphaMode = locPartTex = -1;
-        fbo = depthRb = offColorTex = msaaFbo = msaaColorRb = msaaDepthRb = vao = vbo = 0;
-        depthW = depthH = colorW = colorH = msaaSamples = msaaW = msaaH = 0;
+        locBlendProjView = locBlendTex = locBlendDstTex = locBlendOpacity = -1;
+        locBlendMode = locBlendFlags = locBlendAgain = locBlendFbW = locBlendFbH = -1;
+        fbo = depthRb = offColorTex = backdropTex = msaaFbo = msaaColorRb = msaaDepthRb = vao = vbo = 0;
+        depthW = depthH = colorW = colorH = backdropW = backdropH = msaaSamples = msaaW = msaaH = 0;
+        maxTexSize = 2048;
+        maxFboSize = 2048;
         textures.clear();
         planeCache.clear();
         transientPlanes.clear();
@@ -561,10 +653,12 @@ struct GlBucket {
 
     void destroyCurrent() {
         if (planeProg) am_DeleteProgram(planeProg);
+        if (planeBlendProg) am_DeleteProgram(planeBlendProg);
         if (partProg) am_DeleteProgram(partProg);
         if (fbo) am_DeleteFramebuffers(1, &fbo);
         if (depthRb) am_DeleteRenderbuffers(1, &depthRb);
         if (offColorTex) glDeleteTextures(1, &offColorTex);
+        if (backdropTex) glDeleteTextures(1, &backdropTex);
         if (msaaFbo) am_DeleteFramebuffers(1, &msaaFbo);
         if (msaaColorRb) am_DeleteRenderbuffers(1, &msaaColorRb);
         if (msaaDepthRb) am_DeleteRenderbuffers(1, &msaaDepthRb);
@@ -583,6 +677,11 @@ struct GlBucket {
     }
 
     void clearCaches() {
+        if (backdropTex) {
+            glDeleteTextures(1, &backdropTex);
+            backdropTex = 0;
+            backdropW = backdropH = 0;
+        }
         for (const CachedTexture& ct : textures) {
             if (ct.tex) glDeleteTextures(1, &ct.tex);
         }
@@ -602,11 +701,12 @@ struct GlBucket {
             resetHandles();
         }
         if (failed) return false;
-        if (planeProg && partProg && fbo && vao && vbo) return true;
+        if (planeProg && planeBlendProg && partProg && fbo && vao && vbo) return true;
         context = currentCtx;
         planeProg = LinkProgram(kPlaneVert, kPlaneFrag);
+        planeBlendProg = LinkProgram(kPlaneVert, kPlaneBlendFrag);
         partProg = LinkProgram(kParticleVert, kParticleFrag);
-        if (!planeProg || !partProg) {
+        if (!planeProg || !planeBlendProg || !partProg) {
             destroyCurrent();
             failed = true;
             return false;
@@ -615,6 +715,17 @@ struct GlBucket {
         locPlaneTex = am_GetUniformLocation(planeProg, "uTex");
         locOpacity = am_GetUniformLocation(planeProg, "uOpacity");
         locAlphaMode = am_GetUniformLocation(planeProg, "uAlphaMode");
+
+        locBlendProjView = am_GetUniformLocation(planeBlendProg, "uProjView");
+        locBlendTex = am_GetUniformLocation(planeBlendProg, "uTex");
+        locBlendDstTex = am_GetUniformLocation(planeBlendProg, "uDstTex");
+        locBlendOpacity = am_GetUniformLocation(planeBlendProg, "uOpacity");
+        locBlendMode = am_GetUniformLocation(planeBlendProg, "uBlendMode");
+        locBlendFlags = am_GetUniformLocation(planeBlendProg, "uBlendFlags");
+        locBlendAgain = am_GetUniformLocation(planeBlendProg, "uAgain");
+        locBlendFbW = am_GetUniformLocation(planeBlendProg, "uFbW");
+        locBlendFbH = am_GetUniformLocation(planeBlendProg, "uFbH");
+
         locPartTex = am_GetUniformLocation(partProg, "uTex");
 
         am_GenFramebuffers(1, &fbo);
@@ -625,6 +736,12 @@ struct GlBucket {
         am_GenVertexArrays(1, &vao);
         am_GenBuffers(1, &vbo);
 
+        GLint maxTex = 0, maxRb = 0;
+        glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTex);
+        glGetIntegerv(GL_MAX_RENDERBUFFER_SIZE, &maxRb);
+        maxTexSize = std::clamp(maxTex > 0 ? (int)maxTex : 2048, 2048, 4096);
+        maxFboSize = std::clamp(std::min(maxTex > 0 ? (int)maxTex : 2048, maxRb > 0 ? (int)maxRb : 2048), 2048, 4096);
+
         if (am_HasMsaa()) {
             GLint maxS = 0;
             glGetIntegerv(GL_MAX_SAMPLES, &maxS);
@@ -632,6 +749,21 @@ struct GlBucket {
         } else {
             msaaSamples = 0;
         }
+        return true;
+    }
+
+    bool ensureBackdrop(int w, int h) {
+        if (backdropTex && backdropW == w && backdropH == h) return true;
+        if (!backdropTex) glGenTextures(1, &backdropTex);
+        if (!backdropTex) return false;
+        glBindTexture(GL_TEXTURE_2D, backdropTex);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        backdropW = w;
+        backdropH = h;
         return true;
     }
 
@@ -742,7 +874,7 @@ struct GlBucket {
             for (const CachedPlane& cp : planeCache) total += (size_t)cp.w * (size_t)cp.h * 4u;
             return total;
         };
-        while (planeCache.size() > 8 || (planeCache.size() > 1 && cacheBytes() > (48u << 20))) {
+        while (planeCache.size() > 16 || (planeCache.size() > 1 && cacheBytes() > (96u << 20))) {
             if (planeCache.back().tex) glDeleteTextures(1, &planeCache.back().tex);
             planeCache.pop_back();
         }
@@ -1041,7 +1173,7 @@ GrDirectContext* DirectGl(SkCanvas* canvas) {
 
 void SetBlendModeGl(int blend) {
     if (blend == 1) {
-        am_BlendFuncSeparate(GL_ONE, GL_ONE, GL_ZERO, GL_ONE);
+        am_BlendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     } else if (blend == 2) {
         am_BlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
     } else if (blend == 3) {
@@ -1135,6 +1267,26 @@ bool WantsDirectGl(SkCanvas* canvas) {
 #endif
 }
 
+int MaxTextureSize(SkCanvas* canvas) {
+#if defined(__ANDROID__) || defined(_WIN32)
+    if (!IsEnabled()) return 2048;
+#if defined(__ANDROID__)
+    if (DirectGl(canvas) != nullptr) {
+        const GlBucket& b = SharedBucket();
+        if (b.planeProg) return std::clamp(b.maxTexSize, 2048, 4096);
+    }
+#else
+    (void)canvas;
+#endif
+    const OffscreenGl& off = OffscreenState();
+    if (off.ok && off.bucket.planeProg) return std::clamp(off.bucket.maxTexSize, 2048, 4096);
+    return 2048;
+#else
+    (void)canvas;
+    return 2048;
+#endif
+}
+
 bool HasCachedPlane(SkCanvas* canvas, uint64_t key) {
 #if defined(__ANDROID__) || defined(_WIN32)
     if (!IsEnabled() || key == 0 || DirectGl(canvas) != nullptr) return false;
@@ -1188,8 +1340,8 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
     SkRect devRect = devM.mapRect(localClip);
     if (!devRect.intersect(devClip) || !devRect.isFinite() || devRect.isEmpty()) return true;
 
-    const int fbW = std::clamp((int)std::ceil(devRect.width()), 1, 2048);
-    const int fbH = std::clamp((int)std::ceil(devRect.height()), 1, 2048);
+    const int rawFbW = std::max((int)std::ceil(devRect.width()), 1);
+    const int rawFbH = std::max((int)std::ceil(devRect.height()), 1);
     const SkRect viewRect = invM.mapRect(devRect);
     if (!viewRect.isFinite() || viewRect.isEmpty()) return true;
 
@@ -1320,6 +1472,9 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
         glDisable(GL_POLYGON_OFFSET_FILL);
         glDepthMask(GL_TRUE);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        am_ActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        am_BindSampler(1, 0);
         am_ActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, 0);
         am_BindSampler(0, 0);
@@ -1340,20 +1495,36 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
 #endif
     };
 
-    GLuint outTex = 0;
-    if (!bucket->ensureDepthAndColor(fbW, fbH, true, &outTex)) {
-        LOGE3D("gpu3d ensureDepthAndColor failed (%dx%d)", fbW, fbH);
-        restoreContext();
-        return false;
-    }
+    const int maxFbo = std::clamp(bucket->maxFboSize, 2048, 4096);
+    const float fbScale = std::min(1.0f, (float)maxFbo / (float)std::max(rawFbW, rawFbH));
+    int fbW = std::clamp((int)std::ceil((float)rawFbW * fbScale), 1, maxFbo);
+    int fbH = std::clamp((int)std::ceil((float)rawFbH * fbScale), 1, maxFbo);
 
-    am_BindFramebuffer(GL_FRAMEBUFFER, bucket->fbo);
-    am_FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, outTex, 0);
-    am_FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, bucket->depthRb);
-    if (am_CheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-        LOGE3D("gpu3d resolve FBO incomplete (%dx%d)", fbW, fbH);
-        restoreContext();
-        return false;
+    GLuint outTex = 0;
+    auto bindFbo = [&](int w, int h) -> bool {
+        if (!bucket->ensureDepthAndColor(w, h, true, &outTex)) return false;
+        am_BindFramebuffer(GL_FRAMEBUFFER, bucket->fbo);
+        am_FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, outTex, 0);
+        am_FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, bucket->depthRb);
+        return am_CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    };
+
+    if (!bindFbo(fbW, fbH)) {
+        if (fbW > 2048 || fbH > 2048) {
+            const float stepDown = 2048.0f / (float)std::max(fbW, fbH);
+            fbW = std::clamp((int)std::ceil((float)fbW * stepDown), 1, 2048);
+            fbH = std::clamp((int)std::ceil((float)fbH * stepDown), 1, 2048);
+            LOGE3D("gpu3d FBO > 2048 failed, retrying at %dx%d", fbW, fbH);
+            if (!bindFbo(fbW, fbH)) {
+                LOGE3D("gpu3d resolve FBO incomplete (%dx%d)", fbW, fbH);
+                restoreContext();
+                return false;
+            }
+        } else {
+            LOGE3D("gpu3d resolve FBO incomplete (%dx%d)", fbW, fbH);
+            restoreContext();
+            return false;
+        }
     }
 
     const bool msaaActive = bucket->msaaSamples >= 2 && am_HasMsaa() && bucket->msaaW == fbW && bucket->msaaH == fbH;
@@ -1498,6 +1669,7 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
         am_Uniform1i(bucket->locAlphaMode, alphaMode);
         am_ActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, rp.tex);
+        am_BindSampler(0, 0);
 
         am_EnableVertexAttribArray(0);
         am_EnableVertexAttribArray(1);
@@ -1511,126 +1683,90 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
         glDisable(GL_POLYGON_OFFSET_FILL);
     };
 
-    // Pass 1: Opaque Z24 depth write pass (alpha >= 0.95).
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LEQUAL);
-    glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
-    for (size_t i = 0; i < pass.planes.size(); i++) {
-        const Plane& p = pass.planes[i];
-        if (p.opacity >= 0.99f && p.blend == 0 && resolvedPlanes[i].tex) {
-            drawPlane(i, 0);
+    auto copyBackdrop = [&]() -> bool {
+        if (!bucket->ensureBackdrop(fbW, fbH)) return false;
+        if (msaaActive) {
+            am_BindFramebuffer(GL_READ_FRAMEBUFFER, bucket->msaaFbo);
+            am_BindFramebuffer(GL_DRAW_FRAMEBUFFER, bucket->fbo);
+            am_BlitFramebuffer(0, 0, fbW, fbH, 0, 0, fbW, fbH, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+            am_BindFramebuffer(GL_FRAMEBUFFER, bucket->fbo);
+            am_ActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, bucket->backdropTex);
+            am_BindSampler(1, 0);
+            glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
+            am_BindFramebuffer(GL_FRAMEBUFFER, drawFbo);
+        } else {
+            am_ActiveTexture(GL_TEXTURE1);
+            glBindTexture(GL_TEXTURE_2D, bucket->backdropTex);
+            am_BindSampler(1, 0);
+            glCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
         }
-    }
+        return true;
+    };
 
-    // Pass 2: Translucent/blended planes, opaque anti-aliased fringes, and Particular particles
-    // using exact ray-plane depth bucketing so tilted translucent/blended planes occlude accurately.
-    const float orthoK = f / std::max(pass.camera.orthoDepth, 1.0f);
-    std::vector<TransPlaneInfo> transItems;
-    transItems.reserve(pass.planes.size());
-    for (size_t i = 0; i < pass.planes.size(); i++) {
-        if (!resolvedPlanes[i].tex) continue;
-        const Plane& p = pass.planes[i];
-        const bool opaque = p.opacity >= 0.99f && p.blend == 0;
-        TransPlaneInfo info;
-        info.planeIdx = (int)i;
-        info.kind = opaque ? 0 : 1;
-        info.centerDepth = p.centerDepth;
-
-        SkV3 E[4];
-        info.minEz = 1e30f;
-        info.maxEz = -1e30f;
-        info.minX = 1e30f;
-        info.maxX = -1e30f;
-        info.minY = 1e30f;
-        info.maxY = -1e30f;
-        bool straddlesNear = false;
-        for (int c = 0; c < 4; c++) {
-            const SkV4 e4 = pass.camera.eye.map(p.corners[c].x, p.corners[c].y, p.corners[c].z, 1.0f);
-            E[c] = {e4.x, e4.y, e4.z};
-            info.minEz = std::min(info.minEz, e4.z);
-            info.maxEz = std::max(info.maxEz, e4.z);
-            if (!pass.camera.orthographic && e4.z <= 0.1f) {
-                straddlesNear = true;
-            } else {
-                const float persp = pass.camera.orthographic ? orthoK : (f / e4.z);
-                const float sx = mx + e4.x * persp;
-                const float sy = my + e4.y * persp;
-                info.minX = std::min(info.minX, sx);
-                info.maxX = std::max(info.maxX, sx);
-                info.minY = std::min(info.minY, sy);
-                info.maxY = std::max(info.maxY, sy);
-            }
+    auto drawPlaneBlend = [&](size_t idx) {
+        const Plane& p = pass.planes[idx];
+        const ResolvedPlane& rp = resolvedPlanes[idx];
+        if (!rp.tex) return;
+        if (!copyBackdrop()) {
+            glEnable(GL_BLEND);
+            SetBlendModeGl(0);
+            drawPlane(idx, 2);
+            return;
         }
-        if (straddlesNear) {
-            info.minX = L;
-            info.maxX = L + vw;
-            info.minY = T;
-            info.maxY = T + vh;
-            info.minEz = std::max(info.minEz, nearZ);
+        const float vTop = rp.flipV ? 1.0f : 0.0f;
+        const float vBot = rp.flipV ? 0.0f : 1.0f;
+        const float verts[6 * 5] = {
+            p.corners[0].x, p.corners[0].y, p.corners[0].z, 0.0f, vTop,
+            p.corners[1].x, p.corners[1].y, p.corners[1].z, 1.0f, vTop,
+            p.corners[3].x, p.corners[3].y, p.corners[3].z, 0.0f, vBot,
+            p.corners[3].x, p.corners[3].y, p.corners[3].z, 0.0f, vBot,
+            p.corners[1].x, p.corners[1].y, p.corners[1].z, 1.0f, vTop,
+            p.corners[2].x, p.corners[2].y, p.corners[2].z, 1.0f, vBot,
+        };
+        glDisable(GL_CULL_FACE);
+        glDisable(GL_BLEND);
+        am_UseProgram(bucket->planeBlendProg);
+        am_UniformMatrix4fv(bucket->locBlendProjView, 1, GL_FALSE, mat16);
+        am_Uniform1i(bucket->locBlendTex, 0);
+        am_Uniform1i(bucket->locBlendDstTex, 1);
+        am_Uniform1f(bucket->locBlendOpacity, p.opacity);
+        am_Uniform1i(bucket->locBlendMode, p.blend);
+        am_Uniform1i(bucket->locBlendFlags, p.blendFlags);
+        am_Uniform1f(bucket->locBlendAgain, p.blendAgain);
+        am_Uniform1i(bucket->locBlendFbW, fbW);
+        am_Uniform1i(bucket->locBlendFbH, fbH);
+        am_ActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, rp.tex);
+        am_BindSampler(0, 0);
+        am_ActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, bucket->backdropTex);
+        am_BindSampler(1, 0);
+        am_ActiveTexture(GL_TEXTURE0);
+
+        am_EnableVertexAttribArray(0);
+        am_EnableVertexAttribArray(1);
+        am_DisableVertexAttribArray(2);
+        am_VertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (const void*)0);
+        am_VertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (const void*)(3 * sizeof(float)));
+        glEnable(GL_POLYGON_OFFSET_FILL);
+        glPolygonOffset(0.0f, -1.0f * (float)(idx + 1));
+        am_BufferData(GL_ARRAY_BUFFER, (am_GLsizeiptr)sizeof(verts), verts, GL_STREAM_DRAW);
+        glDrawArrays(GL_TRIANGLES, 0, 6);
+        glDisable(GL_POLYGON_OFFSET_FILL);
+    };
+
+    auto drawAnyPlane = [&](size_t idx) {
+        const Plane& p = pass.planes[idx];
+        if (!resolvedPlanes[idx].tex) return;
+        if (p.blend >= 3) {
+            drawPlaneBlend(idx);
+        } else {
+            glEnable(GL_BLEND);
+            SetBlendModeGl(p.blend);
+            drawPlane(idx, 2);
         }
-        const SkV3 u{E[1].x - E[0].x, E[1].y - E[0].y, E[1].z - E[0].z};
-        const SkV3 v{E[3].x - E[0].x, E[3].y - E[0].y, E[3].z - E[0].z};
-        info.normal = {u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
-        info.normLen = std::sqrt(info.normal.x * info.normal.x + info.normal.y * info.normal.y + info.normal.z * info.normal.z);
-        info.d = info.normal.x * E[0].x + info.normal.y * E[0].y + info.normal.z * E[0].z;
-        transItems.push_back(info);
-    }
-
-    // Sort back-to-front by centerDepth (index 0 = farthest, M-1 = closest).
-    std::stable_sort(transItems.begin(), transItems.end(), [](const TransPlaneInfo& a, const TransPlaneInfo& b) {
-        return a.centerDepth > b.centerDepth;
-    });
-
-    const size_t M = transItems.size();
-    std::vector<std::vector<ParticleRef>> buckets(M + 1);
-
-    for (size_t b = 0; b < pass.particles.size(); b++) {
-        if (!batchSprites[b].tex) continue;
-        const auto& plist = pass.particles[b].particles;
-        for (size_t pi = 0; pi < plist.size(); pi++) {
-            const Particle& pt = plist[pi];
-            if (pt.ez < nearZ || pt.ez > farZ) continue;
-            size_t slot = M;
-            if (M > 0) {
-                const float padR = std::max(pt.radiusX, pt.radiusY) * pass.particles[b].scaleMul;
-                for (size_t m = 0; m < M; m++) {
-                    const TransPlaneInfo& tp = transItems[m];
-                    float planeEz = tp.centerDepth;
-                    if (tp.normLen > 1e-6f &&
-                        pt.sx + padR >= tp.minX && pt.sx - padR <= tp.maxX &&
-                        pt.sy + padR >= tp.minY && pt.sy - padR <= tp.maxY) {
-                        if (pass.camera.orthographic) {
-                            if (std::fabs(tp.normal.z) > 1e-6f) {
-                                const float ex = (pt.sx - mx) / orthoK;
-                                const float ey = (pt.sy - my) / orthoK;
-                                const float zHit = (tp.d - tp.normal.x * ex - tp.normal.y * ey) / tp.normal.z;
-                                if (std::isfinite(zHit)) planeEz = std::clamp(zHit, tp.minEz, tp.maxEz);
-                            }
-                        } else {
-                            const float rx = (pt.sx - mx) / f;
-                            const float ry = (pt.sy - my) / f;
-                            const float denom = tp.normal.x * rx + tp.normal.y * ry + tp.normal.z;
-                            if (std::fabs(denom) > 1e-6f) {
-                                const float zHit = tp.d / denom;
-                                if (std::isfinite(zHit)) planeEz = std::clamp(zHit, tp.minEz, tp.maxEz);
-                            }
-                        }
-                    }
-                    if (pt.ez > planeEz) {
-                        slot = m;
-                        break;
-                    }
-                }
-            }
-            buckets[slot].push_back({(int)b, (int)pi, pt.ez});
-        }
-    }
-
-    glEnable(GL_DEPTH_TEST);
-    glDepthFunc(GL_LEQUAL);
-    glDepthMask(GL_FALSE);
-    glEnable(GL_BLEND);
+    };
 
     std::vector<float> pVerts;
     const int kPartOrder[6] = {0, 1, 2, 2, 1, 3};
@@ -1640,6 +1776,7 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
         std::stable_sort(refs.begin(), refs.end(), [](const ParticleRef& a, const ParticleRef& b) {
             return a.ez > b.ez;
         });
+        glEnable(GL_BLEND);
         for (size_t i = 0; i < refs.size();) {
             const int batchIdx = refs[i].batchIdx;
             size_t end = i + 1;
@@ -1703,6 +1840,7 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
                     am_Uniform1i(bucket->locPartTex, 0);
                     am_ActiveTexture(GL_TEXTURE0);
                     glBindTexture(GL_TEXTURE_2D, cs.tex);
+                    am_BindSampler(0, 0);
 
                     am_EnableVertexAttribArray(0);
                     am_EnableVertexAttribArray(1);
@@ -1718,18 +1856,272 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
         }
     };
 
-    for (size_t m = 0; m < M; m++) {
-        drawParticleBucket(buckets[m]);
-        const TransPlaneInfo& tp = transItems[m];
-        if (tp.kind == 0) {
-            SetBlendModeGl(0);
-            drawPlane((size_t)tp.planeIdx, 1);
-        } else {
-            SetBlendModeGl(pass.planes[(size_t)tp.planeIdx].blend);
-            drawPlane((size_t)tp.planeIdx, 2);
+    auto drawParticleBatchUnmixed = [&](size_t batchIdx) {
+        if (!batchSprites[batchIdx].tex) return;
+        const auto& plist = pass.particles[batchIdx].particles;
+        std::vector<ParticleRef> refs;
+        refs.reserve(plist.size());
+        for (size_t pi = 0; pi < plist.size(); pi++) {
+            const Particle& pt = plist[pi];
+            if (pt.ez < nearZ || pt.ez > farZ) continue;
+            refs.push_back({(int)batchIdx, (int)pi, pt.ez});
+        }
+        drawParticleBucket(refs);
+    };
+
+    if (!pass.depthOrdered) {
+        // Branch A: Strict painter's timeline order with hardware 3D frustum clipping.
+        struct TimelineItem {
+            int order = 0;
+            bool isPlane = true;
+            size_t idx = 0;
+        };
+        std::vector<TimelineItem> items;
+        items.reserve(pass.planes.size() + pass.particles.size());
+        for (size_t i = 0; i < pass.planes.size(); i++) {
+            if (resolvedPlanes[i].tex) items.push_back({pass.planes[i].order, true, i});
+        }
+        for (size_t b = 0; b < pass.particles.size(); b++) {
+            if (batchSprites[b].tex) items.push_back({pass.particles[b].order, false, b});
+        }
+        std::stable_sort(items.begin(), items.end(), [](const TimelineItem& a, const TimelineItem& b) {
+            return a.order < b.order;
+        });
+        glDisable(GL_DEPTH_TEST);
+        glDepthMask(GL_FALSE);
+        for (const TimelineItem& it : items) {
+            if (it.isPlane) {
+                drawAnyPlane(it.idx);
+            } else {
+                drawParticleBatchUnmixed(it.idx);
+            }
+        }
+    } else {
+        // Branch B: Full Z24 depth occlusion + native un-mixed (depthMix == false) support.
+        struct UnmixedItem {
+            bool isPlane = false;
+            size_t idx = 0;
+            float depth = 0.0f;
+            int order = 0;
+        };
+        float nearestOpaqueDepth = 1e30f;
+        bool hasOpaquePlane = false;
+        for (size_t i = 0; i < pass.planes.size(); i++) {
+            const Plane& p = pass.planes[i];
+            if (p.depthMix && p.opacity >= 0.99f && p.blend == 0 && resolvedPlanes[i].tex) {
+                nearestOpaqueDepth = std::min(nearestOpaqueDepth, p.centerDepth);
+                hasOpaquePlane = true;
+            }
+        }
+
+        std::vector<UnmixedItem> prePassUnmixed;
+        std::vector<UnmixedItem> postPassUnmixed;
+        for (size_t i = 0; i < pass.planes.size(); i++) {
+            const Plane& p = pass.planes[i];
+            if (p.depthMix || !resolvedPlanes[i].tex) continue;
+            UnmixedItem um{true, i, p.centerDepth, p.order};
+            if (hasOpaquePlane && p.centerDepth > nearestOpaqueDepth + 1e-3f) prePassUnmixed.push_back(um);
+            else postPassUnmixed.push_back(um);
+        }
+        for (size_t b = 0; b < pass.particles.size(); b++) {
+            const ParticleBatch& batch = pass.particles[b];
+            if (batch.depthMix || !batchSprites[b].tex) continue;
+            UnmixedItem um{false, b, batch.layerDepth, batch.order};
+            if (hasOpaquePlane && batch.layerDepth > nearestOpaqueDepth + 1e-3f) prePassUnmixed.push_back(um);
+            else postPassUnmixed.push_back(um);
+        }
+
+        auto drawUnmixedList = [&](std::vector<UnmixedItem>& list) {
+            if (list.empty()) return;
+            std::stable_sort(list.begin(), list.end(), [](const UnmixedItem& a, const UnmixedItem& b) {
+                if (std::fabs(a.depth - b.depth) > 1e-3f) return a.depth > b.depth;
+                return a.order < b.order;
+            });
+            glDisable(GL_DEPTH_TEST);
+            glDepthMask(GL_FALSE);
+            for (const UnmixedItem& um : list) {
+                if (um.isPlane) {
+                    drawAnyPlane(um.idx);
+                } else {
+                    drawParticleBatchUnmixed(um.idx);
+                }
+            }
+        };
+
+        // Pre-Pass 1: Un-mixed items strictly behind an opaque plane (naturally occluded by Pass 1).
+        drawUnmixedList(prePassUnmixed);
+
+        // Pass 1: Opaque Z24 depth write pass (depthMix == true, alpha >= 0.99, normal blend).
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+        for (size_t i = 0; i < pass.planes.size(); i++) {
+            const Plane& p = pass.planes[i];
+            if (p.depthMix && p.opacity >= 0.99f && p.blend == 0 && resolvedPlanes[i].tex) {
+                drawPlane(i, 0);
+            }
+        }
+
+        // Pass 2: Translucent/blended planes, opaque anti-aliased fringes, depth-mixed Particular particles,
+        // and remaining un-mixed items slotted cleanly by depth/order without ejecting the scene from GPU 3D.
+        const float orthoK = f / std::max(pass.camera.orthoDepth, 1.0f);
+        std::vector<TransPlaneInfo> transItems;
+        transItems.reserve(pass.planes.size());
+        for (size_t i = 0; i < pass.planes.size(); i++) {
+            if (!resolvedPlanes[i].tex) continue;
+            const Plane& p = pass.planes[i];
+            if (!p.depthMix) continue;
+            const bool opaque = p.opacity >= 0.99f && p.blend == 0;
+            TransPlaneInfo info;
+            info.planeIdx = (int)i;
+            info.kind = opaque ? 0 : 1;
+            info.centerDepth = p.centerDepth;
+
+            SkV3 E[4];
+            info.minEz = 1e30f;
+            info.maxEz = -1e30f;
+            info.minX = 1e30f;
+            info.maxX = -1e30f;
+            info.minY = 1e30f;
+            info.maxY = -1e30f;
+            bool straddlesNear = false;
+            for (int c = 0; c < 4; c++) {
+                const SkV4 e4 = pass.camera.eye.map(p.corners[c].x, p.corners[c].y, p.corners[c].z, 1.0f);
+                E[c] = {e4.x, e4.y, e4.z};
+                info.minEz = std::min(info.minEz, e4.z);
+                info.maxEz = std::max(info.maxEz, e4.z);
+                if (!pass.camera.orthographic && e4.z <= 0.1f) {
+                    straddlesNear = true;
+                } else {
+                    const float persp = pass.camera.orthographic ? orthoK : (f / e4.z);
+                    const float sx = mx + e4.x * persp;
+                    const float sy = my + e4.y * persp;
+                    info.minX = std::min(info.minX, sx);
+                    info.maxX = std::max(info.maxX, sx);
+                    info.minY = std::min(info.minY, sy);
+                    info.maxY = std::max(info.maxY, sy);
+                }
+            }
+            if (straddlesNear) {
+                info.minX = L;
+                info.maxX = L + vw;
+                info.minY = T;
+                info.maxY = T + vh;
+                info.minEz = std::max(info.minEz, nearZ);
+            }
+            const SkV3 u{E[1].x - E[0].x, E[1].y - E[0].y, E[1].z - E[0].z};
+            const SkV3 v{E[3].x - E[0].x, E[3].y - E[0].y, E[3].z - E[0].z};
+            info.normal = {u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x};
+            info.normLen = std::sqrt(info.normal.x * info.normal.x + info.normal.y * info.normal.y + info.normal.z * info.normal.z);
+            info.d = info.normal.x * E[0].x + info.normal.y * E[0].y + info.normal.z * E[0].z;
+            transItems.push_back(info);
+        }
+
+        // Sort back-to-front by centerDepth (index 0 = farthest, M-1 = closest).
+        std::stable_sort(transItems.begin(), transItems.end(), [&](const TransPlaneInfo& a, const TransPlaneInfo& b) {
+            if (std::fabs(a.centerDepth - b.centerDepth) > 1e-3f) return a.centerDepth > b.centerDepth;
+            return pass.planes[(size_t)a.planeIdx].order < pass.planes[(size_t)b.planeIdx].order;
+        });
+
+        const size_t M = transItems.size();
+        std::vector<std::vector<ParticleRef>> buckets(M + 1);
+        std::vector<std::vector<UnmixedItem>> unmixedSlots(M + 1);
+
+        for (size_t b = 0; b < pass.particles.size(); b++) {
+            if (!pass.particles[b].depthMix || !batchSprites[b].tex) continue;
+            const auto& plist = pass.particles[b].particles;
+            for (size_t pi = 0; pi < plist.size(); pi++) {
+                const Particle& pt = plist[pi];
+                if (pt.ez < nearZ || pt.ez > farZ) continue;
+                size_t slot = M;
+                if (M > 0) {
+                    const float padR = std::max(pt.radiusX, pt.radiusY) * pass.particles[b].scaleMul;
+                    for (size_t m = 0; m < M; m++) {
+                        const TransPlaneInfo& tp = transItems[m];
+                        float planeEz = tp.centerDepth;
+                        if (tp.normLen > 1e-6f &&
+                            pt.sx + padR >= tp.minX && pt.sx - padR <= tp.maxX &&
+                            pt.sy + padR >= tp.minY && pt.sy - padR <= tp.maxY) {
+                            if (pass.camera.orthographic) {
+                                if (std::fabs(tp.normal.z) > 1e-6f) {
+                                    const float ex = (pt.sx - mx) / orthoK;
+                                    const float ey = (pt.sy - my) / orthoK;
+                                    const float zHit = (tp.d - tp.normal.x * ex - tp.normal.y * ey) / tp.normal.z;
+                                    if (std::isfinite(zHit)) planeEz = std::clamp(zHit, tp.minEz, tp.maxEz);
+                                }
+                            } else {
+                                const float rx = (pt.sx - mx) / f;
+                                const float ry = (pt.sy - my) / f;
+                                const float denom = tp.normal.x * rx + tp.normal.y * ry + tp.normal.z;
+                                if (std::fabs(denom) > 1e-6f) {
+                                    const float zHit = tp.d / denom;
+                                    if (std::isfinite(zHit)) planeEz = std::clamp(zHit, tp.minEz, tp.maxEz);
+                                }
+                            }
+                        }
+                        if (pt.ez > planeEz) {
+                            slot = m;
+                            break;
+                        }
+                    }
+                }
+                buckets[slot].push_back({(int)b, (int)pi, pt.ez});
+            }
+        }
+
+        for (const UnmixedItem& um : postPassUnmixed) {
+            size_t slot = M;
+            for (size_t m = 0; m < M; m++) {
+                const TransPlaneInfo& tp = transItems[m];
+                if (um.depth > tp.centerDepth + 1e-3f) {
+                    slot = m;
+                    break;
+                }
+                if (std::fabs(um.depth - tp.centerDepth) <= 1e-3f && um.order < pass.planes[(size_t)tp.planeIdx].order) {
+                    slot = m;
+                    break;
+                }
+            }
+            unmixedSlots[slot].push_back(um);
+        }
+
+        glEnable(GL_DEPTH_TEST);
+        glDepthFunc(GL_LEQUAL);
+        glDepthMask(GL_FALSE);
+        glEnable(GL_BLEND);
+
+        for (size_t m = 0; m < M; m++) {
+            if (!buckets[m].empty()) {
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(GL_FALSE);
+                drawParticleBucket(buckets[m]);
+            }
+            if (!unmixedSlots[m].empty()) {
+                drawUnmixedList(unmixedSlots[m]);
+                glEnable(GL_DEPTH_TEST);
+                glDepthMask(GL_FALSE);
+            }
+            const TransPlaneInfo& tp = transItems[m];
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_FALSE);
+            if (tp.kind == 0) {
+                glEnable(GL_BLEND);
+                SetBlendModeGl(0);
+                drawPlane((size_t)tp.planeIdx, 1);
+            } else {
+                drawAnyPlane((size_t)tp.planeIdx);
+            }
+        }
+        if (!buckets[M].empty()) {
+            glEnable(GL_DEPTH_TEST);
+            glDepthMask(GL_FALSE);
+            drawParticleBucket(buckets[M]);
+        }
+        if (!unmixedSlots[M].empty()) {
+            drawUnmixedList(unmixedSlots[M]);
         }
     }
-    drawParticleBucket(buckets[M]);
 
     if (msaaActive) {
         am_BindFramebuffer(GL_READ_FRAMEBUFFER, bucket->msaaFbo);
@@ -1744,9 +2136,9 @@ bool Render(SkCanvas* canvas, const Pass& pass) {
 
     static std::atomic<bool> logged{false};
     if (!logged.exchange(true, std::memory_order_relaxed)) {
-        LOGI3D("gpu3d: active (%s, Z24, MSAA=%dx, %dx%d, planes=%zu, batches=%zu)",
+        LOGI3D("gpu3d: active (%s, Z24, MSAA=%dx, %dx%d, maxTex=%d, planes=%zu, batches=%zu, depthOrdered=%d)",
                sharedGl ? "sharedGl" : "offscreen", msaaActive ? bucket->msaaSamples : 1,
-               fbW, fbH, pass.planes.size(), pass.particles.size());
+               fbW, fbH, bucket->maxTexSize, pass.planes.size(), pass.particles.size(), pass.depthOrdered ? 1 : 0);
     }
 
 #if defined(__ANDROID__)

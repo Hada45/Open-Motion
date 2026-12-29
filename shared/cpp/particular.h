@@ -72,7 +72,7 @@ void Draw(SkCanvas* canvas, const Scene* scene, const std::vector<Layer>& siblin
 void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
                   const Layer& layer, const LayerEffect& e, double timeMs, float t,
                   const SkRect& localBounds, float alpha, const SkRect& clipBounds,
-                  gpu3d::Pass* outPass);
+                  gpu3d::Pass* outPass, bool depthMix = true, float layerDepth = 0.0f, int order = 0);
 
 }
 }

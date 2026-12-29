@@ -3,6 +3,17 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.5.0] - 2026-12-29
+
+### Added
+- **Segmented Unified GPU 3D Pipeline:** Eliminated the legacy all-or-nothing fallback that kicked an entire 3D scene back to Skia 2D perspective whenever a single layer disabled `mixPieces`, stood alone with a camera, or used an advanced blend mode or Skia-only effect. GPU 3D now runs from 1 active layer (`activeVisual >= 1`), handles `depthOrdered = false` camera views with strict timeline order and hardware 3D frustum clipping, and segments cleanly around Skia barriers (`absent.backdrop`, `Echo`, `ShutterBlur`, `TimeSlice`, shadows, masks).
+- **Full 26 Blend Modes in GPU 3D:** Added a unified GLSL ES 3.00 / OpenGL 3.3 Core blend shader (`planeBlendProg`) with lazy GPU-to-GPU backdrop copying, matching all 24 `kShaderModes` plus fast hardware `Normal`, `Screen`, and `Add` while preserving Z24 depth occlusion and Alight Motion `premulBlend` parity.
+- **Regression Tests:** Added desktop pixel-level tests covering `mixPieces` ON/OFF tile consistency and occlusion, single-layer rotated tiled planes under a camera, advanced GPU 3D blend modes (`diff`), and `absent.backdrop` barriers over GPU 3D segments.
+
+### Changed
+- **After-Effects-Style Wrap / Tile Bounds:** Standardized wrapping effects (`absent.tile`, `absent.tiles`, tile shift/rotate, hexagon tiling, mirror, kaleidoscope, offset) to a consistent finite 3D plane (~2.5× scene size, diagonal-safe for 45° rotation) across Camera View, 3D View, and Export — preventing infinite viewport walls and steep-angle diagonal tears.
+- **Adaptive High-Res GPU 3D Textures & Larger Plane Cache:** Queried `GL_MAX_TEXTURE_SIZE` and `GL_MAX_RENDERBUFFER_SIZE` dynamically (FBO up to 4096 with 2048 step-down retry, planes up to 2048 / 3072 for wrapping layers) and doubled `planeCache` capacity from 8 / 48 MB to 16 / 96 MB.
+
 ## [1.4.0] - 2026-12-29
 
 ### Added

@@ -3612,29 +3612,51 @@ bool Mixable(const std::vector<Layer>& layers, const Layer& l, double timeMs) {
     return l.kind == "model";
 }
 
+struct Gpu3dBlendSpec {
+    bool supported = false;
+    int mode = 0;
+    int flags = 0;
+    float again = 1.0f;
+};
+
+Gpu3dBlendSpec BlendSpecForLayer(const Layer& l, double timeMs) {
+    const std::string& id = CanonicalBlend(l.blending);
+    if (id.empty() || id == "normal") return {true, 0, 0, 1.0f};
+    if (id == "screen") return {true, 2, 0, 1.0f};
+    if (id == "mask" || id == "exclude" || id == "clipping-mask") return {false, 0, 0, 1.0f};
+    static const std::set<std::string> kSquaredOnImport = {"multiply", "lighten", "darken", "subtract"};
+    const bool below = l.alight && !l.premulBlend && !kSquaredOnImport.count(id) &&
+                       std::none_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; });
+    const bool premul = l.premulBlend || below;
+    if (id == "linear-dodge" && !premul && !below) return {true, 1, 0, 1.0f};
+    const size_t count = sizeof(kShaderModes) / sizeof(kShaderModes[0]);
+    for (size_t i = 0; i < count; i++) {
+        if (id == kShaderModes[i].id) {
+            int flags = 0;
+            if (premul) flags |= 1;
+            if (below) flags |= 2;
+            if (!premul && (id == "color-dodge" || id == "linear-dodge")) flags |= 4;
+            if (!premul && (id == "color-burn" || id == "linear-burn")) flags |= 8;
+            return {true, 3 + (int)i, flags, premul ? ShownOpacity(l, timeMs) : 1.0f};
+        }
+    }
+    return {false, 0, 0, 1.0f};
+}
+
 bool CanGpu3dLayer(const std::vector<Layer>& layers, const Layer& l, double timeMs) {
-    if (!l.mixPieces || l.kind == "model") return false;
+    if (l.kind == "model") return false;
     if (!l.placed || !l.sight.layers || !l.sight.layer) return false;
     Echo echo;
     ShutterBlur shutter;
     TimeSlice slice;
     if (EchoOf(l, timeMs, &echo) || ShutterBlurOf(l, timeMs, &shutter) || TimeSliceOf(l, timeMs, &slice)) return false;
-    const std::string& bid = CanonicalBlend(l.blending);
-    if (!IsNormal(bid) && bid != "linear-dodge" && bid != "plus" && bid != "screen" && bid != "multiply") return false;
+    if (!BlendSpecForLayer(l, timeMs).supported) return false;
     if (SeesPrevious(layers, l)) return false;
     for (const LayerEffect& e : l.effects) {
         if (e.hidden) continue;
         if (scenes3d::IsEffect(e.id) || pieces3d::IsEffect(e.id) || e.id == kParticles || e.id == "absent.videofeedback") return false;
     }
     return true;
-}
-
-int BlendIdToGpu3d(const std::string& raw) {
-    const std::string& bid = CanonicalBlend(raw);
-    if (bid == "linear-dodge" || bid == "plus") return 1;
-    if (bid == "screen") return 2;
-    if (bid == "multiply") return 3;
-    return 0;
 }
 
 uint64_t MixHash64(uint64_t h, uint64_t x) {
@@ -3798,7 +3820,7 @@ Layer MakeFlatCopy(const Layer& src) {
 }
 
 bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t start, size_t runEnd, double timeMs,
-                  const MediaPictures& pictures, bool shaded, const LightSet& lights) {
+                  const MediaPictures& pictures, bool shaded, const LightSet& lights, bool depthOrdered = true) {
     if (!gpu3d::Available(canvas)) return false;
 
     const auto after = [&](size_t i) {
@@ -3846,7 +3868,7 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
     }
 
     const int activeVisual = planeCount + particularLayerCount;
-    if (!firstVisual || activeVisual < 2) return false;
+    if (!firstVisual || activeVisual < 1) return false;
 
     SeenWorld camWv;
     if (!SeenWorldView(*firstVisual, layers, gScene ? gScene->width : 0, gScene ? gScene->height : 0, timeMs, &camWv)) {
@@ -3854,6 +3876,7 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
     }
 
     gpu3d::Pass pass;
+    pass.depthOrdered = depthOrdered;
     pass.camera.eye = camWv.eye;
     pass.camera.focal = camWv.focal;
     pass.camera.orthoDepth = camWv.orthoDepth;
@@ -3865,6 +3888,8 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
     const float devScale = std::max(canvas->getTotalMatrix().getMaxScale(), 1.0f);
     const bool directGl = gpu3d::WantsDirectGl(canvas);
     const uint64_t sceneVer = gpu3d::SceneVersion();
+    const int gpuMaxTex = gpu3d::MaxTextureSize(canvas);
+    int layerOrder = 0;
 
     for (size_t i = start; i < runEnd;) {
         const Layer& l = layers[i];
@@ -3880,6 +3905,11 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
             i = end;
             continue;
         }
+
+        const int curOrder = layerOrder++;
+        const Placement wp = EffectivePlacement(*l.sight.layers, *l.sight.layer, timeMs);
+        const float layerEyeDepth = pass.camera.eye.map(wp.location.fX, wp.location.fY, wp.z, 1.0f).z;
+        const bool layerDepthMix = depthOrdered && l.mixPieces;
 
         const SkPath path = BodyPath(l, t);
         SkRect rawBox = path.getBounds();
@@ -3898,7 +3928,8 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
         for (const LayerEffect& e : l.effects) {
             if (e.hidden) continue;
             if (e.id == kParticular) {
-                particular::CollectGpu3d(gScene, layers, l, e, timeMs, t, rawBox, opacity, clipBounds, &pass);
+                particular::CollectGpu3d(gScene, layers, l, e, timeMs, t, rawBox, opacity, clipBounds,
+                                         &pass, layerDepthMix, layerEyeDepth, curOrder);
                 if (!particular::ShowSource(e, t)) alone = true;
             }
         }
@@ -3911,9 +3942,11 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
             continue;
         }
 
-        const Placement wp = EffectivePlacement(*l.sight.layers, *l.sight.layer, timeMs);
         const bool effects = EffectsApply(layers, l);
-        const bool wraps = effects && gEffects->wraps && gEffects->wraps(l);
+        const bool wraps = effects && ((gEffects->wraps && gEffects->wraps(l)) ||
+                                       std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
+                                           return !e.hidden && (e.id == "absent.mirror" || e.id == "absent.kaleidoscope" || e.id == "absent.offset");
+                                       }));
         float basePad = 2.0f;
         if (l.stroke.present && l.stroke.enabled) {
             basePad = std::max(basePad, l.stroke.size.get(0, t, 0) * std::max(l.stroke.endSize, 1.0f) * 3.0f + 2.0f);
@@ -3935,10 +3968,15 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
         if (wraps) {
             const float sw = gScene && gScene->width > 0 ? (float)gScene->width : rawBox.width();
             const float sh = gScene && gScene->height > 0 ? (float)gScene->height : rawBox.height();
+            const float diag = std::hypot(sw, sh);
             const float sx = std::max(std::fabs(wp.scale.fX), 0.25f);
             const float sy = std::max(std::fabs(wp.scale.fY), 0.25f);
-            const float wantW = std::clamp(sw * 1.5f / sx, rawBox.width(), std::max(sw, rawBox.width()) * 2.0f);
-            const float wantH = std::clamp(sh * 1.5f / sy, rawBox.height(), std::max(sh, rawBox.height()) * 2.0f);
+            const float targetW = std::max(sw * 2.5f, diag * 1.4f) / sx;
+            const float targetH = std::max(sh * 2.5f, diag * 1.4f) / sy;
+            const float capW = std::max({sw, rawBox.width(), diag}) * 3.0f;
+            const float capH = std::max({sh, rawBox.height(), diag}) * 3.0f;
+            const float wantW = std::clamp(targetW, rawBox.width(), capW);
+            const float wantH = std::clamp(targetH, rawBox.height(), capH);
             padX = std::max(basePad, std::max(0.0f, (wantW - rawBox.width()) * 0.5f));
             padY = std::max(basePad, std::max(0.0f, (wantH - rawBox.height()) * 0.5f));
         }
@@ -3971,7 +4009,12 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
         const SkV4 ec = pass.camera.eye.map(wc.x, wc.y, wc.z, 1.0f);
         plane.centerDepth = ec.z;
         plane.opacity = opacity;
-        plane.blend = BlendIdToGpu3d(l.blending);
+        const Gpu3dBlendSpec bspec = BlendSpecForLayer(l, timeMs);
+        plane.blend = bspec.mode;
+        plane.blendFlags = bspec.flags;
+        plane.blendAgain = bspec.again;
+        plane.depthMix = layerDepthMix;
+        plane.order = curOrder;
 
         const float depthForScale = pass.camera.orthographic ? pass.camera.orthoDepth : std::max(ec.z, 1.0f);
         const float persp = pass.camera.focal / std::max(depthForScale, 1.0f);
@@ -3979,7 +4022,9 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
         const float approxScreenH = std::fabs(padded.height() * wp.scale.fY) * persp * devScale;
         const float ratio = std::max(approxScreenW / std::max(padded.width(), 1.0f),
                                      approxScreenH / std::max(padded.height(), 1.0f));
-        const int maxDim = (planeCount >= 4) ? 1024 : 1536;
+        const int maxDim = wraps
+            ? std::min(gpuMaxTex, (planeCount >= 6) ? 2048 : 3072)
+            : std::min(gpuMaxTex, (planeCount >= 6) ? 1536 : 2048);
         const float capScale = std::min(std::max(ratio, 0.25f), (float)maxDim / std::max({padded.width(), padded.height(), 1.0f}));
         const int rawW = std::clamp((int)std::ceil(padded.width() * capScale), 2, maxDim);
         const int rawH = std::clamp((int)std::ceil(padded.height() * capScale), 2, maxDim);
@@ -4206,7 +4251,72 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         return end;
     };
     const bool mixing = seen && pieces && !only;
+    const auto isIdle = [](const Layer& l) {
+        return l.kind == "camera" || l.kind == "nullobj" || l.kind == "light";
+    };
+    const auto drawSegmentedGpu3d = [&](size_t segRunStart, size_t segRunEnd, bool depthOrdered, bool* anyPriorVisual) {
+        size_t segStart = segRunEnd;
+        bool segHasVisual = false;
+        bool segOrbit = false;
+        const Layer* segCamera = nullptr;
+        auto flushSeg = [&](size_t segEnd) {
+            if (segStart >= segEnd) return;
+            if (!DrawRunGpu3d(canvas, layers, segStart, segEnd, timeMs, pictures, shaded, lights, depthOrdered)) {
+                for (size_t k = segStart; k < segEnd;) {
+                    const size_t ke = after(k);
+                    if (!isIdle(layers[k])) drawStack(k, ke);
+                    k = ke;
+                }
+            }
+            if (segHasVisual) *anyPriorVisual = true;
+            segStart = segRunEnd;
+            segHasVisual = false;
+        };
+        for (size_t j = segRunStart; j < segRunEnd;) {
+            const Layer& l = layers[j];
+            const size_t end = after(j);
+            if (isIdle(l) || !l.activeAt(timeMs)) {
+                j = end;
+                continue;
+            }
+            const bool eligible = CanGpu3dStack(layers, j, end, timeMs, shaded, lights);
+            const bool cameraMatches = (segStart >= segRunEnd) || (l.sight.orbit == segOrbit && l.sight.camera == segCamera);
+            const Gpu3dBlendSpec bspec = BlendSpecForLayer(l, timeMs);
+            const bool needsCanvasBackdrop = !*anyPriorVisual && !segHasVisual && bspec.mode >= 3;
+            const float lt = l.localTime(timeMs);
+            const float lAlpha = std::clamp(l.opacity.get(0, lt, 1) * MotionOpacity(l, timeMs), 0.0f, 1.0f);
+            const bool visual = lAlpha > 0.001f && HasMediaPicture(layers, l, timeMs, pictures);
+            if (eligible && cameraMatches && !needsCanvasBackdrop) {
+                if (segStart >= segRunEnd) {
+                    segStart = j;
+                    segOrbit = l.sight.orbit;
+                    segCamera = l.sight.camera;
+                }
+                if (visual) segHasVisual = true;
+            } else {
+                flushSeg(j);
+                drawStack(j, end);
+                if (visual) *anyPriorVisual = true;
+            }
+            j = end;
+        }
+        flushSeg(segRunEnd);
+    };
+    bool anyPriorVisual = false;
     bool chosen = false;
+    if (seen && !only && !orderDepth) {
+        if (gpu3d::Available(canvas)) {
+            drawSegmentedGpu3d(0, layers.size(), false, &anyPriorVisual);
+        } else {
+            for (size_t i = 0; i < layers.size();) {
+                const size_t end = after(i);
+                drawStack(i, end);
+                i = end;
+            }
+        }
+        gEffectList = outer;
+        return;
+    }
     for (size_t i = 0; i < layers.size();) {
         chosen = layers[i].id == only || (chosen && CutsBelow(layers[i]));
         if (only && !chosen) {
@@ -4215,7 +4325,14 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         }
         if (!mixing || layers[i].sight.run == 0) {
             const size_t end = after(i);
-            drawStack(i, end);
+            if (!only && seen && gpu3d::Available(canvas) && !isIdle(layers[i]) && layers[i].activeAt(timeMs) &&
+                CanGpu3dStack(layers, i, end, timeMs, shaded, lights) &&
+                (anyPriorVisual || BlendSpecForLayer(layers[i], timeMs).mode < 3)) {
+                drawSegmentedGpu3d(i, end, false, &anyPriorVisual);
+            } else {
+                drawStack(i, end);
+                if (!isIdle(layers[i]) && layers[i].activeAt(timeMs)) anyPriorVisual = true;
+            }
             i = end;
             continue;
         }
@@ -4223,21 +4340,33 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         size_t runEnd = i;
         for (size_t end; runEnd < layers.size(); runEnd = end) {
             const Layer& l = layers[runEnd];
-            const bool idle = l.kind == "camera" || l.kind == "nullobj" || l.kind == "light";
-            if (!idle && l.sight.run != run) break;
+            if (!isIdle(l) && l.sight.run != run) break;
             end = after(runEnd);
         }
-        if (DrawRunGpu3d(canvas, layers, i, runEnd, timeMs, pictures, shaded, lights)) {
+        int activeVisualStacks = 0;
+        bool hasLegacyMixable = false;
+        for (size_t j = i; j < runEnd;) {
+            const Layer& l = layers[j];
+            const size_t end = after(j);
+            if (!isIdle(l) && l.activeAt(timeMs)) {
+                activeVisualStacks++;
+                if (end == j + 1 && Mixable(layers, l, timeMs) && !CanGpu3dLayer(layers, l, timeMs)) {
+                    hasLegacyMixable = true;
+                }
+            }
+            j = end;
+        }
+        if (gpu3d::Available(canvas) && !(activeVisualStacks >= 2 && hasLegacyMixable)) {
+            drawSegmentedGpu3d(i, runEnd, true, &anyPriorVisual);
             i = runEnd;
             continue;
         }
         depth::Pass pass;
         for (size_t end; i < runEnd; i = end) {
             const Layer& l = layers[i];
-            const bool idle = l.kind == "camera" || l.kind == "nullobj" || l.kind == "light";
-            if (!idle && l.sight.run != run) break;
+            if (!isIdle(l) && l.sight.run != run) break;
             end = after(i);
-            if (idle) continue;
+            if (isIdle(l)) continue;
             if (end == i + 1 && Mixable(layers, l, timeMs)) {
                 Collect(canvas, layers, l, timeMs, pictures, &pass);
                 if (EffectsApply(layers, l)) Pulse();
@@ -4248,6 +4377,7 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
             }
         }
         pass.draw(canvas);
+        anyPriorVisual = true;
     }
     gEffectList = outer;
 }

@@ -24,7 +24,11 @@ struct Plane {
     SkV3 corners[4];  // TL, TR, BR, BL in world space
     float opacity = 1.0f;
     float centerDepth = 0.0f;
-    int blend = 0;    // 0 = SrcOver, 1 = Add (kPlus), 2 = Screen, 3 = Multiply
+    int blend = 0;       // 0 = Normal, 1 = Add fast, 2 = Screen fast, 3..26 = shader blend modes matching styles.cpp kShaderModes
+    int blendFlags = 0;  // bit 0 = premul, bit 1 = below, bit 2 = straightDodge, bit 3 = straightBurn
+    float blendAgain = 1.0f;
+    bool depthMix = true;
+    int order = 0;
     int texW = 0, texH = 0;
     uint64_t cacheKey = 0;
     sk_sp<SkImage> glImage;       // zero-copy Ganesh GL texture source (Android GL)
@@ -44,10 +48,14 @@ struct ParticleBatch {
     float scaleMul = 1.0f;
     float alphaMul = 1.0f;
     bool addMode = true;
+    bool depthMix = true;
+    float layerDepth = 0.0f;
+    int order = 0;
 };
 
 struct Pass {
     Camera camera;
+    bool depthOrdered = true;
     std::vector<Plane> planes;
     std::vector<ParticleBatch> particles;
 };
@@ -56,6 +64,7 @@ bool IsEnabled();
 void SetEnabled(bool on);
 bool Available(SkCanvas* canvas);
 bool WantsDirectGl(SkCanvas* canvas);
+int MaxTextureSize(SkCanvas* canvas);
 uint64_t SceneVersion();
 void InvalidateCache();
 void Trim();
