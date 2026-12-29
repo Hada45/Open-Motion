@@ -1,6 +1,7 @@
 #include "particular.h"
 
 #include "depth.h"
+#include "gpu3d.h"
 #include "scene.h"
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorSpace.h"
@@ -231,6 +232,14 @@ void EmitVertices(SkCanvas* canvas, const std::vector<RenderedParticle>& list, f
     if (!sprite || list.empty()) return;
     const float pad = 2.0f;
     if (depth::Pass* pass = depth::Active(); pass && pass->target == &layer) {
+        if (!pass->flat.valid) {
+            SeenWorld wv;
+            if (SeenWorldView(layer, *layer.sight.layers, layer.sight.width, layer.sight.height, 0.0, &wv)) {
+                pass->flat.focal = wv.focal;
+                pass->flat.orthographic = wv.orthographic;
+                pass->flat.valid = true;
+            }
+        }
         bool uniform = true;
         for (const RenderedParticle& p : list) {
             if (std::fabs(p.radiusX - p.radiusY) > 1e-3f * std::max(p.radiusX, p.radiusY)) {
@@ -597,6 +606,42 @@ void Draw(SkCanvas* canvas, const Scene* scene, const std::vector<Layer>& siblin
 
     sk_sp<SkImage> coreSprite = ShapeSprite(s.shape, s.feather, s.shapeRoundness, s.starPoints, s.starInner, s.ringThickness, s.lineThickness);
     EmitVertices(canvas, list, 1.0f, 1.0f, coreSprite, s.addMode, layer);
+}
+
+void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
+                  const Layer& layer, const LayerEffect& e, double timeMs, float t,
+                  const SkRect& localBounds, float alpha, const SkRect& clipBounds,
+                  gpu3d::Pass* outPass) {
+    if (!outPass || !(alpha > 0.001f)) return;
+    const Settings s = ReadSettings(e, t);
+    std::vector<RenderedParticle> list;
+    BuildParticles(scene, siblings, layer, s, timeMs, localBounds, alpha, clipBounds, &list);
+    if (list.empty()) return;
+
+    std::vector<gpu3d::Particle> gpuList;
+    gpuList.reserve(list.size());
+    for (const RenderedParticle& rp : list) {
+        gpuList.push_back({rp.sx, rp.sy, rp.sz, rp.radiusX, rp.radiusY, rp.angle, rp.color});
+    }
+
+    const bool hasGlow = s.glowRadius > 0.001f && s.glowIntensity > 0.001f;
+    if (hasGlow) {
+        gpu3d::ParticleBatch glow;
+        glow.sprite = ShapeSprite(s.shape, 1.0f, s.shapeRoundness, s.starPoints, s.starInner, s.ringThickness, s.lineThickness);
+        glow.particles = gpuList;
+        glow.scaleMul = 1.0f + s.glowRadius;
+        glow.alphaMul = std::min(1.0f, s.glowIntensity * 0.65f);
+        glow.addMode = s.addMode;
+        outPass->particles.push_back(std::move(glow));
+    }
+
+    gpu3d::ParticleBatch core;
+    core.sprite = ShapeSprite(s.shape, s.feather, s.shapeRoundness, s.starPoints, s.starInner, s.ringThickness, s.lineThickness);
+    core.particles = std::move(gpuList);
+    core.scaleMul = 1.0f;
+    core.alphaMul = 1.0f;
+    core.addMode = s.addMode;
+    outPass->particles.push_back(std::move(core));
 }
 
 }

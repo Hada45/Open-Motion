@@ -5,6 +5,7 @@
 #include "drawing.h"
 #include "interpolation.h"
 #include "gl_yuv.h"
+#include "gpu3d.h"
 #include "trails.h"
 
 #include <EGL/egl.h>
@@ -290,6 +291,7 @@ public:
         if (!keepHeld) fEffects.forgetHeld();
         if (!fMoving) fSweep = {};
         fShown.forget();
+        gpu3d::InvalidateCache();
         return ParseScene(xml, &fScene, error, &fSceneKeys);
     }
     bool setScene(std::istream& source, std::string* error, bool keepHeld) override {
@@ -297,6 +299,7 @@ public:
         if (!fMoving) fSweep = {};
         fSceneKeys.layers.clear();
         fShown.forget();
+        gpu3d::InvalidateCache();
         return ParseScene(source, &fScene, error);
     }
     void setAudio(int64_t source, std::vector<uint8_t> data) override {
@@ -401,6 +404,7 @@ private:
     }
     int frame(Target*, int64_t presentTimeNs, bool sync, const std::function<void(SkCanvas*)>& paint, double timeMs = 0);
     bool grab(int width, int height, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba);
+    bool grabPremul(int width, int height, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba);
     bool readSurface(SkSurface* surface, const SkImageInfo& out, bool tidy, std::vector<uint8_t>* rgba);
     bool offscreen(int width, int height, bool premultiplied, const std::function<void(SkCanvas*)>& paint,
                    std::vector<uint8_t>* rgba);
@@ -449,6 +453,9 @@ private:
                                  [this](int w, int h, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba) {
                                      return this->grab(w, h, paint, rgba);
                                  }, [this](const sk_sp<SkImage>& image) { return this->upload(image, false); }, 0, over);
+        };
+        fx.grabPremul = [this](int w, int h, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba) {
+            return this->grabPremul(w, h, paint, rgba);
         };
         return fx;
     }
@@ -1943,6 +1950,7 @@ void EngineImpl::syncPipelines() {
 }
 
 void EngineImpl::trim() {
+    gpu3d::Trim();
     fTrails.clear();
     fEffects.forgetHeld(true);
     ClearBrushImages();
@@ -2167,6 +2175,17 @@ bool EngineImpl::grab(int width, int height, const std::function<void(SkCanvas*)
     return this->readSurface(surface.get(), info.makeAlphaType(kUnpremul_SkAlphaType), false, rgba);
 }
 
+bool EngineImpl::grabPremul(int width, int height, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba) {
+    if (fGpuFailed || fNoGrab || width <= 0 || height <= 0) return false;
+    const SkImageInfo info = SkImageInfo::Make(width, height, kRGBA_8888_SkColorType, kPremul_SkAlphaType, SkColorSpace::MakeSRGB());
+    sk_sp<SkSurface> surface = fGraphite ? SkSurfaces::RenderTarget(fRecorder.get(), info)
+                                         : SkSurfaces::RenderTarget(fGanesh.get(), skgpu::Budgeted::kYes, info);
+    if (!surface) return false;
+    surface->getCanvas()->clear(SK_ColorTRANSPARENT);
+    paint(surface->getCanvas());
+    return this->readSurface(surface.get(), info, false, rgba);
+}
+
 bool EngineImpl::readSurface(SkSurface* surface, const SkImageInfo& out, bool tidy, std::vector<uint8_t>* rgba) {
     if (fGpuFailed) return false;
     const int width = out.width(), height = out.height();
@@ -2269,7 +2288,16 @@ int EngineImpl::frame(Target* target, int64_t presentTimeNs, bool sync,
     if (fBackend == Backend::kGraphite) {
         {
             SkAutoCanvasRestore restore(surface->getCanvas(), true);
-            const bool grabbing = fEffects.grabs(fScene.layers, timeMs);
+            const bool hasParticular = std::any_of(fScene.layers.begin(), fScene.layers.end(), [&](const Layer& l) {
+                return l.activeAt(timeMs) && std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
+                    return !e.hidden && ParticularEffect(e.id);
+                });
+            });
+            const bool has3dLayer = std::any_of(fScene.layers.begin(), fScene.layers.end(), [&](const Layer& l) {
+                return l.activeAt(timeMs) && (l.kind == "camera" || l.kind == "model" || l.force3d);
+            });
+            const bool grabbing = fEffects.grabs(fScene.layers, timeMs) ||
+                                  (gpu3d::IsEnabled() && (fSpaceView.enabled || hasParticular || (fScene.depthOrder && has3dLayer)));
             const int split = target->encoder || grabbing || fAccurateBlur ? 0 : this->previewSplit(timeMs);
             const bool needsBreak = target->encoder && std::any_of(fScene.layers.begin(), fScene.layers.end(), [&](const Layer& l) {
                 return l.activeAt(timeMs) && (l.kind == "embedScene" || fEffects.active(l));

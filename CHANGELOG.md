@@ -3,6 +3,17 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.3.0] - 2026-12-29
+
+### Added
+- **Unified Cross-Platform Z24 GPU Depth Pipeline (`gpu3d`):** Added `shared/cpp/gpu3d.h` and `shared/cpp/gpu3d.cpp` supporting OpenGL ES 3.0 on Android (zero-copy Ganesh GL or offscreen EGL for Vulkan/Graphite) and OpenGL 3.3 Core on Windows (hidden WGL context with automatic rejection of OpenGL < 3.3 and software renderers), with MSAA step-down (`4x → 2x → 1x`), 48 MB plane cache cap, explicit depth range reset, and `Multiply` blend support.
+- **Automated 3D Occlusion Regression Tests:** Added `ParticularOcclusionRulesTest` (Android XML/schema round-trip & legacy 2D defaults) and `ParticularOcclusionTest` (Desktop pixel-level suite covering opaque tilted planes, semi-transparent ray-plane depth, `Screen`/`Multiply` blending, `Glow`/`Blur` & `embedScene` pre-rasterization, `showSource`, and `depthOrder` parity).
+
+### Changed
+- **Ray-Plane Depth Bucketing & `Particular` `showSource`:** Pass 2 in `gpu3d.cpp` now intersects rays against tilted/semi-transparent/blended planes instead of sorting against a single `centerDepth` point; `SeenFlat` (`camera.cpp`) builds a splitter plane for `Particular` with `showSource = true`.
+- **Per-Layer 3D Pre-Rasterization:** `CanGpu3dLayer` and `CanGpu3dStack` (`styles.cpp`) now pre-rasterize `embedScene`, `Repeat`, `spills` effects (Glow/Blur/Drop Shadow), `Multiply` blending, and same-plane clipping masks via `grabPremul` so complex layers remain in the 3D Z-buffer instead of forcing the entire group back to flat sorting.
+- **3D View / Main Camera / Export Parity & CPU Fallback:** `effectiveDepthOrder` automatically activates when a scene contains `Particular 3D` while pure 2D legacy projects preserve their original layer order; `Mixable()` keeps `Particular` particles individually depth-sorted in the CPU `depth::Pass` fallback.
+
 ## [1.2.0] - 2026-12-29
 
 ### Added

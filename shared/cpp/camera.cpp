@@ -3,6 +3,7 @@
 #include <numeric>
 
 #include "include/core/SkMatrix.h"
+#include "particular.h"
 #include "scene.h"
 #include "scenes3d.h"
 
@@ -599,8 +600,11 @@ bool SeenFlat(const Layer& l, double timeMs, depth::Flat* out) {
     out->cost = std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; }) ? 4 : 1;
     const auto eye = [&](const SkV4& c) { return SkV3{(c.x - v.middle.fX * c.w) / v.focal, (c.y - v.middle.fY * c.w) / v.focal, c.z}; };
     Placement p;
-    if (!out->valid || HasRepeat(l) || Deep(l, timeMs) || !SeenPlacement(l, timeMs, &p)) return out->valid;
     const float t = l.localTime(timeMs);
+    const bool hasParticularWithSource = std::any_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) {
+        return !e.hidden && ParticularEffect(e.id) && particular::ShowSource(e, t);
+    });
+    if (!out->valid || HasRepeat(l) || (Deep(l, timeMs) && !hasParticularWithSource) || !SeenPlacement(l, timeMs, &p)) return out->valid;
     if (l.kind == "model") {
         const float sx = std::fabs(p.scale.fX), sy = std::fabs(p.scale.fY), size = std::fabs(l.value("size", 0, t, 200)) * std::max({sx, sy, std::sqrt(sx * sy)});
         const SkV4 middle = p.space.map(-p.pivot.fX * p.scale.fX, -p.pivot.fY * p.scale.fY, 0, 1);
@@ -774,6 +778,11 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
     const View flat = DefaultView(width, height);
     const bool aimed = camera && LookTarget(layers, *camera);
     const bool orderDepth = depthOrder || orbit;
+    const bool hasParticularScene = orderDepth && std::any_of(layers.begin(), layers.end(), [&](const Layer& l) {
+        return l.activeAt(timeMs) && std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
+            return !e.hidden && ParticularEffect(e.id);
+        });
+    });
 
     std::vector<Layer> copies;
     std::vector<float> depth;
@@ -796,7 +805,10 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
             const View& from = orbit || eye ? now : flat;
             const Seen s = Look(from, p);
             d = s.depth;
-            copy.projected = orbit || Solid(l, p) || (eye && now.tilt != SkM44() && (aimed || Spatial(l, p, timeMs)));
+            const bool hasParticular = std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
+                return !e.hidden && ParticularEffect(e.id);
+            });
+            copy.projected = orbit || Solid(l, p) || (eye && now.tilt != SkM44() && (aimed || hasParticularScene || Spatial(l, p, timeMs)));
             if (l.kind == "model") {
                 const float sx = std::fabs(p.scale.fX), sy = std::fabs(p.scale.fY), sz = std::sqrt(sx * sy);
                 const float reach = std::fabs(l.value("size", 0, l.localTime(timeMs), 200)) * std::max({sx, sy, sz}) + std::hypot(p.pivot.fX * sx, p.pivot.fY * sy);
@@ -805,7 +817,7 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
                 const std::pair<float, float> span = copy.projected && !FacesForward(l) ? Depths(from, l, p, timeMs) : std::pair<float, float>{INFINITY, -INFINITY};
                 copy.nearby = span.first < kNearest;
                 copy.passed = copy.nearby && !s.visible;
-                drop = !s.visible && (SpreadsFromMiddle(l, l.localTime(timeMs)) || !(span.second >= kNearest));
+                drop = !s.visible && !hasParticular && (SpreadsFromMiddle(l, l.localTime(timeMs)) || !(span.second >= kNearest));
             }
             if (camera && !eye) d = Look(now, p).depth;
             if (eye) {
@@ -821,7 +833,7 @@ bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top
         copies.push_back(std::move(copy));
         depth.push_back(d);
         dropped.push_back(drop);
-        if (orderDepth) spatial.push_back(orbit || (eye && aimed) || Spatial(l, p, timeMs));
+        if (orderDepth) spatial.push_back(orbit || (eye && aimed) || hasParticularScene || Spatial(l, p, timeMs));
     }
 
     std::vector<size_t> starts;

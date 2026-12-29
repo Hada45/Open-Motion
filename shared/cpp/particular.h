@@ -13,6 +13,10 @@ struct Layer;
 struct LayerEffect;
 struct Scene;
 
+namespace gpu3d {
+struct Pass;
+}
+
 namespace particular {
 
 enum ShapeKind {
@@ -65,6 +69,10 @@ bool ShowSource(const LayerEffect& e, float t);
 void Draw(SkCanvas* canvas, const Scene* scene, const std::vector<Layer>& siblings,
           const Layer& layer, const LayerEffect& e, double timeMs, float t,
           const SkRect& localBounds, float alpha);
+void CollectGpu3d(const Scene* scene, const std::vector<Layer>& siblings,
+                  const Layer& layer, const LayerEffect& e, double timeMs, float t,
+                  const SkRect& localBounds, float alpha, const SkRect& clipBounds,
+                  gpu3d::Pass* outPass);
 
 }
 }

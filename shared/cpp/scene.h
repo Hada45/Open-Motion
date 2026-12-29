@@ -613,6 +613,7 @@ struct LayerEffects {
     std::function<bool(const Layer&)> wraps;
     std::function<bool(SkCanvas*, const Scene&, const Layer&, double, const SkRect&, const SkMatrix&, const std::function<void(SkCanvas*)>&,
                        const std::function<void(SkCanvas*)>&, const std::function<void(SkCanvas*)>&)> draw;
+    std::function<bool(int, int, const std::function<void(SkCanvas*)>&, std::vector<uint8_t>*)> grabPremul;
     std::function<bool(const Layer&, float, float)> steady;
     std::function<bool(const Layer&, float)> clocked;
     std::function<sk_sp<SkImage>(const sk_sp<SkImage>&, bool)> upload;

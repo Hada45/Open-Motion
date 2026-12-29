@@ -25,6 +25,7 @@
 #include "easing.h"
 #include "textanim.h"
 #include "gpu.h"
+#include "gpu3d.h"
 #include "drawing_watch.h"
 #include "trails.h"
 #include "drawing.h"
@@ -207,7 +208,7 @@ struct Desktop {
             trails.layerBudget = std::min(trails.layerBudget, trails.budget / 3);
         }
     }
-    ~Desktop() { previewReads.clear(); exportPending.reset(); exportSurface.reset(); previewSurface.reset(); trails.clear(); mosh.clear(); pairs.clear(); layerPictures.clear(); masks.clear(); pictures.clear(); }
+    ~Desktop() { previewReads.clear(); exportPending.reset(); exportSurface.reset(); previewSurface.reset(); trails.clear(); mosh.clear(); pairs.clear(); layerPictures.clear(); masks.clear(); pictures.clear(); am::gpu3d::Trim(); }
     am::MediaPictures maskLookup() {
         return [this](const std::string& uri, int64_t) -> sk_sp<SkImage> {
             auto it = masks.find(uri);
@@ -262,6 +263,9 @@ struct Desktop {
             return runtime.draw(c, s, l, t, r, m, src, below, [this](int w, int h, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba) {
                 return offscreen(w, h, false, paint, rgba);
             }, nullptr, 0, over);
+        };
+        fx.grabPremul = [this](int w, int h, const std::function<void(SkCanvas*)>& paint, std::vector<uint8_t>* rgba) {
+            return offscreen(w, h, true, paint, rgba);
         };
         return fx;
     }
@@ -509,6 +513,7 @@ JNIEXPORT void JNICALL JNI(trim)(JNIEnv*, jobject, jlong h) {
     std::vector<uint8_t>().swap(d->frameBytes);
     d->runtime.forgetHeld(true);
     for (auto& [uri, shape] : d->masks) shape.kept.reset();
+    am::gpu3d::Trim();
     FreeGraphics(h);
 }
 JNIEXPORT void JNICALL JNI(release)(JNIEnv* e, jobject o, jlong h) {
@@ -559,6 +564,7 @@ JNIEXPORT jstring JNICALL JNI(setScene)(JNIEnv* e, jobject, jlong h, jstring xml
         ptr(h)->runtime.forgetHeld();
         ptr(h)->pairs.clear();
     }
+    am::gpu3d::InvalidateCache();
     return nullptr;
 }
 JNIEXPORT jstring JNICALL JNI(setSceneFile)(JNIEnv* e, jobject, jlong h, jstring path, jboolean keepHeld) {
@@ -575,6 +581,7 @@ JNIEXPORT jstring JNICALL JNI(setSceneFile)(JNIEnv* e, jobject, jlong h, jstring
     ptr(h)->shown.forget();
     ptr(h)->scene = std::move(next);
     ptr(h)->sceneKeys.layers.clear();
+    am::gpu3d::InvalidateCache();
     return nullptr;
 }
 JNIEXPORT jboolean JNICALL JNI(setPicture)(JNIEnv* e, jobject, jlong h, jstring uri, jstring path, jboolean raw) {
