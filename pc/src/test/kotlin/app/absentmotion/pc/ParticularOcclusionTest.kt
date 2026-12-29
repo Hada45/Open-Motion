@@ -258,4 +258,41 @@ class ParticularOcclusionTest {
             assertTrue("legacy 2D scene must keep top layer in front (blue=$centerBlue)", centerBlue > 200)
         }
     }
+
+    @Test
+    fun shaderEffectsInParticularSceneAreNotClippedInLeftAndTopQuadrants() {
+        DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            val xml = """<scene width="400" height="400" fps="30" totalTime="2000" bgcolor="#ff000000" depthOrder="true">
+                <shape id="1" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,0"/></transform>
+                    <property name="size" type="vec2" value="200,200"/>
+                    <fillColor value="#ffff0000"/>
+                    <effect id="absent.tiles">
+                        <property name="zoom" type="float" value="0.5"/>
+                        <property name="offset" type="float" value="0"/>
+                        <property name="mirror" type="bool" value="false"/>
+                        <property name="vertical" type="bool" value="false"/>
+                        <property name="angle" type="float" value="0"/>
+                        <property name="sizing" type="float" value="0"/>
+                    </effect>
+                </shape>
+                <shape id="2" startTime="0" endTime="2000" fillType="color" s=".rect" threeD="true">
+                    <transform><location value="200,200,250"/></transform>
+                    <property name="size" type="vec2" value="20,20"/>
+                    <fillColor value="#ffffffff"/>
+                    ${particularEffect(rate = 100)}
+                </shape>
+            </scene>"""
+            engine.setScene(Scene.parse(xml), null)
+            val img = engine.render(500, 400, 400)
+            val topLeftRed = (img.getRGB(140, 140) shr 16) and 0xff
+            val topRightRed = (img.getRGB(260, 140) shr 16) and 0xff
+            val bottomLeftRed = (img.getRGB(140, 260) shr 16) and 0xff
+            val bottomRightRed = (img.getRGB(260, 260) shr 16) and 0xff
+            assertTrue("Tiles top-left quadrant must not be clipped (red=$topLeftRed)", topLeftRed > 180)
+            assertTrue("Tiles top-right quadrant must not be clipped (red=$topRightRed)", topRightRed > 180)
+            assertTrue("Tiles bottom-left quadrant must not be clipped (red=$bottomLeftRed)", bottomLeftRed > 180)
+            assertTrue("Tiles bottom-right quadrant must not be clipped (red=$bottomRightRed)", bottomRightRed > 180)
+        }
+    }
 }

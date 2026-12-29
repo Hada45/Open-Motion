@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
@@ -51,7 +54,10 @@ fun PlayBar(state: EditorState, modifier: Modifier = Modifier, transportOnly: Bo
                 if (state.previewPanelOpen) ChromeIcons.PreviewModeOpen else ChromeIcons.PreviewMode, stringResource(R.string.play_preview_mode), Modifier.fillMaxSize(),
                 iconSize = DpSize(24.dp, 36.dp),
             ) { state.previewPanelOpen = !state.previewPanelOpen }
-            if (state.cameraMode && !state.previewPanelOpen) Icon(ChromeIcons.PreviewCamera, null, Modifier.align(Alignment.Center).size(20.dp, 37.dp), tint = Am.Accent)
+            if (!state.previewPanelOpen) when {
+                state.spaceView != null -> Text("3D", Modifier.align(Alignment.Center), color = Am.Accent, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                state.cameraMode -> Icon(ChromeIcons.PreviewCamera, null, Modifier.align(Alignment.Center).size(20.dp, 37.dp), tint = Am.Accent)
+            }
         }
         Presence(menuOpen) { CopyPasteMenu(state) { menuOpen = false } }
     }

@@ -3164,7 +3164,7 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
                 glowed = true;
                 if (first && !lit.contains(bounds) && pointwiseAfter(k + 1)) f = SkImageFilters::Crop(lit, f);
             } else if (e.id == "absent.outline") {
-                f = OutlineFilter(value, f, SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH));
+                f = OutlineFilter(value, f, WorldView() ? bounds : SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH));
             } else if (e.id == "absent.volumetricclouds") {
                 f = VolumetricCloudsFilter(value, seconds, area, kept(k), f);
             } else if (e.id == light::kId) {
@@ -3173,12 +3173,12 @@ sk_sp<SkImageFilter> EffectRuntime::chain(const Scene& scene, const Layer& layer
                 space.box = CroppedBox(layer, t, 0);
                 space.area = SkRect::MakeWH(area.width(), area.height());
                 space.seen = bounds;
-                if (tDeep) space.plane = SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH);
+                if (tDeep) space.plane = WorldView() ? bounds : SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH);
                 space.seconds = e.owner ? (float)((layer.steppedMs(timeMs) - e.ownerStart) / 1000.0) : seconds;
                 f = light::Filter(value, space, f);
             } else if (e.id == "absent.pixelsort") {
             } else {
-                f = BuiltInFilter(e.id, value, f, SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH));
+                f = BuiltInFilter(e.id, value, f, WorldView() ? bounds : SkRect::MakeXYWH(-area.left(), -area.top(), sceneW, sceneH));
             }
         } else if (d && d->shader) {
             const bool backdropTiles = firstLift >= 0 && (int)k > firstLift && e.id == "absent.tiles";

@@ -43,6 +43,7 @@ import kotlin.math.roundToInt
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    System.setProperty("sun.net.http.allowRestrictedHeaders", "true")
     System.getProperty("am.startMarker")?.let { runCatching { File(it).delete() } }
     if ("--mcp" in args) { app.absentmotion.pc.mcp.runMcp(); System.exit(0); return }
     if (args.firstOrNull() == app.absentmotion.engine.GpuGuard.PROBE) { app.absentmotion.engine.GpuGuard.probeChild(); return }

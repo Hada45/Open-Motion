@@ -78,7 +78,7 @@ import app.absentmotion.effects.PresetFavouriteStore
 import app.absentmotion.effects.recommendedEffects
 import app.absentmotion.ui.editor.rightClick
 import app.absentmotion.model.Layer
-import app.absentmotion.model.addEffect
+import app.absentmotion.model.withEffectAdded
 import app.absentmotion.model.canAnimate
 import app.absentmotion.model.effectTargets
 import app.absentmotion.model.effects
@@ -228,7 +228,11 @@ internal class EffectBrowserModel(val state: EditorState, private val context: a
             return
         }
         learn(effect)
-        state.editSelected { layer -> layer.addEffect(effect.instance(preset, layer.endTime - layer.startTime, layer.bookPages)) }
+        state.edit { s ->
+            val id = state.selectedId ?: return@edit s
+            val layer = s.layer(id) ?: return@edit s
+            s.withEffectAdded(id, effect.instance(preset, layer.endTime - layer.startTime, layer.bookPages))
+        }
         noteRecent(effect)
         state.effectIndex = (state.selected?.effects?.size ?: 0) - 1
         close()

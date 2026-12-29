@@ -376,6 +376,26 @@ class ProjectLinkTest {
         }
     }
 
+    @Test fun trustedHttpSendsOriginAndRefererHeadersToResolver() {
+        var receivedOrigin: String? = null
+        var receivedReferer: String? = null
+        server.createContext("/headers-check") { exchange ->
+            receivedOrigin = exchange.requestHeaders.getFirst("Origin")
+            receivedReferer = exchange.requestHeaders.getFirst("Referer")
+            val body = "ok".toByteArray()
+            exchange.sendResponseHeaders(200, body.size.toLong())
+            exchange.responseBody.use { it.write(body) }
+        }
+        val source = UpdateSource("http://127.0.0.1:${server.address.port}", https = false)
+        val headers = mapOf("Origin" to OpenMotionResolverOrigin, "Referer" to "$OpenMotionResolverOrigin/")
+        val body = TrustedHttp(source).get(origin.resolve("/headers-check").toString(), headers) { conn ->
+            conn.inputStream.bufferedReader().readText()
+        }
+        assertEquals("ok", body)
+        assertEquals(OpenMotionResolverOrigin, receivedOrigin)
+        assertEquals("$OpenMotionResolverOrigin/", receivedReferer)
+    }
+
     private fun respond(path: String, mime: String, bytes: ByteArray) = server.createContext(path) { request ->
         request.responseHeaders.set("Content-Type", mime)
         request.sendResponseHeaders(200, bytes.size.toLong())

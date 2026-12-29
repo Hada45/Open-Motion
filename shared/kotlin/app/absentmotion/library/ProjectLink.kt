@@ -197,7 +197,7 @@ internal suspend fun <T> withProjectLinkFile(
                 downloadUrl(link, emptyMap(), fromResolver = false)
                 return@runInterruptible
             }
-            val resolverHeaders = mapOf("Origin" to OpenMotionResolverOrigin)
+            val resolverHeaders = mapOf("Origin" to OpenMotionResolverOrigin, "Referer" to "$OpenMotionResolverOrigin/")
             var lastResolverDetail: String? = null
             val gotOfficial = try {
                 downloadUrl(openMotionPackageUrl(link, official = true), resolverHeaders, fromResolver = true)

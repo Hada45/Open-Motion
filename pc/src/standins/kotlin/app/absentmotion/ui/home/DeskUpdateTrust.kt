@@ -11,7 +11,7 @@ internal const val MANIFEST_NAME = "update-manifest.json"
 internal const val MAX_MANIFEST_BYTES = 64 shl 10
 private const val SIGNED_PREFIX = "AbsentMotion update v1\n"
 
-internal val UPDATE_KEYS = listOf("MCowBQYDK2VwAyEAt+mJOGCEHbN9hJjuarwxm5/x5kLiTdRbVVsUJ0Ekg/o=")
+internal val UPDATE_KEYS = listOf("MCowBQYDK2VwAyEAwbMTTQbk/PiuAOC+QAzA6biExZn3JAni+8wU179FH6I=")
 
 internal fun trustedKeys(feed: UpdateSource? = localFeed(), extra: String? = System.getProperty("am.updateKey")): List<String> =
     UPDATE_KEYS + if (feed != null) listOfNotNull(extra?.trim()?.takeIf { it.isNotEmpty() }) else emptyList()

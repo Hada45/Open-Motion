@@ -31,7 +31,7 @@ import app.absentmotion.model.tracksTimeline
 import app.absentmotion.model.frameAfterClip
 import app.absentmotion.model.KeyScope
 import app.absentmotion.model.Layer
-import app.absentmotion.model.addEffect
+import app.absentmotion.model.withEffectAdded
 import app.absentmotion.model.PropRef
 import app.absentmotion.model.mediaUris
 import app.absentmotion.model.withEffect
@@ -404,7 +404,12 @@ object EffectClipboard {
 
 fun EditorState.addEffectToChosen(ids: Set<Long>, skip: (Layer) -> Boolean = { false }, make: (Layer) -> XmlNode): Int {
     val targets = scene.effectTargets(ids).filterNot(skip)
-    if (targets.isNotEmpty()) edit { s -> targets.fold(s) { acc, target -> acc.update(target.id) { it.addEffect(make(it)) } } }
+    if (targets.isNotEmpty()) edit { s ->
+        targets.fold(s) { acc, target ->
+            val current = acc.layer(target.id) ?: return@fold acc
+            acc.withEffectAdded(target.id, make(current))
+        }
+    }
     return targets.size
 }
 

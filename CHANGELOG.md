@@ -3,6 +3,18 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.4.0] - 2026-12-29
+
+### Added
+- **Canvas → Camera → 3D View Cycle Button:** The Preview Mode camera toggle on Android and Windows now cycles Canvas → Camera → 3D View → Canvas when a camera layer is present, or Canvas ↔ 3D View when no camera layer exists, with a 3D cube icon, PlayBar 3D badge, and unified canvas zoom/pan restoration.
+- **Signed Windows Auto-Updater (Ed25519):** Configured Open Motion's own Ed25519 release signing key in `DeskUpdateTrust.kt` and started publishing signed `update-manifest.json` + `update-manifest.json.sig` with every Windows release.
+- **Regression Tests:** Added tests covering automatic `Particular` piece-mixing activation, unclipped shader pre-rasterization in 3D scenes, `cyclePreviewView`, and desktop HTTP `Origin`/`Referer` header forwarding.
+
+### Fixed
+- **3D Pre-Rasterized Shader Clipping (`Tiles`, `Audio Spectrum`, Glow, Blur, etc.):** Scoped `LocalWorldScope` (`gWorld = true`) during GPU 3D offscreen pre-rasterization in `styles.cpp` and matched `EffectRuntime::chain` built-in filter bounds in `effects.cpp`, eliminating left/top quadrant clipping in Normal View and Export; made wrapping-effect (`absent.tiles`, etc.) plane expansion proportional to scene/camera scale.
+- **Automatic "Mix pieces with other layers" Sync for `Particular 3D`:** Adding or pasting `absent.particular` now automatically enables `depthOrder="true"` and `depthSort="piece"` (preserving manual per-layer `mixPieces="false"` opt-out and keeping pure 2D project defaults unchanged).
+- **PC/Windows Alight Motion Link Import:** Enabled `-Dsun.net.http.allowRestrictedHeaders=true` in `pc/build.gradle.kts` and `Main.kt` and sent `Referer` alongside `Origin` in `ProjectLink.kt` so desktop JVM no longer strips the `Origin` header required by the resolver.
+
 ## [1.3.0] - 2026-12-29
 
 ### Added

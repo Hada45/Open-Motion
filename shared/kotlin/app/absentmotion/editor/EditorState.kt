@@ -395,36 +395,68 @@ class EditorState(
     var soloMode by mutableIntStateOf(0)
 
     private var cameraView by mutableStateOf(false)
-    private var viewBeforeCamera: Pair<Float, Offset>? = null
+    private var savedCanvasView: Pair<Float, Offset>? = null
+
+    private fun saveCanvasIfLeaving() {
+        if (!cameraView && spaceView == null) {
+            savedCanvasView = canvasZoom to canvasPan
+            canvasZoom = 1f
+            canvasPan = Offset.Zero
+        }
+    }
+
+    private fun restoreCanvasIfReturning() {
+        if (!cameraView && spaceView == null) {
+            savedCanvasView?.let { (zoom, pan) ->
+                canvasZoom = zoom
+                canvasPan = pan
+            }
+            savedCanvasView = null
+        }
+    }
 
     var cameraMode: Boolean
         get() = cameraView
         set(on) {
             if (on == cameraView) return
-            if (on) {
-                viewBeforeCamera = canvasZoom to canvasPan
-                canvasZoom = 1f
-                canvasPan = Offset.Zero
-            } else viewBeforeCamera?.let { (zoom, pan) -> canvasZoom = zoom; canvasPan = pan }
+            if (on) saveCanvasIfLeaving()
             cameraTip = false
             cameraView = on
+            if (!on) restoreCanvasIfReturning()
         }
 
     var spaceView by mutableStateOf<SpaceView?>(null)
         private set
-    private var viewBeforeSpace: Pair<Float, Offset>? = null
 
     fun toggleSpaceView() {
         if (spaceView == null) {
-            viewBeforeSpace = canvasZoom to canvasPan
-            canvasZoom = 1f
-            canvasPan = Offset.Zero
+            saveCanvasIfLeaving()
             spaceView = SpaceView()
         } else {
             spaceView = null
-            viewBeforeSpace?.let { (zoom, pan) -> canvasZoom = zoom; canvasPan = pan }
-            viewBeforeSpace = null
+            restoreCanvasIfReturning()
         }
+    }
+
+    fun cyclePreviewView(hasCamera: Boolean) {
+        val next = nextPreviewViewState(
+            cameraView = cameraView,
+            spaceOpen = spaceView != null,
+            hasCamera = hasCamera,
+            zoom = canvasZoom,
+            pan = canvasPan,
+            savedCanvasView = savedCanvasView,
+        )
+        cameraView = next.cameraView
+        if (next.spaceOpen) {
+            if (spaceView == null) spaceView = SpaceView()
+        } else {
+            spaceView = null
+        }
+        canvasZoom = next.zoom
+        canvasPan = next.pan
+        savedCanvasView = next.savedCanvasView
+        if (next.clearCameraTip) cameraTip = false
     }
 
     var spaceTool by mutableStateOf(SpaceTool.Move)
@@ -950,3 +982,54 @@ internal class EditHistory(private val current: () -> Scene, private val show: (
 }
 
 class SourcePick(val usable: Set<Long>, val done: (List<Long>?) -> Unit)
+
+internal data class PreviewViewState(
+    val cameraView: Boolean,
+    val spaceOpen: Boolean,
+    val zoom: Float,
+    val pan: Offset,
+    val savedCanvasView: Pair<Float, Offset>?,
+    val clearCameraTip: Boolean,
+)
+
+internal fun nextPreviewViewState(
+    cameraView: Boolean,
+    spaceOpen: Boolean,
+    hasCamera: Boolean,
+    zoom: Float,
+    pan: Offset,
+    savedCanvasView: Pair<Float, Offset>?,
+): PreviewViewState = when {
+    spaceOpen -> PreviewViewState(
+        cameraView = false,
+        spaceOpen = false,
+        zoom = savedCanvasView?.first ?: zoom,
+        pan = savedCanvasView?.second ?: pan,
+        savedCanvasView = null,
+        clearCameraTip = true,
+    )
+    cameraView -> PreviewViewState(
+        cameraView = false,
+        spaceOpen = true,
+        zoom = 1f,
+        pan = Offset.Zero,
+        savedCanvasView = savedCanvasView,
+        clearCameraTip = true,
+    )
+    hasCamera -> PreviewViewState(
+        cameraView = true,
+        spaceOpen = false,
+        zoom = 1f,
+        pan = Offset.Zero,
+        savedCanvasView = zoom to pan,
+        clearCameraTip = true,
+    )
+    else -> PreviewViewState(
+        cameraView = false,
+        spaceOpen = true,
+        zoom = 1f,
+        pan = Offset.Zero,
+        savedCanvasView = zoom to pan,
+        clearCameraTip = false,
+    )
+}

@@ -56,7 +56,7 @@ private val DisabledTint = Color(0xFF818390)
 internal fun PreviewModePanel(state: EditorState, modifier: Modifier = Modifier) {
     val selected = state.selectedId != null || MultiSelect.ids.isNotEmpty()
     val hasCamera = remember(state.scene) { state.scene.layers.any { it.kind == "camera" } }
-    val cameraToggle = state.cameraMode || hasCamera
+    val viewDesc = stringResource(if (state.spaceView != null) R.string.preview_3d_space else R.string.camerapanel_tab_camera_view)
     BoxWithConstraints(modifier.width(55.dp).fillMaxHeight().background(Am.TopBar).pointerInput(Unit) {}) {
     val tight = maxHeight < 127.dp + 36.dp * 8
     Column(Modifier.fillMaxSize().then(if (tight) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
@@ -65,7 +65,13 @@ internal fun PreviewModePanel(state: EditorState, modifier: Modifier = Modifier)
         ModeCell(cell, true, { state.gridMode = !state.gridMode }, stringResource(R.string.camera_grid)) { GridIcon(state.gridMode) }
         val solo = selected || state.soloMode != 0
         ModeCell(cell, solo, { state.soloMode = (state.soloMode + 1) % 3 }, stringResource(R.string.a11y_solo)) { SoloIcon(state.soloMode, solo) }
-        ModeCell(cell, cameraToggle, { if (state.spaceView != null) state.toggleSpaceView() else state.cameraMode = !state.cameraMode }, stringResource(R.string.camerapanel_tab_camera_view)) { CameraIcon(state.cameraMode, cameraToggle) }
+        ModeCell(cell, true, { state.cyclePreviewView(hasCamera) }, viewDesc) {
+            when {
+                state.spaceView != null -> Space3dIcon()
+                state.cameraMode -> CameraIcon(on = true, enabled = true)
+                else -> CameraIcon(on = false, enabled = true)
+            }
+        }
         val fit = app.absentmotion.ui.theme.WholeWords(7f / app.absentmotion.ui.editor.panels.textScale, deskSp(10f).value)
         val quality = state.settings.previewQuality
         ModeCell(cell, true, { state.settings.previewQuality = PreviewQuality.entries[(quality.ordinal + 1) % PreviewQuality.entries.size] }) {
@@ -157,6 +163,18 @@ internal fun DrawScope.drawSoloMode(mode: Int) = units(25f) {
     drawPath(under, colour, alpha = when (mode) { 0 -> 0.7f; 1 -> 0.3f; else -> 0.8f })
     drawPath(top, colour, alpha = when (mode) { 0 -> 0.92f; 1 -> 1f; else -> 0.5f })
     drawPath(top, colour, style = round(1.3f))
+}
+
+@Composable
+private fun Space3dIcon() = Canvas(Modifier.size(24.dp)) { drawSpace3dMode() }
+
+internal fun DrawScope.drawSpace3dMode() = units(24f) {
+    val cube = svg("M12 2.5L20.5 7.4L20.5 16.6L12 21.5L3.5 16.6L3.5 7.4Z")
+    val top = svg("M12 2.5L20.5 7.4L12 12.3L3.5 7.4Z")
+    val inner = svg("M12 12.3L12 21.5M3.5 7.4L12 12.3L20.5 7.4")
+    drawPath(top, Am.Accent, alpha = 0.28f)
+    drawPath(cube, Am.Accent, style = round(1.6f))
+    drawPath(inner, Am.Accent, style = round(1.4f))
 }
 
 @Composable

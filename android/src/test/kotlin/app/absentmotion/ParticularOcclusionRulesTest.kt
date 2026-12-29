@@ -1,6 +1,9 @@
 package app.absentmotion
 
 import app.absentmotion.model.Scene
+import app.absentmotion.model.XmlNode
+import app.absentmotion.model.withEffectAdded
+import app.absentmotion.model.withEffectsPasted
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -54,5 +57,29 @@ class ParticularOcclusionRulesTest {
         val parsed = Scene.parse(xml)
         assertEquals("false", parsed.layer(1)!!.node["mixPieces"])
         assertFalse(parsed.layer(1)!!.mixesPieces)
+    }
+
+    @Test
+    fun addingParticularAutomaticallyEnablesPieceMixing() {
+        val base = Scene.parse("""<scene width="400" height="400" fps="30" totalTime="1000"><shape id="1" /></scene>""")
+        assertFalse(base.depthOrder)
+        assertFalse(base.pieceOrder)
+
+        val withBlur = base.withEffectAdded(1, XmlNode("effect", mapOf("id" to "absent.blur")))
+        assertFalse(withBlur.pieceOrder)
+
+        val withParticular = base.withEffectAdded(1, XmlNode("effect", mapOf("id" to "absent.particular")))
+        assertTrue(withParticular.depthOrder)
+        assertTrue(withParticular.pieceOrder)
+        assertTrue(withParticular.mixing(withParticular.layer(1)!!))
+
+        val optedOut = withParticular.withMixing(1, false)
+        assertEquals("false", optedOut.layer(1)!!.node["mixPieces"])
+        assertFalse(optedOut.mixing(optedOut.layer(1)!!))
+
+        val pasted = base.withEffectsPasted(setOf(1L), listOf(XmlNode("effect", mapOf("id" to "absent.particular"))))
+        assertTrue(pasted.depthOrder)
+        assertTrue(pasted.pieceOrder)
+        assertTrue(pasted.mixing(pasted.layer(1)!!))
     }
 }

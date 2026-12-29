@@ -3911,30 +3911,43 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
             continue;
         }
 
+        const Placement wp = EffectivePlacement(*l.sight.layers, *l.sight.layer, timeMs);
         const bool effects = EffectsApply(layers, l);
-        float pad = 2.0f;
+        const bool wraps = effects && gEffects->wraps && gEffects->wraps(l);
+        float basePad = 2.0f;
         if (l.stroke.present && l.stroke.enabled) {
-            pad = std::max(pad, l.stroke.size.get(0, t, 0) * std::max(l.stroke.endSize, 1.0f) * 3.0f + 2.0f);
+            basePad = std::max(basePad, l.stroke.size.get(0, t, 0) * std::max(l.stroke.endSize, 1.0f) * 3.0f + 2.0f);
         }
         for (const Edge& edge : l.borders) {
-            if (edge.enabled) pad = std::max(pad, edge.size.get(0, t, 4) + 2.0f);
+            if (edge.enabled) basePad = std::max(basePad, edge.size.get(0, t, 4) + 2.0f);
         }
         if (ShadowOn(l)) {
-            pad = std::max(pad, std::max(l.shadow.size.get(0, t, 4), 0.0f) * 2.0f +
-                                    std::fabs(l.shadow.offset.get(0, t, 3)) +
-                                    std::fabs(l.shadow.offset.get(1, t, 3)) + 2.0f);
+            basePad = std::max(basePad, std::max(l.shadow.size.get(0, t, 4), 0.0f) * 2.0f +
+                                            std::fabs(l.shadow.offset.get(0, t, 3)) +
+                                            std::fabs(l.shadow.offset.get(1, t, 3)) + 2.0f);
         }
-        if (effects && gEffects->reach) {
-            pad = std::max(pad, gEffects->reach(l, timeMs));
+        if (effects && !wraps && gEffects->reach) {
+            basePad = std::max(basePad, gEffects->reach(l, timeMs));
         }
-        pad = std::min(pad, std::max(rawBox.width(), rawBox.height()) * 2.0f + 512.0f);
-        const SkRect padded = rawBox.makeOutset(pad, pad);
+        basePad = std::min(basePad, std::max(rawBox.width(), rawBox.height()) * 1.5f + 512.0f);
+        float padX = basePad;
+        float padY = basePad;
+        if (wraps) {
+            const float sw = gScene && gScene->width > 0 ? (float)gScene->width : rawBox.width();
+            const float sh = gScene && gScene->height > 0 ? (float)gScene->height : rawBox.height();
+            const float sx = std::max(std::fabs(wp.scale.fX), 0.25f);
+            const float sy = std::max(std::fabs(wp.scale.fY), 0.25f);
+            const float wantW = std::clamp(sw * 1.5f / sx, rawBox.width(), std::max(sw, rawBox.width()) * 2.0f);
+            const float wantH = std::clamp(sh * 1.5f / sy, rawBox.height(), std::max(sh, rawBox.height()) * 2.0f);
+            padX = std::max(basePad, std::max(0.0f, (wantW - rawBox.width()) * 0.5f));
+            padY = std::max(basePad, std::max(0.0f, (wantH - rawBox.height()) * 0.5f));
+        }
+        const SkRect padded = rawBox.makeOutset(padX, padY);
         if (padded.isEmpty() || !padded.isFinite()) {
             i = end;
             continue;
         }
 
-        const Placement wp = EffectivePlacement(*l.sight.layers, *l.sight.layer, timeMs);
         SkMatrix local;
         local.setSkew(tanf(l.skew.get(0, t, 0)), tanf(l.skew.get(1, t, 0)));
         local.preScale(wp.scale.fX, wp.scale.fY);
@@ -4021,18 +4034,25 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
         const bool invOk = base2D.invert(&invBase2D);
 
         auto drawFlat = [&](SkCanvas* c) {
+            struct LocalWorldScope {
+                bool prev;
+                LocalWorldScope() : prev(gWorld) { gWorld = true; }
+                ~LocalWorldScope() { gWorld = prev; }
+            };
             c->save();
             c->scale((float)texW / padded.width(), (float)texH / padded.height());
             c->translate(-padded.left(), -padded.top());
             if (simpleBody) {
                 DrawBody(c, l, timeMs, t, SkMatrix::I(), path, 1.0f, pictures, false);
             } else if (!hasMasks) {
+                LocalWorldScope worldScope;
                 std::vector<Layer> one{MakeFlatCopy(l)};
                 const std::vector<Layer>* prevList = gEffectList;
                 gEffectList = &one;
                 DrawOne(c, one, one[0], timeMs, pictures, Override());
                 gEffectList = prevList;
             } else {
+                LocalWorldScope worldScope;
                 c->saveLayer(nullptr, nullptr);
                 {
                     std::vector<Layer> one{MakeFlatCopy(l)};

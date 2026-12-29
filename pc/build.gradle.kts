@@ -133,7 +133,7 @@ tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
     systemProperty("am.repo", file("..").absolutePath)
     systemProperty("skiko.data.path", file("build/skiko").absolutePath)
     systemProperty("apple.awt.application.name", macAppName)
-    jvmArgs(gcFlags)
+    jvmArgs(gcFlags + "-Dsun.net.http.allowRestrictedHeaders=true")
     System.getenv("AM_DATA")?.let { systemProperty("am.data", it) }
     System.getenv("AM_LOG")?.let { systemProperty("am.log", it) }
 }
@@ -145,7 +145,7 @@ compose.desktop {
             if (!isWindows) targetFormats(if (isMac) org.jetbrains.compose.desktop.application.dsl.TargetFormat.Dmg else org.jetbrains.compose.desktop.application.dsl.TargetFormat.Deb)
             packageName = if (isMac) macAppName else "OpenMotion"
             packageVersion = rootDir.resolve("../version.properties").readLines().first { it.startsWith("versionName=") }.substringAfter('=').trim()
-            jvmArgs += gcFlags + "-Dapple.awt.application.name=$macAppName"
+            jvmArgs += gcFlags + "-Dapple.awt.application.name=$macAppName" + "-Dsun.net.http.allowRestrictedHeaders=true"
             if (isMac && macArch == null) jvmArgs += "-XX:SharedArchiveFile=\$APPDIR/app.jsa"
             if (isWindows) jvmArgs += listOf("-XX:SharedArchiveFile=$appArchive", "-XX:+AutoCreateSharedArchive", "-XX:+VerifySharedSpaces", "-Dam.cdsArchive=$appArchive")
             modules("jdk.localedata", "jdk.management")
@@ -293,6 +293,7 @@ val sceneCheck = tasks.register<JavaExec>("sceneCheck") {
 tasks.test {
     forkEvery = 25
     maxHeapSize = "2g"
+    jvmArgs("-Dsun.net.http.allowRestrictedHeaders=true")
     testLogging.quiet.events(org.gradle.api.tasks.testing.logging.TestLogEvent.FAILED)
     systemProperty("user.home", layout.buildDirectory.dir("test-home").get().asFile.absolutePath)
     systemProperty("user.language", "en")

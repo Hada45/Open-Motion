@@ -85,7 +85,7 @@ import app.absentmotion.editor.MultiSelect
 import app.absentmotion.editor.addEffectToChosen
 import app.absentmotion.effects.EffectCatalog
 import app.absentmotion.effects.EffectDefinition
-import app.absentmotion.model.addEffect
+import app.absentmotion.model.withEffectAdded
 import app.absentmotion.model.effects
 import app.absentmotion.model.shownName
 import app.absentmotion.platform.BackHandler
@@ -247,7 +247,11 @@ internal fun applyQuick(entry: QuickEntry, state: EditorState, model: EffectBrow
                 }
             } else {
                 if (state.selectedLayer == null) return false
-                state.editSelected { target -> target.addEffect(effect.instance(null, target.endTime - target.startTime)) }
+                state.edit { s ->
+                    val id = state.selectedId ?: return@edit s
+                    val target = s.layer(id) ?: return@edit s
+                    s.withEffectAdded(id, effect.instance(null, target.endTime - target.startTime))
+                }
                 state.easingOpen = false
                 state.volumeOpen = false
                 state.panel = EditorPanel.Effects
