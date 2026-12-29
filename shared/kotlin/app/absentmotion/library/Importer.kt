@@ -130,6 +130,7 @@ class Importer(
     private val canRun: (String) -> Boolean = { true },
     private val hasFont: (String) -> Boolean = { true },
     private val googleFont: (String) -> String? = { null },
+    private val daFont: (String) -> String? = { null },
     private val relink: (Scene) -> Scene = { it },
     private val migration: EffectMigration? = null,
     private val access: MediaAccess = MediaAccess.Unlimited,
@@ -470,7 +471,7 @@ class Importer(
             var scene = relink(Scene(target.mapMediaUris { moved[it] ?: access.imported(it) }.withUniqueLayerIds()))
             val migrated = migration?.migrate(scene)
             if (migrated != null) scene = migrated.scene
-            val swaps = fontsOf(scene.node).filterNot(hasFont).mapNotNull { font -> googleFont(font)?.let { font to it } }.toMap()
+            val swaps = fontsOf(scene.node).filterNot(hasFont).mapNotNull { font -> (googleFont(font) ?: daFont(font))?.let { font to it } }.toMap()
             if (swaps.isNotEmpty()) scene = Scene(scene.node.mapFonts(swaps))
             if (scene.title.isBlank()) scene = scene.withTitle(AppText.get(R.string.library_imported_project))
             val missing = scene.node.mediaUris().filterNot { access.allows(it) && exists(it) }
@@ -630,6 +631,8 @@ class Importer(
         fun forApp(context: Context, store: ProjectStore, asElement: Boolean? = null): Importer {
             val catalog = EffectCatalog.read(context)
             val fonts = FontLibrary(context)
+            val importedDir = File(context.filesDir, "fonts/imported")
+            val daFontCache = HashMap<String, String?>()
             return Importer(
                 store,
                 access = MediaAccess.forApp(context),
@@ -637,9 +640,21 @@ class Importer(
                 canRun = { catalog.find(it) != null || it.endsWith(".textspacing") },
                 hasFont = { fonts.localFile(it) != null },
                 googleFont = { font -> app.absentmotion.fonts.googleFontFor(FontName.parse(font).family, kotlinx.coroutines.runBlocking { fonts.googleFonts() })?.xml },
+                daFont = { font ->
+                    if (font in daFontCache) daFontCache[font]
+                    else if (daFontCache.size >= 8) null
+                    else runCatching {
+                        val family = FontName.parse(font).family
+                        kotlinx.coroutines.runBlocking {
+                            app.absentmotion.fonts.resolveDaFont(family, install = { _, bytes ->
+                                installFont(bytes.inputStream(), font, importedDir, mutableListOf())
+                            })
+                        }
+                    }.getOrNull().also { daFontCache[font] = it }
+                },
                 relink = { MediaRelink.relink(context, it) },
                 migration = EffectMigration.read(context, catalog),
-                fonts = File(context.filesDir, "fonts/imported"),
+                fonts = importedDir,
                 asElement = asElement,
             )
         }

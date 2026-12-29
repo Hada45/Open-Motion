@@ -3,6 +3,17 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.1.0] - 2026-12-29
+
+### Added
+- **Auto-DaFont Font Lookup on Import:** When importing shared project links or packages, Open Motion automatically checks Google Fonts first and then searches DaFont for missing custom fonts, downloading and installing matching `.ttf`/`.otf` files directly into `fonts/imported/`.
+- **Offline Unit Tests:** Added `DaFontResolveTest` covering query generation, candidate ranking, zip entry selection, and `Importer` fallback behavior.
+
+### Changed
+- **Complete Windows, Strings & Help Rebranding:** Updated Windows About/Help titles, GPU notifications, MCP tool descriptions/errors, 30 locale `strings.xml` files, and all 9,579 in-app Help HTML pages from AbsentMotion to Open Motion (updating repo links to `Hada45/Open-Motion`).
+- **Windows Help Bar:** Temporarily hid the "Open in browser" button (`R.string.desk_help_browser`) until the online Open Motion guide is ready.
+- **Windows Updater Compatibility:** Updated `DeskUpdater` and `DeskUpdateInstall` to recognize `OpenMotion-*` release assets and `'Open Motion'` uninstall registry entries alongside legacy installs.
+
 ## [1.0.0] - 2026-12-29
 
 First `1.0.0` native release of **Open Motion** for Android and Windows, based on

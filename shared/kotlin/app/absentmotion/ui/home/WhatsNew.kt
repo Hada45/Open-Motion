@@ -398,7 +398,11 @@ object WhatsNewNotes {
     private fun exists(context: Context, name: String) = runCatching { context.assets.open("whats-new/$name.md").close() }.isSuccess
 
     private fun read(context: Context, name: String): WhatsNew? {
-        val text = runCatching { context.assets.open("whats-new/$name.md").bufferedReader().use { it.readText() } }.getOrNull() ?: return null
+        val tag = app.absentmotion.i18n.currentLanguage(context).tag
+        val paths = listOf("whats-new/$tag/$name.md", "whats-new/${tag.substringBefore('-')}/$name.md", "whats-new/$name.md").distinct()
+        val text = paths.firstNotNullOfOrNull { path ->
+            runCatching { context.assets.open(path).bufferedReader().use { it.readText() } }.getOrNull()
+        } ?: return null
         return WhatsNew.parse(text).takeIf { it.sections.isNotEmpty() }
     }
 

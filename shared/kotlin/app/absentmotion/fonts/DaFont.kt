@@ -80,3 +80,109 @@ suspend fun daFontDownload(slug: String, dir: File): File = runInterruptible(Dis
     val bytes = daFontGet("https://dl.dafont.com/dl/?f=$slug", MAX_ZIP_BYTES) ?: throw IOException()
     File(dir.apply { mkdirs() }, "$slug.zip").apply { writeBytes(bytes) }
 }
+
+private val DaFontLicenseTokens = setOf("demo", "free", "personal", "personaluse", "trial", "ncv", "otf", "ttf")
+private val DaFontStyleTokens = DaFontLicenseTokens + setOf(
+    "regular", "reg", "rg", "bold", "bd", "italic", "ital", "it", "oblique", "obl",
+    "light", "lt", "medium", "med", "semibold", "demibold", "extrabold", "ultrabold",
+    "black", "blk", "heavy", "thin", "hairline", "extralight", "ultralight", "book",
+    "normal", "roman", "condensed", "cond", "cn", "expanded", "extended", "narrow",
+    "wide", "v1", "v2", "v3", "vf", "static", "variable", "variablefont", "wght", "pro", "std",
+)
+private val DaFontExtensionSuffix = Regex("""\.(?:ttf|otf|ttc|otc|woff2?)$""", RegexOption.IGNORE_CASE)
+
+internal fun daFontKey(value: String): String =
+    value.substringAfterLast('/').substringAfterLast('\\')
+        .replace(DaFontExtensionSuffix, "")
+        .lowercase()
+        .filter { it.isLetterOrDigit() }
+
+internal fun daFontQueries(fileName: String): List<String> {
+    val stem = fileName.substringAfterLast('/').substringAfterLast('\\').replace(DaFontExtensionSuffix, "")
+    val words = stem.replace(Regex("(?<=[a-z])(?=[A-Z])"), " ")
+        .split(Regex("[^A-Za-z0-9]+"))
+        .filter { it.isNotEmpty() }
+    if (words.isEmpty()) return emptyList()
+    val noLicense = words.dropLastWhile { it.lowercase() in DaFontLicenseTokens }
+    val noStyle = words.dropLastWhile { it.lowercase() in DaFontStyleTokens }
+    return listOf(words, noLicense, noStyle)
+        .filter { it.isNotEmpty() }
+        .map { it.joinToString(" ") }
+        .filter { daFontKey(it).length >= 3 }
+        .distinct()
+}
+
+internal fun daFontCandidates(fileName: String, items: List<DaFontItem>): List<DaFontItem> {
+    val targetKey = daFontKey(fileName)
+    if (targetKey.length < 3) return emptyList()
+    val baseKey = daFontQueries(fileName).lastOrNull()?.let(::daFontKey).orEmpty()
+    return items.mapNotNull { item ->
+        val itemKey = daFontKey(item.name)
+        val slugKey = daFontKey(item.slug)
+        val tier = when {
+            itemKey == targetKey || slugKey == targetKey -> 0
+            baseKey.length >= 3 && (itemKey == baseKey || slugKey == baseKey) -> 1
+            itemKey.length >= 3 && baseKey.length >= 3 &&
+                (targetKey.startsWith(itemKey) || itemKey.startsWith(baseKey) || slugKey.startsWith(baseKey)) -> 2
+            else -> return@mapNotNull null
+        }
+        Triple(tier, kotlin.math.abs(itemKey.length - targetKey.length), item)
+    }.sortedWith(compareBy({ it.first }, { it.second })).map { it.third }.distinctBy { it.slug }.take(2)
+}
+
+internal fun pickDaFontEntry(fileName: String, entries: List<Pair<String, ByteArray>>): Pair<String, ByteArray>? {
+    val leaf = fileName.substringAfterLast('/').substringAfterLast('\\')
+    val targetLeaf = leaf.lowercase()
+    val targetExt = leaf.substringAfterLast('.', "").lowercase()
+    val targetKey = daFontKey(leaf)
+    val baseKey = daFontQueries(leaf).lastOrNull()?.let(::daFontKey).orEmpty()
+    if (targetKey.length < 3 || entries.isEmpty()) return null
+
+    fun extRank(name: String): Int {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return when {
+            targetExt.isNotEmpty() && ext == targetExt -> 0
+            ext == "ttf" -> 1
+            ext == "otf" -> 2
+            else -> 3
+        }
+    }
+
+    return entries.mapNotNull { entry ->
+        val entryLeaf = entry.first.substringAfterLast('/').substringAfterLast('\\')
+        val entryKey = daFontKey(entryLeaf)
+        val tier = when {
+            entryLeaf.lowercase() == targetLeaf -> 0
+            entryKey == targetKey -> 1
+            baseKey.length >= 3 && entryKey == baseKey -> 2
+            baseKey.length >= 3 && entryKey.startsWith(baseKey) -> 3
+            else -> return@mapNotNull null
+        }
+        Triple(tier, extRank(entryLeaf) to kotlin.math.abs(entryKey.length - targetKey.length), entry)
+    }.minWithOrNull(compareBy({ it.first }, { it.second.first }, { it.second.second }))?.third
+}
+
+suspend fun resolveDaFont(
+    fileName: String,
+    install: (entryName: String, bytes: ByteArray) -> String?,
+    search: suspend (String) -> DaFontPage = { daFontSearch(it, 1) },
+    download: suspend (String) -> ByteArray? = { slug -> runInterruptible(Dispatchers.IO) { daFontGet("https://dl.dafont.com/dl/?f=$slug", MAX_ZIP_BYTES) } },
+): String? {
+    val queries = daFontQueries(fileName)
+    if (queries.isEmpty()) return null
+    val seenSlugs = HashSet<String>()
+    var downloads = 0
+    for (query in queries) {
+        val page = runCatching { search(query) }.getOrNull() ?: continue
+        for (candidate in daFontCandidates(fileName, page.items)) {
+            if (!seenSlugs.add(candidate.slug)) continue
+            if (downloads >= 2) return null
+            downloads++
+            val zipBytes = runCatching { download(candidate.slug) }.getOrNull() ?: continue
+            val entries = runCatching { zipFonts(zipBytes) }.getOrNull() ?: continue
+            val picked = pickDaFontEntry(fileName, entries) ?: continue
+            install(picked.first, picked.second)?.let { return it }
+        }
+    }
+    return null
+}
