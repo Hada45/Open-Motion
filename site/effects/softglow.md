@@ -1,1 +1,0 @@
-Soft Glow adds a blurred copy of the picture on top of itself for a dreamy, hazy look, mostly from the highlights. **Diffusion** is how soft the haze is, **Highlights** how much it comes from the bright parts, and **Color** tints it. **Alpha** blends it with the original and **Outer Glow** lets it spread outside the layer.

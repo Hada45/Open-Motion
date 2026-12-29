@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "open-motion-website",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-29",
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true
+    }
+  },
+  "routes": [
+    {
+      "pattern": "openmotionapp.my.id",
+      "custom_domain": true
+    }
+  ]
+}

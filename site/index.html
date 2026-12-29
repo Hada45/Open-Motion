@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open Motion — Alternatif gratis dan open source untuk Alight Motion</title>
+<meta name="description" content="Alternatif gratis dan open source untuk Alight Motion.">
+<meta name="theme-color" content="#0b0d14">
+<meta property="og:title" content="Open Motion">
+<meta property="og:description" content="Alternatif gratis dan open source untuk Alight Motion.">
+<meta property="og:image" content="https://openmotionapp.my.id/logo.png">
+<meta property="og:url" content="https://openmotionapp.my.id/">
+<link rel="icon" type="image/png" href="/logo.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0d14;
+    --bg-soft: #0f121b;
+    --card: #131622;
+    --field: #1e2334;
+    --line: #242b3e;
+    --line-hi: #323c56;
+    --ink: #eef2fa;
+    --mid: #9aa5be;
+    --dim: #6f7a94;
+    --cyan: #38bdf8;
+    --cyan-soft: rgba(56, 189, 248, 0.12);
+    --cyan-line: rgba(56, 189, 248, 0.35);
+    --indigo: #6366f1;
+    --emerald: #34d399;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    background:
+      radial-gradient(860px 440px at 50% -8%, rgba(56, 189, 248, 0.14), transparent 62%),
+      radial-gradient(640px 380px at 80% 10%, rgba(99, 102, 241, 0.11), transparent 60%),
+      var(--bg);
+    color: var(--ink);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  .container { max-width: 1020px; margin: 0 auto; padding: 0 20px; }
+
+  /* Navbar */
+  .nav {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11, 13, 20, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-bottom: 1px solid rgba(36, 43, 62, 0.7);
+  }
+  .nav-inner {
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; gap: 16px;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 17px; letter-spacing: -0.02em; white-space: nowrap;
+  }
+  .brand img {
+    width: 32px; height: 32px; border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  .nav-links {
+    display: flex; align-items: center; gap: 22px;
+    font-size: 14px; font-weight: 500; color: var(--mid);
+  }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
+  .lang-btn {
+    background: var(--card); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 9px;
+    padding: 6px 10px; font: inherit; font-size: 12px; font-weight: 700;
+    cursor: pointer; letter-spacing: 0.04em;
+  }
+  .lang-btn:hover { border-color: var(--cyan-line); color: var(--cyan); }
+  .nav-cta {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: linear-gradient(135deg, var(--cyan), var(--indigo));
+    color: #06101b; font-weight: 700; font-size: 13px;
+    padding: 7px 14px; border-radius: 10px;
+    transition: transform .15s, opacity .15s;
+  }
+  .nav-cta:hover { transform: translateY(-1px); opacity: 0.94; }
+  @media (max-width: 780px) {
+    .nav-links { display: none; }
+  }
+
+  /* Centered Hero */
+  .hero {
+    padding: 86px 0 58px;
+    text-align: center;
+  }
+  @media (max-width: 640px) {
+    .hero { padding: 58px 0 42px; }
+  }
+  h1 {
+    margin: 0 0 14px;
+    font-size: clamp(42px, 6.2vw, 68px);
+    line-height: 1.05;
+    letter-spacing: -0.04em;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .hero-sub {
+    margin: 0 auto 30px;
+    font-size: clamp(17px, 2.2vw, 21px);
+    color: var(--mid);
+    max-width: 580px;
+    line-height: 1.55;
+  }
+  .cta-row {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+    margin-bottom: 16px;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 13px 20px; border-radius: 12px;
+    font-weight: 700; font-size: 14.5px; border: 1px solid transparent;
+    cursor: pointer; transition: transform .15s, border-color .15s, background .15s;
+    white-space: nowrap;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan), #22a7e6);
+    color: #061019;
+    box-shadow: 0 10px 26px rgba(56, 189, 248, 0.24);
+  }
+  .btn-dark {
+    background: var(--card); color: var(--ink);
+    border-color: var(--line-hi);
+  }
+  .btn-dark:hover { border-color: var(--cyan-line); }
+  .btn-ghost {
+    background: transparent; color: var(--mid);
+    border-color: var(--line);
+    padding: 9px 14px; font-size: 13px; font-weight: 600;
+  }
+  .btn-ghost:hover { color: var(--cyan); border-color: var(--cyan-line); }
+
+  /* Sections */
+  section { padding: 40px 0; }
+  .sec-head {
+    max-width: 600px; margin: 0 auto 28px; text-align: center;
+  }
+  .kicker {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--cyan); margin-bottom: 8px;
+  }
+  h2 {
+    margin: 0 0 8px; font-size: clamp(25px, 3.2vw, 34px);
+    letter-spacing: -0.028em; line-height: 1.15;
+  }
+  .sec-head p { margin: 0; color: var(--mid); font-size: 15px; }
+
+  /* Downloads */
+  .dl-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;
+  }
+  @media (max-width: 700px) { .dl-grid { grid-template-columns: 1fr; } }
+  .dl-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 22px;
+    padding: 26px; display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.28);
+  }
+  .dl-card.featured {
+    border-color: rgba(56, 189, 248, 0.4);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), rgba(19, 22, 34, 0.98) 42%);
+  }
+  .dl-head { display: flex; align-items: center; gap: 14px; }
+  .dl-icon {
+    width: 48px; height: 48px; border-radius: 13px;
+    background: var(--field); border: 1px solid var(--line-hi);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .dl-head h3 { margin: 0; font-size: 20px; }
+  .dl-meta { font-size: 12.5px; color: var(--mid); margin-top: 2px; }
+  .dl-file {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; color: #bae6fd; background: var(--bg-soft);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .dl-note { font-size: 13px; color: var(--mid); margin: 0; flex: 1; }
+  .dl-tip { font-size: 12px; color: var(--dim); margin: -4px 0 0; line-height: 1.45; }
+  .dl-bar {
+    margin-top: 16px; padding: 14px 18px;
+    background: var(--bg-soft); border: 1px solid var(--line); border-radius: 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    font-size: 13.5px; color: var(--mid);
+  }
+  .dl-signpath {
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--dim);
+    margin: 14px 0 0;
+  }
+  .dl-signpath a {
+    color: var(--mid);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .dl-signpath a:hover { color: var(--cyan); }
+
+  /* Community */
+  .comm-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+  }
+  @media (max-width: 900px) { .comm-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 540px) { .comm-grid { grid-template-columns: 1fr; } }
+  .c-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+    padding: 18px; display: flex; flex-direction: column; gap: 8px;
+    transition: border-color .16s, transform .16s;
+  }
+  .c-card:hover { border-color: var(--cyan-line); transform: translateY(-2px); }
+  .c-card h4 { margin: 0; font-size: 15.5px; }
+  .c-card p { margin: 0; font-size: 13px; color: var(--mid); flex: 1; }
+  .c-link { font-size: 12.5px; font-weight: 700; color: var(--cyan); }
+
+  /* Footer */
+  footer {
+    margin-top: 48px; border-top: 1px solid var(--line);
+    padding: 28px 0 42px; color: var(--dim); font-size: 13px;
+  }
+  .foot-inner {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 18px; }
+  .foot-links a:hover { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="#top">
+      <img src="/logo.png" alt="Open Motion">
+      <span>Open Motion</span>
+    </a>
+    <nav class="nav-links" aria-label="Menu">
+      <a href="#download" data-i18n="nav_download">Unduh</a>
+      <a href="#community" data-i18n="nav_community">Komunitas</a>
+      <a href="https://submit.openmotionapp.my.id" target="_blank" rel="noopener" data-i18n="nav_submit">Kirim Karya</a>
+      <a href="https://discord.gg/6bDSSGKF2z" target="_blank" rel="noopener">Discord</a>
+      <a href="https://github.com/Hada45/Open-Motion" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+    <div class="nav-actions">
+      <button type="button" class="lang-btn" id="langToggle" aria-label="Switch language">EN</button>
+      <a class="nav-cta" href="#download" data-i18n="nav_cta">Unduh</a>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+  <!-- HERO -->
+  <section class="hero">
+    <h1>Open Motion</h1>
+    <p class="hero-sub" data-i18n="hero_sub">
+      Alternatif gratis dan open source untuk Alight Motion.
+    </p>
+    <div class="cta-row">
+      <a class="btn btn-primary" id="heroAndroid" href="https://github.com/Hada45/Open-Motion/releases/latest" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.523 15.341a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5m-11.046 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5m11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95a11.4 11.4 0 0 0-5.137-1.183c-1.86 0-3.612.426-5.137 1.183L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44"/></svg>
+        <span data-i18n="btn_android">Unduh Android</span>
+      </a>
+      <a class="btn btn-dark" id="heroWindows" href="https://github.com/Hada45/Open-Motion/releases/latest" target="_blank" rel="noopener">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M0 3.449 9.75 2.1v9.451H0zm10.949-1.602L24 0v11.4H10.949zM0 12.6h9.75v9.451L0 20.699zm10.949 0H24V24l-12.9-1.801z"/></svg>
+        <span data-i18n="btn_windows">Unduh Windows</span>
+      </a>
+      <a class="btn btn-ghost" href="https://hada45.github.io/Open-Motion/" target="_blank" rel="noopener">
+        <span data-i18n="btn_web">Coba versi web →</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- DOWNLOAD -->
+  <section id="download">
+    <div class="sec-head">
+      <div class="kicker" data-i18n="dl_kicker">Unduh</div>
+      <h2 data-i18n="dl_title">Pilih platform kamu.</h2>
+      <p data-i18n="dl_sub">Tautan selalu diarahkan ke rilis terbaru di GitHub.</p>
+    </div>
+    <div class="dl-grid">
+      <div class="dl-card featured">
+        <div class="dl-head">
+          <div class="dl-icon" style="color:var(--emerald)">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M17.523 15.341a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5m-11.046 0a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5m11.405-6.02 1.997-3.46a.416.416 0 0 0-.152-.567.416.416 0 0 0-.568.152L17.137 8.95a11.4 11.4 0 0 0-5.137-1.183c-1.86 0-3.612.426-5.137 1.183L4.841 5.446a.416.416 0 0 0-.568-.152.416.416 0 0 0-.152.567l1.997 3.46C2.688 11.186.343 14.658 0 18.761h24c-.343-4.103-2.688-7.575-6.118-9.44"/></svg>
+          </div>
+          <div>
+            <h3>Android</h3>
+            <div class="dl-meta" data-i18n="dl_android_meta">Android 13+ · arm64-v8a · ~112 MB</div>
+          </div>
+        </div>
+        <div class="dl-file" id="androidFile">OpenMotion-1.0.0-foss.apk</div>
+        <p class="dl-note" data-i18n="dl_android_note">Instal langsung dari file APK untuk HP dan tablet Android.</p>
+        <a class="btn btn-primary" id="dlAndroidBtn" href="https://github.com/Hada45/Open-Motion/releases/latest" target="_blank" rel="noopener" data-i18n="dl_android_btn">Unduh APK Android</a>
+      </div>
+
+      <div class="dl-card">
+        <div class="dl-head">
+          <div class="dl-icon" style="color:var(--cyan)">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M0 3.449 9.75 2.1v9.451H0zm10.949-1.602L24 0v11.4H10.949zM0 12.6h9.75v9.451L0 20.699zm10.949 0H24V24l-12.9-1.801z"/></svg>
+          </div>
+          <div>
+            <h3>Windows</h3>
+            <div class="dl-meta" data-i18n="dl_win_meta">Windows 10 / 11 · x64 · ~206 MB</div>
+          </div>
+        </div>
+        <div class="dl-file" id="winFile">OpenMotion-1.0.0-windows-x64-setup.exe</div>
+        <p class="dl-note" data-i18n="dl_win_note">Installer lengkap untuk PC Windows 64-bit.</p>
+        <p class="dl-tip" data-i18n="dl_win_tip">Jika muncul SmartScreen, klik Info selengkapnya → Tetap jalankan.</p>
+        <a class="btn btn-dark" id="dlWinBtn" href="https://github.com/Hada45/Open-Motion/releases/latest" target="_blank" rel="noopener" data-i18n="dl_win_btn">Unduh Setup Windows</a>
+      </div>
+    </div>
+
+    <div class="dl-bar">
+      <a class="btn btn-ghost" href="https://github.com/Hada45/Open-Motion/releases" target="_blank" rel="noopener" data-i18n="dl_all">Semua Rilis &amp; Changelog</a>
+      <a class="btn btn-ghost" href="https://hada45.github.io/Open-Motion/" target="_blank" rel="noopener" data-i18n="dl_web_secondary">Atau coba versi web di browser →</a>
+    </div>
+    <p class="dl-signpath">
+      Free code signing provided by <a href="https://signpath.io/" target="_blank" rel="noopener">SignPath.io</a>, certificate by <a href="https://signpath.org/" target="_blank" rel="noopener">SignPath Foundation</a>.
+    </p>
+  </section>
+
+  <!-- COMMUNITY -->
+  <section id="community">
+    <div class="sec-head">
+      <div class="kicker" data-i18n="comm_kicker">Komunitas</div>
+      <h2 data-i18n="comm_title">Terhubung dan berbagi.</h2>
+      <p data-i18n="comm_sub">Kirim karya, laporkan bug, atau gabung dengan komunitas Open Motion.</p>
+    </div>
+    <div class="comm-grid">
+      <a class="c-card" href="https://submit.openmotionapp.my.id" target="_blank" rel="noopener">
+        <h4 data-i18n="c1_t">Kirim Karya</h4>
+        <p data-i18n="c1_d">Bagikan proyek, preset, efek, alat, atau tema lewat tautan ke tab Komunitas.</p>
+        <span class="c-link">submit.openmotionapp.my.id →</span>
+      </a>
+      <a class="c-card" href="https://discord.gg/6bDSSGKF2z" target="_blank" rel="noopener">
+        <h4>Discord</h4>
+        <p data-i18n="c2_d">Ngobrol bareng pengguna lain dan berbagi hasil karya.</p>
+        <span class="c-link" data-i18n="c2_l">Gabung server →</span>
+      </a>
+      <a class="c-card" href="https://submit.openmotionapp.my.id/bug" target="_blank" rel="noopener">
+        <h4 data-i18n="c3_t">Laporkan Bug &amp; Saran</h4>
+        <p data-i18n="c3_d">Kirim laporan masalah atau saran fitur baru tanpa perlu akun.</p>
+        <span class="c-link" data-i18n="c3_l">Buka formulir →</span>
+      </a>
+      <a class="c-card" href="https://github.com/Hada45/Open-Motion-Community" target="_blank" rel="noopener">
+        <h4 data-i18n="c4_t">Repo Komunitas</h4>
+        <p data-i18n="c4_d">Daftar item komunitas publik Open Motion di GitHub.</p>
+        <span class="c-link">Open-Motion-Community →</span>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container foot-inner">
+    <div>
+      <strong style="color:var(--ink)">Open Motion</strong> · <span data-i18n="foot_lic">Berlisensi GPLv3 · Based on AbsentMotion</span>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/Hada45/Open-Motion" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/Hada45/Open-Motion/blob/main/LICENSE" target="_blank" rel="noopener">GPLv3</a>
+      <a href="https://github.com/Comett1225/AbsentMotion" target="_blank" rel="noopener">Upstream</a>
+      <a href="https://discord.gg/6bDSSGKF2z" target="_blank" rel="noopener">Discord</a>
+      <a href="https://submit.openmotionapp.my.id" target="_blank" rel="noopener" data-i18n="foot_submit">Formulir</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+const I18N = {
+  id: {
+    nav_download: "Unduh", nav_community: "Komunitas", nav_submit: "Kirim Karya", nav_cta: "Unduh",
+    hero_sub: "Alternatif gratis dan open source untuk Alight Motion.",
+    btn_android: "Unduh Android", btn_windows: "Unduh Windows", btn_web: "Coba versi web →",
+    dl_kicker: "Unduh", dl_title: "Pilih platform kamu.", dl_sub: "Tautan selalu diarahkan ke rilis terbaru di GitHub.",
+    dl_android_meta: "Android 13+ · arm64-v8a · ~112 MB", dl_android_note: "Instal langsung dari file APK untuk HP dan tablet Android.", dl_android_btn: "Unduh APK Android",
+    dl_win_meta: "Windows 10 / 11 · x64 · ~206 MB", dl_win_note: "Installer lengkap untuk PC Windows 64-bit.", dl_win_tip: "Jika muncul SmartScreen, klik Info selengkapnya → Tetap jalankan.", dl_win_btn: "Unduh Setup Windows",
+    dl_all: "Semua Rilis & Changelog", dl_web_secondary: "Atau coba versi web di browser →",
+    comm_kicker: "Komunitas", comm_title: "Terhubung dan berbagi.", comm_sub: "Kirim karya, laporkan bug, atau gabung dengan komunitas Open Motion.",
+    c1_t: "Kirim Karya", c1_d: "Bagikan proyek, preset, efek, alat, atau tema lewat tautan ke tab Komunitas.",
+    c2_d: "Ngobrol bareng pengguna lain dan berbagi hasil karya.", c2_l: "Gabung server →",
+    c3_t: "Laporkan Bug & Saran", c3_d: "Kirim laporan masalah atau saran fitur baru tanpa perlu akun.", c3_l: "Buka formulir →",
+    c4_t: "Repo Komunitas", c4_d: "Daftar item komunitas publik Open Motion di GitHub.",
+    foot_lic: "Berlisensi GPLv3 · Based on AbsentMotion", foot_submit: "Formulir"
+  },
+  en: {
+    nav_download: "Download", nav_community: "Community", nav_submit: "Submit", nav_cta: "Download",
+    hero_sub: "A free and open source alternative to Alight Motion.",
+    btn_android: "Download Android", btn_windows: "Download Windows", btn_web: "Try web version →",
+    dl_kicker: "Download", dl_title: "Pick your platform.", dl_sub: "Links always point to the latest release on GitHub.",
+    dl_android_meta: "Android 13+ · arm64-v8a · ~112 MB", dl_android_note: "Install directly from the APK file for Android phones and tablets.", dl_android_btn: "Download Android APK",
+    dl_win_meta: "Windows 10 / 11 · x64 · ~206 MB", dl_win_note: "Full installer for 64-bit Windows PCs.", dl_win_tip: "If SmartScreen appears, click More info → Run anyway.", dl_win_btn: "Download Windows Setup",
+    dl_all: "All Releases & Changelog", dl_web_secondary: "Or try the web version in your browser →",
+    comm_kicker: "Community", comm_title: "Connect and share.", comm_sub: "Submit creations, report bugs, or join the Open Motion community.",
+    c1_t: "Submit Creation", c1_d: "Share projects, presets, effects, tools, or themes via link to the Community tab.",
+    c2_d: "Chat with other users and share your work.", c2_l: "Join server →",
+    c3_t: "Bugs & Feature Ideas", c3_d: "Send bug reports or feature suggestions without needing an account.", c3_l: "Open form →",
+    c4_t: "Community Repo", c4_d: "Public Open Motion community items list on GitHub.",
+    foot_lic: "Licensed under GPLv3 · Based on AbsentMotion", foot_submit: "Forms"
+  }
+};
+
+let lang = "id";
+const toggle = document.getElementById("langToggle");
+function applyLang(next) {
+  lang = next;
+  document.documentElement.lang = lang;
+  toggle.textContent = lang === "id" ? "EN" : "ID";
+  const dict = I18N[lang];
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const k = el.getAttribute("data-i18n");
+    if (dict[k]) el.textContent = dict[k];
+  });
+}
+toggle.addEventListener("click", () => applyLang(lang === "id" ? "en" : "id"));
+
+// Fetch latest release automatically from GitHub (falls back to v1.0.0 defaults)
+fetch("https://api.github.com/repos/Hada45/Open-Motion/releases/latest", { headers: { Accept: "application/vnd.github+json" } })
+  .then(r => r.ok ? r.json() : null)
+  .then(rel => {
+    if (!rel || !rel.tag_name) return;
+    const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const apk = assets.find(a => /-foss\.apk$/i.test(a.name));
+    const exe = assets.find(a => /-windows-x64-setup\.exe$/i.test(a.name));
+    if (apk) {
+      document.getElementById("androidFile").textContent = apk.name;
+      document.getElementById("dlAndroidBtn").href = apk.browser_download_url;
+      document.getElementById("heroAndroid").href = apk.browser_download_url;
+    }
+    if (exe) {
+      document.getElementById("winFile").textContent = exe.name;
+      document.getElementById("dlWinBtn").href = exe.browser_download_url;
+      document.getElementById("heroWindows").href = exe.browser_download_url;
+    }
+  }).catch(() => {});
+</script>
+</body>
+</html>

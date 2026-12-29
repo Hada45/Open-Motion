@@ -1,1 +1,0 @@
-Text Transform moves, scales, turns, fades and tints letters, words or lines. Set what should happen to the affected pieces (**Offset**, **Angle**, **Scale**, **Stretch**, **Alpha**, **Tint**; 0 changes nothing), then animate **Phase** to make the change travel through the text from start to end. The presets Wave and Spin Cascade are good starting points.

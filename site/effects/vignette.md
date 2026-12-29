@@ -1,1 +1,0 @@
-A vignette darkens the corners of the picture to draw the eye to the middle. **Size** and **Roundness** shape the clear area, **Feather** softens its edge, **Strength** sets how dark the corners get, and **Color** and **Tint** let the edges take a color instead of black. **Punch Out** makes the edges transparent instead of dark.
