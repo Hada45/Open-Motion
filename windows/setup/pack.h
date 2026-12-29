@@ -14,8 +14,8 @@ namespace am {
 
 constexpr char kMagic[8] = {'A', 'M', 'P', 'A', 'C', 'K', '0', '1'};
 constexpr uint32_t kChunk = 4u << 20;
-constexpr const wchar_t* kSetupName = L"AbsentMotionSetup.exe";
-constexpr const wchar_t* kAppName = L"AbsentMotion.exe";
+constexpr const wchar_t* kSetupName = L"OpenMotionSetup.exe";
+constexpr const wchar_t* kAppName = L"OpenMotion.exe";
 
 #pragma pack(push, 1)
 struct Trailer {

@@ -4,7 +4,7 @@
     <parameter name="version" required="true" />
   </parameters>
   <zip-file>
-    <pe-file path="AbsentMotion-${version}-windows-x64-setup.exe" product-name="AbsentMotion" product-version="${version}">
+    <pe-file path="OpenMotion-${version}-windows-x64-setup.exe" product-name="Open Motion" product-version="${version}">
       <authenticode-sign />
     </pe-file>
   </zip-file>

@@ -26,8 +26,8 @@ jobs:
       run:
         shell: powershell
     env:
-      SIGNPATH_ORGANIZATION_ID: 15acfaea-227a-47fa-835d-8800e034625a
-      SIGNPATH_PROJECT: OpenMotion
+      SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+      SIGNPATH_PROJECT: ${{ vars.SIGNPATH_PROJECT || 'OpenMotion' }}
       SIGNING_POLICY: ${{ inputs.signing_policy || 'test-signing' }}
       SIGNING_WAIT: ${{ inputs.signing_policy == 'release-signing' && '7200' || '900' }}
       APP: pc/build/compose/binaries/main/app/OpenMotion

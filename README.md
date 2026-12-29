@@ -105,6 +105,12 @@ Issue or contribute to the repository.
 
 ---
 
+## Code Signing & Security
+
+Free code signing for Windows builds is provided by [SignPath.io](https://signpath.io/), with a certificate by [SignPath Foundation](https://signpath.org/). See [SECURITY.md](SECURITY.md) for the code signing policy and [PRIVACY.md](PRIVACY.md) for privacy details.
+
+---
+
 ## License & Attribution
 
 Open Motion is distributed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).

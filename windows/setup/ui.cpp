@@ -4,6 +4,7 @@
 #include <dwmapi.h>
 #include <dwrite.h>
 #include <shobjidl.h>
+#include <wincodec.h>
 #include <windowsx.h>
 
 #include <algorithm>
@@ -57,13 +58,14 @@ class Window {
 public:
     explicit Window(Shared& s) : s_(s) {}
     ~Window() {
+        Drop(logoBmp_);
+        Drop(logoLayer_);
         Drop(taskbar_);
         Drop(glow_);
         Drop(fill_);
         Drop(sheenBrush_);
         Drop(brush_);
         Drop(target_);
-        Drop(arcs_);
         Drop(round_);
         Drop(titleFont_);
         Drop(versionFont_);
@@ -80,6 +82,7 @@ public:
     }
 
     int Run(HINSTANCE instance) {
+        instance_ = instance;
         if (!Resources()) return 1;
         DarkMenus();
         WNDCLASSEXW wc{sizeof wc};
@@ -99,7 +102,7 @@ public:
         DwmSetWindowAttribute(hwnd_, 20, &dark, sizeof dark);
         int corner = 2;
         DwmSetWindowAttribute(hwnd_, 33, &corner, sizeof corner);
-        COLORREF border = RGB(0x2B, 0x2E, 0x36);
+        COLORREF border = RGB(0x24, 0x2B, 0x3E);
         DwmSetWindowAttribute(hwnd_, 34, &border, sizeof border);
         dpi_ = GetDpiForWindow(hwnd_);
         SetWindowPos(hwnd_, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
@@ -318,21 +321,6 @@ private:
         Fonts();
         D2D1_STROKE_STYLE_PROPERTIES sp = D2D1::StrokeStyleProperties(D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_CAP_STYLE_ROUND, D2D1_LINE_JOIN_ROUND);
         factory_->CreateStrokeStyle(sp, nullptr, 0, &round_);
-        if (SUCCEEDED(factory_->CreatePathGeometry(&arcs_))) {
-            ID2D1GeometrySink* sink = nullptr;
-            if (SUCCEEDED(arcs_->Open(&sink))) {
-                auto arc = [&](float x1, float y1, float x2, float y2) {
-                    sink->BeginFigure(D2D1::Point2F(x1, y1), D2D1_FIGURE_BEGIN_HOLLOW);
-                    sink->AddArc(D2D1::ArcSegment(D2D1::Point2F(x2, y2), D2D1::SizeF(24.f, 24.f), 0.f, D2D1_SWEEP_DIRECTION_CLOCKWISE, D2D1_ARC_SIZE_SMALL));
-                    sink->EndFigure(D2D1_FIGURE_END_OPEN);
-                };
-                arc(31.447f, 45.792f, 74.785f, 42.f);
-                arc(44.238f, 75.925f, 30.131f, 56.509f);
-                arc(64.521f, 75.571f, 54.838f, 77.985f);
-                sink->Close();
-                sink->Release();
-            }
-        }
         Layout();
         return titleFont_ && headlineFont_ && detailFont_;
     }
@@ -351,12 +339,12 @@ private:
             target_->CreateGradientStopCollection(list.begin(), (UINT32)list.size(), &c);
             return c;
         };
-        ID2D1GradientStopCollection* g = stops({{0.f, Color(0xFF5A36, 0.26f)}, {1.f, Color(0xFF5A36, 0.f)}});
+        ID2D1GradientStopCollection* g = stops({{0.f, Color(0x38BDF8, 0.22f)}, {1.f, Color(0x38BDF8, 0.f)}});
         if (g) {
             target_->CreateRadialGradientBrush(D2D1::RadialGradientBrushProperties(D2D1::Point2F(90.f, 50.f), D2D1::Point2F(0, 0), 360.f, 260.f), g, &glow_);
             g->Release();
         }
-        g = stops({{0.f, Color(0xFF9452)}, {1.f, Color(0xFF5A36)}});
+        g = stops({{0.f, Color(0x38BDF8)}, {1.f, Color(0x6366F1)}});
         if (g) {
             target_->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(D2D1::Point2F(kPad, 0), D2D1::Point2F(kWidth - kPad, 0)), g, &fill_);
             g->Release();
@@ -366,13 +354,51 @@ private:
             target_->CreateLinearGradientBrush(D2D1::LinearGradientBrushProperties(D2D1::Point2F(0, 0), D2D1::Point2F(90.f, 0)), g, &sheenBrush_);
             g->Release();
         }
-        if (brush_ && glow_ && fill_ && sheenBrush_) return true;
+        if (brush_ && glow_ && fill_ && sheenBrush_) {
+            LoadLogoBitmap();
+            return true;
+        }
+        Drop(logoBmp_);
+        Drop(logoLayer_);
         Drop(glow_);
         Drop(fill_);
         Drop(sheenBrush_);
         Drop(brush_);
         Drop(target_);
         return false;
+    }
+
+    void LoadLogoBitmap() {
+        Drop(logoBmp_);
+        Drop(logoLayer_);
+        if (!target_ || !instance_) return;
+        target_->CreateLayer(&logoLayer_);
+        HRSRC res = FindResourceW(instance_, MAKEINTRESOURCEW(2), RT_RCDATA);
+        if (!res) return;
+        DWORD size = SizeofResource(instance_, res);
+        HGLOBAL glob = LoadResource(instance_, res);
+        void* data = glob ? LockResource(glob) : nullptr;
+        if (!data || size == 0) return;
+
+        IWICImagingFactory* wic = nullptr;
+        IWICStream* stream = nullptr;
+        IWICBitmapDecoder* decoder = nullptr;
+        IWICBitmapFrameDecode* frame = nullptr;
+        IWICFormatConverter* conv = nullptr;
+        if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic))) &&
+            SUCCEEDED(wic->CreateStream(&stream)) &&
+            SUCCEEDED(stream->InitializeFromMemory(reinterpret_cast<BYTE*>(data), size)) &&
+            SUCCEEDED(wic->CreateDecoderFromStream(stream, nullptr, WICDecodeMetadataCacheOnLoad, &decoder)) &&
+            SUCCEEDED(decoder->GetFrame(0, &frame)) &&
+            SUCCEEDED(wic->CreateFormatConverter(&conv)) &&
+            SUCCEEDED(conv->Initialize(frame, GUID_WICPixelFormat32bppPBGRA, WICBitmapDitherTypeNone, nullptr, 0.0, WICBitmapPaletteTypeCustom))) {
+            target_->CreateBitmapFromWicBitmap(conv, nullptr, &logoBmp_);
+        }
+        Drop(conv);
+        Drop(frame);
+        Drop(decoder);
+        Drop(stream);
+        Drop(wic);
     }
 
     void Tick() {
@@ -397,11 +423,11 @@ private:
             Layout();
         }
         bool working = screen_.look == Look::Working;
-        if (working) {
-            spin_ = std::fmod(spin_ + dt * 210.0, 360.0);
+        workingBlend_ += ((working ? 1.0 : 0.0) - workingBlend_) * std::min(1.0, dt * 6.0);
+        if (workingBlend_ > 0.01) {
+            pulse_ = std::fmod(pulse_ + dt * 3.0, 6.28318530718);
         } else {
-            double goal = spin_ > 180.0 ? 360.0 : 0.0;
-            spin_ += (goal - spin_) * std::min(1.0, dt * 7.0);
+            pulse_ = 0.0;
         }
         double want = screen_.look == Look::Done ? 1.0 : s_.Fraction();
         if (want + 0.25 < shown_) shown_ = want;
@@ -431,37 +457,48 @@ private:
     }
 
     void Logo(float x, float y, float size) {
-        float k = size / 108.f;
-        brush_->SetColor(Color(0xFF5A36));
-        target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x, y, x + size, y + size), 23.76f * k, 23.76f * k), brush_);
-        D2D1::Matrix3x2F base = D2D1::Matrix3x2F::Scale(k, k) * D2D1::Matrix3x2F::Translation(x, y);
-        target_->SetTransform(D2D1::Matrix3x2F::Rotation((float)spin_, D2D1::Point2F(54.f, 54.f)) * base);
-        brush_->SetColor(Color(0xFFFFFF));
-        if (arcs_) target_->DrawGeometry(arcs_, brush_, 7.f, round_);
-        target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(72.912f, 68.776f), 3.5f, 3.5f), brush_);
-        target_->SetTransform(base);
-        target_->FillEllipse(D2D1::Ellipse(D2D1::Point2F(54.f, 54.f), 7.f, 7.f), brush_);
-        target_->SetTransform(D2D1::Matrix3x2F::Identity());
+        float wave = 0.5f - 0.5f * std::cos((float)pulse_);
+        if (workingBlend_ > 0.01) {
+            brush_->SetColor(Color(0x38BDF8, (float)workingBlend_ * (0.14f + 0.16f * wave)));
+            target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(x - 3.f, y - 3.f, x + size + 3.f, y + size + 3.f), 17.f, 17.f), brush_);
+        }
+        D2D1_ROUNDED_RECT rr = D2D1::RoundedRect(D2D1::RectF(x, y, x + size, y + size), 14.f, 14.f);
+        brush_->SetColor(Color(0x0B0D14));
+        target_->FillRoundedRectangle(rr, brush_);
+        if (logoBmp_) {
+            ID2D1RoundedRectangleGeometry* clip = nullptr;
+            if (logoLayer_ && SUCCEEDED(factory_->CreateRoundedRectangleGeometry(rr, &clip))) {
+                target_->PushLayer(D2D1::LayerParameters(D2D1::InfiniteRect(), clip), logoLayer_);
+                target_->DrawBitmap(logoBmp_, D2D1::RectF(x, y, x + size, y + size), 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+                target_->PopLayer();
+                clip->Release();
+            } else {
+                target_->DrawBitmap(logoBmp_, D2D1::RectF(x, y, x + size, y + size), 1.f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+            }
+        }
+        D2D1_ROUNDED_RECT border = D2D1::RoundedRect(D2D1::RectF(x + 0.75f, y + 0.75f, x + size - 0.75f, y + size - 0.75f), 13.5f, 13.5f);
+        brush_->SetColor(Color(0x38BDF8, 0.25f + (float)workingBlend_ * (0.40f + 0.35f * wave)));
+        target_->DrawRoundedRectangle(border, brush_, 1.5f);
     }
 
     void Button(const D2D1_RECT_F& r, const std::wstring& label, bool primary, int id, bool off = false) {
         bool hot = hover_ == id && !off;
         bool down = pressed_ == id && hot;
-        uint32_t fill = primary ? (down ? 0xE64A2A : (hot ? 0xFF6D4C : 0xFF5A36)) : (down ? 0x23262D : (hot ? 0x343842 : 0x2A2D35));
+        uint32_t fill = primary ? (down ? 0x22A7E6 : (hot ? 0x56CBF9 : 0x38BDF8)) : (down ? 0x161A28 : (hot ? 0x283047 : 0x1E2334));
         brush_->SetColor(Color(fill, off ? 0.4f : 1.f));
         target_->FillRoundedRectangle(D2D1::RoundedRect(r, 8.f, 8.f), brush_);
-        Text(label, buttonFont_, r, primary ? 0xFFFFFF : 0xE6E8EC, off ? 0.45f : 1.f);
+        Text(label, buttonFont_, r, primary ? 0x061019 : 0xEEF2FA, off ? 0.45f : 1.f);
     }
 
     void Field(const std::wstring& text, IDWriteTextFormat* f, bool chevron) {
-        brush_->SetColor(Color(0x1A1D23));
+        brush_->SetColor(Color(0x131622));
         target_->FillRoundedRectangle(D2D1::RoundedRect(field_, 6.f, 6.f), brush_);
-        brush_->SetColor(Color(hover_ == 4 ? 0x4A4F5B : 0x30343D));
+        brush_->SetColor(Color(hover_ == 4 ? 0x38BDF8 : 0x242B3E));
         D2D1_RECT_F edge = D2D1::RectF(field_.left + 0.5f, field_.top + 0.5f, field_.right - 0.5f, field_.bottom - 0.5f);
         target_->DrawRoundedRectangle(D2D1::RoundedRect(edge, 6.f, 6.f), brush_, 1.f);
         D2D1_RECT_F t = D2D1::RectF(field_.left + 12.f, field_.top, field_.right - 12.f, field_.bottom);
         if (chevron) (rtl_ ? t.left : t.right) += rtl_ ? 22.f : -22.f;
-        Text(text, f, t, 0xE6E8EC);
+        Text(text, f, t, 0xEEF2FA);
         if (!chevron) return;
         const float cx = rtl_ ? field_.left + 18.f : field_.right - 18.f, cy = (field_.top + field_.bottom) / 2.f;
         brush_->SetColor(Color(0xA3A9B4));
@@ -472,14 +509,14 @@ private:
     void Meter() {
         const float w = kWidth - 2.f * kPad, used = (float)std::clamp(screen_.used, 0.0, 1.0) * w;
         const float need = std::min(w - used, std::max(6.f, (float)std::clamp(screen_.need, 0.0, 1.0) * w));
-        brush_->SetColor(Color(0x262931));
+        brush_->SetColor(Color(0x1E2334));
         target_->FillRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(kPad, 262.f, kWidth - kPad, 268.f), 3.f, 3.f), brush_);
         if (used > 1.f) {
             brush_->SetColor(Color(0x4A4F5B));
             target_->FillRoundedRectangle(D2D1::RoundedRect(M(kPad, 262.f, kPad + used, 268.f), 3.f, 3.f), brush_);
         }
         if (need > 0.f) {
-            brush_->SetColor(Color(0xFF5A36));
+            brush_->SetColor(Color(0x38BDF8));
             target_->FillRectangle(M(kPad + used, 262.f, kPad + used + need, 268.f), brush_);
         }
     }
@@ -488,7 +525,7 @@ private:
         if (!target_ && !Target()) return;
         target_->BeginDraw();
         target_->SetTransform(D2D1::Matrix3x2F::Identity());
-        target_->Clear(Color(0x121419));
+        target_->Clear(Color(0x0B0D14));
         if (glow_) {
             glow_->SetCenter(D2D1::Point2F(rtl_ ? kWidth - 90.f : 90.f, 50.f));
             target_->FillRectangle(D2D1::RectF(0, 0, kWidth, kHeight), glow_);
@@ -535,7 +572,7 @@ private:
         }
         if (bar) {
             D2D1_RECT_F track = D2D1::RectF(kPad, 242.f, kWidth - kPad, 250.f);
-            brush_->SetColor(Color(0x262931));
+            brush_->SetColor(Color(0x1E2334));
             target_->FillRoundedRectangle(D2D1::RoundedRect(track, 4.f, 4.f), brush_);
             float w = (float)std::clamp(shown_, 0.0, 1.0) * (track.right - track.left);
             if (w > 1.f) {
@@ -557,6 +594,8 @@ private:
         if (!screen_.primary.empty()) Button(primary_, screen_.primary, true, 2, screen_.primaryOff);
         if (!screen_.secondary.empty()) Button(secondary_, screen_.secondary, false, 3);
         if (target_->EndDraw() == D2DERR_RECREATE_TARGET) {
+            Drop(logoBmp_);
+            Drop(logoLayer_);
             Drop(glow_);
             Drop(fill_);
             Drop(sheenBrush_);
@@ -566,6 +605,7 @@ private:
     }
 
     Shared& s_;
+    HINSTANCE instance_ = nullptr;
     HWND hwnd_ = nullptr;
     UINT dpi_ = 96;
     UINT taskbarCreated_ = 0;
@@ -576,7 +616,8 @@ private:
     ID2D1RadialGradientBrush* glow_ = nullptr;
     ID2D1LinearGradientBrush* fill_ = nullptr;
     ID2D1LinearGradientBrush* sheenBrush_ = nullptr;
-    ID2D1PathGeometry* arcs_ = nullptr;
+    ID2D1Bitmap* logoBmp_ = nullptr;
+    ID2D1Layer* logoLayer_ = nullptr;
     ID2D1StrokeStyle* round_ = nullptr;
     IDWriteTextFormat* titleFont_ = nullptr;
     IDWriteTextFormat* versionFont_ = nullptr;
@@ -590,7 +631,7 @@ private:
     IDWriteTextFormat* endFont_ = nullptr;
     ITaskbarList3* taskbar_ = nullptr;
     std::chrono::steady_clock::time_point last_{};
-    double spin_ = 0, sheen_ = 0, shown_ = 0;
+    double pulse_ = 0, workingBlend_ = 0, sheen_ = 0, shown_ = 0;
     int hover_ = 0, pressed_ = 0, barState_ = -1, barValue_ = -1;
     D2D1_RECT_F close_{}, primary_{}, secondary_{}, field_{}, browse_{};
     std::wstring laid_;

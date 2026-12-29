@@ -993,7 +993,7 @@ bool CloseAll(const std::wstring& folder) {
 }
 
 bool Writable(const std::wstring& folder) {
-    std::wstring probe = Join(folder, L".absentmotion-" + std::to_wstring(GetCurrentProcessId()) + L".tmp");
+    std::wstring probe = Join(folder, L".openmotion-" + std::to_wstring(GetCurrentProcessId()) + L".tmp");
     Handle h(CreateFileW(Long(probe).c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr));
     return h.Valid();
 }
