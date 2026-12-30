@@ -4002,4 +4002,8 @@
     <string name="missing_font_installed">Установлен</string>
     <string name="missing_font_no_results">Подходящие шрифты не найдены. Измените запрос или импортируйте файл.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Свернуть преобразования</string>
+    <string name="layer_tool_collapse_transform">Свернуть</string>
+    <string name="collapse_transform_on">Сворачивание преобразований включено</string>
+    <string name="collapse_transform_off">Сворачивание преобразований выключено</string>
 </resources>

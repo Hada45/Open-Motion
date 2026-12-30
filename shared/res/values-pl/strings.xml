@@ -4002,4 +4002,8 @@
     <string name="missing_font_installed">Zainstalowano</string>
     <string name="missing_font_no_results">Nie znaleziono pasujących czcionek. Zmień wyszukiwanie lub zaimportuj plik.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Zwiń przekształcenia</string>
+    <string name="layer_tool_collapse_transform">Zwiń</string>
+    <string name="collapse_transform_on">Zwinięcie przekształceń włączone</string>
+    <string name="collapse_transform_off">Zwinięcie przekształceń wyłączone</string>
 </resources>

@@ -3954,4 +3954,8 @@
     <string name="missing_font_installed">Instalada</string>
     <string name="missing_font_no_results">No se encontraron fuentes coincidentes. Edita la búsqueda o importa un archivo.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Contraer transformaciones</string>
+    <string name="layer_tool_collapse_transform">Contraer</string>
+    <string name="collapse_transform_on">Contraer transformaciones activado</string>
+    <string name="collapse_transform_off">Contraer transformaciones desactivado</string>
 </resources>

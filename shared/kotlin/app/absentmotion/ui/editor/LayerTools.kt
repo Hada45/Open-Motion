@@ -55,6 +55,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import app.absentmotion.editor.isEditableGroup
+import app.absentmotion.editor.toggleCollapseTransform
 import app.absentmotion.editor.picksFrames
 import app.absentmotion.model.FrameRef
 import app.absentmotion.model.formatFloats
@@ -411,6 +412,7 @@ internal fun moreTools(state: EditorState, still: app.absentmotion.model.Layer?,
     val video = still?.mediaFill?.video == true
     return listOfNotNull(
         if (kind == "embedScene" && still.link != null && still.isEditableGroup) Tile(ElementPropsButton) { acts.properties() } else null,
+        if (still?.isEditableGroup == true) Tile(CollapseTransformTool, active = still.collapseTransform) { state.toggleCollapseTransform(still.id) } else null,
         if (kind == "model") Tile(TexturesTool) { state.panel = EditorPanel.Textures } else null,
         if (kind == "model" && posable) Tile(PoseTool) { state.panel = EditorPanel.Pose } else null,
         if (kind == "shape" && still.isShapeTemplate == true) Tile(EditPoints) { state.requestPoints(enter = true) } else null,
@@ -457,6 +459,7 @@ private val BeatLinkTool = Tool(R.string.beat_link, AudioIcons.Beat, 19.4f)
 private val LoopTool = Tool(R.string.loop, PanelIcons.Animate, 19.4f)
 private const val ToolPageSnapMs = 120
 private val EditGroup = Tool(R.string.layer_tool_edit_group, SelectionIcons.EnterGroup, 18.1f)
+private val CollapseTransformTool = Tool(R.string.layer_tool_collapse_transform, SelectionIcons.EnterGroup, 18.5f)
 private val FramePick = Tool(R.string.layer_tool_frame, app.absentmotion.ui.home.HomeIcons.FrameRate, 18.1f)
 private val CutoutEdge = Tool(R.string.cutout_edge, PanelIcons.TabBorder, 18.1f)
 private val ReverseTool = Tool(R.string.speed_reverse, PanelIcons.Reverse, 19.4f)

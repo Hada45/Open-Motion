@@ -3858,4 +3858,8 @@
     <string name="missing_font_installed">설치됨</string>
     <string name="missing_font_no_results">일치하는 글꼴을 찾을 수 없습니다. 검색어를 수정하거나 파일을 가져오세요.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">변형 축소</string>
+    <string name="layer_tool_collapse_transform">축소</string>
+    <string name="collapse_transform_on">변형 축소 켜짐</string>
+    <string name="collapse_transform_off">변형 축소 꺼짐</string>
 </resources>

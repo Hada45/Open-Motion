@@ -297,7 +297,7 @@
     "textblips": {"layout": "text", "text": "Text&#10;Blips", "params": {"speed": 12}, "animate": 36, "fade": true, "preset_animate": 36, "size": 40, "start": 0.45, "wrap": 2000, "presets": {"hero": {"text": "Hero", "size": 36}, "monster": {"text": "Monster", "size": 26}, "robot": {"text": "Robot", "size": 32}, "fast-talker": {"text": "Fast&#10;Talker", "size": 30}, "typewriter": {"text": "Typewriter", "size": 19}}},
     "countupdown": {"layout": "text", "text": "$12,500", "params": {"multiply": [0, 1, 1], "separator": 1}, "animate": 36, "presets": {"count-up": {"text": "1000", "size": 38}}, "fade": true, "preset_animate": 42, "size": 24, "start": 0.5, "wrap": 2000},
     "timecode": {"layout": "text", "text": "x", "params": {"format": 3, "speed": 3}, "animate": 36, "fade": true, "preset_animate": 36, "size": 23, "start": 0.5, "wrap": 2000},
-    "textpath": {"layout": "text", "text": "ABSENT MOTION", "path": [".circle", 120], "params": {"shape": 2, "position": [0.5, 1.5]}, "animate": 20},
+    "textpath": {"layout": "text", "text": "OPEN MOTION", "path": [".circle", 120], "params": {"shape": 2, "position": [0.5, 1.5]}, "animate": 20},
     "drawingprogress": {"layout": "drawing", "params": {"end": [0, 1, 1, 0]}, "animate": 20, "start": 0.45},
     "stroketaper": {"layout": "drawing", "params": {"start": {"swing": [0, 0.5]}, "end": {"swing": [1, 0.5]}}, "animate": 16},
     "strokecolor": {"layout": "drawing", "params": {"color": "#ffff3366"}},

@@ -3,6 +3,16 @@
 All notable changes to **Open Motion** are listed here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions use `major.minor.patch`.
 
+## [1.9.0] - 2026-12-30
+
+### Added
+- **Collapse Transformations / Continuous Rasterization (`collapseTransform`):** Groups (`embedScene`) now support an After Effects style Collapse Transformations switch in More Tools, Layer Menu, Timeline context menu, and Desktop Shortcuts (showing `[CT]` in the timeline). When enabled, nested layers flatten into the parent scene graph (`shared/cpp/styles.cpp`) so 3D positions, tilts, depth sorting, blend modes, and continuous vector rasterization pass through the group boundary, while fixed-resolution precompose clipping is bypassed even when the group carries its own effects, borders, or masks.
+- **Collapse Transformations Unit Tests:** Added `CollapseTransformTest` covering XML round-trips, default values, and `EditorState.toggleCollapseTransform` undo/redo behavior.
+
+### Changed
+- **Windows About Attribution:** Added the AbsentMotion upstream credit line and clickable `Upstream (AbsentMotion)` link (`https://github.com/Comett1225/AbsentMotion`) on the Windows PC About page (`DeskPages.kt`) to match Android.
+- **Text Path Thumbnail Branding:** Updated `tools/effect_showcase.json` and regenerated `textpath.webp` (30 fps & 12 fps `slow-assets`) and `textpath.loop.mp4` to display `OPEN MOTION` around the circular path.
+
 ## [1.8.0] - 2026-12-29
 
 ### Added

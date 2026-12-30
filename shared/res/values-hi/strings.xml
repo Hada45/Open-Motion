@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">इंस्टॉल है</string>
     <string name="missing_font_no_results">कोई मेल खाने वाला फ़ॉन्ट नहीं मिला। खोज बदलें या फ़ाइल इम्पोर्ट करें।</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">रूपांतरण संक्षिप्त करें</string>
+    <string name="layer_tool_collapse_transform">संक्षिप्त</string>
+    <string name="collapse_transform_on">रूपांतरण संक्षिप्त चालू</string>
+    <string name="collapse_transform_off">रूपांतरण संक्षिप्त बंद</string>
 </resources>

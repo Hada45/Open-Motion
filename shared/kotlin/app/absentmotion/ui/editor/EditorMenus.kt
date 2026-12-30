@@ -132,6 +132,8 @@ import app.absentmotion.editor.resetTransform
 import app.absentmotion.ui.editor.panels.Turn
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.isPlainGroup
+import app.absentmotion.editor.isEditableGroup
+import app.absentmotion.editor.toggleCollapseTransform
 import app.absentmotion.editor.askUngroup
 import app.absentmotion.editor.canUngroup
 import app.absentmotion.editor.canPaste
@@ -310,9 +312,17 @@ internal fun LayerMenu(state: EditorState, position: PopupPositionProvider = Rig
             }
             MenuRow(
                 stringResource(if (state.selectedLayer?.shy == true) R.string.menu_unshy_layer else R.string.menu_shy_layer),
-                divider = !group,
+                divider = !(group || state.selectedLayer?.isEditableGroup == true && !MultiSelect.active),
             ) {
                 state.toggleLayerShy()
+                onDismiss()
+            }
+            val editableGroup = state.selectedLayer?.isEditableGroup == true && !MultiSelect.active
+            if (editableGroup) MenuRow(
+                (if (state.selectedLayer?.collapseTransform == true) "✓ " else "") + stringResource(R.string.menu_collapse_transform),
+                divider = !group,
+            ) {
+                state.toggleCollapseTransform()
                 onDismiss()
             }
             if (group) MenuRow(stringResource(R.string.layer_tool_ungroup), enabled = state.selectedLayer?.canUngroup == true, divider = true) { onDismiss(); state.askUngroup() }

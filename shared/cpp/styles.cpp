@@ -833,7 +833,7 @@ void DrawGroup(SkCanvas* canvas, const Layer& l, double timeMs, const MediaPictu
         }
         ~Context() { gScene = previous; gGroupDepth--; SetGlowPart(part); }
     } context(l);
-    if (l.fixedPrecompose && l.innerWidth > 0 && l.innerHeight > 0) {
+    if (l.fixedPrecompose && !l.collapseTransform && l.innerWidth > 0 && l.innerHeight > 0) {
         const float fit = std::min(1.0f, 4096.0f / std::max(l.innerWidth, l.innerHeight));
         const SkISize size = {std::max(1, (int)std::lround(l.innerWidth * fit)), std::max(1, (int)std::lround(l.innerHeight * fit))};
         const auto paint = [&](SkCanvas* c) {
@@ -857,7 +857,7 @@ void DrawGroup(SkCanvas* canvas, const Layer& l, double timeMs, const MediaPictu
             return;
         }
     }
-    const bool framed = l.fixedPrecompose && l.innerWidth > 0 && l.innerHeight > 0;
+    const bool framed = l.fixedPrecompose && !l.collapseTransform && l.innerWidth > 0 && l.innerHeight > 0;
     if (framed) {
         canvas->save();
         canvas->clipRect(SkRect::MakeIWH(l.innerWidth, l.innerHeight));
@@ -3145,6 +3145,7 @@ void ParseStyle(const XmlNode& n, Layer* l) {
     l->premulBlend = AttrOf(n, "blendSource") == "premul";
     l->clippingMask = AttrOf(n, "clippingMask") == "true";
     l->trackMatte = AttrOf(n, "trackMatte");
+    l->collapseTransform = AttrOf(n, "collapseTransform") == "true";
     l->ignoresCamera = AttrOf(n, "ignoreCamera") == "true";
     l->parent = strtoll(AttrOf(n, "parent").c_str(), nullptr, 10);
     l->pathLayer = strtoll(AttrOf(n, "pathLayer").c_str(), nullptr, 10);
@@ -4212,10 +4213,214 @@ bool DrawRunGpu3d(SkCanvas* canvas, const std::vector<Layer>& layers, size_t sta
     return gpu3d::Render(canvas, pass);
 }
 
+namespace {
+
+void RemapAnimLinks(Anim* a, const std::unordered_map<int64_t, int64_t>& idMap) {
+    if (!a || a->links.empty()) return;
+    for (ValueLink& link : a->links) {
+        if (link.layer == 0) continue;
+        auto it = idMap.find(link.layer);
+        if (it != idMap.end()) link.layer = it->second;
+    }
+}
+
+void RemapLayerLinks(Layer* l, const std::unordered_map<int64_t, int64_t>& idMap) {
+    RemapAnimLinks(&l->location, idMap);
+    RemapAnimLinks(&l->pivot, idMap);
+    RemapAnimLinks(&l->scale, idMap);
+    RemapAnimLinks(&l->rotation, idMap);
+    RemapAnimLinks(&l->skew, idMap);
+    RemapAnimLinks(&l->opacity, idMap);
+    RemapAnimLinks(&l->fillColor, idMap);
+    RemapAnimLinks(&l->tilt, idMap);
+    RemapAnimLinks(&l->locationX, idMap);
+    RemapAnimLinks(&l->locationY, idMap);
+    RemapAnimLinks(&l->locationZ, idMap);
+    RemapAnimLinks(&l->tiltX, idMap);
+    RemapAnimLinks(&l->tiltY, idMap);
+    RemapAnimLinks(&l->stroke.color, idMap);
+    RemapAnimLinks(&l->stroke.size, idMap);
+    for (Property& pr : l->props) RemapAnimLinks(&pr.anim, idMap);
+    for (LayerEffect& ef : l->effects) {
+        for (Property& pr : ef.props) RemapAnimLinks(&pr.anim, idMap);
+    }
+}
+
+bool CanFlattenCollapsedGroup(const std::vector<Layer>& list, size_t idx, size_t end, double timeMs) {
+    const Layer& l = list[idx];
+    if (l.kind != "embedScene" || !l.collapseTransform || !l.activeAt(timeMs)) return false;
+    if (end != idx + 1) return false;
+    if (!IsNormal(l.blending) || l.clippingMask || IsTrackMatteMode(l.trackMatte)) return false;
+    if (std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; })) return false;
+    if (std::any_of(l.borders.begin(), l.borders.end(), [](const Edge& e) { return e.enabled; })) return false;
+    if (ShadowOn(l) || (l.stroke.present && l.stroke.enabled)) return false;
+    if (!l.fillType.empty() && l.fillType != "none") return false;
+    if (!l.skew.empty()) return false;
+    return DrawnTime(l, timeMs) >= 0.0;
+}
+
+void ScaleAnimOpacity(Anim* a, float factor, float tChild) {
+    if (!a || factor >= 0.9999f) return;
+    if (a->keys.empty() && a->links.empty() && a->expr.empty()) {
+        if (a->value.empty()) a->value = {factor};
+        else a->value[0] *= factor;
+    } else if (!a->keys.empty() && a->links.empty() && a->expr.empty()) {
+        for (Keyframe& k : a->keys) {
+            if (!k.v.empty()) k.v[0] *= factor;
+        }
+        if (a->hasLead && !a->lead.v.empty()) a->lead.v[0] *= factor;
+    } else {
+        const float cur = a->get(0, tChild, 1.0f);
+        a->keys.clear();
+        a->links.clear();
+        a->expr.clear();
+        a->hasLead = false;
+        a->value = {cur * factor};
+    }
+}
+
+void CollapseGroupsImpl(const std::vector<Layer>& list, double timeMs, int depth, int64_t* nextId, std::vector<Layer>* out) {
+    if (depth >= 8) {
+        out->insert(out->end(), list.begin(), list.end());
+        return;
+    }
+    for (size_t i = 0; i < list.size();) {
+        const size_t end = StackEnd(list, i);
+        if (!CanFlattenCollapsedGroup(list, i, end, timeMs)) {
+            out->insert(out->end(), list.begin() + (ptrdiff_t)i, list.begin() + (ptrdiff_t)end);
+            i = end;
+            continue;
+        }
+        const Layer& l = list[i];
+        const float tG = l.localTime(timeMs);
+        const float groupOpacity = std::clamp(l.opacity.get(0, tG, 1.0f) * MotionOpacity(l, timeMs), 0.0f, 1.0f);
+        if (!(groupOpacity > 0.0f)) {
+            i = end;
+            continue;
+        }
+        const int64_t nullId = (*nextId)--;
+        const int64_t originId = (*nextId)--;
+
+        Layer gNull;
+        gNull.id = nullId;
+        gNull.kind = "nullobj";
+        gNull.startTime = l.startTime;
+        gNull.endTime = l.endTime;
+        gNull.parent = l.parent;
+        gNull.pathLayer = l.pathLayer;
+        gNull.follows = l.follows;
+        gNull.leads = l.leads;
+        gNull.location = l.location;
+        gNull.scale = l.scale;
+        gNull.rotation = l.rotation;
+        gNull.tilt = l.tilt;
+        gNull.locationX = l.locationX;
+        gNull.locationY = l.locationY;
+        gNull.locationZ = l.locationZ;
+        gNull.hasLocationX = l.hasLocationX;
+        gNull.hasLocationY = l.hasLocationY;
+        gNull.hasLocationZ = l.hasLocationZ;
+        gNull.tiltX = l.tiltX;
+        gNull.tiltY = l.tiltY;
+        gNull.hasTiltX = l.hasTiltX;
+        gNull.hasTiltY = l.hasTiltY;
+        gNull.retiming = l.retiming;
+        gNull.steps = l.steps;
+        gNull.stepMiddle = l.stepMiddle;
+        out->push_back(std::move(gNull));
+
+        Layer gOrigin;
+        gOrigin.id = originId;
+        gOrigin.kind = "nullobj";
+        gOrigin.parent = nullId;
+        gOrigin.startTime = l.startTime;
+        gOrigin.endTime = l.endTime;
+        gOrigin.location.value = {
+            -l.innerWidth / 2.0f - l.pivot.get(0, tG, 0.0f),
+            -l.innerHeight / 2.0f - l.pivot.get(1, tG, 0.0f),
+            0.0f
+        };
+        out->push_back(std::move(gOrigin));
+
+        if ((l.innerBackground >> 24) != 0 && l.innerWidth > 0 && l.innerHeight > 0) {
+            Layer bg;
+            bg.id = (*nextId)--;
+            bg.kind = "shape";
+            bg.parent = originId;
+            bg.startTime = l.startTime;
+            bg.endTime = l.endTime;
+            bg.shape = ".rect";
+            bg.fillType = "color";
+            bg.location.value = {l.innerWidth / 2.0f, l.innerHeight / 2.0f, 0.0f};
+            Anim sz;
+            sz.value = {l.innerWidth / 2.0f, l.innerHeight / 2.0f};
+            bg.props.push_back(Property{"size", "vec2", std::move(sz), ""});
+            const float bgA = ((l.innerBackground >> 24) & 0xff) / 255.0f;
+            const float bgR = ((l.innerBackground >> 16) & 0xff) / 255.0f;
+            const float bgG = ((l.innerBackground >> 8) & 0xff) / 255.0f;
+            const float bgB = (l.innerBackground & 0xff) / 255.0f;
+            bg.fillColor.value = {bgA, bgR, bgG, bgB};
+            bg.opacity.value = {groupOpacity};
+            bg.ignoresCamera = l.ignoresCamera;
+            bg.mixPieces = l.mixPieces;
+            bg.force3d = l.force3d;
+            out->push_back(std::move(bg));
+        }
+
+        const double innerTime = DrawnTime(l, timeMs);
+        const int timeShift = (int)std::llround(timeMs - innerTime);
+        const std::vector<Layer>& inner = l.inner();
+        std::unordered_map<int64_t, int64_t> idMap;
+        idMap.reserve(inner.size());
+        for (const Layer& c : inner) {
+            idMap[c.id] = (*nextId)--;
+        }
+
+        std::vector<Layer> remapped;
+        remapped.reserve(inner.size());
+        for (const Layer& c : inner) {
+            if (c.kind == "camera" || c.kind == "audio") continue;
+            Layer child = c;
+            child.id = idMap[c.id];
+            auto pit = (c.parent != 0) ? idMap.find(c.parent) : idMap.end();
+            child.parent = (pit != idMap.end()) ? pit->second : originId;
+            auto pathIt = (c.pathLayer != 0) ? idMap.find(c.pathLayer) : idMap.end();
+            child.pathLayer = (pathIt != idMap.end()) ? pathIt->second : 0;
+            child.startTime += timeShift;
+            child.endTime += timeShift;
+            RemapLayerLinks(&child, idMap);
+            if (groupOpacity < 0.9999f) {
+                ScaleAnimOpacity(&child.opacity, groupOpacity, c.localTime(innerTime));
+            }
+            if (l.ignoresCamera) child.ignoresCamera = true;
+            if (l.force3d) child.force3d = true;
+            if (!l.mixPieces) child.mixPieces = false;
+            remapped.push_back(std::move(child));
+        }
+        CollapseGroupsImpl(remapped, timeMs, depth + 1, nextId, out);
+        i = end;
+    }
+}
+
+bool CollapseGroups(const std::vector<Layer>& listed, double timeMs, int64_t only, std::vector<Layer>* out) {
+    if (only != 0) return false;
+    const bool any = std::any_of(listed.begin(), listed.end(), [](const Layer& l) {
+        return l.kind == "embedScene" && l.collapseTransform;
+    });
+    if (!any) return false;
+    int64_t nextId = -1000000LL;
+    out->clear();
+    CollapseGroupsImpl(listed, timeMs, 0, &nextId, out);
+    return true;
+}
+
+}  // namespace
+
 void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int height, bool top, double timeMs,
               const MediaPictures& pictures, int64_t only) {
-    std::vector<Layer> inherited, spread, storage;
-    const std::vector<Layer>& whole = InheritEffects(listed, &inherited) ? inherited : listed;
+    std::vector<Layer> collapsed, inherited, spread, storage;
+    const std::vector<Layer>& flat = CollapseGroups(listed, timeMs, only, &collapsed) ? collapsed : listed;
+    const std::vector<Layer>& whole = InheritEffects(flat, &inherited) ? inherited : flat;
     const std::vector<Layer>& source = SpreadCopies(whole, timeMs, &spread) ? spread : whole;
     const bool hasParticular = std::any_of(source.begin(), source.end(), [&](const Layer& l) {
         return l.activeAt(timeMs) && std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {

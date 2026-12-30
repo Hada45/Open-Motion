@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">ইনস্টল হয়েছে</string>
     <string name="missing_font_no_results">কোনো মিল থাকা ফন্ট পাওয়া যায়নি। অনুসন্ধান বদলান বা ফাইল ইমপোর্ট করুন।</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">ট্রান্সফর্ম সঙ্কুচিত করুন</string>
+    <string name="layer_tool_collapse_transform">সঙ্কুচিত</string>
+    <string name="collapse_transform_on">ট্রান্সফর্ম সঙ্কুচিত চালু</string>
+    <string name="collapse_transform_off">ট্রান্সফর্ম সঙ্কুচিত বন্ধ</string>
 </resources>

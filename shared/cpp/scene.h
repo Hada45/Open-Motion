@@ -258,6 +258,7 @@ struct Layer {
     Retiming retiming;
     Anim frame;
     bool fixedPrecompose = false;
+    bool collapseTransform = false;
     std::vector<PathContour> contours;
     bool keyedPoints = false;
     bool outlineEdited = false;

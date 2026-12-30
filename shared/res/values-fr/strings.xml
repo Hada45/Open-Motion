@@ -3954,4 +3954,8 @@
     <string name="missing_font_installed">Installée</string>
     <string name="missing_font_no_results">Aucune police correspondante trouvée. Modifiez la recherche ou importez un fichier.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Réduire les transformations</string>
+    <string name="layer_tool_collapse_transform">Réduire</string>
+    <string name="collapse_transform_on">Réduction des transformations activée</string>
+    <string name="collapse_transform_off">Réduction des transformations désactivée</string>
 </resources>

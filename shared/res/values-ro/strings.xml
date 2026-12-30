@@ -3954,4 +3954,8 @@
     <string name="missing_font_installed">Instalat</string>
     <string name="missing_font_no_results">Nu s-au găsit fonturi potrivite. Modifică căutarea sau importă un fișier.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Restrânge transformările</string>
+    <string name="layer_tool_collapse_transform">Restrânge</string>
+    <string name="collapse_transform_on">Restrângerea transformărilor activată</string>
+    <string name="collapse_transform_off">Restrângerea transformărilor dezactivată</string>
 </resources>

@@ -3858,4 +3858,8 @@
     <string name="missing_font_installed">インストール済み</string>
     <string name="missing_font_no_results">一致するフォントが見つかりません。検索語を変えるかファイルを読み込んでください。</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">トランスフォームを折りたたむ</string>
+    <string name="layer_tool_collapse_transform">折りたたむ</string>
+    <string name="collapse_transform_on">トランスフォームを折りたたむ: オン</string>
+    <string name="collapse_transform_off">トランスフォームを折りたたむ: オフ</string>
 </resources>

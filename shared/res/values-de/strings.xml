@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">Installiert</string>
     <string name="missing_font_no_results">Keine passenden Schriften gefunden. Suche anpassen oder Datei importieren.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Transformationen falten</string>
+    <string name="layer_tool_collapse_transform">Falten</string>
+    <string name="collapse_transform_on">Transformationen falten aktiviert</string>
+    <string name="collapse_transform_off">Transformationen falten deaktiviert</string>
 </resources>

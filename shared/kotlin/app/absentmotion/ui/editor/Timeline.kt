@@ -194,6 +194,7 @@ import app.absentmotion.editor.setTrackMatte
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.absentmotion.editor.toggleKeyframedFilter
+import app.absentmotion.editor.toggleCollapseTransform
 import app.absentmotion.editor.toggleLayerShy
 import app.absentmotion.editor.toggleShyFilter
 import app.absentmotion.editor.trackMatteOf
@@ -625,6 +626,7 @@ private fun DesktopTimelineMenu(view: TimelineView) {
                 if (MultiSelect.active && MultiSelect.ids.size > 1) DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.structure_group), fontSize = 14.sp) }, onClick = { close { scope.launch { state.groupLayersCentred(MultiSelect.ids) } } })
                 if (MultiSelect.active && MultiSelect.ids.size > 1) DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.multi_stretch_timing), fontSize = 14.sp) }, enabled = state.chosenLayers.any { it.endTime > it.startTime }, onClick = { close { state.playing = false; stretch = MultiSelect.ids } })
                 if (layer?.isEditableGroup == true && !MultiSelect.active) DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.layer_tool_edit_group), fontSize = 14.sp) }, onClick = { close { state.enterGroup(id) } })
+                if (layer?.isEditableGroup == true && !MultiSelect.active) DropdownMenuItem(colors = menuColors, text = { Text((if (layer.collapseTransform) "✓ " else "") + stringResource(R.string.menu_collapse_transform), fontSize = 14.sp) }, onClick = { close { state.toggleCollapseTransform(id) } })
                 if (layer?.isPlainGroup == true && !MultiSelect.active) DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.layer_tool_ungroup), fontSize = 14.sp) }, enabled = layer.canUngroup, onClick = { close { state.askUngroup() } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(if (layer?.hidden == true) R.string.a11y_show_layer else R.string.a11y_hide_layer), fontSize = 14.sp) }, onClick = { close { state.toggleHidden(id) } })
                 DropdownMenuItem(colors = menuColors, text = { Text(stringResource(R.string.rename), fontSize = 14.sp) }, enabled = !MultiSelect.active, onClick = { close { view.renameId = id } })
@@ -3148,6 +3150,7 @@ private fun DrawScope.drawRow(
             "luma-inv" -> append(" [◑]")
         }
         if (layer.shy) append(" [S]")
+        if (layer.collapseTransform) append(" [CT]")
     }
     if (missing || layer.kind != "audio" || app.absentmotion.library.TimelineRows.audioNames) drawLabel(displayLabel, measurer, if (missing && right > left) drawMissingBar(outline, left, right, barTop, barBottom, labelLeft) else labelLeft, right, barTop, barBottom, labelStyle, mediaLabel)
     drawOtherKeys(otherKeys, scene, time, left, right, centre, outline)

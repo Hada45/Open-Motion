@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">Naka-install</string>
     <string name="missing_font_no_results">Walang nahanap na tugmang font. Subukang baguhin ang paghahanap o mag-import ng file.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">I-collapse ang mga transform</string>
+    <string name="layer_tool_collapse_transform">I-collapse</string>
+    <string name="collapse_transform_on">Naka-on ang Collapse Transformations</string>
+    <string name="collapse_transform_off">Naka-off ang Collapse Transformations</string>
 </resources>

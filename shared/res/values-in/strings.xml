@@ -3903,4 +3903,8 @@
     <string name="expr_preset_spin">Putar Otomatis</string>
     <string name="expr_preset_wave">Gelombang Halus</string>
     <string name="expr_preset_delay">Ikuti Jeda</string>
+    <string name="menu_collapse_transform">Collapse Transformations</string>
+    <string name="layer_tool_collapse_transform">Collapse</string>
+    <string name="collapse_transform_on">Collapse Transformations enabled</string>
+    <string name="collapse_transform_off">Collapse Transformations disabled</string>
 </resources>

@@ -4098,4 +4098,8 @@
     <string name="missing_font_installed">تم التثبيت</string>
     <string name="missing_font_no_results">لم يتم العثور على خطوط مطابقة. جرّب تعديل البحث أو استيراد ملف.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">طي التحويلات</string>
+    <string name="layer_tool_collapse_transform">طي</string>
+    <string name="collapse_transform_on">تم تفعيل طي التحويلات</string>
+    <string name="collapse_transform_off">تم إيقاف طي التحويلات</string>
 </resources>

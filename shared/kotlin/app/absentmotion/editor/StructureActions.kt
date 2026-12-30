@@ -326,6 +326,13 @@ fun EditorState.toggleLayerShy(id: Long? = selectedId) {
     }
 }
 
+fun EditorState.toggleCollapseTransform(id: Long? = selectedId) {
+    val target = (id ?: selectedId)?.let { scene.layer(it) }?.takeIf { it.isEditableGroup } ?: return
+    val nextOn = !target.collapseTransform
+    edit { it.update(target.id) { l -> l.withCollapseTransform(nextOn) } }
+    hint(if (nextOn) R.string.collapse_transform_on else R.string.collapse_transform_off)
+}
+
 fun EditorState.toggleShyFilter() {
     shyActive = !shyActive
     hint(if (shyActive) R.string.timeline_shy_on else R.string.timeline_shy_off)

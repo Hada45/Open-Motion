@@ -3987,4 +3987,8 @@
     <string name="expr_preset_spin">Auto Spin</string>
     <string name="expr_preset_wave">Smooth Wave</string>
     <string name="expr_preset_delay">Follow Delay</string>
+    <string name="menu_collapse_transform">Collapse Transformations</string>
+    <string name="layer_tool_collapse_transform">Collapse</string>
+    <string name="collapse_transform_on">Collapse Transformations enabled</string>
+    <string name="collapse_transform_off">Collapse Transformations disabled</string>
 </resources>

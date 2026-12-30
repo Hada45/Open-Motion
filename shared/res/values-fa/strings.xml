@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">نصب شد</string>
     <string name="missing_font_no_results">فونت منطبقی پیدا نشد. عبارت جستجو را تغییر دهید یا فایل را ایمپورت کنید.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">فشرده‌سازی تبدیل‌ها</string>
+    <string name="layer_tool_collapse_transform">فشرده‌سازی</string>
+    <string name="collapse_transform_on">فشرده‌سازی تبدیل‌ها فعال شد</string>
+    <string name="collapse_transform_off">فشرده‌سازی تبدیل‌ها غیرفعال شد</string>
 </resources>

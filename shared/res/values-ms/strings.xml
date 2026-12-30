@@ -3858,4 +3858,8 @@
     <string name="missing_font_installed">Dipasang</string>
     <string name="missing_font_no_results">Tiada fon yang sepadan ditemui. Cuba ubah carian atau import fail.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Runtuhkan Transformasi</string>
+    <string name="layer_tool_collapse_transform">Runtuhkan</string>
+    <string name="collapse_transform_on">Runtuhkan Transformasi diaktifkan</string>
+    <string name="collapse_transform_off">Runtuhkan Transformasi dimatikan</string>
 </resources>

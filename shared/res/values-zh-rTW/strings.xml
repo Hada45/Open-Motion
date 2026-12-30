@@ -3858,4 +3858,8 @@
     <string name="missing_font_installed">已安裝</string>
     <string name="missing_font_no_results">找不到相符的字型，請修改搜尋字詞或直接匯入檔案。</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">摺疊變換</string>
+    <string name="layer_tool_collapse_transform">摺疊變換</string>
+    <string name="collapse_transform_on">已開啟摺疊變換</string>
+    <string name="collapse_transform_off">已關閉摺疊變換</string>
 </resources>

@@ -364,6 +364,8 @@ data class Layer(val node: XmlNode, val t: Float = 0f, val snap: ClosedFloatingP
     fun withTrackMatte(mode: String) = copy(node = node.with("trackMatte", mode.ifEmpty { null }))
     val shy: Boolean get() = node["shy"] == "true"
     fun withShy(on: Boolean) = copy(node = node.with("shy", if (on) "true" else null))
+    val collapseTransform: Boolean get() = node["collapseTransform"] == "true"
+    fun withCollapseTransform(on: Boolean) = copy(node = node.with("collapseTransform", if (on) "true" else null))
     fun hasAnyKeyframes(): Boolean {
         fun walk(n: XmlNode): Boolean {
             if (n.name == "scene") return false

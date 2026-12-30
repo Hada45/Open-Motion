@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">Geïnstalleerd</string>
     <string name="missing_font_no_results">Geen overeenkomende lettertypen gevonden. Pas de zoekopdracht aan of importeer een bestand.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Transformaties samenvouwen</string>
+    <string name="layer_tool_collapse_transform">Samenvouwen</string>
+    <string name="collapse_transform_on">Transformaties samenvouwen ingeschakeld</string>
+    <string name="collapse_transform_off">Transformaties samenvouwen uitgeschakeld</string>
 </resources>

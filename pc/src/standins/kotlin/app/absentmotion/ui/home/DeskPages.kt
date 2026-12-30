@@ -96,6 +96,7 @@ private fun AboutBody(onLicences: () -> Unit, onWhatsNew: () -> Unit) {
         AboutText(stringResource(R.string.about_licence_line))
         AboutText(stringResource(R.string.about_independent_note))
         AboutText(stringResource(R.string.about_compatibility_note))
+        AboutText("Based on AbsentMotion by the AbsentMotion authors ($UPSTREAM_HOME).")
         compatibleNote()?.let { AboutText(it) }
         Spacer(Modifier.height(4.dp))
         DiscordButton(Modifier.widthIn(max = 420.dp))
@@ -108,6 +109,7 @@ private fun AboutBody(onLicences: () -> Unit, onWhatsNew: () -> Unit) {
         }
         Spacer(Modifier.height(4.dp))
         AboutLink(stringResource(R.string.project_home_page), HOME_PAGE) { runCatching { links.openUri(it) } }
+        AboutLink("Upstream (AbsentMotion)", UPSTREAM_HOME) { runCatching { links.openUri(it) } }
         AboutLink(stringResource(R.string.about_website), WEBSITE) { runCatching { links.openUri(it) } }
     }
 }

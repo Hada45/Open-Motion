@@ -3906,4 +3906,8 @@
     <string name="missing_font_installed">Yüklendi</string>
     <string name="missing_font_no_results">Eşleşen yazı tipi bulunamadı. Aramayı değiştirin veya dosya içe aktarın.</string>
     <string name="missing_font_tap_action">DaFont / .ttf</string>
+    <string name="menu_collapse_transform">Dönüşümleri Daralt</string>
+    <string name="layer_tool_collapse_transform">Daralt</string>
+    <string name="collapse_transform_on">Dönüşümleri Daralt açıldı</string>
+    <string name="collapse_transform_off">Dönüşümleri Daralt kapatıldı</string>
 </resources>
