@@ -112,8 +112,7 @@ All new code and modifications developed as part of Open Motion are licensed und
 GPL-3.0, unless otherwise specified.
 
 This project is based on [AbsentMotion](https://github.com/Comett1225/AbsentMotion)
-by Comett1225 and its contributors. The original upstream code licensed under the
-[Apache License 2.0](LICENSE-APACHE) retains its original license.
+by Comett1225 and its contributors. All upstream code retains its respective original licenses.
 
 See [LICENSE](LICENSE), [LICENSE-APACHE](LICENSE-APACHE), [NOTICE](NOTICE), and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for full license details and attribution.
